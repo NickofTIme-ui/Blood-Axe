@@ -752,7 +752,7 @@ export class StageView {
     const lvl = (this.scene.registry.get('levelArt') ?? []).includes(key);
     // (a painted look: drawn exactly as tall as the game holds it, data/stage.js PROP_LOOKS)
     const fit = !lvl && PROP_LOOKS[pr.look] && key === `prop-${pr.look}` ? pr.h : 0;
-    const s = lvl ? (pr.w * (pr.kind==='catapult' || key.startsWith('prop-mine-') ? 1.9 : 1.3)) / this.scene.textures.get(key).getSourceImage().width
+    const s = lvl ? (pr.w * (pr.kind==='catapult' || key.startsWith('prop-mine-') ? 1.9 : pr.kind === 'shackle' ? 3 : 1.3)) / this.scene.textures.get(key).getSourceImage().width // (the mine's post: a man's chain runs to its ring, view/NpcView.js POST_RING)
       : fit ? fit / this.scene.textures.get(key).getSourceImage().height
       : this.hd.has(key) || this.art2.has(key) ? 0.25 : 0.5 * (pr.size ?? 1);
     if (pr.kind === 'wall') {

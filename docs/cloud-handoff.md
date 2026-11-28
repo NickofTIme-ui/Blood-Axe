@@ -6,6 +6,13 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 28 November 2026 (cloud, thread "Paint chains and prisoners in level 3"; branch claude/project-thread-fwdfjc, NOT on
+  main until Nick says push; bundle /mnt/project-files/level3-chains/chains.bundle). LEVEL 3 WORKINGS: the chained
+  prisoners' code-drawn grey chain is now ChatGPT art (assets/env/mine/chain.png, laid cuff-to-ring by
+  NpcView.paintedChain), the post is repainted taller with an iron ring (prop_shackle.png, drawn 3x pr.w), and Tobin,
+  Hilde and the three miners each have a 4-pose chained sheet (assets/sprites/npc/chained_*.png: pull, slump, smash,
+  beg; CHAINED_CUFF in NpcView.js says where the cuff is), a head bigger than before. New rows:
+  tools/bake-chained-row.py (CUFFS=i:x,y fixes a missed cuff by hand).
 - 27 November 2026 (cloud, thread "Fix iron guards flickering"; ON MAIN (Nick "push all"); was branch
   claude/project-thread-bseu01). Level 5 Iron Guards (`ironclad`) no longer strobe solid white each time a light blow glances off
   their plate (CombatSystem sets `glintAt` instead of `flash` on a glance; SpriteEnemyView gives a short cold steel
