@@ -17,6 +17,10 @@ branch, or ChatGPT's work gets lost.
   their own: hornblower_* (5 strips, the grunt's poses) and woodsman_* (6, the stalker's), ChatGPT repaints of
   the grunt/stalker strips pose for pose (data/enemyStrips.js, ArenaScene.makeView role map). Raw ChatGPT
   output in project files level2-polish-nov27/raw/ (looks/ for the two men).
+- 28 November 2026 (cloud, branch claude/project-thread-67o08j; NOT on main until Nick says push). LEVEL 4 TALLER
+  CLIFFS: the five cliff scenes (road, road_b, road_c, refuge, causeway) outpainted upward by ChatGPT so the cliffs end
+  in snowy crests under a storm sky instead of fading out at the top. Art only, no code (docs/ascent-art-prompts.md).
+
 - 27 November 2026 (cloud, branch claude/project-thread-o7apvn; NOT on main until Nick says push). THE GAME IS NOW
   CALLED "THE OATHKEEPERS" (Nick). New title screen: Nick's ChatGPT painting (Rurik raising Oathkeeper on fire, Oryn,
   Vexa, King Vaurath's silhouette) framed on a black grid with a hand-set logo, one picture at
