@@ -90,6 +90,7 @@ import { NARRATION, MINOR, ALWAYS_BOXED } from '../data/speakers.js';
 import { grabTarget } from '../combat/Grab.js';
 import { updateStableMaster } from './StableMaster.js';
 import { updateSmith } from './SmithLife.js';
+import { gateBars } from './GatesTraps.js';
 
 // (wait: a line never moves on by itself — Nick: the text went by too fast. false: lines
 // time out by their length, as they used to)
@@ -695,7 +696,12 @@ export class Story {
     n.vx ??= 0; n.vz ??= 0; n.stride ??= 0; n.still ??= 0;
     const lead = heroes.reduce((a, p) => (!a || p.x > a.x ? p : a), null);
     if (!lead || this.holding) { this.guideStep(n, 0, 0); return; }
-    const ok = (x, z) => !T || T.safeAt(x, z);
+    // (a drop gate that isn't hung up: he waits for it, not counting that as stuck)
+    const ok = (x, z) => {
+      if (gateBars(st, n.x, n.z, x, z)) { n.gateWait = true; return false; }
+      return !T || T.safeAt(x, z);
+    };
+    n.gateWait = false;
     // going round by his own way: fading out where he stands, then in where he means to be
     if (n.going > 0) {
       if (n.going > 1) this.guideStep(n, 0, 0, ok);
@@ -729,7 +735,7 @@ export class Story {
     const wx = n.walking ? Math.sign(dx) * Math.min(top, 40 + Math.abs(dx) * 2.4) : 0;
     const dz = n.lane - n.z;
     const wz = Math.abs(dz) > 4 ? Math.sign(dz) * Math.min(G.speed * 0.6, Math.abs(dz) * 2) : 0;
-    if (this.guideStep(n, wx, wz, ok)) n.stuck = 0; else n.stuck++;
+    if (this.guideStep(n, wx, wz, ok) || n.gateWait) n.stuck = 0; else n.stuck++;
     // (blocked: he fades out first; left far behind, at the screen's edge, he just goes)
     // (and where the nearest firm ground to his spot is where he already stands, he stays:
     // until the heroes move on he waits there, he doesn't flicker out and back)
