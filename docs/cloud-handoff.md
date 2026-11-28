@@ -48,6 +48,13 @@ branch, or ChatGPT's work gets lost.
   ford footbridge = ChatGPT assets/env/wood/bridge_raft.png (TerrainView.drawLogRaft). STILL OPEN: hound run/idle/bark/
   howl strips and Hornblower/Woodsman looks (need the reference strips attached in ChatGPT; prompts
   docs/hound-art-prompts.md). Raws: /mnt/project-files/level2-polish-nov27/raw/.
+- 28 November 2026 (cloud, branch claude/project-thread-gi0nk2; NOT on main until Nick says push). LEVEL 5 GATE RUN
+  REDONE (Nick: "a section where you have to time the gates going up and down and get through by running or rolling and
+  sometimes pausing between gates"). Winch room: FIVE gates x 3330-3970, 160 apart, each its own beat (I slow teacher,
+  II quick slams, III/IV take turns so you wait between them, V long down/short up); fightAt 4130, barrel 4200. A hero
+  ROLLING under a landing gate slips out the far side unhurt ('dropgateSlip', callout UNDER IT!). Guides wait for a
+  gate to be up (GatesTraps.gateBars used in Story.updateGuide; waiting isn't "stuck"). Only the nearest gate is loud
+  and shakes the screen. Tests: gate run + guides.
 - 27 November 2026, evening (cloud, branch claude/project-thread-gi0nk2; NOT on main until Nick says push). LEVEL 5
   KEEP ROAD + GATE RUN. Nick: the keep road art was "a patch work"; and "a longer sequence where the gates are dropping
   and you must time getting under them". KEEP ROAD: new ChatGPT strip assets/env/gates/keep_road.png (raw
