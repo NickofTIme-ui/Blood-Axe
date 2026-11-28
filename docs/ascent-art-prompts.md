@@ -56,3 +56,12 @@ on the road itself. Pieces: flat pure magenta (#FF00FF) background, nothing mage
 When a picture lands: save it at the exact path above and reload the game; nothing else.
 
 All five painted 2026-11-27 (ChatGPT chat "Generate Game Background", text prompts only, no reference attached); raw copies in project files level4-art/. The boulder is the road block at x 560 (`look: "boulder"`).
+
+## Taller cliffs (2026-11-28)
+
+Nick: "the background of the causeway just fades out as it goes up". The cliff scenes ran off their top edge,
+so their top feather dissolved the rock into haze. `scene_road`, `scene_road_b`, `scene_road_c`, `scene_refuge` and
+`scene_causeway` are now 2172 x ~1050-1090: ChatGPT outpainted each one upward (the original on a grey canvas, "paint
+the empty top": the cliff rises to a snowy crest with dead pines, storm sky above). The original pixels are kept for
+the bottom 724 rows and blended into the new top over ~115 rows. view/AscentPlates.js needs no change: plates sit
+on their foot, so a taller painting just reaches higher, and its top feather now fades sky into sky.
