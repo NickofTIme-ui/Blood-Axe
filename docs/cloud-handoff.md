@@ -12,6 +12,11 @@ branch, or ChatGPT's work gets lost.
   grunts and most others). Enemy strips now use bgLevel 'auto' (stripImporter blackLevel: just above the sheet's own
   edge black, 3 on a clean sheet). Lightning-through-armour look mocked up for Nick's OK
   (/mnt/project-files/iron-guard-flicker/lightning-armour-mockup.jpg); not built in the game yet.
+- 28 November 2026 (cloud, thread "Give catapult their own impact marker"; branch claude/project-thread-8zswfo, NOT on
+  main until Nick says push). Catapult stones (levels 3, 4, and the Keep's embers) no longer borrow the arrows' rune
+  circle: a ChatGPT-painted cracked, scorched ember ring (assets/fx/catapult-mark.png, raw in project files
+  catapult-marker/) drawn by StageView.drawCatapultMark. It flashes in as the stone is loosed, dims while it flies, and
+  burns up and throbs as it falls; it now stays visible the whole warning. Arrows and friendly stones keep volley-mark.
 - 27 November 2026 (cloud, thread "Fix iron guards flickering"; ON MAIN (Nick "push all"); was branch
   claude/project-thread-bseu01). Level 5 Iron Guards (`ironclad`) no longer strobe solid white each time a light blow glances off
   their plate (CombatSystem sets `glintAt` instead of `flash` on a glance; SpriteEnemyView gives a short cold steel
