@@ -6,6 +6,46 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 28 November 2026 (cloud, thread "Fix iron guards flickering"; ON MAIN, Nick OK'd the mockup and said push without
+  testing). LIGHTNING THROUGH ARMOUR: a shock blow (move.cut 'shock') stamps f.shockedAt; on enemies painted in metal
+  (view/ShockArmour.js METAL: ironclad, warden5, crownguard, arbalest, siegeguard, warlord, king, forgemaster) the steel
+  in his own frame glows blue-white (mask cut from the frame's grey pixels) and jagged arcs crawl point to point over
+  the plates for 48 frames. Not play-tested by Nick yet; tune brightness/arc count in ShockArmour.js if needed.
+- 28 November 2026 (cloud, thread "Make the Chain Warden 20% bigger"; ON MAIN, Nick "push all"). LEVEL 3 BOSS,
+  THE CHAIN WARDEN: 20% bigger and double health (Nick). New boss field `grow` (data/stageMine.js boss: health 5.2,
+  grow 1.2) runs entities/Enemy.js `grow()` from Stage.makeBoss: drawn bigger AND body, every swing's hitbox and the
+  AI's reach scale with him (the same code a kind's `tuned` size uses). Hook range unchanged.
+- 28 November 2026 (cloud, thread "Paint chains and prisoners in level 3"; ON MAIN 2026-11-28, Nick "push all
+  finnished work"; bundle /mnt/project-files/level3-chains/chains.bundle). LEVEL 3 WORKINGS: the chained
+  prisoners' code-drawn grey chain is now ChatGPT art (assets/env/mine/chain.png, laid cuff-to-ring by
+  NpcView.paintedChain), the post is repainted taller with an iron ring (prop_shackle.png, drawn 3x pr.w), and Tobin,
+  Hilde and the three miners each have a 4-pose chained sheet (assets/sprites/npc/chained_*.png: pull, slump, smash,
+  beg; CHAINED_CUFF in NpcView.js says where the cuff is), a head bigger than before. New rows:
+  tools/bake-chained-row.py (CUFFS=i:x,y fixes a missed cuff by hand).
+- 28 November 2026 (cloud, thread "Make the crusher hall furnace blaze"; ON MAIN (Nick "push all finnished work"),
+  was branch claude/project-thread-fzbazz). LEVEL 3 CRUSHER HALL FURNACE ON FIRE (view/FurnaceFire.js, wired in
+  MineView.drawSetPieces): the painted fire strip (FX.firepit) roaring in the mouth and licking over the arch,
+  breathing light on the rock and a firelight pool on the floor, rising embers (mouth + chimney), spark spits, a
+  roar every 4-8 s (flames double, spark spray, whoosh, tiny shake when near), heat-haze displacement on the
+  painted furnace (WebGL), chimney smoke. Fire crackle swells near it (counts as a roof-fire run). No new art files.
+- 28 November 2026 (cloud, thread "Fix iron guards flickering"; ON MAIN (Nick "push all finished work"); was branch
+  claude/project-thread-bseu01). SEE-THROUGH ENEMIES FIXED: cutting enemy strips painted on black treated anything darker than 14 and
+  joined to the edge as background, which ate holes through dark iron and cloaks (Iron Guards, Crown Guard, arbalesters,
+  grunts and most others). Enemy strips now use bgLevel 'auto' (stripImporter blackLevel: just above the sheet's own
+  edge black, 3 on a clean sheet). Lightning-through-armour look mocked up for Nick's OK
+  (/mnt/project-files/iron-guard-flicker/lightning-armour-mockup.jpg); not built in the game yet.
+- 28 November 2026 (cloud, thread "Give catapult their own impact marker"; branch claude/project-thread-8zswfo, NOT on
+  main until Nick says push). Catapult stones (levels 3, 4, and the Keep's embers) no longer borrow the arrows' rune
+- 28 November 2026 (cloud, thread "Give catapult their own impact marker"; ON MAIN (Nick "push all"); was branch claude/project-thread-8zswfo,
+  pushed 28 Nov). Catapult stones (levels 3, 4, and the Keep's embers) no longer borrow the arrows' rune
+  circle: a ChatGPT-painted cracked, scorched ember ring (assets/fx/catapult-mark.png, raw in project files
+  catapult-marker/) drawn by StageView.drawCatapultMark. It flashes in as the stone is loosed, dims while it flies, and
+  burns up and throbs as it falls; it now stays visible the whole warning. Arrows and friendly stones keep volley-mark.
+- 28 November 2026 (cloud, thread "Improve the runaway mine cart"; ON MAIN, Nick "push all finnished work"). Level 3: the runaway ore cart now runs ON the rails painted on the Workings' floor (lane z 379; rails z 355/403,
+  view/OreCarts.js RAIL_Z), the parked cart at the mine mouth sits on its rails (z 352-396), the code-drawn rails line up
+  with the painted ones, and the Crusher Hall's first steam vent moved off the rails (z 485). Cart effects redone with the
+  painted fx (fx-streak/fx-flash/fxa-impact/fxa-dust): wheel sparks and glow, hot rail trail, dust wake, ore bouncing off,
+  rattle; a big impact + dust + shake when it runs someone down (StageView hazardHit -> oreCartImpact).
 - 27 November 2026 (cloud, thread "Fix iron guards flickering"; ON MAIN (Nick "push all"); was branch
   claude/project-thread-bseu01). Level 5 Iron Guards (`ironclad`) no longer strobe solid white each time a light blow glances off
   their plate (CombatSystem sets `glintAt` instead of `flash` on a glance; SpriteEnemyView gives a short cold steel
@@ -17,6 +57,10 @@ branch, or ChatGPT's work gets lost.
   their own: hornblower_* (5 strips, the grunt's poses) and woodsman_* (6, the stalker's), ChatGPT repaints of
   the grunt/stalker strips pose for pose (data/enemyStrips.js, ArenaScene.makeView role map). Raw ChatGPT
   output in project files level2-polish-nov27/raw/ (looks/ for the two men).
+- 28 November 2026 (cloud, branch claude/project-thread-67o08j; NOT on main until Nick says push). LEVEL 4 TALLER
+  CLIFFS: the five cliff scenes (road, road_b, road_c, refuge, causeway) outpainted upward by ChatGPT so the cliffs end
+  in snowy crests under a storm sky instead of fading out at the top. Art only, no code (docs/ascent-art-prompts.md).
+
 - 27 November 2026 (cloud, branch claude/project-thread-o7apvn; NOT on main until Nick says push). THE GAME IS NOW
   CALLED "THE OATHKEEPERS" (Nick). New title screen: Nick's ChatGPT painting (Rurik raising Oathkeeper on fire, Oryn,
   Vexa, King Vaurath's silhouette) framed on a black grid with a hand-set logo, one picture at
@@ -48,6 +92,13 @@ branch, or ChatGPT's work gets lost.
   ford footbridge = ChatGPT assets/env/wood/bridge_raft.png (TerrainView.drawLogRaft). STILL OPEN: hound run/idle/bark/
   howl strips and Hornblower/Woodsman looks (need the reference strips attached in ChatGPT; prompts
   docs/hound-art-prompts.md). Raws: /mnt/project-files/level2-polish-nov27/raw/.
+- 28 November 2026 (cloud, branch claude/project-thread-gi0nk2; NOT on main until Nick says push). LEVEL 5 GATE RUN
+  REDONE (Nick: "a section where you have to time the gates going up and down and get through by running or rolling and
+  sometimes pausing between gates"). Winch room: FIVE gates x 3330-3970, 160 apart, each its own beat (I slow teacher,
+  II quick slams, III/IV take turns so you wait between them, V long down/short up); fightAt 4130, barrel 4200. A hero
+  ROLLING under a landing gate slips out the far side unhurt ('dropgateSlip', callout UNDER IT!). Guides wait for a
+  gate to be up (GatesTraps.gateBars used in Story.updateGuide; waiting isn't "stuck"). Only the nearest gate is loud
+  and shakes the screen. Tests: gate run + guides.
 - 27 November 2026, evening (cloud, branch claude/project-thread-gi0nk2; NOT on main until Nick says push). LEVEL 5
   KEEP ROAD + GATE RUN. Nick: the keep road art was "a patch work"; and "a longer sequence where the gates are dropping
   and you must time getting under them". KEEP ROAD: new ChatGPT strip assets/env/gates/keep_road.png (raw
@@ -2241,6 +2292,23 @@ letterbox, scene V line fixed and retitled "NO ONE LEFT TO SEND", painted war ta
   - `assets/env/keep/prop_archers.png` pair, texture `prop-keep-archers`. StageView.propKey now prefers a level's own `prop-<theme>-<kind>`; SiegeAnim only cuts the painting its CUTS were measured on (the gates' one).
   - `assets/env/keep/tomb.png`, `sarcophagus.png`: `look: 'tomb'` blocks (tall one when top > 150). The front-lane tombs in the Kings' Root are now top 70 (they hid the fight).
 - Code: keep crumble planks use the mine's painted duckboards; mill `crusher` fires use the smooth scorch, not the stretched grate; the drum formation's shield line stands on a slant (`formation.slant`, default 26); a boss's twin also gets his own painted look on spawn (Ser Berric was in Gladiator strips).
+
+- Level 4 placement (2026-11-28): torches (`lanterns`) stand at z 322 on open floor, not z 290 (the painted wall foot: they drew inside rock, timbers, tents and the bridge parapet). Keep props inside the causeway band (x 4940-5660, z 350-465) or off it; nothing hanging over the gorge.
+
+## Cloud, 2026-11-28: level 3 last leap blended (branch claude/project-thread-t3o1bz, not on main until Nick says push)
+- Nick: the end of level 3 "is a patchwork". The tiled mine wall, the next level's sky strips in a box, the Keep cut-out and a tall brown rubble column all met on hard edges.
+- Now ONE ChatGPT painting, `assets/env/mine/tunnel_mouth.png` (2172x724): the mine wall cracking open into a tunnel mouth, grey mountains, the Black Keep. Drawn by `MineView.paintedMouth` from x 10350 to 11700 over the floor's back edge (depth floor+2.4, feathered left and bottom); the tiled wall stops under its left fade; the ascent strips/keep_far are not drawn when it exists. The far side's ground fade is wider (360).
+- `rubble_wall.png` replaced by a ChatGPT rockfall heap on magenta (the passage block keeps its collision; `TerrainView.drawRubble` draws it at its own aspect, 290 wider than the block).
+- Raw paintings, prompt and before/after: project files `leap-blend/`.
+
+## Cloud, 2026-11-28: Ore Crusher size + sounds (thread "Fix ore crusher shrinking and sounds")
+- The wreck strip (`crusher-doom`) was cut ~20% small, so the machine shrank the instant it died; the slam ~3% small.
+  Measured on the rear wheel, the hull and the smoke-free area; heights now walk 380 / atk1 395 / heavy 510 / doom 410
+  (data/levelArt.js SPRITE_SHEETS). atk1 measured within ~4% of the walk, left alone.
+- Sounds: the Crusher no longer grunts and screams with a man's voice. Struck: `crusherClank` (4 takes, every blow,
+  130ms per machine); killed: `crusherWreck` (2 takes, crash + clatter + steam, plays even on a finisher). Made by
+  tools/sfx-gen/crusher-kenney.sh from Kenney CC0 metal impacts (tools/sfx-gen/kenney-metal/); credits in
+  kenney-LICENSE.txt and CREDITS-recorded.txt. Flesh-bite and body-thud hit sounds skip `machine` defenders.
 
 ## Cloud, 2026-11-28: Vincent and his cage repainted; the Keep road's crowd (branch claude/project-thread-vx8xo7)
 - Nick: Vincent looked down-rezzed. Not the build (build-release.py is lossless): his sheet was pixel-art styled, ~330 px figures cut to 205 px, then stretched by the 1.5x render zoom. Repainted in ChatGPT (chat "Repaint Sprite Sheet", via Chrome): `assets/sprites/npc/vincent.png` is now a clean transparent 9-frame HD strip (same poses), imported at 420 px (`bg: 'magenta'`), drawn at VINCENT_DRAW.

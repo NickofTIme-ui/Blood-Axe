@@ -4404,20 +4404,20 @@ test('mine: the Workings\' ore carts come down the rails only while the fight is
   let early = 0; M.world.events.on('stampedeWarn', () => early++);
   M.run(60 * 8, () => { M.p.health = M.p.stats.maxHealth; });
   assert(early === 0, `no carts before the Workings' fight (${early})`);
-  const { world, p, st, run } = mineSetup(MINE_SEC('workings'), { x: 1650, z: 418 });
+  const { world, p, st, run } = mineSetup(MINE_SEC('workings'), { x: 1650, z: 379 });
   const hz = st.hazards.find((h) => h.type === 'stampede' && h.look === 'cart');
   assert(hz && hz.section === MINE_SEC('workings'), 'a cart lane in the Workings');
   p.controller.sample = function () { this.held = {}; this.moveX = 0; this.moveZ = 0; };
   let warned = 0; world.events.on('stampedeWarn', (e) => { if (e.hazard === hz) warned++; });
   let hits = 0; let smashed = 0;
   world.events.on('hazardHit', (e) => { if (e.hazard !== hz) return; if (e.fighter === p) hits++; else if (e.fighter.team === 'enemy' && !e.fighter.alive) smashed++; });
-  for (let i = 0; i < 60 * 25 && !hits; i++) run(1, () => { p.health = p.stats.maxHealth; p.x = 1650; p.z = 418; });
+  for (let i = 0; i < 60 * 25 && !hits; i++) run(1, () => { p.health = p.stats.maxHealth; p.x = 1650; p.z = 379; });
   assert(st.phase === 'fight' && warned >= 1 && hits === 1, `run down on the rails (${st.phase}, ${warned} warned, ${hits} hits)`);
   // an enemy left on the rails is smashed apart
-  run(60 * 2, () => { p.health = p.stats.maxHealth; p.z = 300; });
+  run(60 * 2, () => { p.health = p.stats.maxHealth; p.z = 500; });
   const foe = st.livingFoes().find((e) => !e.stats.boss);
   assert(foe, 'an enemy to put on the rails');
-  for (let i = 0; i < 60 * 12 && !smashed; i++) run(1, () => { p.health = p.stats.maxHealth; p.z = 300; if (foe.alive && foe.state !== 'knockdown') { foe.x = 1700; foe.z = 418; foe.h = 0; foe.vx = foe.vz = 0; } });
+  for (let i = 0; i < 60 * 12 && !smashed; i++) run(1, () => { p.health = p.stats.maxHealth; p.z = 500; if (foe.alive && foe.state !== 'knockdown') { foe.x = 1700; foe.z = 379; foe.h = 0; foe.vx = foe.vz = 0; } });
   assert(smashed >= 1, `the cart smashes an enemy on the rails apart (${smashed})`);
 });
 

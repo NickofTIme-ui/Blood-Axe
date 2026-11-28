@@ -41,7 +41,8 @@ export class BootScene extends Phaser.Scene {
     this.load.image('executioner-banner','assets/ui/executioner-banner.png'); // the hangman's clock plaque (scenes/HUDScene.js)
     this.load.image('blood-ink-sheet','assets/fx/blood-ink-sheet.png');
     this.load.image('impale-puncture-rim', 'assets/fx/impale-puncture-rim.png');
-    this.load.image('volley-mark', 'assets/fx/volley-mark.png'); // where an arrow volley or a catapult stone will land (view/StageView.js drawBombard)
+    this.load.image('volley-mark', 'assets/fx/volley-mark.png'); // where an arrow volley will land (view/StageView.js drawBombard)
+    this.load.image('catapult-mark', 'assets/fx/catapult-mark.png'); // where a catapult stone will land: cracked, scorched ground (view/StageView.js drawCatapultMark)
     this.load.image('kingswrath-mark', 'assets/fx/kingswrath-mark.png'); // the brand Oathkeeper burns into the floor (effects/WrathFX.js cracks)
     this.load.image('rurik-oathkeeper-raised','assets/cinematics/rurik-oathkeeper-raised.png');
     this.load.image('hakon-farewell','assets/cinematics/church-hakon-farewell-somber.png');
@@ -257,7 +258,7 @@ export class BootScene extends Phaser.Scene {
         try {
           // (cell: an outsize enemy's frames are cut that many times the usual size, at
           //  the same detail per pixel, so he fits his frame and stays as sharp as the rest)
-          const out = await this.cut(img, { target: target / cell, ...s, res: RES * cell }, null);
+          const out = await this.cut(img, { target: target / cell, bgLevel: 'auto', ...s, res: RES * cell }, null); // (bgLevel: stripImporter blackLevel)
           const tk = `enemy-${id}-${name}`;
           if (this.textures.exists(tk)) this.textures.remove(tk);
           const tex = this.textures.addCanvas(tk, out.canvas);

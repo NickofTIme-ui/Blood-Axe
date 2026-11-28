@@ -30,13 +30,13 @@ function loadPixels(img) {
 // Background = transparent, or dark (black bg), reached from the image edges — and from
 // `holes`: [[x, y], ...] source-pixel points inside pockets of background that a figure
 // closes off (the gap between a cloak and an arm), which the edges can't reach.
-function backgroundMask({ data, W, H }, bg = 'black', holes = []) {
+function backgroundMask({ data, W, H }, bg = 'black', holes = [], level = 14) {
   const d = data.data;
   const isBgColour = (p) => {
     const i = p * 4;
     if (d[i + 3] < 24) return true;
     if (bg === 'magenta') return Math.hypot(d[i] - 248, d[i + 1] - 8, d[i + 2] - 248) < 110;
-    return Math.max(d[i], d[i + 1], d[i + 2]) < 14;
+    return Math.max(d[i], d[i + 1], d[i + 2]) < level;
   };
   const bgm = new Uint8Array(W * H);
   const stack = [];
@@ -59,6 +59,22 @@ function backgroundMask({ data, W, H }, bg = 'black', holes = []) {
   const fg = new Uint8Array(W * H);
   for (let p = 0; p < W * H; p++) fg[p] = bgm[p] ? 0 : 1;
   return fg;
+}
+
+// How dark 'background' is on a sheet painted on black (bgLevel: 'auto'): just above the
+// black along its edges. Most sheets are pure black there, and a fixed cut-off of 14 let the
+// flood from the edges run on into the darkest shading of a figure (black iron, a dark
+// cloak), eating holes through him: the Iron Guards and others looked see-through (Nick,
+// 28 November 2026). A noisy black sheet keeps the old, looser cut-off.
+function blackLevel({ data, W, H }) {
+  const d = data.data;
+  const v = [];
+  const at = (x, y) => { const i = (y * W + x) * 4; v.push(d[i + 3] < 24 ? 0 : Math.max(d[i], d[i + 1], d[i + 2])); };
+  for (let x = 0; x < W; x += 2) for (const y of [0, 1, 2, H - 3, H - 2, H - 1]) at(x, y);
+  for (let y = 0; y < H; y += 2) for (const x of [0, 1, 2, W - 3, W - 2, W - 1]) at(x, y);
+  v.sort((a, b) => a - b);
+  const noise = v[Math.floor(v.length * 0.9)] ?? 0; // (a figure touching an edge is the top tenth at most)
+  return Math.max(3, Math.min(14, noise + 3));
 }
 
 // Edge pixels of a figure cut from magenta are part magenta (the soft edge blended into
@@ -322,7 +338,7 @@ function importStrip(img, spec, palette) {
   }
   // wounds: magenta marker patches become raw stumps (view/woundPaint.js)
   if (spec.wounds) paintMarkerWounds(data);
-  const fg = backgroundMask(px, spec.bg, spec.holes);
+  const fg = backgroundMask(px, spec.bg, spec.holes, spec.bgLevel === 'auto' ? blackLevel(px) : spec.bgLevel);
   if (spec.bg === 'magenta') despillMagenta(d, fg, W, H);
   const n = spec.frames;
   const owner = splitFigures(fg, W, H, n, spec.own);

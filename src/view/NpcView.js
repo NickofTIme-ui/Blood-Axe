@@ -159,6 +159,25 @@ const HOBBLE_STEP = 12; // ...and an old one's hobble (shorter steps, falling be
 // the hop above it (px, depth scale 1); how far behind its back they land, and apart
 const SPILL = { first: 10, every: 13, jump: 16, bed: 46, hop: 22, out: 30, gap: 38 };
 for (const id of ['tobin', 'hilde', 'bram', 'a', 'b', 'c']) CELLS[`prisoner-${id}`] = PRISONER;
+// ...and each one's own sheet of four poses at the post (ChatGPT, 2026-11-28; Nick: "the chains
+// and prisoners in the workings need art"): hauling on the chain, slumped worn out, a rock
+// raised over the cuff, on one knee begging. Laid out (tools/bake-chained-row.py) with the
+// cuff on his ankle the same place in every cell: CHAINED_CUFF, as fractions of the frame
+// (x from the left; up from the feet, one per pose), where the painted chain is fixed to him.
+const CHAINED = { pull: 0, slump: 1, smash: 2, beg: 3, stand: 0 };
+for (const id of ['tobin', 'hilde', 'a', 'b', 'c']) CELLS[`chained-${id}`] = CHAINED;
+// the ring on the painted post (data/levelArt.js mine prop 'shackle', as StageView sizes it):
+// px right of the post's middle, and up from the ground; and the chain's links, how thick on
+// screen (depth scale 1) and in how many straight runs it hangs
+const POST_RING = { dx: 13, up: 70, back: 12 };
+const CHAIN_THICK = 9; const CHAIN_RUNS = 6;
+const CHAINED_CUFF = {
+  tobin: { x: 0.578, up: [0.114, 0.143, 0.108, 0.139] },
+  hilde: { x: 0.631, up: [0.127, 0.144, 0.132, 0.145] },
+  a: { x: 0.564, up: [0.143, 0.169, 0.124, 0.133] },
+  b: { x: 0.594, up: [0.13, 0.139, 0.126, 0.127] },
+  c: { x: 0.564, up: [0.14, 0.11, 0.133, 0.135] },
+};
 
 // Who is chained at the ore face (stageMine.js / stageAscent.js npcs with pose 'chained'),
 // one look per man: his sheet, a tint (soot, torchlight, a pale one who hasn't seen the
@@ -166,13 +185,13 @@ for (const id of ['tobin', 'hilde', 'bram', 'a', 'b', 'c']) CELLS[`prisoner-${id
 // on his own beat). `art`: his own painted sheet, used (untinted, full size) once it's in
 // the folder. Anyone not listed gets the first miner's look.
 const PRISONERS = {
-  tobin: [{ art: 'prisoner-tobin', who: 'miner-old', tint: 0xd8d0c4, s: 0.97, poses: ['kneel', 'wave'] }],
-  hilde: [{ art: 'prisoner-hilde', who: 'captive', tint: 0xe6d6c4, s: 0.94, poses: ['bound', 'cower'] }],
+  tobin: [{ art: 'prisoner-tobin', who: 'miner-old', tint: 0xd8d0c4, s: 0.97, poses: ['kneel', 'wave'], chained: ['pull', 'smash', 'slump', 'beg'] }],
+  hilde: [{ art: 'prisoner-hilde', who: 'captive', tint: 0xe6d6c4, s: 0.94, poses: ['bound', 'cower'], chained: ['smash', 'pull', 'beg'] }],
   bram: [{ art: 'prisoner-bram', who: 'captive', tint: 0xd0c8c0, s: 1.02, poses: ['bound', 'cower'] }],
   miners: [
-    { art: 'prisoner-a', who: 'miner', tint: 0xc8bcae, s: 1.04, poses: ['wave', 'stand'], dz: 0 },
-    { art: 'prisoner-b', who: 'captive', tint: 0xbab6bc, s: 0.96, poses: ['cower', 'bound'], dz: 6 },
-    { art: 'prisoner-c', who: 'miner', tint: 0xe2d2bc, s: 0.92, poses: ['kneel', 'cower'], dz: -4 },
+    { art: 'prisoner-a', who: 'miner', tint: 0xc8bcae, s: 1.04, poses: ['wave', 'stand'], chained: ['beg', 'pull', 'slump'], dz: 0 },
+    { art: 'prisoner-b', who: 'captive', tint: 0xbab6bc, s: 0.96, poses: ['cower', 'bound'], chained: ['slump', 'beg', 'pull'], dz: 6 },
+    { art: 'prisoner-c', who: 'miner', tint: 0xe2d2bc, s: 0.92, poses: ['kneel', 'cower'], chained: ['pull', 'smash', 'slump'], dz: -4 },
   ],
 };
 // The wood's rescued (data/stageWood.js), each one their own person, not seven copies of the
@@ -352,6 +371,7 @@ export class NpcView {
       v.worker??=new StableMasterView(this.scene,v);v.worker.draw(n);return;
     }
     v.fg?.clear();
+    if (v.links) for (const l of v.links) l.setVisible(false);
     const t = this.scene.time.now / 16.7;
     this.drawPrompt(n, v);
     if (n.pose === 'noose' || n.pose === 'cage') { this.drawCaptive(n, v, t); return; }
@@ -619,26 +639,71 @@ export class NpcView {
   }
 
   // At the ore face, chained by the ankle to a post (the shackle prop): each man in his own
-  // look (PRISONERS), moving between his two poses (on his knees, pulling at the chain,
-  // pleading) until the post is broken; then up and away like the rest.
+  // look (PRISONERS), moving between his poses at the post (hauling on the chain, slumped,
+  // a rock over the cuff, begging) until the post is broken; then up and away like the rest.
+  // With his own chained sheet (CHAINED_CUFF) he's set so the painted chain runs from the
+  // cuff on his ankle to the ring on the post (POST_RING); without it, the old two poses.
   drawChained(n, v, g, y, k, t, pose, dir) {
     const looks = PRISONERS[n.id] ?? PRISONERS.miners.slice(0, n.group ? 3 : 1);
     const fg = (v.fg ??= this.scene.add.graphics()).setDepth(n.z + 0.5).setAlpha(g.alpha); // (the chains, over his feet)
     const chained = n.state === 'trapped';
     const now = this.scene.time.now;
+    const ring = [n.x + POST_RING.dx, n.z - POST_RING.back - POST_RING.up]; // (the post stands where he's listed, a step behind him)
     looks.forEach((L, i) => {
-      const fx = (chained ? n.x + 34 : n.x) + i * 46 - (chained ? 0 : (looks.length - 1) * 23);
       const fy = y + (L.dz ?? 0);
+      // (a slow beat of his own: some seconds at one thing, then another)
+      const beat = Math.floor((now / 2600) + v.seed * 0.37 + i * 1.3);
+      const id = L.art?.replace('prisoner-', '');
+      const cuff = chained && SPRITES[`chained-${id}`] && CHAINED_CUFF[id];
+      if (cuff) {
+        const p = L.chained[beat % L.chained.length];
+        const cx = n.x + 62 * k + i * 54 * k; // (clear of the post's rubble, side by side)
+        if (!this.figure(g, cx, fy, k, p, t + i * 6, 0, -1, `chained-${id}`)) return;
+        const img = v.imgs[this.curN - 1];
+        // (the cuff to cx: his frame is flipped to face the post, so the cuff's side swaps)
+        img.setX(cx + (cuff.x - 0.5) * img.displayWidth);
+        const ay = fy - cuff.up[CHAINED[p]] * img.displayHeight;
+        if (!this.paintedChain(v, i, cx, ay, ring[0], ring[1], k, p === 'pull', img.depth + 0.005, g.alpha)) this.chain(fg, cx, ay, ring[0], ring[1], k, p === 'pull');
+        return;
+      }
+      const fx = (chained ? n.x + 34 : n.x) + i * 46 - (chained ? 0 : (looks.length - 1) * 23);
       const own = !!SPRITES[L.art];
       const sheet = own ? L.art : SPRITES[L.who] ? L.who : SPRITES.captive ? 'captive' : undefined;
-      // (a slow beat of his own: some seconds on his knees, some pulling and calling out)
-      const beat = Math.floor((now / 2600) + v.seed * 0.37 + i * 1.3);
       const p = chained ? L.poses[beat % L.poses.length] : pose === 'cower' || pose === 'wave' ? 'stand' : pose;
       this.tint = own ? undefined : L.tint;
       const drawn = this.figure(g, fx, fy, k * (own ? 1 : L.s), p, t + i * 6, TUNIC[(v.seed + i + 2) % TUNIC.length], chained ? -1 : dir, sheet);
       this.tint = undefined;
-      if (chained) this.chain(fg, fx + (drawn ? 6 : -3) * k, fy - 4 * k, n.x + 6 * k, y - 34 * k, k, p === 'wave' || p === 'stand');
+      const ax = fx + (drawn ? 6 : -3) * k; const taut = p === 'wave' || p === 'stand';
+      if (chained && !this.paintedChain(v, i, ax, fy - 4 * k, ring[0], ring[1], k, taut, n.z + 0.5, g.alpha)) this.chain(fg, ax, fy - 4 * k, n.x + 6 * k, y - 34 * k, k, taut);
     });
+  }
+
+  // The painted chain (ChatGPT, data/levelArt.js mine piece 'chain': a long straight run of
+  // links) laid from a man's cuff to the post's ring, hanging slack (taut while he hauls on
+  // it): a few straight runs along the sag's curve, each showing the next stretch of links,
+  // so the chain reads as one. false: the level hasn't the art (the drawn chain stands in).
+  paintedChain(v, i, ax, ay, px, py, k, taut, depth, alpha) {
+    const key = artKey('mine', 'chain');
+    if (!this.scene.textures.exists(key)) return false;
+    const src = this.scene.textures.get(key).getSourceImage();
+    const sc = CHAIN_THICK * k / src.height; // (the links' size on screen)
+    const sag = (taut ? 3 : 16) * k;
+    const at = (u) => [ax + (px - ax) * u, ay + (py - ay) * u + sag * 4 * u * (1 - u)];
+    v.links ??= [];
+    let off = (v.seed * 97 + i * 211) % (src.width * 0.4); // (each chain from its own stretch of links)
+    for (let j = 0; j < CHAIN_RUNS; j++) {
+      const [x0, y0] = at(j / CHAIN_RUNS); const [x1, y1] = at((j + 1) / CHAIN_RUNS);
+      const len = Math.hypot(x1 - x0, y1 - y0) / sc; const ang = Math.atan2(y1 - y0, x1 - x0);
+      if (off + len + 2 > src.width) off = 0;
+      const n = i * CHAIN_RUNS + j;
+      const img = (v.links[n] ??= this.scene.add.image(0, 0, key).setOrigin(0, 0.5));
+      // (cropped to the stretch: the image is the whole run, so it's set back by the crop's start)
+      img.setCrop(off, 0, len + 2, src.height).setScale(sc).setRotation(ang)
+        .setPosition(x0 - Math.cos(ang) * off * sc, y0 - Math.sin(ang) * off * sc)
+        .setDepth(depth).setAlpha(alpha).setVisible(true);
+      off += len;
+    }
+    return true;
   }
 
   // an iron chain from a man's ankle to the post: a cuff, then links, alternately face-on

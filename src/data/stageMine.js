@@ -76,8 +76,9 @@ export const STAGE_MINE = {
       hazards: [
         // the overseers knock the chocks out up the line: loaded ore carts down the rails at you
         // while the fight is on (jump clear, or knock them onto the rails: a cart smashes a man
-        // apart). Stage.updateStampede, view/OreCarts.js
-        { type: 'stampede', look: 'cart', during: 'fight', x0: 1250, x1: 2850, z: 418, d: 46, dir: -1, count: 1, speed: 9, reach: 60, period: 380, warn: 110, phase: 150 },
+        // apart). z 379: between the two rails painted on the floor (ground_workings: z 355
+        // and 403), so it runs on them. Stage.updateStampede, view/OreCarts.js
+        { type: 'stampede', look: 'cart', during: 'fight', x0: 1250, x1: 2850, z: 379, d: 46, dir: -1, count: 1, speed: 9, reach: 60, period: 380, warn: 110, phase: 150 },
       ],
       rest: { x: 2700, z: 320, kind: 'oath' },
     },
@@ -111,7 +112,7 @@ export const STAGE_MINE = {
       ],
       // the keeper of the chains: the Ghoul's kind, grown into the mine's jailer
       boss: {
-        type: 'ghoul', look: 'warden', name: 'The Chain Warden', health: 2.6, damage: 1.1, size: 1.12, // (his own painted strips: a head over the ghouls)
+        type: 'ghoul', look: 'warden', name: 'The Chain Warden', health: 5.2, damage: 1.1, size: 1.12, grow: 1.2, // (Nick, 2026-11-28: 20% bigger, double health) (his own painted strips: a head over the ghouls)
         entrance: { from: 140, to: 320, speed: 66, stepEvery: 30, awe: 20 },
         // beaten: his crimes and his sentence (stage/Sentence.js)
         sentence: {
@@ -145,7 +146,8 @@ export const STAGE_MINE = {
         { type: 'fire', look: 'steam', pipe: true, when: 'broken:steammain', x: 6620, z: 345, w: 320, d: 70, phase: 40 },
         // the hall's steam vents: the furnace's boiler blowing off through the floor grates (fire
         // on the ground is the village's; here it scalds: hiss and wisps, then a white jet)
-        { type: 'fire', look: 'steam', x: 6400, z: 340, w: 110, d: 60, phase: 0 },
+        // (both off the rails painted across the hall's floor, z 355-403: Nick 2026-11-28)
+        { type: 'fire', look: 'steam', x: 6400, z: 485, w: 110, d: 60, phase: 0 },
         { type: 'fire', look: 'steam', x: 6850, z: 470, w: 110, d: 60, phase: 105 },
       ],
       rest: { x: 5900, z: 320, kind: 'oath' },
@@ -201,12 +203,13 @@ export const STAGE_MINE = {
         { type: 'beam', look: 'rock', x: 10090, z: 450, w: 90, d: 90, period: 110, warn: 50, phase: 35 },
         { type: 'beam', look: 'rock', x: 10160, z: 380, w: 90, d: 90, period: 110, warn: 50, phase: 70 },
         { type: 'beam', look: 'rock', x: 10230, z: 470, w: 90, d: 90, period: 110, warn: 50, phase: 15 },
-        // (and on whoever stops to dig at the passage)
-        { type: 'beam', look: 'rock', x: 10780, z: 415, w: 80, d: 100, period: 120, warn: 55, phase: 50 },
+        // (and near whoever stops to dig at the passage: off to the back of the lane, not on the
+        // dig spot itself, and slower, so it keeps you moving without being unfair; Nick 2026-11-28)
+        { type: 'beam', look: 'rock', x: 10740, z: 305, w: 80, d: 70, period: 170, warn: 75, phase: 50 },
       ],
     },
     {
-      id: 'far', ground: 'm-far', groundFade: 160, name: 'THE FAR SIDE', x0: 11000, x1: 11700,
+      id: 'far', ground: 'm-far', groundFade: 360, name: 'THE FAR SIDE', x0: 11000, x1: 11700,
       spawn: { x: 11060, z: 440 },
       objective: 'Out into the light',
       hint: '',
@@ -221,7 +224,8 @@ export const STAGE_MINE = {
 
   terrain: [
     // ---- I THE MINE MOUTH: an ore cart on its rails to hop (or walk round)
-    { kind: 'block', look: 'orecart', x0: 600, x1: 690, z0: 390, z1: 470, top: 40 },
+    // (z: its wheels on the near rail painted on the mouth's floor, z ~404: Nick 2026-11-28)
+    { kind: 'block', look: 'orecart', x0: 600, x1: 690, z0: 352, z1: 396, top: 40 },
 
     // ---- III THE LIFT SHAFT: up the old workings onto the gallery, planks over the shaft
     { kind: 'block', x0: 3000, x1: 3200, ...FULL, top: 70 },              // +70

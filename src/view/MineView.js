@@ -16,6 +16,7 @@ import { DEPTH } from './depths.js';
 import { drawCastle } from './castle.js';
 import { PaintedLevel, artKey } from './levelArt.js';
 import { playSfx } from '../core/Sfx.js';
+import { FurnaceFire } from './FurnaceFire.js';
 
 const COL = {
   dark: 0x050608, rockFar: 0x0e1014, rockMid: 0x16181d, rock: 0x1f2228, rockLit: 0x3a3430,
@@ -24,6 +25,14 @@ const COL = {
   floor: 0x1a1b1f, floorLine: 0x121316,
   day: 0xb8c4cc, dayLow: 0x6a7a88,
 };
+
+// THE LAST LEAP's backdrop (Nick 2026-11-28: "its a patchwork"): one ChatGPT painting
+// (assets/env/mine/tunnel_mouth.png, 3:1) from the end of the gallery to the end of the level:
+// the mine's back wall, cracking and breaking open into a ragged tunnel mouth over the choked
+// passage, then the grey mountains and the Black Keep in the daylight. It stands in for the
+// tiled wall, the next level's sky strips and the Keep cut-out, so there's no box or seam.
+// `fade`: the share of its width faded in over the tiled wall at its left.
+const MOUTH = { x0: 10350, x1: 11700, fade: 0.12 };
 
 function rng(seed) {
   let k = seed;
@@ -44,7 +53,9 @@ export class MineBackdrop {
     if (art.has('sky')) art.layer('sky', DEPTH.sky); else this.drawDark();
     if (art.has('far')) art.layer('far', DEPTH.far - 1); else this.drawGalleries();
     if (art.has('mid')) art.layer('mid', DEPTH.far + 2); else this.drawPillars();
-    if (art.has('wall')) art.wall(Math.min(this.width, this.dayX + 60)); else this.drawWall();
+    // (the last leap's own painting, when there is one: the back wall stops under its faded left edge)
+    this.mouth = art.has('wall') && art.has('tunnel_mouth') ? MOUTH : null;
+    if (art.has('wall')) art.wall(Math.min(this.width, this.mouth ? this.mouth.x0 + (this.mouth.x1 - this.mouth.x0) * this.mouth.fade : this.dayX + 60)); else this.drawWall();
     if (art.has('ground')) art.ground(); else this.drawFloor();
     this.drawDaylight();
     this.drawSetPieces();
@@ -142,9 +153,10 @@ export class MineBackdrop {
     for (let y = top + 24; y < SETTINGS.height + 40; y += 40) g.lineBetween(-this.pad, y, end, y);
     // the ore-cart rails along the lane (they stop where the mountain opens)
     const rails = Math.min(end, this.dayX + 300);
-    g.lineStyle(3, COL.rail, 0.8).lineBetween(-this.pad, 404, rails, 404).lineBetween(-this.pad, 432, rails, 432);
+    // (where the painted floors have theirs, so they line up where a floor fades out: OreCarts RAIL_Z)
+    g.lineStyle(3, COL.rail, 0.8).lineBetween(-this.pad, 355, rails, 355).lineBetween(-this.pad, 403, rails, 403);
     g.lineStyle(4, COL.timber, 0.9);
-    for (let x = -this.pad; x < rails; x += 34) g.lineBetween(x, 400, x + 6, 436);
+    for (let x = -this.pad; x < rails; x += 34) g.lineBetween(x, 350, x + 6, 408);
     g.fillStyle(0x000000, 0.35).fillRect(-this.pad, top, end + this.pad, 26);
     if (this.dayX < this.width) g.fillStyle(COL.dayLow, 0.3).fillRect(this.dayX, top, end - this.dayX, SETTINGS.height - top + 40); // (grey daylight on the far side)
   }
@@ -154,6 +166,7 @@ export class MineBackdrop {
     if (this.dayX > this.width) return;
     const s = this.scene;
     const top = SETTINGS.world.floorTop - 50;
+    if (this.paintedMouth(top)) return;
     if (this.paintedDaylight(top)) return;
     const g = s.add.graphics().setDepth(DEPTH.floor - 1.2);
     g.fillGradientStyle(COL.day, COL.day, COL.dayLow, COL.dayLow, 1).fillRect(this.dayX, -400, this.width - this.dayX + this.pad, top + 400);
@@ -206,18 +219,40 @@ export class MineBackdrop {
     return true;
   }
 
+  // (painted) the last leap's one painting, the wall breaking open on the daylight, and the
+  // daylight coming up on the floor from the tunnel mouth (no hard edge where the cave ends)
+  paintedMouth(top) {
+    const M = this.mouth;
+    if (!M) return false;
+    const s = this.scene;
+    this.art.piece('tunnel_mouth', M.x0, M.x1, { depth: DEPTH.floor + 2.4, bottom: 60, feather: { left: M.fade, bottom: 0.2 } }); // (over the floor's back edge, its foot melting into it: no ruled line where wall meets floor; set low, so the Keep's spires come into view)
+    const x0 = this.dayX - 240; const ramp = 560;
+    const floor = s.add.graphics().setDepth(DEPTH.floor + 0.5);
+    // (from below the painting's melted foot, and itself faded in from above: no ruled line)
+    const y0 = top + 70; const fadeH = 50; const w = this.width + this.pad - x0 - ramp;
+    floor.fillGradientStyle(COL.day, COL.day, COL.day, COL.day, 0, 0.16, 0, 0.16).fillRect(x0, y0, ramp, SETTINGS.height - y0 + 40);
+    floor.fillGradientStyle(COL.day, COL.day, COL.day, COL.day, 0, 0, 0.16, 0.16).fillRect(x0 + ramp, y0 - fadeH, w, fadeH);
+    floor.fillStyle(COL.day, 0.16).fillRect(x0 + ramp, y0, w, SETTINGS.height - y0 + 40);
+    const glow = s.add.image(this.dayX - 40, top - 100, 'glow').setScale(10, 7).setTint(0xdfe8f0).setAlpha(0.16)
+      .setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.floor - 0.8);
+    this.flickers.push({ img: glow, base: 0.14, amp: 0.02, rate: 0.01 });
+    return true;
+  }
+
   // set pieces painted later (the crusher hall's furnace mouth); drips from the roof now
   drawSetPieces() {
     const hall = this.data.sections.find((sec) => sec.id === 'crusher');
-    if (hall) this.art.piece('furnace', hall.x0 + 300, hall.x0 + 900);
+    const furnace = hall && this.art.piece('furnace', hall.x0 + 300, hall.x0 + 900);
+    if (furnace) this.furnace = new FurnaceFire(this.scene, furnace); // (on fire: flames, light, embers, sparks, heat haze)
     for (let i = 0; i < 18; i++) {
       const img = this.scene.add.image(0, 0, 'dot').setTint(0x8ab8e0).setScale(0.25, 0.6).setAlpha(0.6).setDepth(DEPTH.floor + 3.5);
       this.drips.push({ img, x: Math.random() * SETTINGS.width, y: Math.random() * 400, v: 2 + Math.random() * 3 });
     }
   }
 
-  update() {
+  update(delta) {
     const t = this.scene.time.now / 16.7;
+    this.furnace?.update(Math.min(delta ?? this.scene.game.loop.delta, 100));
     for (const f of this.flickers) f.img.setAlpha(f.base + Math.sin(t * f.rate + f.base * 40) * f.amp + (Math.random() - 0.5) * f.amp * 0.3);
     const wv = this.scene.cameras.main.worldView;
     for (const d of this.drips) {
