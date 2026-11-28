@@ -161,7 +161,7 @@ const TENSION = {
 // the king's art (assets/enemies/king_vaurath_stand.png, cut at 419x830 from the concept
 // sheet): his height on screen, and his eye and the hands on his sword's pommel, where the
 // ember-fire gathers, in source pixels before the flip
-const KING_ART = { srcW: 419, srcH: 830, height: 250, eye: [283, 100], hand: [350, 330] };
+const KING_ART = { srcW: 419, srcH: 830, height: 250, eye: [282, 90], hand: [350, 330] };
 // his acts (ChatGPT, 23 Nov: assets/enemies/king_vaurath_<pose>.png, already facing left):
 // body = crown to feet in px, feetX = where his feet are, pt = the hand that does the act
 const KING_POSES = {
@@ -493,7 +493,10 @@ export class CutawayScene extends Phaser.Scene {
       // a cold rim of light behind him, and the ember-light under him that grows with his anger
       const back = this.add.image(kx, ky - 120, 'glow').setScale(4, 7).setTint(0x7050ff).setAlpha(0.18).setBlendMode(Phaser.BlendModes.ADD);
       this.kingLight = this.add.image(kx - 10, ky - 40, 'glow').setScale(3, 2).setTint(0xff6a20).setAlpha(0.06 + this.t * 0.04).setBlendMode(Phaser.BlendModes.ADD);
-      this.eyes = this.add.rectangle(ex, ey, 6, 2, 0xffa040).setBlendMode(Phaser.BlendModes.ADD);
+      // (his eye is painted already burning: this is only a soft ember shine over it, a round
+      // glow that fades at its edge, never a flat bar; Nick 28 Nov: the old 6x2 block read as
+      // a pale rectangle over his face)
+      this.eyes = this.add.image(ex, ey, 'glow').setScale(0.16, 0.12).setTint(0xffa040).setAlpha(0.8).setBlendMode(Phaser.BlendModes.ADD);
       this.hand = this.add.image(hx, hy, 'glow').setScale(0).setTint(0xff8a30).setBlendMode(Phaser.BlendModes.ADD);
       this.root.add([back, king, this.kingLight, this.eyes, this.hand]);
       // he breathes, slowly (paused while he's in one of his acts: kingPose)
@@ -508,7 +511,7 @@ export class CutawayScene extends Phaser.Scene {
       for (let i = -3; i <= 3; i++) k.fillTriangle(kx + i * 4 - 3, ky - 146, kx + i * 4 + 3, ky - 146, kx + i * 4, ky - 160 - (i % 2 ? 0 : 6));
       k.fillStyle(0xa08040, 1).fillRect(kx - 14, ky - 148, 28, 3);
       k.fillStyle(0x806030, 1).fillRect(kx - 34, ky - 70, 8, 70);
-      this.eyes = this.add.rectangle(kx, ky - 134, 16, 3, 0xffa040);
+      this.eyes = this.add.image(kx, ky - 134, 'glow').setScale(0.3, 0.12).setTint(0xffa040).setBlendMode(Phaser.BlendModes.ADD);
       this.hand = this.add.image(kx - 30, ky - 84, 'glow').setScale(0).setTint(0xff8a30).setBlendMode(Phaser.BlendModes.ADD);
       this.root.add([k, this.eyes, this.hand]);
     }
@@ -790,7 +793,7 @@ export class CutawayScene extends Phaser.Scene {
         playSfx(this, 'dkSlam', { volume: 0.8, pitch: -900, minGapMs: 0 });
         this.crack(true);
         this.stagger(this.messenger, 14);
-        this.eyes.setAlpha(1).setFillStyle(0xffd080);
+        this.eyes.setAlpha(1).setTint(0xffd080);
         this.tweens.add({ targets: this.kingLight, alpha: 0.3, duration: 120, yoyo: true });
       });
     });
@@ -837,7 +840,7 @@ export class CutawayScene extends Phaser.Scene {
           } });
         } else this.tweens.add({ targets: this.table, angle: -78, x: tx - 30, y: ty + 4, duration: 380, ease: 'Quad.easeIn', onComplete: landed });
         this.stagger(this.messenger, 20);
-        this.eyes.setAlpha(1).setFillStyle(0xffd080);
+        this.eyes.setAlpha(1).setTint(0xffd080);
       });
     });
   }
@@ -855,7 +858,7 @@ export class CutawayScene extends Phaser.Scene {
           for (const t of this.torches) this.tweens.add({ targets: t, alpha: 0.12, duration: 180, yoyo: true });
         });
       }
-      this.time.delayedCall(1400, () => { this.frame('king', 900); this.eyes.setFillStyle(0xff7a30); });
+      this.time.delayedCall(1400, () => { this.frame('king', 900); this.eyes.setTint(0xff7a30); });
     });
   }
 
@@ -959,7 +962,7 @@ export class CutawayScene extends Phaser.Scene {
       this.time.delayedCall(1500, () => {
         this.torches.forEach((t, i) => this.time.delayedCall(i * 140, () => { this.tweens.killTweensOf(t); this.tweens.add({ targets: t, alpha: 0.08, duration: 300 }); }));
         this.tweens.add({ targets: this.kingLight, alpha: 0, duration: 600 });
-        this.eyes.setFillStyle(0xff5a20);
+        this.eyes.setTint(0xff5a20);
       });
     });
   }
@@ -998,7 +1001,7 @@ export class CutawayScene extends Phaser.Scene {
         this.hand.setAlpha(1);
         this.tweens.add({ targets: this.hand, scale: 3.4, duration: 900, ease: 'Back.easeOut' });
         this.tweens.add({ targets: this.kingLight, alpha: 0.6, duration: 900 });
-        this.eyes.setFillStyle(0xffd080).setAlpha(1);
+        this.eyes.setTint(0xffd080).setAlpha(1);
         playSfx(this, 'fireWhoosh', { volume: 1, pitch: -500, minGapMs: 0 });
         this.relight();
       });
