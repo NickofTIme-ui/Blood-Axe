@@ -118,7 +118,8 @@ All art comes from ChatGPT (Nick, 12 October 2026). The game already looks for t
 
 The first sheet was pixel-art styled and only ~330 px a figure, cut down to 205 px and drawn
 under the 1.5x render zoom, so it looked mushy next to the painted heroes. Repainted in
-ChatGPT (from a screenshot of the old sheet) in the painterly style of the other HD NPCs:
+ChatGPT (from a screenshot of the old sheet, then redone the same day with his portrait
+as the face reference, since Nick flagged the first pass no longer looked like him) in the painterly style of the other HD NPCs:
 one 3x3 sheet on flat magenta, same nine poses in the same order. Cut clean offline (magenta
 unmixed to alpha, each pose's feet put on one baseline) into the 9-frame transparent strip
 `assets/sprites/npc/vincent.png`, imported at 420 px and drawn at VINCENT_DRAW (VincentView.js).
