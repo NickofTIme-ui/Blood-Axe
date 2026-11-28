@@ -6,6 +6,12 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 28 November 2026 (cloud, thread "Make the crusher hall furnace blaze"; ON MAIN (Nick "push all finnished work"),
+  was branch claude/project-thread-fzbazz). LEVEL 3 CRUSHER HALL FURNACE ON FIRE (view/FurnaceFire.js, wired in
+  MineView.drawSetPieces): the painted fire strip (FX.firepit) roaring in the mouth and licking over the arch,
+  breathing light on the rock and a firelight pool on the floor, rising embers (mouth + chimney), spark spits, a
+  roar every 4-8 s (flames double, spark spray, whoosh, tiny shake when near), heat-haze displacement on the
+  painted furnace (WebGL), chimney smoke. Fire crackle swells near it (counts as a roof-fire run). No new art files.
 - 28 November 2026 (cloud, thread "Fix iron guards flickering"; ON MAIN (Nick "push all finished work"); was branch
   claude/project-thread-bseu01). SEE-THROUGH ENEMIES FIXED: cutting enemy strips painted on black treated anything darker than 14 and
   joined to the edge as background, which ate holes through dark iron and cloaks (Iron Guards, Crown Guard, arbalesters,
