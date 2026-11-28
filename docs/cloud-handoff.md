@@ -6,6 +6,12 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 28 November 2026 (cloud, thread "Improve the runaway mine cart"; local commit, NOT pushed yet, waiting on Nick's
+  "push"). Level 3: the runaway ore cart now runs ON the rails painted on the Workings' floor (lane z 379; rails z 355/403,
+  view/OreCarts.js RAIL_Z), the parked cart at the mine mouth sits on its rails (z 352-396), the code-drawn rails line up
+  with the painted ones, and the Crusher Hall's first steam vent moved off the rails (z 485). Cart effects redone with the
+  painted fx (fx-streak/fx-flash/fxa-impact/fxa-dust): wheel sparks and glow, hot rail trail, dust wake, ore bouncing off,
+  rattle; a big impact + dust + shake when it runs someone down (StageView hazardHit -> oreCartImpact).
 - 27 November 2026 (cloud, thread "Fix iron guards flickering"; ON MAIN (Nick "push all"); was branch
   claude/project-thread-bseu01). Level 5 Iron Guards (`ironclad`) no longer strobe solid white each time a light blow glances off
   their plate (CombatSystem sets `glintAt` instead of `flash` on a glance; SpriteEnemyView gives a short cold steel
