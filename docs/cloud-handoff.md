@@ -6,6 +6,14 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 28 November 2026 (cloud, thread "Fix iron guards flickering"; ON MAIN (Nick "push all finished work"); was branch
+  claude/project-thread-bseu01). SEE-THROUGH ENEMIES FIXED: cutting enemy strips painted on black treated anything darker than 14 and
+  joined to the edge as background, which ate holes through dark iron and cloaks (Iron Guards, Crown Guard, arbalesters,
+  grunts and most others). Enemy strips now use bgLevel 'auto' (stripImporter blackLevel: just above the sheet's own
+  edge black, 3 on a clean sheet). Lightning-through-armour look mocked up for Nick's OK
+  (/mnt/project-files/iron-guard-flicker/lightning-armour-mockup.jpg); not built in the game yet.
+- 28 November 2026 (cloud, thread "Give catapult their own impact marker"; branch claude/project-thread-8zswfo, NOT on
+  main until Nick says push). Catapult stones (levels 3, 4, and the Keep's embers) no longer borrow the arrows' rune
 - 28 November 2026 (cloud, thread "Give catapult their own impact marker"; ON MAIN (Nick "push all"); was branch claude/project-thread-8zswfo,
   pushed 28 Nov). Catapult stones (levels 3, 4, and the Keep's embers) no longer borrow the arrows' rune
   circle: a ChatGPT-painted cracked, scorched ember ring (assets/fx/catapult-mark.png, raw in project files
