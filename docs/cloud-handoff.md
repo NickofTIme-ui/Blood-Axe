@@ -6,6 +6,10 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 28 November 2026 (cloud, thread "Make the Chain Warden 20% bigger"; ON MAIN, Nick "push all"). LEVEL 3 BOSS,
+  THE CHAIN WARDEN: 20% bigger and double health (Nick). New boss field `grow` (data/stageMine.js boss: health 5.2,
+  grow 1.2) runs entities/Enemy.js `grow()` from Stage.makeBoss: drawn bigger AND body, every swing's hitbox and the
+  AI's reach scale with him (the same code a kind's `tuned` size uses). Hook range unchanged.
 - 28 November 2026 (cloud, thread "Paint chains and prisoners in level 3"; ON MAIN 2026-11-28, Nick "push all
   finnished work"; bundle /mnt/project-files/level3-chains/chains.bundle). LEVEL 3 WORKINGS: the chained
   prisoners' code-drawn grey chain is now ChatGPT art (assets/env/mine/chain.png, laid cuff-to-ring by

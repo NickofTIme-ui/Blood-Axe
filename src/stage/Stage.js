@@ -116,7 +116,7 @@ import { updateDropGate, updateCaltrops } from './GatesTraps.js';
 import { Tutorial } from './Tutorial.js';
 import { STAGE, PICKUPS, PROPS, PROP_LOOKS, PROP_VARIANTS } from '../data/stage.js';
 import { ENEMIES, HORDE_SIZE } from '../data/enemies.js';
-import { createEnemy, offscreenX, inView } from '../entities/Enemy.js';
+import { createEnemy, grow, offscreenX, inView } from '../entities/Enemy.js';
 import { toWorldBox, overlaps } from '../combat/Boxes.js';
 import { Terrain, PIT_LOST, STEP } from './Terrain.js';
 import { Story } from './Story.js';
@@ -808,6 +808,7 @@ export class Stage {
       meleeMult: (base.meleeMult ?? 1) * def.damage,
       knockdownFrames: Math.round((base.knockdownFrames ?? 40) * 0.6),
     };
+    if (def.grow) grow(boss, def.grow); // (grown: drawn bigger AND hit and hurt over more ground)
     boss.health = boss.stats.maxHealth;
     boss.dye = null; // (his own colours: no grunt's dye)
     boss.phase = 0; // (how many of his phase thresholds he has passed)
