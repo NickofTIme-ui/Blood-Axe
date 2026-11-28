@@ -458,17 +458,24 @@ export class EnemyBrain extends Controller {
 function retune(f) {
   const s = f.stats;
   const { size = 1, damage = 1, speed = 1 } = s.tuned;
-  const box = (b) => ({ x: b.x * size, y: b.y * size, w: b.w * size, h: b.h * size });
+  grow(f, size, { tunedSize: size }); // (grown as a kind, not a giant: he can still be grabbed)
+  f.stats.meleeMult = s.meleeMult * damage;
+  f.stats.walkSpeed = s.walkSpeed * speed; f.stats.depthSpeed = s.depthSpeed * speed;
+}
+
+// Bigger in every way that counts: drawn bigger, and the body, every swing's hitbox and the
+// reach his brain fights at all grow with him (a kind's `tuned` size, or a boss's `grow`).
+export function grow(f, size, extra = {}) {
+  const s = f.stats;
+  const box = (b) => ({ ...b, x: b.x * size, y: b.y * size, w: b.w * size, h: b.h * size });
   const moves = {};
   for (const [k, m] of Object.entries(s.moves)) moves[k] = m.hitbox ? { ...m, hitbox: box(m.hitbox) } : m;
   f.stats = {
-    ...s, moves,
-    size: s.size * size, tunedSize: size, // (grown as a kind, not a giant: he can still be grabbed)
+    ...s, moves, ...extra,
+    size: (s.size ?? 1) * size,
     body: { ...s.body, w: Math.round(s.body.w * size), h: Math.round(s.body.h * size) },
-    meleeMult: s.meleeMult * damage,
-    walkSpeed: s.walkSpeed * speed, depthSpeed: s.depthSpeed * speed,
   };
-  const ai = { ...s.ai };
+  const ai = { ...f.controller.ai };
   for (const k of ['attackRange', 'minRange', 'threatRange']) if (Number.isFinite(ai[k])) ai[k] *= size;
   if (ai.specials) ai.specials = ai.specials.map((p) => ({ ...p, min: p.min * size, max: p.max * size }));
   f.controller.ai = ai;

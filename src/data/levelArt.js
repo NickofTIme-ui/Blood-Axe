@@ -100,9 +100,11 @@ export const LEVEL_ART = {
     ground: true,
     pieces: ['furnace', 'water_river', // (the underground river's crossings: view/TerrainView.js paintedWater)
       'stone_0', 'stone_1', 'stone_2', 'timber_bridge', 'ore_cart', 'ore_cart_broken', 'lift', 'lift_chain', 'planks_rotten', 'portcullis', 'pillar', 'chasm', 'chasm_wide', 'keep_far',
+      'chain', // (the prisoners' chain: one long straight run of links, laid post to ankle by view/NpcView.js paintedChain: ChatGPT 2026-11-28)
       'tunnel_mouth'], // (the last leap's back wall breaking open on the daylight, ONE painting: view/MineView.js paintedMouth) // (its stepping stones and the pit-prop bridge, cut out: ChatGPT 2026-11-26)
     props: {
-      shackle: { file: 'prop_shackle.png', pair: true }, counterweight: { file: 'prop_counterweight.png', pair: true },
+      shackle: { file: 'prop_shackle.png', pair: true }, // (a tall stake, an iron band and ring; split and burst: ChatGPT 2026-11-28)
+      counterweight: { file: 'prop_counterweight.png', pair: true },
       rubble: { file: 'prop_rubble.png', pair: true },
       steammain: { file: 'prop_steammain.png', pair: true }, // (the Crusher Hall's steam main, whole and burst: ChatGPT 2026-11-26)
       crate: { file: 'prop_crate.png', pair: true, texture: 'prop-mine-crate' },
@@ -279,6 +281,14 @@ export const SPRITE_SHEETS = {
   'prisoner-a': { file: 'assets/sprites/npc/prisoner_a.png', frames: 7, height: 233 },
   'prisoner-b': { file: 'assets/sprites/npc/prisoner_b.png', frames: 7, height: 225 },
   'prisoner-c': { file: 'assets/sprites/npc/prisoner_c.png', frames: 7, height: 205 },
+  // ...and each one at the post (view/NpcView.js CHAINED): four poses, hauling on the chain,
+  // slumped, a rock over the cuff, begging; laid by tools/bake-chained-row.py with the cuff
+  // in the same place in every cell. Heights put him on his knees at about 88 px (a head bigger than the old chained cut: Nick found them small)
+  'chained-tobin': { file: 'assets/sprites/npc/chained_tobin.png', frames: 4, height: 200 },
+  'chained-hilde': { file: 'assets/sprites/npc/chained_hilde.png', frames: 4, height: 195 },
+  'chained-a': { file: 'assets/sprites/npc/chained_a.png', frames: 4, height: 208 },
+  'chained-b': { file: 'assets/sprites/npc/chained_b.png', frames: 4, height: 210 },
+  'chained-c': { file: 'assets/sprites/npc/chained_c.png', frames: 4, height: 200 },
   // Nicholas, the mountain guide (Nick in the game; docs/nicholas-art-prompts.md): 9 poses,
   // the villager sheet's order (point the way where the villager waves, brace where he
   // cowers, sit wounded) and a ninth, lying dead. Until it's painted he walks on the
@@ -330,10 +340,12 @@ export const SPRITE_SHEETS = {
   'horse-pull': { file: 'assets/fx/horse_pull.png', frames: 8, height: 300 },
   // the Crusher's strips: each is scaled to its tallest pose (the hammer hauled up, the
   // sparks, the dust), and the machine is painted at a different size in each, so each
-  // strip has its own height that keeps the hull and wheels the walk's size (matched by eye
-  // on the rear wheel and hull; it shrank by a quarter in the slam at one height for all)
+  // strip has its own height that keeps the hull and wheels the walk's size. Measured
+  // (2026-11-28) on the rear wheel's rim, the hull (chimney to the rear badge) and the
+  // machine's area without its smoke: the wreck had been cut ~20% small, so the machine
+  // shrank the moment it died (Nick: "ore crushers sometimes shrink"); the slam ~3% small
   'crusher-walk': { file: 'assets/enemies/strips/crusher_walk.png', frames: 6, height: 380 },
   'crusher-atk1': { file: 'assets/enemies/strips/crusher_atk1.png', frames: 4, height: 395 },
-  'crusher-heavy': { file: 'assets/enemies/strips/crusher_heavy.png', frames: 5, height: 495 },
-  'crusher-doom': { file: 'assets/enemies/strips/crusher_doom.png', frames: 5, height: 355 },
+  'crusher-heavy': { file: 'assets/enemies/strips/crusher_heavy.png', frames: 5, height: 510 },
+  'crusher-doom': { file: 'assets/enemies/strips/crusher_doom.png', frames: 5, height: 410 },
 };

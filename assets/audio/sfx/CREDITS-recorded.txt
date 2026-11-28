@@ -88,3 +88,9 @@ ui-move, ui-select, ui-confirm, ui-error, ui-back.mp3
     https://kenney.nl/assets/interface-sounds  (taken from github.com/Calinou/kenney-interface-sounds)
 
 All sounds were trimmed, made mono, filtered, faded and levelled; none were otherwise changed.
+
+ORE CRUSHER (2026-11-28)
+crusher-clank-1..4.mp3, crusher-wreck-1..2.mp3
+    Kenney "Impact Sounds" (metal heavy/light), CC0 1.0 (www.kenney.nl); mixed by
+    tools/sfx-gen/crusher-kenney.sh. Details in kenney-LICENSE.txt. No new credit line needed
+    (Kenney is already in the paste line above).

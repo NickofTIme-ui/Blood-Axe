@@ -6,6 +6,17 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 28 November 2026 (cloud, thread "Make the Chain Warden 20% bigger"; ON MAIN, Nick "push all"). LEVEL 3 BOSS,
+  THE CHAIN WARDEN: 20% bigger and double health (Nick). New boss field `grow` (data/stageMine.js boss: health 5.2,
+  grow 1.2) runs entities/Enemy.js `grow()` from Stage.makeBoss: drawn bigger AND body, every swing's hitbox and the
+  AI's reach scale with him (the same code a kind's `tuned` size uses). Hook range unchanged.
+- 28 November 2026 (cloud, thread "Paint chains and prisoners in level 3"; ON MAIN 2026-11-28, Nick "push all
+  finnished work"; bundle /mnt/project-files/level3-chains/chains.bundle). LEVEL 3 WORKINGS: the chained
+  prisoners' code-drawn grey chain is now ChatGPT art (assets/env/mine/chain.png, laid cuff-to-ring by
+  NpcView.paintedChain), the post is repainted taller with an iron ring (prop_shackle.png, drawn 3x pr.w), and Tobin,
+  Hilde and the three miners each have a 4-pose chained sheet (assets/sprites/npc/chained_*.png: pull, slump, smash,
+  beg; CHAINED_CUFF in NpcView.js says where the cuff is), a head bigger than before. New rows:
+  tools/bake-chained-row.py (CUFFS=i:x,y fixes a missed cuff by hand).
 - 28 November 2026 (cloud, thread "Make the crusher hall furnace blaze"; ON MAIN (Nick "push all finnished work"),
   was branch claude/project-thread-fzbazz). LEVEL 3 CRUSHER HALL FURNACE ON FIRE (view/FurnaceFire.js, wired in
   MineView.drawSetPieces): the painted fire strip (FX.firepit) roaring in the mouth and licking over the arch,
@@ -2284,3 +2295,12 @@ letterbox, scene V line fixed and retitled "NO ONE LEFT TO SEND", painted war ta
 - Now ONE ChatGPT painting, `assets/env/mine/tunnel_mouth.png` (2172x724): the mine wall cracking open into a tunnel mouth, grey mountains, the Black Keep. Drawn by `MineView.paintedMouth` from x 10350 to 11700 over the floor's back edge (depth floor+2.4, feathered left and bottom); the tiled wall stops under its left fade; the ascent strips/keep_far are not drawn when it exists. The far side's ground fade is wider (360).
 - `rubble_wall.png` replaced by a ChatGPT rockfall heap on magenta (the passage block keeps its collision; `TerrainView.drawRubble` draws it at its own aspect, 290 wider than the block).
 - Raw paintings, prompt and before/after: project files `leap-blend/`.
+
+## Cloud, 2026-11-28: Ore Crusher size + sounds (thread "Fix ore crusher shrinking and sounds")
+- The wreck strip (`crusher-doom`) was cut ~20% small, so the machine shrank the instant it died; the slam ~3% small.
+  Measured on the rear wheel, the hull and the smoke-free area; heights now walk 380 / atk1 395 / heavy 510 / doom 410
+  (data/levelArt.js SPRITE_SHEETS). atk1 measured within ~4% of the walk, left alone.
+- Sounds: the Crusher no longer grunts and screams with a man's voice. Struck: `crusherClank` (4 takes, every blow,
+  130ms per machine); killed: `crusherWreck` (2 takes, crash + clatter + steam, plays even on a finisher). Made by
+  tools/sfx-gen/crusher-kenney.sh from Kenney CC0 metal impacts (tools/sfx-gen/kenney-metal/); credits in
+  kenney-LICENSE.txt and CREDITS-recorded.txt. Flesh-bite and body-thud hit sounds skip `machine` defenders.
