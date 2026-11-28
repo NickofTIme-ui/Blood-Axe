@@ -68,7 +68,7 @@ export const STAGE_ASCENT = {
         {
           "kind": "barrel",
           "look": "keg2",
-          "x": 1220,
+          "x": 1120,
           "z": 306,
           "drop": null
         }
@@ -153,7 +153,7 @@ export const STAGE_ASCENT = {
       "props": [
         {
           "kind": "urn",
-          "x": 2480,
+          "x": 2560,
           "z": 310,
           "drop": "charm",
           "secret": true
@@ -208,7 +208,7 @@ export const STAGE_ASCENT = {
           "kind": "barrel",
           "look": "keg2",
           "x": 4170,
-          "z": 300,
+          "z": 320,
           "drop": null
         },
         {
@@ -314,14 +314,14 @@ export const STAGE_ASCENT = {
           "kind": "barrel",
           "look": "barrel-grey",
           "x": 4850,
-          "z": 302,
+          "z": 322,
           "drop": null
         },
         {
           "kind": "crate",
           "look": "crate-v6",
-          "x": 5580,
-          "z": 490,
+          "x": 5830,
+          "z": 480,
           "drop": "mana"
         }
       ],
@@ -569,7 +569,7 @@ export const STAGE_ASCENT = {
         {
           "kind": "barrel",
           "x": 8200,
-          "z": 300,
+          "z": 345,
           "drop": null
         },
         {
@@ -744,36 +744,32 @@ export const STAGE_ASCENT = {
   ],
   "lanterns": [
     {
-      "x": 500,
-      "z": 290
+      "x": 700,
+      "z": 322
     },
     {
-      "x": 1600,
-      "z": 290
+      "x": 1800,
+      "z": 322
     },
     {
-      "x": 2900,
-      "z": 290
+      "x": 2250,
+      "z": 322
     },
     {
-      "x": 3500,
-      "z": 290
+      "x": 3420,
+      "z": 322
     },
     {
-      "x": 4600,
-      "z": 290
+      "x": 4480,
+      "z": 322
     },
     {
-      "x": 5600,
-      "z": 290
+      "x": 5760,
+      "z": 322
     },
     {
-      "x": 7700,
-      "z": 290
-    },
-    {
-      "x": 9100,
-      "z": 290
+      "x": 8960,
+      "z": 322
     }
   ],
   "bodies": [
