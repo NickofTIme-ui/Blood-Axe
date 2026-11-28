@@ -9,7 +9,7 @@ import {siegeFlight} from './SiegeFlight.js';
 import { SETTINGS } from '../config/settings.js';
 import { PHYSICS } from '../effects/Physics.js';
 import { drawStampedeTrail } from './StampedeTrail.js';
-import { drawOreCarts, drawWardenHook } from './OreCarts.js';
+import { drawOreCarts, drawWardenHook, hideOreCarts, oreCartImpact } from './OreCarts.js';
 import { hookLine } from '../stage/WardenHook.js';
 import { DEPTH } from './depths.js';
 import { PICKUPS, PROPS, PROP_LOOKS } from '../data/stage.js';
@@ -46,6 +46,11 @@ const SIEGE_STONE = { radius: 21 };
 // The painted landing marker (drawLandingMark): its width against the danger circle's (the
 // painting's soft edge runs a little past the ring), and how flat it lies on the ground
 const VOLLEY_MARK = { reach: 1.1, flat: 0.375 };
+// A catapult stone's own landing mark (assets/fx/catapult-mark.png, Nick 2026-11-28: the
+// arrows' circle stretched onto a stone looked wrong): cracked, scorched ground in a heavy
+// ember ring. Its width against the danger circle's, how flat it lies, how bright it stays
+// between the first flash and the last third, and how long that flash lasts (fixed ticks).
+const CATAPULT_MARK = { reach: 1.15, flat: 0.4, rest: 0.4, flash: 30 };
 // An arrow volley (Stage bombard `look: 'arrows'`): arrows a volley; how far through the
 // warning they're loosed (they fly the rest); the arrow texture's size (drawn at 2x) and its
 // scale on screen, its length there; how long (ms) the spent ones stay standing in the ground
@@ -1459,6 +1464,7 @@ export class StageView {
     hz.fire?.clear();
     for (const q of hz.stoneImgs ?? []) q.used = false;
     for (const q of hz.markImgs ?? []) q.used = false;
+    for (const q of hz.catImgs ?? []) q.used = false;
     for (const s of shells) {
       s.gy ??= this.stage.terrain ? Math.max(0, this.stage.terrain.groundAt(s.x, s.z)) : 0;
       const k = Math.max(0, Math.min(1, (hz.t - s.from) / Math.max(1, s.land - s.from)));
@@ -1466,8 +1472,9 @@ export class StageView {
       const R = hz.radius ?? 64;
       g.fillStyle(0x000000, 0.15 + 0.5 * k).fillEllipse(s.x, gy, R * (0.5 + 1.1 * k), R * 0.38 * (0.5 + 1.1 * k));
       // Enemy catapult targets flash for 30 fixed ticks (half a second).
-      const showMark=hz.look==='arrows'||hz.friendly||hz.t-s.from<30;
-      if (showMark && !this.drawLandingMark(hz, s, gy, R, k)) g.lineStyle(2, hz.friendly ? 0xd8e8ff : 0xff5a3a, 0.25 + 0.55 * k).strokeEllipse(s.x, gy, R * 2, R * 0.75);
+      const stone = hz.look !== 'arrows' && !hz.friendly;
+      if (stone && this.drawCatapultMark(hz, s, gy, R, k)) { /* (its own painted mark) */ }
+      else if ((!stone || hz.t - s.from < CATAPULT_MARK.flash) && !this.drawLandingMark(hz, s, gy, R, k)) g.lineStyle(2, hz.friendly ? 0xd8e8ff : 0xff5a3a, 0.25 + 0.55 * k).strokeEllipse(s.x, gy, R * 2, R * 0.75);
       if (hz.look === 'arrows') { if (k >= ARROWS.loose) this.drawArrows(st, s, gy, (k - ARROWS.loose) / (1 - ARROWS.loose), hz); continue; }
       if (k < (hz.destructive ? .38 : .45)) continue;
       if (hz.friendly) {
@@ -1494,6 +1501,7 @@ export class StageView {
     }
     for (const im of hz.stoneImgs ?? []) if (!im.used) im.setVisible(false);
     for (const im of hz.markImgs ?? []) if (!im.used) im.setVisible(false);
+    for (const im of hz.catImgs ?? []) if (!im.used) im.setVisible(false);
     hz.fire?.setVisible(shells.length > 0);
   }
 
@@ -1514,6 +1522,28 @@ export class StageView {
     im.setPosition(s.x, gy).setDisplaySize(size, size * VOLLEY_MARK.flat)
       .setAlpha(Math.min(1, 0.3 + 0.9 * k)).setDepth(s.z - 0.5).setVisible(true);
     if (hz.friendly) im.setTint(0xb8d0ff); else im.clearTint();
+    return true;
+  }
+
+  // Where a catapult stone will land: its own painted mark (assets/fx/catapult-mark.png),
+  // ground cracked and scorched inside a heavy ember ring, not the arrows' rune circle. It
+  // slams in bright as the stone is loosed, settles back while it's in the air, then burns
+  // up hot and throbs as the stone comes down, closing in a little onto the spot. False
+  // when the painting isn't in (the arrows' mark stands in).
+  drawCatapultMark(hz, s, gy, R, k) {
+    if (!this.scene.textures.exists('catapult-mark')) return false;
+    hz.catImgs ??= [];
+    const i = hz.shells.indexOf(s);
+    const im = hz.catImgs[i] ??= this.scene.add.image(0, 0, 'catapult-mark');
+    im.used = true;
+    const since = hz.t - s.from;
+    const flash = Math.max(0, 1 - since / CATAPULT_MARK.flash);
+    const late = Math.max(0, (k - 0.6) / 0.4);
+    const throb = 1 + 0.05 * late * Math.sin(hz.t * 1.1);
+    const size = R * 2 * CATAPULT_MARK.reach * (1.12 - 0.12 * k + 0.1 * flash) * throb;
+    const a = Math.min(1, CATAPULT_MARK.rest + flash * 0.6 + late * 0.6 + 0.08 * late * Math.sin(hz.t * 1.1));
+    im.setPosition(s.x, gy).setDisplaySize(size, size * CATAPULT_MARK.flat)
+      .setAlpha(a).setDepth(s.z - 0.5).setVisible(true);
     return true;
   }
 
@@ -1843,7 +1873,7 @@ export class StageView {
     const on = S.phase !== 'idle' && Math.max(...xs) > cam.x - 200 && Math.min(...xs) < cam.right + 200;
     g.setVisible(on); hg.setVisible(on);
     for (const sp of hz.horseImgs ?? []) sp.setVisible(false);
-    for (const sp of hz.cartImgs ?? []) sp.setVisible(false);
+    hideOreCarts(hz);
     if (!on) return;
     if (hz.look === 'cart') { drawOreCarts(this, hz, cam, S, g, hg); return; } // (the mine's runaway ore carts)
     const t = this.scene.time.now / 16.7;
@@ -2286,7 +2316,10 @@ export class StageView {
         this.scene.gore.spawn({ x: d.x + rand(-45, 45), z: d.z + rand(0, 24), h: rand(0, 60), vx: (hz.dir ?? 1) * rand(30, 160), vz: rand(20, 120), vh: rand(40, 140), tint: i % 4 ? 0x8a7a64 : 0xff8a30, scale: rand(0.7, 1.5), decal: false, life: rand(30, 55) });
       }
     });
-    ev.on('hazardHit', ({ fighter, kind }) => { if (kind === 'arrow') this.pinArrows(fighter); });
+    ev.on('hazardHit', ({ hazard, fighter, kind }) => {
+      if (kind === 'arrow') this.pinArrows(fighter);
+      if (kind === 'trample' && hazard?.look === 'cart') oreCartImpact(this, hazard, fighter); // (the mine's runaway cart runs someone down)
+    });
     ev.on('shellLaunch', ({ hazard: hz }) => {
       if (hz.look === 'arrows') {
         // the bowmen loose: a hiss of arrows overhead, the posts' bowmen lean into it

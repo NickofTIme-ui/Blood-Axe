@@ -16,6 +16,7 @@ import { DEPTH } from './depths.js';
 import { drawCastle } from './castle.js';
 import { PaintedLevel, artKey } from './levelArt.js';
 import { playSfx } from '../core/Sfx.js';
+import { FurnaceFire } from './FurnaceFire.js';
 
 const COL = {
   dark: 0x050608, rockFar: 0x0e1014, rockMid: 0x16181d, rock: 0x1f2228, rockLit: 0x3a3430,
@@ -152,9 +153,10 @@ export class MineBackdrop {
     for (let y = top + 24; y < SETTINGS.height + 40; y += 40) g.lineBetween(-this.pad, y, end, y);
     // the ore-cart rails along the lane (they stop where the mountain opens)
     const rails = Math.min(end, this.dayX + 300);
-    g.lineStyle(3, COL.rail, 0.8).lineBetween(-this.pad, 404, rails, 404).lineBetween(-this.pad, 432, rails, 432);
+    // (where the painted floors have theirs, so they line up where a floor fades out: OreCarts RAIL_Z)
+    g.lineStyle(3, COL.rail, 0.8).lineBetween(-this.pad, 355, rails, 355).lineBetween(-this.pad, 403, rails, 403);
     g.lineStyle(4, COL.timber, 0.9);
-    for (let x = -this.pad; x < rails; x += 34) g.lineBetween(x, 400, x + 6, 436);
+    for (let x = -this.pad; x < rails; x += 34) g.lineBetween(x, 350, x + 6, 408);
     g.fillStyle(0x000000, 0.35).fillRect(-this.pad, top, end + this.pad, 26);
     if (this.dayX < this.width) g.fillStyle(COL.dayLow, 0.3).fillRect(this.dayX, top, end - this.dayX, SETTINGS.height - top + 40); // (grey daylight on the far side)
   }
@@ -240,15 +242,17 @@ export class MineBackdrop {
   // set pieces painted later (the crusher hall's furnace mouth); drips from the roof now
   drawSetPieces() {
     const hall = this.data.sections.find((sec) => sec.id === 'crusher');
-    if (hall) this.art.piece('furnace', hall.x0 + 300, hall.x0 + 900);
+    const furnace = hall && this.art.piece('furnace', hall.x0 + 300, hall.x0 + 900);
+    if (furnace) this.furnace = new FurnaceFire(this.scene, furnace); // (on fire: flames, light, embers, sparks, heat haze)
     for (let i = 0; i < 18; i++) {
       const img = this.scene.add.image(0, 0, 'dot').setTint(0x8ab8e0).setScale(0.25, 0.6).setAlpha(0.6).setDepth(DEPTH.floor + 3.5);
       this.drips.push({ img, x: Math.random() * SETTINGS.width, y: Math.random() * 400, v: 2 + Math.random() * 3 });
     }
   }
 
-  update() {
+  update(delta) {
     const t = this.scene.time.now / 16.7;
+    this.furnace?.update(Math.min(delta ?? this.scene.game.loop.delta, 100));
     for (const f of this.flickers) f.img.setAlpha(f.base + Math.sin(t * f.rate + f.base * 40) * f.amp + (Math.random() - 0.5) * f.amp * 0.3);
     const wv = this.scene.cameras.main.worldView;
     for (const d of this.drips) {
