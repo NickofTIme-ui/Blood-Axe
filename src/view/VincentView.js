@@ -17,6 +17,10 @@ import { SPRITES } from './levelArt.js';
 import { playSfx } from '../core/Sfx.js';
 
 // his sheet's poses, in order (docs/vincent-art-prompts.md); run: the walk's four beats
+// his sheet is cut 420 px tall (data/levelArt.js) and drawn this much smaller: ~140 px at
+// depth scale 1 (his old size), but sharp
+const VINCENT_DRAW = 0.33;
+
 export const VINCENT_CELLS = { stand: 0, grip: 1, cower: 1, wave: 8, crank: 2, aim: 3, loose: 4, run: [5, 6, 7, 6] };
 
 const COAT = 0x30333a;
@@ -46,7 +50,7 @@ export function drawVincent(scene, holder, g, x, y, k, pose, t, dir, depth) {
     holder.vimg ??= scene.add.image(x, y, S.key, 'f0').setOrigin(0.5, 1);
     const br = Array.isArray(c) ? 0 : Math.sin(scene.time.now * 0.0026);
     holder.vimg.setTexture(S.key, `f${Math.min(i, S.count - 1)}`).setPosition(x, y + (Array.isArray(c) ? [1.5, -1, 1.5, -1][beat % 4] * k : 0))
-      .setScale(k * 0.68 * (1 - 0.008 * br), k * 0.68 * (1 + 0.018 * br)).setFlipX(dir < 0).setDepth(depth).setVisible(true);
+      .setScale(k * VINCENT_DRAW * (1 - 0.008 * br), k * VINCENT_DRAW * (1 + 0.018 * br)).setFlipX(dir < 0).setDepth(depth).setVisible(true);
     return;
   }
   holder.vimg?.setVisible(false);

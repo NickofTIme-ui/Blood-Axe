@@ -301,8 +301,10 @@ export const SPRITE_SHEETS = {
   'irvolino-freed': { file: 'assets/npcs/mill-rescue/irvolino-freed.png', frames: 8, height: 206, centre: true, grade: NPC_GRADE },
   elsbeth: {file:'assets/npcs/mill-rescue/elsbeth-row.png',frames:8,height:235,grade:NPC_GRADE},
   // Vincent, the Gatewright (view/VincentView.js; made in ChatGPT from his photo:
-  // docs/vincent-art-prompts.md): stand, grip the bars, crank, aim, loose, walk x3, wave
-  vincent: { file: 'assets/sprites/npc/vincent.png', frames: 9, height: 205 },
+  // docs/vincent-art-prompts.md): stand, grip the bars, crank, aim, loose, walk x3, wave.
+  // Repainted HD 2026-11-28 (Nick: he looked down-rezzed): painterly, cut clean beforehand
+  // (transparent), kept near its painted size (VINCENT_DRAW in VincentView.js shrinks it)
+  vincent: { file: 'assets/sprites/npc/vincent.png', frames: 9, height: 420, bg: 'magenta' },
   'scorpion-bolt': {file:'assets/sprites/npc/scorpion_bolt.png',frames:1,height:46},
   'earthbreaker-wave': {file:'assets/sprites/npc/earthbreaker_wave.png',frames:1,height:360},
   scorpion: { file: 'assets/sprites/npc/scorpion.png', frames: 1, height: 190 }, // his Gate Scorpion, side on

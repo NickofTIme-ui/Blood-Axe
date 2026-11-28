@@ -65,6 +65,10 @@ export class BootScene extends Phaser.Scene {
     this.load.image('shrine-oath-src', 'assets/env/shrine_oath.png'); // the painted oath shrine (view/TerrainView.js drawRests)
     this.load.image('water-src', 'assets/env/water.png'); // the painted stream (view/TerrainView.js drawPits)
     this.load.image('cage-src', 'assets/env/cage.png'); // the painted cage (view/NpcView.js drawCaptive)
+    // Vincent's own iron cage on the gatehouse landing, shut and broken open (ChatGPT, 2026-11-28;
+    // cut out clean beforehand, view/NpcView.js drawGatewright)
+    this.load.image('vcage-shut', 'assets/env/gates/vincent_cage_shut.png');
+    this.load.image('vcage-open', 'assets/env/gates/vincent_cage_open.png');
     this.load.image('arrow-src', 'assets/fx/arrow.png'); // the painted Ashen war arrow, cut out (view/StageView.js 'arrow-fly')
     this.load.image('lantern-src', 'assets/env/lantern.png'); // the painted lantern post (view/TerrainView.js drawLanterns)
     // the Burning Village's torch posts and the mill's raised floor (view/TerrainView.js; until

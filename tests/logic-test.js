@@ -5101,7 +5101,7 @@ test('gates: every hero walks the Iron Gates (no upgrades), without a fall, rais
     });
     assert(r.won === 1 && r.falls === 0, `${hero}: ${r.won ? 'out' : `stuck at x ${Math.round(r.x)} (${r.stage.section.id}, ${r.stage.phase})`} in ${r.secs.toFixed(0)} s, ${r.falls} falls`);
     for (const id of ['townsfolk', 'granary', 'vincent']) assert(r.rescued.includes(id), `${hero}: ${id} saved (${r.rescued})`);
-    for (const id of ['caged', 'tower', 'scorpion', 'postern', 'opening', 'gateUp', 'miners', 'convoy', 'joren', 'malgor', 'fallen', 'returned', 'bramHilde', 'keep']) assert(r.beats.includes(id)||r.stage.story.beats.find(b=>b.id===id)?.npcTalkFor, `${hero}: ${id} played or offers an optional NPC conversation (${r.beats})`);
+    for (const id of ['caged', 'tower', 'scorpion', 'postern', 'opening', 'gateUp', 'miners', 'convoy', 'joren', 'malgor', 'fallen', 'reeve', 'keep']) assert(r.beats.includes(id)||r.stage.story.beats.find(b=>b.id===id)?.npcTalkFor, `${hero}: ${id} played or offers an optional NPC conversation (${r.beats})`);
     assert(r.stage.story.beats.find(b=>b.id==='vincent').npcTalkFor==='vincent','Vincent waits for an optional conversation; it cannot block the route');
     assert(!r.beats.includes('alone'), `${hero}: not alone with the miners back (${r.beats})`);
   }
@@ -5196,7 +5196,9 @@ test('gates: Vincent, the Gatewright: caged on the landing, the gatehouse waits 
   assert(st.story.isRescued('vincent'), 'holding at his lock frees him');
   run(60 * 3, () => { p.health = p.stats.maxHealth; });
   assert(st.phase !== 'fight', `then the way on opens (${st.phase})`);
-  assert(v.state === 'gathered' && v.x === 4900, `he goes ahead to the gate (${v.state}, ${v.x})`);
+  assert(v.state === 'free' && v.x === 2575, `freed, he stands by his cage while the hero is near (${v.state}, ${v.x})`);
+  run(10, () => { p.x = 3600; p.z = 330; });
+  assert(v.state === 'gathered' && v.x === 4900, `once the hero is gone on, he goes ahead to the gate (${v.state}, ${v.x})`);
 });
 
 // the yard with Vincent saved (or not), the fight on, the hero at the back of it

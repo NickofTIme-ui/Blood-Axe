@@ -52,6 +52,8 @@ const hideView = (v) => {
 // The painted cage (assets/env/cage.png: shut on the left, broken open on the right, on
 // magenta): cut out once into 'cage-shut' and 'cage-open', each trimmed to its bars.
 const CAGE_H = 118; // drawn this tall (at depth scale 1): three men crouch in it
+const VCAGE_H = 185; // Vincent's cage: tall enough for a grown man stood gripping its bars
+const VCAGE_OX = 0.373; // (its picture is wide enough for the open door: the cage's own middle is here)
 const BODY_W = 112; // a painted fallen villager is drawn this long
 function paintedCage(scene) {
   const T = scene.textures;
@@ -397,7 +399,7 @@ export class NpcView {
     g.setDepth(n.z);
     const tun = (i) => TUNIC[(v.seed + i) % TUNIC.length];
     // (n.act: a pose the stage plays for a moment, stage/MillRescue.js jumpDown)
-    const pose = n.act ?? ((n.state === 'idle' && n.lifePose) || (n.state === 'fleeing' || n.gatherMoving ? 'run' : n.mourning ? (n.pose==='family'||n.pose==='child'?'cower':'kneel') : n.state === 'threatened' || n.cower ? 'cower' : n.state === 'trapped' ? 'wave' : 'stand'));
+    const pose = n.act ?? ((n.state === 'idle' && n.lifePose) || (n.state === 'fleeing' || n.gatherMoving ? 'run' : n.mourning ? (n.pose==='family'||n.pose==='child'?'cower':'kneel') : n.state === 'threatened' || n.cower || (n.weary && n.state === 'gathered') ? 'cower' : n.state === 'trapped' ? 'wave' : 'stand'));
     if(n.guide && ['dying','dead'].includes(n.state) && this.drawGuideDeath(n,v,y,k))return;
     if (n.state === 'dead' && SPRITES.nicholas && n.art === 'nicholas') { this.figure(g, n.x, y, k, 'lie', t, 0, 1, 'nicholas'); return; }
     if (n.pose === 'captive-kneel' && this.drawKneeling(n, v, g, y, k, t)) return;
@@ -948,13 +950,21 @@ export class NpcView {
     const show = !['safe', 'gone', 'lost'].includes(n.state) && !atEngine;
     v.halo.setVisible(caged).setPosition(n.home.x, y - 60).setDepth(n.z - 0.6).setAlpha(caged ? 0.25 + 0.2 * Math.sin(t * 0.12) : 0);
     v.shadow.setVisible(show && !caged).setPosition(n.x, y).setDepth(n.h > 0 ? n.z - 0.4 : DEPTH.shadows);
-    g.setVisible(true).setAlpha(n.state === 'free' ? Math.max(0, 1 - Math.max(0, n.t - 30) / 20) : 1).setDepth(n.z);
+    // (no fading out: freed, he stands by his cage in full view until the heroes move on)
+    g.setVisible(true).setAlpha(1).setDepth(n.z);
     const inCage = caged || n.state === 'free';
     if (inCage) {
       // the cage (painted, or iron bars drawn) where he was held
       const cx = n.home.x;
       const open = !caged;
-      if (paintedCage(s)) {
+      if (s.textures.exists('vcage-shut')) {
+        // his own painted iron cage, drawn IN FRONT of him: he's seen through its bars (their
+        // gaps are cut clear), so no bars are drawn over it in code
+        v.cage ??= s.add.image(0, 0, 'vcage-shut');
+        v.cage.setOrigin(VCAGE_OX, 1).setTexture(open && s.textures.exists('vcage-open') ? 'vcage-open' : 'vcage-shut').setPosition(cx, y + 6)
+          .setDepth(caged ? n.z + 0.5 : n.z - 0.3).setVisible(true);
+        v.cage.setScale((VCAGE_H * k) / v.cage.frame.height);
+      } else if (paintedCage(s)) {
         v.cage ??= s.add.image(0, 0, 'cage-shut').setOrigin(0.5, 1);
         // (behind him: its back panel is solid; the bars in front of him are drawn below)
         v.cage.setTexture(open ? 'cage-open' : 'cage-shut').setPosition(cx, y + 4).setDepth(n.z - 0.3).setVisible(true);
@@ -980,9 +990,15 @@ export class NpcView {
       }
     } else v.cage?.setVisible(false);
     if (!show) { hideVincent(v); return; }
-    const pose = caged ? 'grip' : n.state === 'free' ? 'wave' : 'stand';
-    const x = caged ? n.home.x : n.state === 'free' ? n.home.x + 70 : n.x;
-    drawVincent(s, v, g, x, y, k, pose, t, caged ? -1 : n.state === 'free' ? 1 : -1, n.z + 0.1);
+    // freed: a wave to the heroes, then he stands at ease by his open cage, facing them
+    const free = n.state === 'free';
+    const pose = caged ? 'grip' : free && n.t < 100 ? 'wave' : 'stand';
+    const x = caged ? n.home.x : n.x;
+    const hero = free && (this.stage.players ?? []).find((p) => p.alive);
+    const dir = caged ? -1 : hero ? (Math.sign(hero.x - x) || -1) : -1;
+    // (in his own cage he stands on its floor, up behind the front of its base)
+    const floor = caged && s.textures.exists('vcage-shut') ? 16 * k : 0;
+    drawVincent(s, v, g, x, y - floor, k, pose, t, dir, n.z + 0.1);
   }
 
   // has he something to say that no one has heard yet? (stage/Story.js updateTalk)
@@ -1174,7 +1190,7 @@ export class NpcView {
     const view=this.scene.cameras.main.worldView;
     const seen=!!n&&n.x>view.x-60&&n.x<view.right+60;
     this.fieldShout.setVisible(seen&&(!!field||!this.story?.holding));
-    if(seen){this.fieldWords.setText(field?.text??n.helpText);this.fieldShout.place(n.x,n.z-(n.h??0)-125);}
+    if(seen){this.fieldWords.setText(field?.text??n.helpText);this.fieldShout.place(n.x,n.z-(n.h??0)-(n.pose==='gatewright'&&n.state==='trapped'?VCAGE_H*depthScale(n.z)+22:125));}
   }
 }
 

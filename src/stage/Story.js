@@ -153,7 +153,7 @@ export class Story {
       if (!civilian) continue;
       if (!n && b.at != null && !b.after && (b.hold || b.calm)) {
         for(const [who] of b.lines){
-          n=this.npcs.find(q=>!q.guide&&(who.toLowerCase()===q.id||who.toLowerCase()===q.name.toLowerCase()));
+          n=this.npcs.find(q=>!q.guide&&(who.toLowerCase()===q.id||who.toLowerCase()===q.name.toLowerCase()||who===q.speaker));
           if(n)break;
         }
       }
@@ -432,7 +432,7 @@ export class Story {
       // (no help cry from the horses: they can't speak, and the stable master already calls for them: view/StableMasterView.js)
       if(!n.helpCalled&&!n.stableMaster&&n.pose!=='horses'&&['threatened','trapped'].includes(n.state)&&heroes.some(p=>Math.abs(p.x-n.x)<300&&Math.abs(p.z-n.z)<200)){
         n.helpCalled=true;n.helpAge=180;
-        n.helpText=n.rescue==='wreckage'?'HELP! I’M TRAPPED!':n.rescue==='cage'?'GET US OUT OF HERE!':n.rescue==='execution'?'HELP! CUT ME DOWN!':n.rescue==='treed'?'GET THEM OFF ME!':'HELP! OVER HERE!';
+        n.helpText=n.rescue==='wreckage'?'HELP! I’M TRAPPED!':n.rescue==='cage'?(n.pose==='gatewright'?'GET ME OUT OF HERE!':'GET US OUT OF HERE!'):n.rescue==='execution'?'HELP! CUT ME DOWN!':n.rescue==='treed'?'GET THEM OFF ME!':'HELP! OVER HERE!';
       }
       if(n.insideChurch){n.state='gone';continue;}
       if(n.stableMaster){updateStableMaster(n,heroes,T);continue;}
@@ -465,7 +465,10 @@ export class Story {
       } else if (n.state === 'escort') this.updateEscort(n, heroes);
       else if (n.state === 'guide') this.updateGuide(n, heroes);
       else if (n.state === 'free') {
-        if (n.t >= (n.freeFor ?? NPC.freeFor)) { n.state = n.flee ? 'fleeing' : 'safe'; n.t = 0; }
+        // (stay: one who stands by where he was held, in full view, until the heroes have gone
+        // on out of sight; Nick 2026-11-28: Vincent mustn't vanish the moment he's out)
+        const gone = !n.stay || heroes.every((p) => Math.abs(p.x - n.x) > NPC.offScreen * 0.8);
+        if (n.t >= (n.freeFor ?? NPC.freeFor) && gone) { n.state = n.flee ? 'fleeing' : 'safe'; n.t = 0; }
       } else if (n.state === 'fleeing') {
         const dx = n.flee.x - n.x; const dz = (n.flee.z ?? n.z) - n.z;
         const d = Math.hypot(dx, dz);
@@ -859,6 +862,7 @@ export class Story {
   free(n) {
     n.state = 'free';
     n.t = 0;
+    if (n.stay) n.x = n.home.x + n.stay; // (he steps out of his cage and stands beside it)
     this.rescued.add(n.id);
     this.world.events.emit('npcRescued', { npc: n });
     this.trigger(`rescued:${n.id}`);

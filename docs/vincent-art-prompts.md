@@ -113,3 +113,20 @@ All art comes from ChatGPT (Nick, 12 October 2026). The game already looks for t
    picks up all three files on the next load (`data/speakers.js` finds `vincent.png` by his key;
    `data/levelArt.js` `SPRITE_SHEETS.vincent`). Until then he shows as a code-drawn stand-in
    and the dialogue box shows a hooded bust with a V.
+
+## 2026-11-28 repaint (Nick: "his character looks like it's been down rezzed")
+
+The first sheet was pixel-art styled and only ~330 px a figure, cut down to 205 px and drawn
+under the 1.5x render zoom, so it looked mushy next to the painted heroes. Repainted in
+ChatGPT (from a screenshot of the old sheet) in the painterly style of the other HD NPCs:
+one 3x3 sheet on flat magenta, same nine poses in the same order. Cut clean offline (magenta
+unmixed to alpha, each pose's feet put on one baseline) into the 9-frame transparent strip
+`assets/sprites/npc/vincent.png`, imported at 420 px and drawn at VINCENT_DRAW (VincentView.js).
+
+His cage on the gatehouse landing is his own now too (`assets/env/gates/vincent_cage_shut.png`,
+`vincent_cage_open.png`, ChatGPT, iron gaol cage tall enough to stand in, cut clean offline).
+It's drawn in front of him so he's seen through its bars; no code-drawn bars any more. The
+wooden three-man cage (`assets/env/cage.png`) stays for the fallback only.
+
+Freed, he no longer fades out: he waves, then stands by his open cage facing the heroes
+(npc `stay`, stage/Story.js) until they've gone on out of sight, then goes ahead to the gate.

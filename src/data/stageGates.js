@@ -800,6 +800,7 @@ export const STAGE_GATES = {
       "z": 330,
       "pose": "gatewright",
       "rescue": "cage",
+      "stay": 105,
       "section": "gatehouse",
       "hold": 70,
       "gather": {
@@ -819,8 +820,8 @@ export const STAGE_GATES = {
         },
         {
           "section": "keep",
-          "x": 9660,
-          "z": 420
+          "x": 10000,
+          "z": 370
         }
       ]
     },
@@ -838,9 +839,10 @@ export const STAGE_GATES = {
         "z": 330
       },
       "gather": {
-        "x": 10060,
-        "z": 330
-      }
+        "x": 10150,
+        "z": 300
+      },
+      "weary": true
     },
     {
       "id": "granary",
@@ -855,46 +857,52 @@ export const STAGE_GATES = {
         "z": 470
       },
       "gather": {
-        "x": 10120,
-        "z": 460
-      }
+        "x": 9950,
+        "z": 330
+      },
+      "speaker": "REEVE"
     },
     {
       "id": "minersBack",
       "name": "the miners",
-      "x": 9720,
-      "z": 330,
+      "x": 10250,
+      "z": 320,
       "pose": "group",
-      "if": "saved:shelter"
+      "if": "saved:shelter",
+      "weary": true
     },
     {
       "id": "bramBack",
       "name": "Bram",
-      "x": 9880,
-      "z": 470,
-      "if": "saved:bram"
+      "x": 9890,
+      "z": 300,
+      "if": "saved:bram",
+      "weary": true
     },
     {
       "id": "hildeBack",
       "name": "Hilde",
       "x": 9920,
-      "z": 450,
-      "if": "saved:hilde"
+      "z": 285,
+      "if": "saved:hilde",
+      "weary": true
     },
     {
       "id": "jorenBack",
       "name": "Joren",
-      "x": 9580,
-      "z": 470,
-      "if": "saved:joren"
+      "x": 10300,
+      "z": 365,
+      "if": "saved:joren",
+      "weary": true
     },
     {
       "id": "convoyBack",
       "name": "the convoy's prisoners",
-      "x": 9960,
-      "z": 340,
+      "x": 10080,
+      "z": 285,
       "pose": "group",
-      "if": "saved:convoy"
+      "if": "saved:convoy",
+      "weary": true
     }
   ],
   "story": [
@@ -1344,50 +1352,26 @@ export const STAGE_GATES = {
       ]
     },
     {
-      "id": "returned",
-      "at": 9560,
-      "calm": true,
-      "if": "saved:shelter",
-      "lines": [
-        [
-          "MINER",
-          "The gate stays open. Nobody shuts it again. We'll see to that."
-        ]
-      ]
-    },
-    {
-      "id": "bramHilde",
-      "at": 9800,
-      "calm": true,
-      "if": "saved:bram",
-      "lines": [
-        [
-          "BRAM",
-          "Hilde and I hold the gatehouse. Go. Bring the rest of them home."
-        ]
-      ]
-    },
-    {
       "id": "reeve",
-      "at": 9900,
+      "at": 9800,
       "calm": true,
       "if": "rescued:granary",
       "lines": [
         [
           "REEVE",
-          "The Keep has a prison wing on its east side. Our sons are in there."
+          "The Keep has a prison wing on its east side. Our sons are in there. We can't walk another step... bring them home."
         ]
       ]
     },
     {
       "id": "postern",
-      "at": 9620,
+      "at": 9700,
       "calm": true,
       "if": "rescued:vincent",
       "lines": [
         [
           "VINCENT",
-          "There's a service door below the old well. I'll meet you there."
+          "I built that place's doors too. There's a service door below the old well. I'll meet you there."
         ]
       ]
     },
