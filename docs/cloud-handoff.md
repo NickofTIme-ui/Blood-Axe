@@ -6,6 +6,11 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 28 November 2026 (cloud, thread "Fix iron guards flickering"; ON MAIN, Nick OK'd the mockup and said push without
+  testing). LIGHTNING THROUGH ARMOUR: a shock blow (move.cut 'shock') stamps f.shockedAt; on enemies painted in metal
+  (view/ShockArmour.js METAL: ironclad, warden5, crownguard, arbalest, siegeguard, warlord, king, forgemaster) the steel
+  in his own frame glows blue-white (mask cut from the frame's grey pixels) and jagged arcs crawl point to point over
+  the plates for 48 frames. Not play-tested by Nick yet; tune brightness/arc count in ShockArmour.js if needed.
 - 28 November 2026 (cloud, thread "Make the Chain Warden 20% bigger"; ON MAIN, Nick "push all"). LEVEL 3 BOSS,
   THE CHAIN WARDEN: 20% bigger and double health (Nick). New boss field `grow` (data/stageMine.js boss: health 5.2,
   grow 1.2) runs entities/Enemy.js `grow()` from Stage.makeBoss: drawn bigger AND body, every swing's hitbox and the

@@ -28,6 +28,7 @@ import { dangerEdge, dangerGlint, isDanger } from './dangerCue.js';
 import { SENTENCE } from '../stage/Sentence.js';
 import { dyeImage } from './dye.js';
 import { chainPath, drawChain } from './chainDraw.js';
+import { ShockArmour, METAL, SHOCK } from './ShockArmour.js';
 
 // On his knees for his sentence (stage/Sentence.js) without painted kneeling art: his
 // standing frame sinks this share of his height into the floor, cropped at the knee.
@@ -312,6 +313,7 @@ export class SpriteEnemyView {
     this.chain.clear();
     this.smear.clear();
     this.hook?.setVisible(false);
+    this.shock?.hide(); // (drawn again below while it lasts)
     this.applyCut();
     if (P.hidden || this.cutAway) { this.sprite.setVisible(false); this.rig?.hide(); return; }
 
@@ -592,6 +594,11 @@ export class SpriteEnemyView {
     const holder = f.execBy;
     if (holder?.state === 'execute' && holder.exec?.kind === 'throat' && this.scene.views?.get(holder.id)?.pairActive) alpha = 0;
     s.setAlpha(alpha);
+    // lightning through his plate (view/ShockArmour.js): a man in metal, just struck by a shock blow
+    const shockAge = f.shockedAt != null ? tick - f.shockedAt : -1;
+    if (shockAge >= 0 && shockAge < SHOCK.frames && METAL.has(this.sheet.key.replace(/^enemy-/, '')) && !scared) {
+      (this.shock ??= new ShockArmour(this.scene)).draw(s, shockAge, tick);
+    } else this.shock?.hide();
 
     this.drawHook();
 
@@ -747,5 +754,6 @@ export class SpriteEnemyView {
     this.smear.destroy();
     this.hook?.destroy();
     this.rig?.destroy();
+    this.shock?.destroy();
   }
 }

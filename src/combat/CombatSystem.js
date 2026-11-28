@@ -251,6 +251,7 @@ export class CombatSystem {
     // (a blow glancing off plate doesn't flash him solid white: the Iron Guard soaks a run of
     // them without flinching, and the strobe read as him blinking off the screen. A quick
     // cold glint on the steel instead: view/SpriteEnemyView.js)
+    if (move.cut === 'shock') def.shockedAt = this.world.frame; // (lightning through his armour, if he wears any: view/ShockArmour.js)
     if (plate?.glance) def.glintAt = this.world.frame;
     else def.flash = 6;
     if (attacker) def.lastAttacker = attacker; // (a kick off a ledge into a pit is his kill)
