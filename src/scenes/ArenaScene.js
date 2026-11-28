@@ -1952,7 +1952,13 @@ export class ArenaScene extends Phaser.Scene {
     this.syncSentenceMusic();
     syncSanctuaryMusic(this);
     syncWoodMusic(this);
-    for (const v of this.views.values()) v.update();
+    for (const v of this.views.values()) {
+      v.update();
+      // (a hero the mine's falling rock took: nothing left of him to draw until he rises)
+      const gone = !!v.f?.crushed && !v.cutAway;
+      if (gone || v.crushHid) for (const k of ['sprite', 'smear', 'ghost', 'dyeOver', 'shadow', 'hpBg', 'hpFill']) if (gone || k === 'sprite' || k === 'shadow') v[k]?.setVisible?.(!gone);
+      v.crushHid = gone;
+    }
     this.fireLight?.update();
     this.liftShadows();
     this.terrainView?.update();

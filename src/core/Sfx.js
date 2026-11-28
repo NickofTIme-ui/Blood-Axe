@@ -136,6 +136,9 @@ export const SFX = {
   woodRain: 'assets/audio/sfx/wood-rain.wav',       // the wood's bed of rain and wind (looped)
   woodCrows: 'assets/audio/sfx/wood-crows.wav',     // crows going up out of the trees: caws, wings
   woodWade: 'assets/audio/sfx/wood-wade.wav',       // a step through the ford's shallows
+  collapseRumble: 'assets/audio/sfx/collapse-rumble.wav', // Hollow Mountain's chase: the mountain coming down behind you (looped; tools/sfx-gen/collapse.js)
+  collapseStart: 'assets/audio/sfx/collapse-start.wav',   // ...the crack as the wall comes on
+  collapseCrush: 'assets/audio/sfx/collapse-crush.wav',   // ...and a man it takes: stone, bone, a wet burst
 };
 
 // Recorded voices and effects (2026-11-24): cut and levelled by tools/sfx-gen/voices.py from

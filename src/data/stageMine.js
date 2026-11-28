@@ -32,6 +32,10 @@
 //   IX  THE FAR SIDE          daylight on the mountain's far face; the saved gather; on
 
 const FULL = { z0: 282, z1: 520 };
+// The chase's wall of rock (Nick 2026-11-28: "real stakes"): one constant speed the whole way
+// (no lurching, no running to catch up), and it kills whoever it touches: he bursts under it
+// and rises again at the stretch's checkpoint (Stage.updateCollapse / crushUnder).
+const WALL = { speed: 150, steady: true, lethal: true };
 
 export const STAGE_MINE = {
   id: 'hollowMountain',
@@ -151,9 +155,9 @@ export const STAGE_MINE = {
       rest: { x: 5900, z: 320, kind: 'oath' },
     },
     // ---- THE CHASE (VI-VIII): the mine coming down behind you, a wall of rock spikes that
-    // never stops. Three stretches, each a checkpoint and each faster than the last; the wall
-    // picks up where it was when you run into the next one (Stage.updateCollapse), and it
-    // lurches forward in surges. Planks that give way, a broken gallery of pillars over the
+    // never stops and never slows (WALL): touch it and you die. Three stretches, each a
+    // checkpoint; the wall picks up where it was when you run into the next one
+    // (Stage.updateCollapse). Planks that give way, a broken gallery of pillars over the
     // drop, a gauntlet of falling rock, and a last leap over the chasm to the passage.
     {
       id: 'collapse', ground: 'm-collapse', groundFade: 160, name: 'THE COLLAPSE', x0: 7300, x1: 8600,
@@ -163,7 +167,7 @@ export const STAGE_MINE = {
       waves: [],
       props: [],
       hazards: [
-        { type: 'collapse', x0: 7280, to: 8900, speed: 95, surge: { every: 300, for: 50, mult: 1.7 } },
+        { type: 'collapse', x0: 7200, to: 8900, ...WALL },
         { type: 'beam', look: 'rock', x: 7560, z: 420, w: 80, d: 80, period: 170, warn: 70, phase: 60 },
         { type: 'beam', look: 'rock', x: 7980, z: 360, w: 80, d: 80, period: 150, warn: 60, phase: 120 },
         { type: 'beam', look: 'rock', x: 8230, z: 420, w: 90, d: 90, period: 140, warn: 60, phase: 10 },
@@ -178,7 +182,7 @@ export const STAGE_MINE = {
       waves: [],
       props: [],
       hazards: [
-        { type: 'collapse', x0: 8560, to: 9900, speed: 105, damage: 28, surge: { every: 260, for: 50, mult: 1.7 } },
+        { type: 'collapse', x0: 8500, to: 9900, ...WALL },
         { type: 'beam', look: 'rock', x: 8820, z: 420, w: 90, d: 90, period: 150, warn: 60, phase: 30 },
         { type: 'beam', look: 'rock', x: 9700, z: 415, w: 90, d: 100, period: 130, warn: 55, phase: 70 },
         { type: 'beam', look: 'rock', x: 9840, z: 400, w: 90, d: 100, period: 140, warn: 60, phase: 0 },
@@ -195,7 +199,7 @@ export const STAGE_MINE = {
         { kind: 'rubble', tag: 'passage', x: 10820, z: 400, opens: 'passage', drop: null, dug: { from: 5, every: 75 } }, // (break it once and the miners behind it dig from their side too: Stage.updateDiggers)
       ],
       hazards: [
-        { type: 'collapse', x0: 9860, to: 10620, speed: 118, damage: 30, surge: { every: 220, for: 50, mult: 1.7 } },
+        { type: 'collapse', x0: 9800, to: 10620, ...WALL },
         // the gauntlet: the roof coming down in a rain of rock
         { type: 'beam', look: 'rock', x: 10020, z: 340, w: 90, d: 90, period: 110, warn: 50, phase: 0 },
         { type: 'beam', look: 'rock', x: 10090, z: 450, w: 90, d: 90, period: 110, warn: 50, phase: 35 },

@@ -169,10 +169,10 @@ const KICKED = { kinds: ['crate', 'chest'], speed: 620, range: 560, lane: 26, ra
 // most Ashen men a lane's `fodder` may bring on (no more sent while this many stand)
 const STAMPEDE = { period: 330, warn: 90, speed: 13, gap: 120, reach: 46, damage: 20, slant: 1.1, maxFoes: 12 };
 // The mine's collapse: how far ahead of the falling rock it still hits you, the damage,
-// how far on it throws him (and how much firm ground there must be: the knockdown carries him
+// how far ahead a `lethal` one takes him (its spikes in his back), how far on it throws him (and how much firm ground there must be: the knockdown carries him
 // on), and how far behind the hindmost hero it falls before it runs at `chaseMult` its speed
 // to catch up (it stays on screen, at your back)
-const COLLAPSE = { grace: 75, reach: 30, damage: 24, throw: 170, land: 120, chase: 420, chaseMult: 2.2 };
+const COLLAPSE = { grace: 75, reach: 30, kill: 85, damage: 24, throw: 170, land: 120, chase: 420, chaseMult: 2.2 };
 const BEAM = { period: 230, warn: 80, damage: 22, lethalH: 60 };
 // The Shattered Ascent's catapults (hazard 'bombard'): a volley every `period` frames, each
 // stone aimed at a hero (a little off where he stands), its landing spot shown for `warn`
@@ -513,6 +513,7 @@ export class Stage {
     p.mana = p.stats.maxMana;
     p.stamina = p.stats.maxStamina;
     p.dead = false;
+    p.crushed = false;
     p.downFor = 0;
     p.awe = 0;
     p.vx = p.vz = p.vh = 0;
@@ -1767,14 +1768,39 @@ export class Stage {
     hz.run++;
     const C = COLLAPSE;
     const last = Math.min(...this.players.filter((q) => q.alive).map((q) => q.x));
-    const k = (hz.surging ? hz.surge.mult : 1) * (last - hz.front > C.chase ? C.chaseMult : 1);
+    // (a `steady` wall comes on at one speed, never lurching or running to catch up: Nick 2026-11-28)
+    const k = hz.steady ? 1 : (hz.surging ? hz.surge.mult : 1) * (last - hz.front > C.chase ? C.chaseMult : 1);
     hz.front = Math.min(hz.to, hz.front + hz.speed * k / 60);
     for (const f of this.world.fighters) {
-      if (!f.alive || f.x > hz.front + C.reach) continue;
+      if (!f.alive || f.x > hz.front + (hz.lethal ? C.kill : C.reach)) continue;
+      // a `lethal` wall doesn't knock you on: it takes you, and you burst under it (no dodge
+      // through a falling mountain); a man kept alive by test mode is still thrown clear
+      if (hz.lethal && !f.immortal && !f.spare && !f.cinematic && !f.entering) { this.crushUnder(hz, f); continue; }
       const hit = !hz.cool.has(f.id) && !f.invincible;
       this.hurt(hz, f, hz.damage ?? C.damage, 1, 'beam');
       f.x = this.collapseLanding(f, hz.front + C.reach + (hit ? C.throw : 4));
     }
+  }
+
+  // Caught by a lethal collapse: crushed, torn apart under the rock (Gore.blowApart, thrown on
+  // ahead of it), the whole screen shaking (StageView 'collapseCrush').
+  crushUnder(hz, f) {
+    f.health = 0;
+    f.flash = 6;
+    f.fsm.change('dead');
+    const e = {
+      attacker: null, defender: f, dir: 1, kind: 'hazard', hazard: 'collapse',
+      move: { cut: 'crush', damage: 999, hitstop: 8, fx: 'trample' },
+      // (a hero's painted body can't be torn like an enemy's: he's hidden and burst in meat by
+      // StageView 'collapseCrush' / ArenaScene instead, `crushed` until he rises again)
+      x: f.x, z: f.z, h: f.h + f.stats.body.h * 0.5, damage: 999, fatality: f.team === 'player' ? 'none' : 'explode',
+    };
+    f.fatality = e.fatality;
+    f.crushed = true;
+    this.world.events.emit('hazardHit', { hazard: hz, fighter: f, kind: 'collapse' });
+    this.world.events.emit('collapseCrush', { hazard: hz, fighter: f });
+    this.world.events.emit('hit', e);
+    this.world.events.emit('kill', e);
   }
 
   // Where the collapse throws a man it caught: the first spot at or past x with firm ground
