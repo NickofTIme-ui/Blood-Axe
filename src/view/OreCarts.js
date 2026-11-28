@@ -1,59 +1,140 @@
 // OreCarts.js — Hollow Mountain's runaway ore carts (Stage 'stampede' with `look: 'cart'`):
 // the overseers knock the chocks out and a loaded cart comes down the rails at you.
-// The warning: the rails start to sing, sparks running along them from the end it comes
-// from, grit shaking down. Then it comes: a heavy cart heaped with ore, wheels throwing
-// sparks off the rails, its own lantern-light swinging. The painted cart (ore_cart.png,
-// assets/env/mine/ore_cart.png) when it exists; drawn here until then.
+// The warning: the rails start to sing, a hot glint running along them from the end it comes
+// from, grit shaking down. Then it comes: the painted cart (assets/env/mine/ore_cart.png),
+// heaped with ore, its wheels ON the rails painted across the Workings' floor, rattling,
+// throwing painted sparks off both wheels, the rail glowing hot behind it, dust boiling up in
+// its wake and ore bouncing off the heap. Whoever it runs down takes a painted impact, a burst
+// of dust and a hard shake (Nick, 2026-11-28: better effects, and on the tracks).
 import { artKey } from './levelArt.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
-const RAIL_Z = [404, 432]; // (view/MineView.js drawFloor: the two rails)
+// The two rails painted on the mine's floors (ground_workings / ground_hall: image rows ~405
+// and ~565 of 1024, laid from z 232 at 308/1024 a px): the far rail and the near one. The
+// cart runs between them (stageMine: its lane z 379), its wheels on the near rail.
+export const RAIL_Z = [355, 403];
+const CART_W = 160;          // the painted cart's width on screen
+const WHEEL_U = [-0.24, 0.22]; // its two wheels, as a share of its width from its middle (ore_cart.png)
+
+// the light and glow images a cart carries (kept, and hidden when it isn't running)
+function lights(scene, hz, i) {
+  hz.cartLights ??= [];
+  return hz.cartLights[i] ??= {
+    pool: scene.add.image(0, 0, 'glow').setTint(0xff9a40).setBlendMode(Phaser.BlendModes.ADD),
+    wheels: [0, 1].map(() => scene.add.image(0, 0, 'glow').setTint(0xffc060).setBlendMode(Phaser.BlendModes.ADD)),
+  };
+}
+
+export function hideOreCarts(hz) {
+  for (const sp of hz.cartImgs ?? []) sp.setVisible(false);
+  for (const L of hz.cartLights ?? []) { L.pool.setVisible(false); L.wheels.forEach((w) => w.setVisible(false)); }
+}
 
 export function drawOreCarts(view, hz, cam, S, g, hg) {
   const scene = view.scene;
+  const gore = scene.gore;
   const t = scene.time.now / 16.7;
+  const tick = hz.cartTick = (hz.cartTick ?? 0) + 1;
   const dir = S.dir;
   const P = S.path;
   const from = P.pts[0];
   const to = P.pts[P.pts.length - 1];
+  hideOreCarts(hz);
   if (S.phase === 'warn') {
-    // the rails singing: a run of sparks along each rail, coming from where the cart starts
+    // the rails singing: hot glints running down both rails from where the cart will come,
+    // brighter and faster as it nears, each with a short fading tail
     const w = S.warnT;
     const len = Math.abs(to.x - from.x);
-    for (let i = 0; i < 9; i++) {
-      const u = ((t * 0.018 + i / 9) % 1) * Math.min(1, 0.25 + w);
+    for (let i = 0; i < 7; i++) {
+      const u = ((t * (0.012 + 0.02 * w) + i / 7) % 1);
       const x = from.x + dir * u * len;
-      if (x < cam.x - 40 || x > cam.right + 40) continue;
+      if (x < cam.x - 60 || x > cam.right + 60) continue;
+      const a = (0.25 + 0.6 * w) * (1 - u * 0.5);
       for (const rz of RAIL_Z) {
-        g.fillStyle(0xffd27a, (0.35 + 0.5 * w) * (1 - u * 0.6)).fillRect(x - 10, rz - 1.5, 20, 3);
+        for (let k = 0; k < 6; k++) g.fillStyle(0xffb050, a * (1 - k / 6) * 0.7).fillRect(x - dir * k * 9 - 5, rz - 1.5, 10, 3);
+        g.fillStyle(0xfff0c0, a).fillRect(x - 3, rz - 2, 6, 4);
       }
+      if (w > 0.5 && Math.random() < 0.08) gore.spark(x, RAIL_Z[1], 2, 0xffc060, 4);
     }
-    // grit shaking down off the roof over the rails
-    if (Math.floor(t) % 4 === 0) {
-      scene.gore.spawn({ x: cam.x + rand(0, cam.width), z: rand(RAIL_Z[0], RAIL_Z[1]), h: rand(260, 420), vx: 0, vz: 0, vh: -rand(40, 120), tint: 0x6a5e50, texture: 'px', scale: rand(0.6, 1.2), decal: false, life: 50 });
+    // grit and little stones shaking down off the roof over the rails, and dust off the rails
+    if (tick % 3 === 0) {
+      gore.spawn({ x: cam.x + rand(0, cam.width), z: rand(RAIL_Z[0], RAIL_Z[1]), h: rand(260, 420), vx: 0, vz: 0, vh: -rand(40, 120), tint: 0x6a5e50, texture: 'px', scale: rand(0.6, 1.4), decal: false, life: 50 });
+    }
+    if (w > 0.4 && tick % 14 === 0) {
+      gore.fx('fx-dust', cam.x + rand(0, cam.width), RAIL_Z[1] - 6, RAIL_Z[1] + 1, { size: rand(50, 80), tint: 0x6a5e50, dur: 700, grow: 1.6, alpha: 0.35, drift: 10 });
     }
     return;
   }
   const CART = artKey('mine', 'ore_cart');
   const painted = scene.textures.exists(CART);
   hz.cartImgs ??= [];
-  for (const sp of hz.cartImgs) sp.setVisible(false);
   S.heads.forEach((hd, i) => {
-    const k = 1 + (hd.z - 400) / 900;
-    if (hd.x < cam.x - 200 || hd.x > cam.right + 200) return;
+    if (hd.x < cam.x - 260 || hd.x > cam.right + 260) return;
+    const yRail = RAIL_Z[1] + 1; // (the near rail's top: where its wheels run)
+    const D = RAIL_Z[1] + 2;     // (it stands on the near rail: in front of whoever is behind it)
+    // the rattle: a jolt at every rail joint, a sway of the heap
+    const jolt = Math.max(0, Math.sin(t * 1.9 + i)) ** 6 * 2.2;
+    const W = CART_W;
     if (painted) {
-      const sp = hz.cartImgs[i] ??= scene.add.image(0, 0, CART).setOrigin(0.5, 0.94);
-      sp.setPosition(hd.x, hd.z + 6).setFlipX(dir < 0).setScale((150 * k) / sp.frame.width)
-        .setAngle(Math.sin(t * 0.9 + i) * 1.2).setDepth(hd.z + 1).setVisible(true);
-    } else cart(hg, hd.x, hd.z, k, dir, t * 0.6 + i);
-    g.fillStyle(0x000000, 0.45).fillEllipse(hd.x, hd.z + 4, 150 * k, 20 * k);
-    // sparks off the rails under its wheels, thrown back behind it
-    for (let j = 0; j < 2; j++) {
-      scene.gore.spawn({ x: hd.x - dir * rand(30, 60) * k, z: RAIL_Z[j] + rand(-2, 2), h: rand(0, 6), vx: -dir * rand(60, 220), vz: rand(-10, 10), vh: rand(40, 140), tint: j ? 0xffc060 : 0xff8a30, texture: 'px', scale: rand(0.6, 1.2), decal: false, life: rand(14, 26) });
+      const sp = hz.cartImgs[i] ??= scene.add.image(0, 0, CART).setOrigin(0.5, 0.985);
+      sp.setPosition(hd.x, yRail - jolt).setFlipX(dir < 0).setScale(W / sp.frame.width)
+        .setAngle(Math.sin(t * 0.7 + i) * 0.8 - dir * jolt * 0.4).setDepth(D).setVisible(true);
+    } else cart(hg, hd.x, yRail, W / 150, dir, t * 0.6 + i);
+    // its shadow on the sleepers, and the firelight it carries (lit from its sparks)
+    g.fillStyle(0x000000, 0.5).fillEllipse(hd.x, yRail - 2, W * 0.92, 16);
+    g.fillStyle(0x000000, 0.3).fillEllipse(hd.x, RAIL_Z[0] + 8, W * 0.8, 14);
+    const L = lights(scene, hz, i);
+    const flick = 0.85 + Math.random() * 0.3;
+    L.pool.setPosition(hd.x - dir * 30, yRail - 10).setDisplaySize(W * 2.2, 70).setAlpha(0.22 * flick).setDepth(D - 0.5).setVisible(true);
+    // the rail behind it, hot from the wheels: a glowing streak fading off back up the line
+    for (let k = 0; k < 14; k++) {
+      const x = hd.x - dir * (W * 0.3 + k * 16);
+      const a = 0.55 * (1 - k / 14) ** 1.6;
+      g.fillStyle(0xff7a20, a).fillRect(x - 8, RAIL_Z[1] - 1.5, 16, 3);
+      g.fillStyle(0xff7a20, a * 0.6).fillRect(x - 8, RAIL_Z[0] - 1, 16, 2);
+    }
+    // the wheels on the rail: a hot glow where iron bites iron, and the sparks it throws
+    WHEEL_U.forEach((u, j) => {
+      const wx = hd.x + dir * u * W; // (flipped going left: the wheels mirror with it)
+      L.wheels[j].setPosition(wx, yRail - 2).setDisplaySize(46 * flick, 22 * flick).setAlpha(0.75).setDepth(D + 0.2).setVisible(true);
+      // a shower of sparks thrown back and up off the rail (long-lived, they bounce along it)
+      for (let n = 0; n < 3; n++) {
+        gore.spawn({ x: wx - dir * rand(2, 10), z: yRail + rand(-1, 2), h: rand(0, 4), vx: -dir * rand(120, 360), vz: rand(-6, 10), vh: rand(60, 260), tint: n ? 0xffc060 : 0xfff0b0, texture: 'px', scale: rand(0.5, 1.1), decal: false, life: rand(10, 24) });
+      }
+      // and every few frames the painted spark itself, streaking off behind
+      if ((tick + j * 2) % 4 === 0) {
+        gore.fx('fx-streak', wx - dir * 14, yRail - 6, D + 0.3, { size: rand(46, 70), tint: 0xffb040, add: true, dur: 110, grow: 1.4, rot: dir > 0 ? Math.PI + rand(-0.35, 0.05) : rand(-0.05, 0.35), flip: dir > 0 });
+      }
+      if ((tick + j * 5) % 11 === 0) gore.fxAnim('impact', wx, yRail - 4, D + 0.3, { size: 44, tint: 0xffa040, add: true, ms: 30, flip: Math.random() < 0.5 });
+    });
+    // dust boiling up off the sleepers in its wake
+    if (tick % 5 === 0) {
+      gore.fx('fx-dust', hd.x - dir * (W * 0.55 + rand(0, 30)), yRail - rand(8, 22), D - 0.4, { size: rand(80, 130), tint: 0x5e5448, dur: 650, grow: 1.9, alpha: 0.55, drift: rand(10, 30), flip: Math.random() < 0.5 });
+    }
+    if (tick % 13 === 0) gore.fxAnim('dust', hd.x - dir * W * 0.5, yRail - 30, D - 0.4, { size: 120, tint: 0x6a5e50, ms: 60, alpha: 0.6, flip: dir > 0 });
+    // ore jolted off the heap, bouncing down onto the rails
+    if (jolt > 1.2 && Math.random() < 0.35) {
+      gore.spawn({ x: hd.x + rand(-W * 0.3, W * 0.3), z: yRail + rand(0, 4), h: W * 0.72, vx: -dir * rand(40, 160), vz: rand(-10, 20), vh: rand(80, 200), tint: Math.random() < 0.3 ? 0x6ab4ff : 0x1c1c22, texture: 'px', scale: rand(1.2, 2.2), decal: false, life: rand(30, 50) });
     }
   });
-  hg.setDepth(S.heads.length ? Math.max(...S.heads.map((h) => h.z)) + 1 : hz.z);
+  hg.setDepth(RAIL_Z[1] + 2);
+}
+
+// It runs someone down: a painted impact where it hits, a burst of dust and splinters of
+// rail-dust, sparks, and a hard shake (StageView's hazardHit, `look: 'cart'`).
+export function oreCartImpact(view, hz, f) {
+  const scene = view.scene;
+  const gore = scene.gore;
+  const S = view.stage.stampedeState(hz);
+  const dir = S.dir;
+  const x = f.x + dir * 10; const y = f.z - 50;
+  gore.fxAnim('impact', x, y, f.z + 3, { size: 170, tint: 0xffd090, add: true, ms: 35, flip: dir < 0 });
+  gore.fx('fx-flash', x, y, f.z + 3, { size: 150, tint: 0xffc070, add: true, dur: 160, grow: 1.7 });
+  gore.fxAnim('dust', f.x, RAIL_Z[1] - 40, f.z + 2, { size: 200, tint: 0x6a5e50, ms: 70, alpha: 0.8, flip: dir < 0 });
+  gore.fx('fx-dust', f.x - dir * 30, RAIL_Z[1] - 20, f.z + 2, { size: 170, tint: 0x5e5448, dur: 800, grow: 1.8, alpha: 0.6, drift: 30 });
+  gore.spark(x, f.z, 50, 0xffc060, 14);
+  scene.fx?.shake(8, 90);
 }
 
 // a loaded ore cart side on (its wheels on the rail at x, z), wheel phase p
