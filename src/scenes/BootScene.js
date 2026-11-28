@@ -254,7 +254,7 @@ export class BootScene extends Phaser.Scene {
         try {
           // (cell: an outsize enemy's frames are cut that many times the usual size, at
           //  the same detail per pixel, so he fits his frame and stays as sharp as the rest)
-          const out = await this.cut(img, { target: target / cell, ...s, res: RES * cell }, null);
+          const out = await this.cut(img, { target: target / cell, bgLevel: 'auto', ...s, res: RES * cell }, null); // (bgLevel: stripImporter blackLevel)
           const tk = `enemy-${id}-${name}`;
           if (this.textures.exists(tk)) this.textures.remove(tk);
           const tex = this.textures.addCanvas(tk, out.canvas);
