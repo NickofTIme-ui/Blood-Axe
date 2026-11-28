@@ -100,7 +100,8 @@ export const LEVEL_ART = {
     ground: true,
     pieces: ['furnace', 'water_river', // (the underground river's crossings: view/TerrainView.js paintedWater)
       'stone_0', 'stone_1', 'stone_2', 'timber_bridge', 'ore_cart', 'ore_cart_broken', 'lift', 'lift_chain', 'planks_rotten', 'portcullis', 'pillar', 'chasm', 'chasm_wide', 'keep_far',
-      'chain'], // (the prisoners' chain: one long straight run of links, laid post to ankle by view/NpcView.js paintedChain: ChatGPT 2026-11-28) // (its stepping stones and the pit-prop bridge, cut out: ChatGPT 2026-11-26)
+      'chain', // (the prisoners' chain: one long straight run of links, laid post to ankle by view/NpcView.js paintedChain: ChatGPT 2026-11-28)
+      'tunnel_mouth'], // (the last leap's back wall breaking open on the daylight, ONE painting: view/MineView.js paintedMouth) // (its stepping stones and the pit-prop bridge, cut out: ChatGPT 2026-11-26)
     props: {
       shackle: { file: 'prop_shackle.png', pair: true }, // (a tall stake, an iron band and ring; split and burst: ChatGPT 2026-11-28)
       counterweight: { file: 'prop_counterweight.png', pair: true },
