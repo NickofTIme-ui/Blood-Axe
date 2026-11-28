@@ -273,7 +273,10 @@ export class HUDScene extends Phaser.Scene {
       D.show(line.who, line.text, fight ? 'compact' : 'full',
         line.hold ? '▶ / N / SPACE  next     ◀ / X  skip' : '▶ / N  next     ◀ / X  skip');
       // (hung under the speaker's feet when he's on screen: view/SpeakerMarker.js screenAt)
-      D.place(this.arena.speakerMarker?.screenAt() ?? null);
+      // (a painted still over the screen, e.g. Hakon handing Rurik the sword: the box keeps to
+      // the bottom edge, under the picture, so it never covers the moment. Nick, 2026-11-28)
+      const still = this.scene.isActive('Birthright');
+      D.place(still ? null : this.arena.speakerMarker?.screenAt() ?? null);
       D.setAlpha(Math.min(1, D.alpha + 0.15));
     }
     D.update(this.time.now);
