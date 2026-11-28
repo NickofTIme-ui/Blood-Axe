@@ -63,14 +63,22 @@ export class GatesFoesView {
       }
       scene.callout?.(e.left > 0 ? 'PLATE CRACKED' : 'ARMOUR OFF!', e.left > 0 ? '#ffd090' : '#ff7050', e.left > 0 ? 20 : 26);
     });
-    ev.on('dropgate:warn', () => playSfx(scene, 'gateOpen', { volume: 0.55, pitch: -500, minGapMs: 0 }));
+    // (a run of five gates: the nearest one to the heroes is loud and shakes the screen, the
+    // rest are quieter, so the one you're timing is the one you hear)
+    const near = (hz) => {
+      const d = Math.min(...this.world.fighters.filter((f) => f.alive && f.team === 'player').map((f) => Math.abs(f.x - hz.x)), 9999);
+      return d < 120 ? 1 : d < 320 ? 0.6 : 0.35;
+    };
+    ev.on('dropgate:warn', ({ hazard: hz }) => playSfx(scene, 'gateOpen', { volume: 0.55 * near(hz), pitch: -500, minGapMs: 120 }));
     ev.on('dropgate:down', ({ hazard: hz }) => {
-      scene.fx?.shake(6, 14);
-      playSfx(scene, 'gateClose', { volume: 1, pitch: -300, minGapMs: 0 });
-      playSfx(scene, 'dkSlam', { volume: 1, minGapMs: 0 });
+      const k = near(hz);
+      if (k > 0.5) scene.fx?.shake(6 * k, 14);
+      playSfx(scene, 'gateClose', { volume: k, pitch: -300, minGapMs: 90 });
+      playSfx(scene, 'dkSlam', { volume: k, minGapMs: 90 });
       for (let i = 0; i < 5; i++) scene.gore?.spark(hz.x + (Math.random() - 0.5) * 30, 300 + i * 50, 2, 0x8a7a60, 8);
     });
-    ev.on('dropgate:rise', () => playSfx(scene, 'gateOpen', { volume: 0.7, pitch: -200, minGapMs: 0 }));
+    ev.on('dropgate:rise', ({ hazard: hz }) => playSfx(scene, 'gateOpen', { volume: 0.7 * near(hz), pitch: -200, minGapMs: 120 }));
+    ev.on('dropgateSlip', () => scene.callout?.('UNDER IT!', '#ffd090', 22));
     ev.on('dropgateCrush', () => scene.callout?.('CRUSHED!', '#ff7050', 28));
     ev.on('caltrops', ({ fighter: f }) => {
       playSfx(scene, 'rogueStarHit', { volume: 0.6, pitch: -300, minGapMs: 80 });
