@@ -1307,6 +1307,14 @@ export class StageView {
     });
   }
 
+  // Where a falling thing hangs before it drops (Nick, 2026-11-28: rocks and beams seemed to
+  // appear out of thin air mid-screen): just above the top edge of the view, peeking in by
+  // `peek` px while it shakes loose, so it falls the full height of the screen.
+  skyY(gy, peek) {
+    const top = this.scene.cameras?.main?.worldView?.y ?? gy - 400;
+    return Math.min(gy - 120, top + peek);
+  }
+
   // A burning beam about to fall (Stage 'beam'): while it creaks, its shadow grows on the
   // ground under it, embers fall, and a ring marks how far it reaches; then it crashes
   // and lies there burning for a moment. Readable well before it lands.
@@ -1329,8 +1337,8 @@ export class StageView {
       // the burning beam overhead, shaking loose; in the last fifth of the warning it drops,
       // landing on the frame it strikes (Stage.updateBeam)
       const shake = Math.sin(hz.t * 1.3) * 3 * Math.min(warnT, 0.8);
-      const hang = gy - 175 + Math.min(warnT, 0.8) * 25;
-      const f = Math.max(0, (warnT - 0.8) / 0.2);
+      const hang = this.skyY(gy, 8) + Math.min(warnT, 0.7) * 14;
+      const f = Math.max(0, (warnT - 0.7) / 0.3);
       const by = hang + (gy - 12 - hang) * f * f;
       if (log) {
         log.setPosition(hz.x + shake * (1 - f), by).setRotation(Math.sin(hz.t * 0.21) * 0.08 * (1 - f)).setAlpha(1).setVisible(true);
@@ -1340,7 +1348,7 @@ export class StageView {
         g.fillStyle(0xff7a2a, 0.9).fillRect(hz.x - hz.w / 2 + 6 + shake, by + 4, hz.w - 12, 3);
       }
       if (hz.t % 4 === 0 && f === 0) {
-        this.scene.gore.spawn({ x: hz.x + rand(-hz.w / 2, hz.w / 2), z: hz.z, h: gy - by + y - 10, vx: rand(-10, 10), vz: 0, vh: -rand(10, 60), tint: 0xffa040, scale: rand(0.25, 0.5), decal: false, life: 50 });
+        this.scene.gore.spawn({ x: hz.x + rand(-hz.w / 2, hz.w / 2), z: hz.z, h: gy - by + y + 10, vx: rand(-10, 10), vz: 0, vh: -rand(10, 60), tint: 0xffa040, scale: rand(0.25, 0.5), decal: false, life: 50 });
       }
     } else if (since < 70) {
       // down: it lies across the ground, burning out
@@ -1380,12 +1388,14 @@ export class StageView {
     if (phase === 'warn') {
       this.rockfallWarning(g, hz, gy, warnT);
       // the slab working loose overhead
-      const shake = Math.sin(hz.t * 1.7) * 3 * warnT;
-      const by = gy - 250 + warnT * 26;
+      const f = Math.max(0, (warnT - 0.7) / 0.3);
+      const shake = Math.sin(hz.t * 1.7) * 3 * Math.min(warnT, 0.7) * (1 - f);
+      const hang = this.skyY(gy, -6) + Math.min(warnT, 0.7) * 14;
+      const by = hang + (gy - 30 - hang) * f * f;
       g.fillStyle(0x2a2a30, 1).fillTriangle(hz.x - hz.w / 2 + shake, by, hz.x + hz.w / 2 + shake, by - 6, hz.x + shake + 8, by + 34);
       g.fillStyle(0x4a4650, 1).fillTriangle(hz.x - hz.w / 2 + shake, by, hz.x + shake, by - 4, hz.x + shake - 6, by + 18);
-      if (hz.t % 3 === 0) {
-        this.scene.gore.spawn({ x: hz.x + rand(-hz.w / 3, hz.w / 3), z: hz.z, h: y + 230, vx: rand(-6, 6), vz: 0, vh: -rand(20, 80), tint: 0x8a8070, texture: 'px', scale: rand(0.5, 1), decal: false, life: 50 });
+      if (hz.t % 3 === 0 && f === 0) {
+        this.scene.gore.spawn({ x: hz.x + rand(-hz.w / 3, hz.w / 3), z: hz.z, h: y + gy - this.skyY(gy, 0), vx: rand(-6, 6), vz: 0, vh: -rand(20, 80), tint: 0x8a8070, texture: 'px', scale: rand(0.5, 1), decal: false, life: 50 });
       }
     } else if (since < 80) {
       // down: broken rock in a heap, the dust settling
@@ -1415,7 +1425,8 @@ export class StageView {
       g.fillCircle(hz.x + Math.cos(a) * sx * 0.5 * (0.85 + 0.15 * Math.sin(i * 3.1)), gy + Math.sin(a) * sz * 0.5, 1.5 + (i % 3));
     }
     const sway = Math.sin(hz.t * 0.3) * 2;
-    g.fillStyle(0x9a8a74, 0.12 + 0.3 * warnT).fillRect(hz.x - 2 + sway, gy - 420, 3 + warnT * 3, 420);
+    const top = this.skyY(gy, 0);
+    g.fillStyle(0x9a8a74, 0.12 + 0.3 * warnT).fillRect(hz.x - 2 + sway, top, 3 + warnT * 3, gy - top);
   }
 
   // The falling rock, painted (assets/env/mine/rockfall.png, on magenta: the slab of roof
@@ -1435,12 +1446,12 @@ export class StageView {
     const fit = (img, w) => img.setScale(w / img.frame.width);
     if (phase === 'warn') {
       this.rockfallWarning(g, hz, gy, warnT);
-      const f = Math.max(0, (warnT - 0.8) / 0.2);
-      const shake = Math.sin(hz.t * 1.7) * 3 * Math.min(warnT, 0.8) * (1 - f);
-      const hang = gy - 220 + Math.min(warnT, 0.8) * 26;
+      const f = Math.max(0, (warnT - 0.7) / 0.3);
+      const shake = Math.sin(hz.t * 1.7) * 3 * Math.min(warnT, 0.7) * (1 - f);
+      const hang = this.skyY(gy, 18) + Math.min(warnT, 0.7) * 14; // (its foot just showing under the top edge)
       fit(hz.slab, hz.w * 1.1).setPosition(hz.x + shake, hang + (gy - hang) * f * f).setDepth(hz.z + 1).setVisible(true);
       if (hz.t % 3 === 0 && f === 0) {
-        s.gore.spawn({ x: hz.x + rand(-hz.w / 3, hz.w / 3), z: hz.z, h: y + 200, vx: rand(-6, 6), vz: 0, vh: -rand(20, 80), tint: 0x8a8070, texture: 'px', scale: rand(0.5, 1), decal: false, life: 50 });
+        s.gore.spawn({ x: hz.x + rand(-hz.w / 3, hz.w / 3), z: hz.z, h: y + gy - this.skyY(gy, 0), vx: rand(-6, 6), vz: 0, vh: -rand(20, 80), tint: 0x8a8070, texture: 'px', scale: rand(0.5, 1), decal: false, life: 50 });
       }
     } else if (since < 80) {
       const a = 1 - since / 80;

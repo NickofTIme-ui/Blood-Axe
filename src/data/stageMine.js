@@ -203,8 +203,9 @@ export const STAGE_MINE = {
         { type: 'beam', look: 'rock', x: 10090, z: 450, w: 90, d: 90, period: 110, warn: 50, phase: 35 },
         { type: 'beam', look: 'rock', x: 10160, z: 380, w: 90, d: 90, period: 110, warn: 50, phase: 70 },
         { type: 'beam', look: 'rock', x: 10230, z: 470, w: 90, d: 90, period: 110, warn: 50, phase: 15 },
-        // (and on whoever stops to dig at the passage)
-        { type: 'beam', look: 'rock', x: 10780, z: 415, w: 80, d: 100, period: 120, warn: 55, phase: 50 },
+        // (and near whoever stops to dig at the passage: off to the back of the lane, not on the
+        // dig spot itself, and slower, so it keeps you moving without being unfair; Nick 2026-11-28)
+        { type: 'beam', look: 'rock', x: 10740, z: 305, w: 80, d: 70, period: 170, warn: 75, phase: 50 },
       ],
     },
     {
