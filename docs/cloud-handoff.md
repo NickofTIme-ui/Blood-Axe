@@ -6,6 +6,13 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 28 November 2026 (cloud, thread "Paint chains and prisoners in level 3"; ON MAIN 2026-11-28, Nick "push all
+  finnished work"; bundle /mnt/project-files/level3-chains/chains.bundle). LEVEL 3 WORKINGS: the chained
+  prisoners' code-drawn grey chain is now ChatGPT art (assets/env/mine/chain.png, laid cuff-to-ring by
+  NpcView.paintedChain), the post is repainted taller with an iron ring (prop_shackle.png, drawn 3x pr.w), and Tobin,
+  Hilde and the three miners each have a 4-pose chained sheet (assets/sprites/npc/chained_*.png: pull, slump, smash,
+  beg; CHAINED_CUFF in NpcView.js says where the cuff is), a head bigger than before. New rows:
+  tools/bake-chained-row.py (CUFFS=i:x,y fixes a missed cuff by hand).
 - 28 November 2026 (cloud, thread "Make the crusher hall furnace blaze"; ON MAIN (Nick "push all finnished work"),
   was branch claude/project-thread-fzbazz). LEVEL 3 CRUSHER HALL FURNACE ON FIRE (view/FurnaceFire.js, wired in
   MineView.drawSetPieces): the painted fire strip (FX.firepit) roaring in the mouth and licking over the arch,
