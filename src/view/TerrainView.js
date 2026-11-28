@@ -1112,8 +1112,11 @@ export class TerrainView {
     if (this.scene.textures.exists('rubble-wall-src')) {
       if (!this.scene.textures.exists('rubble-wall')) this.scene.textures.addCanvas('rubble-wall', keyLayer(this.scene.textures.get('rubble-wall-src').getSourceImage(), 'magenta'));
       v.art ??= this.scene.add.image(0, 0, 'rubble-wall').setOrigin(0.5, 1);
-      const h = b.top + (b.z1 - b.z0) + 30;
-      const wide = Math.min(v.art.frame.width * (h / v.art.frame.height), x1 - x0 + 180); // (no wider than the wall and a spill each side)
+      // (a heap, not a column: Nick 2026-11-28, the last leap "is a patchwork". The rockfall at
+      // its own shape, a spill wider than the passage each side, its top up to the lane's back
+      // edge, where the tunnel mouth painted behind it (view/MineView.js) takes over)
+      const wide = x1 - x0 + 290;
+      const h = wide * (v.art.frame.height / v.art.frame.width);
       v.art.setPosition((x0 + x1) / 2, b.z1 + 8).setDisplaySize(wide, h).setDepth(b.z1 + 0.5).setVisible(true);
       front.clear();
       return;

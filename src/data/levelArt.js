@@ -99,7 +99,8 @@ export const LEVEL_ART = {
     // (the back wall: heavier framing and a ladder, then a blue ore seam: ChatGPT 2026-11-26)
     ground: true,
     pieces: ['furnace', 'water_river', // (the underground river's crossings: view/TerrainView.js paintedWater)
-      'stone_0', 'stone_1', 'stone_2', 'timber_bridge', 'ore_cart', 'ore_cart_broken', 'lift', 'lift_chain', 'planks_rotten', 'portcullis', 'pillar', 'chasm', 'chasm_wide', 'keep_far'], // (its stepping stones and the pit-prop bridge, cut out: ChatGPT 2026-11-26)
+      'stone_0', 'stone_1', 'stone_2', 'timber_bridge', 'ore_cart', 'ore_cart_broken', 'lift', 'lift_chain', 'planks_rotten', 'portcullis', 'pillar', 'chasm', 'chasm_wide', 'keep_far',
+      'tunnel_mouth'], // (the last leap's back wall breaking open on the daylight, ONE painting: view/MineView.js paintedMouth) // (its stepping stones and the pit-prop bridge, cut out: ChatGPT 2026-11-26)
     props: {
       shackle: { file: 'prop_shackle.png', pair: true }, counterweight: { file: 'prop_counterweight.png', pair: true },
       rubble: { file: 'prop_rubble.png', pair: true },
