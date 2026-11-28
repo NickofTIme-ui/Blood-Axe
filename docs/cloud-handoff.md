@@ -2241,3 +2241,12 @@ letterbox, scene V line fixed and retitled "NO ONE LEFT TO SEND", painted war ta
   - `assets/env/keep/prop_archers.png` pair, texture `prop-keep-archers`. StageView.propKey now prefers a level's own `prop-<theme>-<kind>`; SiegeAnim only cuts the painting its CUTS were measured on (the gates' one).
   - `assets/env/keep/tomb.png`, `sarcophagus.png`: `look: 'tomb'` blocks (tall one when top > 150). The front-lane tombs in the Kings' Root are now top 70 (they hid the fight).
 - Code: keep crumble planks use the mine's painted duckboards; mill `crusher` fires use the smooth scorch, not the stretched grate; the drum formation's shield line stands on a slant (`formation.slant`, default 26); a boss's twin also gets his own painted look on spawn (Ser Berric was in Gladiator strips).
+
+## Cloud, 2026-11-28: Ore Crusher size + sounds (thread "Fix ore crusher shrinking and sounds")
+- The wreck strip (`crusher-doom`) was cut ~20% small, so the machine shrank the instant it died; the slam ~3% small.
+  Measured on the rear wheel, the hull and the smoke-free area; heights now walk 380 / atk1 395 / heavy 510 / doom 410
+  (data/levelArt.js SPRITE_SHEETS). atk1 measured within ~4% of the walk, left alone.
+- Sounds: the Crusher no longer grunts and screams with a man's voice. Struck: `crusherClank` (4 takes, every blow,
+  130ms per machine); killed: `crusherWreck` (2 takes, crash + clatter + steam, plays even on a finisher). Made by
+  tools/sfx-gen/crusher-kenney.sh from Kenney CC0 metal impacts (tools/sfx-gen/kenney-metal/); credits in
+  kenney-LICENSE.txt and CREDITS-recorded.txt. Flesh-bite and body-thud hit sounds skip `machine` defenders.

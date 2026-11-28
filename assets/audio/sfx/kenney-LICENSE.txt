@@ -11,3 +11,9 @@ wood-fall.wav, wood-logs.wav, wood-creak.wav, wood-snare.wav, wood-net.wav
 (Gallows Wood, 2026-11-15) are mixed by tools/sfx-gen/wood-kenney.sh from Kenney's
 "RPG Audio" (creak1, creak2, cloth1, cloth4, beltHandle1) and "Impact Sounds"
 (impactWood_heavy/medium/light, impactPlank_medium, impactSoft_heavy), CC0 1.0.
+
+crusher-clank-1..4.mp3 and crusher-wreck-1..2.mp3 (the Ore Crusher struck and wrecked,
+2026-11-28) are mixed by tools/sfx-gen/crusher-kenney.sh from Kenney's "Impact Sounds"
+(impactMetal_heavy_000..004, impactMetal_light_000..004; copies in
+tools/sfx-gen/kenney-metal/), CC0 1.0, with the wreck's crunch from mine-blast.wav above and
+its steam made from filtered noise. No credit required; credit given anyway: Kenney (kenney.nl).
