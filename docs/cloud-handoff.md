@@ -6,11 +6,16 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 28 November 2026 (cloud, thread "Give catapult their own impact marker"; branch claude/project-thread-8zswfo, NOT on
-  main until Nick says push). Catapult stones (levels 3, 4, and the Keep's embers) no longer borrow the arrows' rune
+- 28 November 2026 (cloud, thread "Give catapult their own impact marker"; ON MAIN (Nick "push all"); was branch claude/project-thread-8zswfo,
+  pushed 28 Nov). Catapult stones (levels 3, 4, and the Keep's embers) no longer borrow the arrows' rune
   circle: a ChatGPT-painted cracked, scorched ember ring (assets/fx/catapult-mark.png, raw in project files
   catapult-marker/) drawn by StageView.drawCatapultMark. It flashes in as the stone is loosed, dims while it flies, and
   burns up and throbs as it falls; it now stays visible the whole warning. Arrows and friendly stones keep volley-mark.
+- 28 November 2026 (cloud, thread "Improve the runaway mine cart"; ON MAIN, Nick "push all finnished work"). Level 3: the runaway ore cart now runs ON the rails painted on the Workings' floor (lane z 379; rails z 355/403,
+  view/OreCarts.js RAIL_Z), the parked cart at the mine mouth sits on its rails (z 352-396), the code-drawn rails line up
+  with the painted ones, and the Crusher Hall's first steam vent moved off the rails (z 485). Cart effects redone with the
+  painted fx (fx-streak/fx-flash/fxa-impact/fxa-dust): wheel sparks and glow, hot rail trail, dust wake, ore bouncing off,
+  rattle; a big impact + dust + shake when it runs someone down (StageView hazardHit -> oreCartImpact).
 - 27 November 2026 (cloud, thread "Fix iron guards flickering"; ON MAIN (Nick "push all"); was branch
   claude/project-thread-bseu01). Level 5 Iron Guards (`ironclad`) no longer strobe solid white each time a light blow glances off
   their plate (CombatSystem sets `glintAt` instead of `flash` on a glance; SpriteEnemyView gives a short cold steel
@@ -2257,6 +2262,7 @@ letterbox, scene V line fixed and retitled "NO ONE LEFT TO SEND", painted war ta
   - `assets/env/keep/prop_archers.png` pair, texture `prop-keep-archers`. StageView.propKey now prefers a level's own `prop-<theme>-<kind>`; SiegeAnim only cuts the painting its CUTS were measured on (the gates' one).
   - `assets/env/keep/tomb.png`, `sarcophagus.png`: `look: 'tomb'` blocks (tall one when top > 150). The front-lane tombs in the Kings' Root are now top 70 (they hid the fight).
 - Code: keep crumble planks use the mine's painted duckboards; mill `crusher` fires use the smooth scorch, not the stretched grate; the drum formation's shield line stands on a slant (`formation.slant`, default 26); a boss's twin also gets his own painted look on spawn (Ser Berric was in Gladiator strips).
+- Level 4 placement (2026-11-28): torches (`lanterns`) stand at z 322 on open floor, not z 290 (the painted wall foot: they drew inside rock, timbers, tents and the bridge parapet). Keep props inside the causeway band (x 4940-5660, z 350-465) or off it; nothing hanging over the gorge.
 
 ## Cloud, 2026-11-28: Ore Crusher size + sounds (thread "Fix ore crusher shrinking and sounds")
 - The wreck strip (`crusher-doom`) was cut ~20% small, so the machine shrank the instant it died; the slam ~3% small.

@@ -9,7 +9,7 @@ import {siegeFlight} from './SiegeFlight.js';
 import { SETTINGS } from '../config/settings.js';
 import { PHYSICS } from '../effects/Physics.js';
 import { drawStampedeTrail } from './StampedeTrail.js';
-import { drawOreCarts, drawWardenHook } from './OreCarts.js';
+import { drawOreCarts, drawWardenHook, hideOreCarts, oreCartImpact } from './OreCarts.js';
 import { hookLine } from '../stage/WardenHook.js';
 import { DEPTH } from './depths.js';
 import { PICKUPS, PROPS, PROP_LOOKS } from '../data/stage.js';
@@ -1873,7 +1873,7 @@ export class StageView {
     const on = S.phase !== 'idle' && Math.max(...xs) > cam.x - 200 && Math.min(...xs) < cam.right + 200;
     g.setVisible(on); hg.setVisible(on);
     for (const sp of hz.horseImgs ?? []) sp.setVisible(false);
-    for (const sp of hz.cartImgs ?? []) sp.setVisible(false);
+    hideOreCarts(hz);
     if (!on) return;
     if (hz.look === 'cart') { drawOreCarts(this, hz, cam, S, g, hg); return; } // (the mine's runaway ore carts)
     const t = this.scene.time.now / 16.7;
@@ -2316,7 +2316,10 @@ export class StageView {
         this.scene.gore.spawn({ x: d.x + rand(-45, 45), z: d.z + rand(0, 24), h: rand(0, 60), vx: (hz.dir ?? 1) * rand(30, 160), vz: rand(20, 120), vh: rand(40, 140), tint: i % 4 ? 0x8a7a64 : 0xff8a30, scale: rand(0.7, 1.5), decal: false, life: rand(30, 55) });
       }
     });
-    ev.on('hazardHit', ({ fighter, kind }) => { if (kind === 'arrow') this.pinArrows(fighter); });
+    ev.on('hazardHit', ({ hazard, fighter, kind }) => {
+      if (kind === 'arrow') this.pinArrows(fighter);
+      if (kind === 'trample' && hazard?.look === 'cart') oreCartImpact(this, hazard, fighter); // (the mine's runaway cart runs someone down)
+    });
     ev.on('shellLaunch', ({ hazard: hz }) => {
       if (hz.look === 'arrows') {
         // the bowmen loose: a hiss of arrows overhead, the posts' bowmen lean into it
