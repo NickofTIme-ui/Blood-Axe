@@ -329,10 +329,12 @@ export const SPRITE_SHEETS = {
   'horse-pull': { file: 'assets/fx/horse_pull.png', frames: 8, height: 300 },
   // the Crusher's strips: each is scaled to its tallest pose (the hammer hauled up, the
   // sparks, the dust), and the machine is painted at a different size in each, so each
-  // strip has its own height that keeps the hull and wheels the walk's size (matched by eye
-  // on the rear wheel and hull; it shrank by a quarter in the slam at one height for all)
+  // strip has its own height that keeps the hull and wheels the walk's size. Measured
+  // (2026-11-28) on the rear wheel's rim, the hull (chimney to the rear badge) and the
+  // machine's area without its smoke: the wreck had been cut ~20% small, so the machine
+  // shrank the moment it died (Nick: "ore crushers sometimes shrink"); the slam ~3% small
   'crusher-walk': { file: 'assets/enemies/strips/crusher_walk.png', frames: 6, height: 380 },
   'crusher-atk1': { file: 'assets/enemies/strips/crusher_atk1.png', frames: 4, height: 395 },
-  'crusher-heavy': { file: 'assets/enemies/strips/crusher_heavy.png', frames: 5, height: 495 },
-  'crusher-doom': { file: 'assets/enemies/strips/crusher_doom.png', frames: 5, height: 355 },
+  'crusher-heavy': { file: 'assets/enemies/strips/crusher_heavy.png', frames: 5, height: 510 },
+  'crusher-doom': { file: 'assets/enemies/strips/crusher_doom.png', frames: 5, height: 410 },
 };

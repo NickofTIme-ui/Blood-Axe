@@ -150,6 +150,9 @@ const TAKES = {
   houndBark: ['hound-bark', 10], houndGrowl: ['hound-growl', 1], houndYelp: ['hound-yelp', 2],
   horseWhinny: ['horse-whinny', 4],
   mageSpell: ['mage-spell', 4], mageStone: ['mage-stone', 4], mageFire: ['mage-fire', 3],
+  // the Ore Crusher (Kenney CC0 metal impacts, tools/sfx-gen/crusher-kenney.sh): its iron
+  // hull ringing when struck, and the machine wrecked (crash, clatter, steam)
+  crusherClank: ['crusher-clank', 4], crusherWreck: ['crusher-wreck', 2],
 };
 // ...as lists for playSfx (one take picked at random each time): REC.manPain etc.
 export const REC = {};
