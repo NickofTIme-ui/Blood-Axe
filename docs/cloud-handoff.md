@@ -10,6 +10,14 @@ branch, or ChatGPT's work gets lost.
   THE CHAIN WARDEN: 20% bigger and double health (Nick). New boss field `grow` (data/stageMine.js boss: health 5.2,
   grow 1.2) runs entities/Enemy.js `grow()` from Stage.makeBoss: drawn bigger AND body, every swing's hitbox and the
   AI's reach scale with him (the same code a kind's `tuned` size uses). Hook range unchanged.
+- 28 November 2026 (cloud, thread "Fix iron guards flickering"; ON MAIN (Nick "push all finished work"); was branch
+  claude/project-thread-bseu01). SEE-THROUGH ENEMIES FIXED: cutting enemy strips painted on black treated anything darker than 14 and
+  joined to the edge as background, which ate holes through dark iron and cloaks (Iron Guards, Crown Guard, arbalesters,
+  grunts and most others). Enemy strips now use bgLevel 'auto' (stripImporter blackLevel: just above the sheet's own
+  edge black, 3 on a clean sheet). Lightning-through-armour look mocked up for Nick's OK
+  (/mnt/project-files/iron-guard-flicker/lightning-armour-mockup.jpg); not built in the game yet.
+- 28 November 2026 (cloud, thread "Give catapult their own impact marker"; branch claude/project-thread-8zswfo, NOT on
+  main until Nick says push). Catapult stones (levels 3, 4, and the Keep's embers) no longer borrow the arrows' rune
 - 28 November 2026 (cloud, thread "Give catapult their own impact marker"; ON MAIN (Nick "push all"); was branch claude/project-thread-8zswfo,
   pushed 28 Nov). Catapult stones (levels 3, 4, and the Keep's embers) no longer borrow the arrows' rune
   circle: a ChatGPT-painted cracked, scorched ember ring (assets/fx/catapult-mark.png, raw in project files
@@ -2266,3 +2274,4 @@ letterbox, scene V line fixed and retitled "NO ONE LEFT TO SEND", painted war ta
   - `assets/env/keep/prop_archers.png` pair, texture `prop-keep-archers`. StageView.propKey now prefers a level's own `prop-<theme>-<kind>`; SiegeAnim only cuts the painting its CUTS were measured on (the gates' one).
   - `assets/env/keep/tomb.png`, `sarcophagus.png`: `look: 'tomb'` blocks (tall one when top > 150). The front-lane tombs in the Kings' Root are now top 70 (they hid the fight).
 - Code: keep crumble planks use the mine's painted duckboards; mill `crusher` fires use the smooth scorch, not the stretched grate; the drum formation's shield line stands on a slant (`formation.slant`, default 26); a boss's twin also gets his own painted look on spawn (Ser Berric was in Gladiator strips).
+- Level 4 placement (2026-11-28): torches (`lanterns`) stand at z 322 on open floor, not z 290 (the painted wall foot: they drew inside rock, timbers, tents and the bridge parapet). Keep props inside the causeway band (x 4940-5660, z 350-465) or off it; nothing hanging over the gorge.
