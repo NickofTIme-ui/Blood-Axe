@@ -143,9 +143,10 @@ export class MineBackdrop {
     for (let y = top + 24; y < SETTINGS.height + 40; y += 40) g.lineBetween(-this.pad, y, end, y);
     // the ore-cart rails along the lane (they stop where the mountain opens)
     const rails = Math.min(end, this.dayX + 300);
-    g.lineStyle(3, COL.rail, 0.8).lineBetween(-this.pad, 404, rails, 404).lineBetween(-this.pad, 432, rails, 432);
+    // (where the painted floors have theirs, so they line up where a floor fades out: OreCarts RAIL_Z)
+    g.lineStyle(3, COL.rail, 0.8).lineBetween(-this.pad, 355, rails, 355).lineBetween(-this.pad, 403, rails, 403);
     g.lineStyle(4, COL.timber, 0.9);
-    for (let x = -this.pad; x < rails; x += 34) g.lineBetween(x, 400, x + 6, 436);
+    for (let x = -this.pad; x < rails; x += 34) g.lineBetween(x, 350, x + 6, 408);
     g.fillStyle(0x000000, 0.35).fillRect(-this.pad, top, end + this.pad, 26);
     if (this.dayX < this.width) g.fillStyle(COL.dayLow, 0.3).fillRect(this.dayX, top, end - this.dayX, SETTINGS.height - top + 40); // (grey daylight on the far side)
   }
