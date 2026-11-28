@@ -10,6 +10,16 @@ branch, or ChatGPT's work gets lost.
   THE CHAIN WARDEN: 20% bigger and double health (Nick). New boss field `grow` (data/stageMine.js boss: health 5.2,
   grow 1.2) runs entities/Enemy.js `grow()` from Stage.makeBoss: drawn bigger AND body, every swing's hitbox and the
   AI's reach scale with him (the same code a kind's `tuned` size uses). Hook range unchanged.
+- 28 November 2026 (cloud, thread "Give catapult their own impact marker"; ON MAIN (Nick "push all"); was branch claude/project-thread-8zswfo,
+  pushed 28 Nov). Catapult stones (levels 3, 4, and the Keep's embers) no longer borrow the arrows' rune
+  circle: a ChatGPT-painted cracked, scorched ember ring (assets/fx/catapult-mark.png, raw in project files
+  catapult-marker/) drawn by StageView.drawCatapultMark. It flashes in as the stone is loosed, dims while it flies, and
+  burns up and throbs as it falls; it now stays visible the whole warning. Arrows and friendly stones keep volley-mark.
+- 28 November 2026 (cloud, thread "Improve the runaway mine cart"; ON MAIN, Nick "push all finnished work"). Level 3: the runaway ore cart now runs ON the rails painted on the Workings' floor (lane z 379; rails z 355/403,
+  view/OreCarts.js RAIL_Z), the parked cart at the mine mouth sits on its rails (z 352-396), the code-drawn rails line up
+  with the painted ones, and the Crusher Hall's first steam vent moved off the rails (z 485). Cart effects redone with the
+  painted fx (fx-streak/fx-flash/fxa-impact/fxa-dust): wheel sparks and glow, hot rail trail, dust wake, ore bouncing off,
+  rattle; a big impact + dust + shake when it runs someone down (StageView hazardHit -> oreCartImpact).
 - 27 November 2026 (cloud, thread "Fix iron guards flickering"; ON MAIN (Nick "push all"); was branch
   claude/project-thread-bseu01). Level 5 Iron Guards (`ironclad`) no longer strobe solid white each time a light blow glances off
   their plate (CombatSystem sets `glintAt` instead of `flash` on a glance; SpriteEnemyView gives a short cold steel
@@ -21,6 +31,10 @@ branch, or ChatGPT's work gets lost.
   their own: hornblower_* (5 strips, the grunt's poses) and woodsman_* (6, the stalker's), ChatGPT repaints of
   the grunt/stalker strips pose for pose (data/enemyStrips.js, ArenaScene.makeView role map). Raw ChatGPT
   output in project files level2-polish-nov27/raw/ (looks/ for the two men).
+- 28 November 2026 (cloud, branch claude/project-thread-67o08j; NOT on main until Nick says push). LEVEL 4 TALLER
+  CLIFFS: the five cliff scenes (road, road_b, road_c, refuge, causeway) outpainted upward by ChatGPT so the cliffs end
+  in snowy crests under a storm sky instead of fading out at the top. Art only, no code (docs/ascent-art-prompts.md).
+
 - 27 November 2026 (cloud, branch claude/project-thread-o7apvn; NOT on main until Nick says push). THE GAME IS NOW
   CALLED "THE OATHKEEPERS" (Nick). New title screen: Nick's ChatGPT painting (Rurik raising Oathkeeper on fire, Oryn,
   Vexa, King Vaurath's silhouette) framed on a black grid with a hand-set logo, one picture at
@@ -52,6 +66,13 @@ branch, or ChatGPT's work gets lost.
   ford footbridge = ChatGPT assets/env/wood/bridge_raft.png (TerrainView.drawLogRaft). STILL OPEN: hound run/idle/bark/
   howl strips and Hornblower/Woodsman looks (need the reference strips attached in ChatGPT; prompts
   docs/hound-art-prompts.md). Raws: /mnt/project-files/level2-polish-nov27/raw/.
+- 28 November 2026 (cloud, branch claude/project-thread-gi0nk2; NOT on main until Nick says push). LEVEL 5 GATE RUN
+  REDONE (Nick: "a section where you have to time the gates going up and down and get through by running or rolling and
+  sometimes pausing between gates"). Winch room: FIVE gates x 3330-3970, 160 apart, each its own beat (I slow teacher,
+  II quick slams, III/IV take turns so you wait between them, V long down/short up); fightAt 4130, barrel 4200. A hero
+  ROLLING under a landing gate slips out the far side unhurt ('dropgateSlip', callout UNDER IT!). Guides wait for a
+  gate to be up (GatesTraps.gateBars used in Story.updateGuide; waiting isn't "stuck"). Only the nearest gate is loud
+  and shakes the screen. Tests: gate run + guides.
 - 27 November 2026, evening (cloud, branch claude/project-thread-gi0nk2; NOT on main until Nick says push). LEVEL 5
   KEEP ROAD + GATE RUN. Nick: the keep road art was "a patch work"; and "a longer sequence where the gates are dropping
   and you must time getting under them". KEEP ROAD: new ChatGPT strip assets/env/gates/keep_road.png (raw
