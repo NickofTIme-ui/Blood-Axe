@@ -76,8 +76,9 @@ export const STAGE_MINE = {
       hazards: [
         // the overseers knock the chocks out up the line: loaded ore carts down the rails at you
         // while the fight is on (jump clear, or knock them onto the rails: a cart smashes a man
-        // apart). Stage.updateStampede, view/OreCarts.js
-        { type: 'stampede', look: 'cart', during: 'fight', x0: 1250, x1: 2850, z: 418, d: 46, dir: -1, count: 1, speed: 9, reach: 60, period: 380, warn: 110, phase: 150 },
+        // apart). z 379: between the two rails painted on the floor (ground_workings: z 355
+        // and 403), so it runs on them. Stage.updateStampede, view/OreCarts.js
+        { type: 'stampede', look: 'cart', during: 'fight', x0: 1250, x1: 2850, z: 379, d: 46, dir: -1, count: 1, speed: 9, reach: 60, period: 380, warn: 110, phase: 150 },
       ],
       rest: { x: 2700, z: 320, kind: 'oath' },
     },
@@ -145,7 +146,8 @@ export const STAGE_MINE = {
         { type: 'fire', look: 'steam', pipe: true, when: 'broken:steammain', x: 6620, z: 345, w: 320, d: 70, phase: 40 },
         // the hall's steam vents: the furnace's boiler blowing off through the floor grates (fire
         // on the ground is the village's; here it scalds: hiss and wisps, then a white jet)
-        { type: 'fire', look: 'steam', x: 6400, z: 340, w: 110, d: 60, phase: 0 },
+        // (both off the rails painted across the hall's floor, z 355-403: Nick 2026-11-28)
+        { type: 'fire', look: 'steam', x: 6400, z: 485, w: 110, d: 60, phase: 0 },
         { type: 'fire', look: 'steam', x: 6850, z: 470, w: 110, d: 60, phase: 105 },
       ],
       rest: { x: 5900, z: 320, kind: 'oath' },
@@ -222,7 +224,8 @@ export const STAGE_MINE = {
 
   terrain: [
     // ---- I THE MINE MOUTH: an ore cart on its rails to hop (or walk round)
-    { kind: 'block', look: 'orecart', x0: 600, x1: 690, z0: 390, z1: 470, top: 40 },
+    // (z: its wheels on the near rail painted on the mouth's floor, z ~404: Nick 2026-11-28)
+    { kind: 'block', look: 'orecart', x0: 600, x1: 690, z0: 352, z1: 396, top: 40 },
 
     // ---- III THE LIFT SHAFT: up the old workings onto the gallery, planks over the shaft
     { kind: 'block', x0: 3000, x1: 3200, ...FULL, top: 70 },              // +70
