@@ -2277,9 +2277,10 @@ letterbox, scene V line fixed and retitled "NO ONE LEFT TO SEND", painted war ta
   - `assets/env/keep/tomb.png`, `sarcophagus.png`: `look: 'tomb'` blocks (tall one when top > 150). The front-lane tombs in the Kings' Root are now top 70 (they hid the fight).
 - Code: keep crumble planks use the mine's painted duckboards; mill `crusher` fires use the smooth scorch, not the stretched grate; the drum formation's shield line stands on a slant (`formation.slant`, default 26); a boss's twin also gets his own painted look on spawn (Ser Berric was in Gladiator strips).
 
+- Level 4 placement (2026-11-28): torches (`lanterns`) stand at z 322 on open floor, not z 290 (the painted wall foot: they drew inside rock, timbers, tents and the bridge parapet). Keep props inside the causeway band (x 4940-5660, z 350-465) or off it; nothing hanging over the gorge.
+
 ## Cloud, 2026-11-28: level 3 last leap blended (branch claude/project-thread-t3o1bz, not on main until Nick says push)
 - Nick: the end of level 3 "is a patchwork". The tiled mine wall, the next level's sky strips in a box, the Keep cut-out and a tall brown rubble column all met on hard edges.
 - Now ONE ChatGPT painting, `assets/env/mine/tunnel_mouth.png` (2172x724): the mine wall cracking open into a tunnel mouth, grey mountains, the Black Keep. Drawn by `MineView.paintedMouth` from x 10350 to 11700 over the floor's back edge (depth floor+2.4, feathered left and bottom); the tiled wall stops under its left fade; the ascent strips/keep_far are not drawn when it exists. The far side's ground fade is wider (360).
 - `rubble_wall.png` replaced by a ChatGPT rockfall heap on magenta (the passage block keeps its collision; `TerrainView.drawRubble` draws it at its own aspect, 290 wider than the block).
 - Raw paintings, prompt and before/after: project files `leap-blend/`.
-- Level 4 placement (2026-11-28): torches (`lanterns`) stand at z 322 on open floor, not z 290 (the painted wall foot: they drew inside rock, timbers, tents and the bridge parapet). Keep props inside the causeway band (x 4940-5660, z 350-465) or off it; nothing hanging over the gorge.
