@@ -2463,3 +2463,9 @@ assets/sprites/strips, assets/sprites/npc are cut out on the original pixels (sa
 rule as the game, plus closed-in pure-black pockets) and saved as lossy WebP with exact
 alpha. Also folded in the PC's scratch patch (env pack + assets/env WebP q93). Rebuild
 with python tools/build-release.py and re-upload.
+
+## Cloud, 2026-11-28: level 3 chase with real stakes (branch claude/project-thread-pf42qf, not on main, not on itch)
+- Nick: "the wall chasing you should have real stakes, constant speed, if it hits you you explode; the platforms over the drops are a little dark".
+- The mine's collapse wall (stageMine.js `WALL`): one constant speed, 150 px/s, the whole chase (no surges, no rubber-band catch-up; hazard flags `steady` + `lethal`). Touching it kills: Stage.crushUnder (enemies blown apart; a hero hidden and burst into meat by StageView 'collapseCrush', `f.crushed` until restore()). Rise at the stretch's checkpoint as usual. Test mode's immortal hero is still thrown on ahead. Each stretch's x0 moved back 60-80 px so you get a moment to run.
+- Tension: new code-made sounds `tools/sfx-gen/collapse.js` -> `collapse-rumble.wav` (loop, louder the closer it is), `collapse-start.wav`, `collapse-crush.wav`; constant ground shake and pad rumble rising with proximity; grit and stones dropping from the roof ahead of the wall; red screen edge from further out; CRUSHED! flash.
+- Brighter rotten planks over the mine's drops (TerrainView.drawMinePlanks: warm full-bright tint + torchlit front lip; their pit posts lighter).

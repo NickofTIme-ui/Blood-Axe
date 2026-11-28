@@ -13,7 +13,7 @@ import { drawOreCarts, drawWardenHook, hideOreCarts, oreCartImpact } from './Ore
 import { hookLine } from '../stage/WardenHook.js';
 import { DEPTH } from './depths.js';
 import { PICKUPS, PROPS, PROP_LOOKS } from '../data/stage.js';
-import { playSfx, REC } from '../core/Sfx.js';
+import { playSfx, REC, startLoop } from '../core/Sfx.js';
 import { buildPropSheet, PROP_HD, PICKUP_HD, PICKUP_PAINTED, PICKUP_SCALE } from './propSheet.js';
 import { FX } from './stripImporter.js';
 import { BladeChain } from './BladeChain.js';
@@ -1820,6 +1820,7 @@ export class StageView {
     const on = hz.front != null && hz.front > cam.x - 300;
     g.setVisible(on);
     this.drawCollapseWarning(hz, cam, on);
+    this.collapseDread(hz, cam, on);
     if (!on) { hz.wallArt?.setVisible(false); for (const sp of hz.spikes ?? []) sp.setVisible(false); return; }
     const t = this.scene.time.now / 16.7;
     const fx = hz.front;
@@ -1909,6 +1910,39 @@ export class StageView {
     return true;
   }
 
+  // The chase felt (Nick 2026-11-28, "real stakes"): the roar of the mountain coming down
+  // (collapse-rumble.wav, looped) louder the closer it is, the ground shaking harder and the pad
+  // rumbling as it gains on you, and the roof shedding grit and stones over your head ahead of it.
+  collapseDread(hz, cam, on) {
+    const s = this.scene;
+    const running = on && hz.front != null && hz.front < hz.to && !(hz.grace > 0);
+    const heroes = (s.players ?? [s.player]).filter((p) => p?.alive);
+    const gap = heroes.length ? Math.min(...heroes.map((p) => p.x - hz.front)) : 9999;
+    const close = Math.max(0, Math.min(1, 1 - (gap - 85) / 520)); // (1: at your back)
+    if (running && !hz.bed && s.sound && !s.sound.locked) hz.bed = startLoop(s, 'collapseRumble', { volume: 0.35, fadeInMs: 600 });
+    if (hz.bed && !running) { hz.bed.stop(900); hz.bed = null; hz.bedAt = null; }
+    if (!hz.bed) return;
+    const vol = 0.3 + 0.7 * close;
+    if (hz.bedAt == null || Math.abs(vol - hz.bedAt) > 0.08) { hz.bed.setVolume(vol, 250); hz.bedAt = vol; }
+    if (!hz.bedHooked) { hz.bedHooked = true; s.events.once('shutdown', () => { hz.bed?.stop(0); hz.bed = null; }); }
+    const t = Math.floor(s.time.now / 16.7);
+    if (t === hz.dreadT) return; // (once a frame)
+    hz.dreadT = t;
+    // the ground under you: always trembling, hard when it's on you
+    if (t % 5 === 0) s.fx?.shake(1.2 + close * 4.5, 7);
+    if (t % 20 === 0 && close > 0.25) s.rumble?.(0.25 + close * 0.6, 0.3 + close * 0.4, 260);
+    // the roof shedding over your head: grit, and now and then a stone
+    const W = cam.width;
+    const n = t % 2 ? 0 : close > 0.6 ? 3 : close > 0.2 ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      const x = cam.x + Math.random() * W;
+      if (x < hz.front + 20) continue;
+      const big = Math.random() < 0.08 + close * 0.12;
+      const z = rand(SETTINGS.world.floorTop, SETTINGS.world.floorBottom);
+      s.gore.spawn({ x, z, h: (z - cam.y) + rand(0, 40), vx: rand(-15, 15), vz: 0, vh: rand(-420, -260), tint: big ? 0x3a352f : 0x5a5248, texture: 'px', scale: big ? rand(1.3, 2) : rand(0.4, 0.8), decal: false, life: 70 });
+    }
+  }
+
   // The red at the screen's edge while the collapse is close behind a hero (along the
   // camera's left edge, under the HUD): stronger the closer it is, pulsing faster when it's on him.
   drawCollapseWarning(hz, cam, on) {
@@ -1917,7 +1951,7 @@ export class StageView {
     if (!on || hz.front >= hz.to) return;
     const heroes = this.scene.players ?? [this.scene.player];
     const gap = Math.min(...heroes.filter((p) => p?.alive).map((p) => p.x - hz.front));
-    const k = Math.max(0, Math.min(1, 1 - (gap - 40) / 220));
+    const k = Math.max(0, Math.min(1, 1 - (gap - 85) / 380));
     if (k <= 0) return;
     const t = this.scene.time.now / 16.7;
     const a = k * (0.35 + 0.25 * Math.sin(t * (0.15 + k * 0.25)));
@@ -2429,8 +2463,36 @@ export class StageView {
     });
     ev.on('collapseStart', ({ chained }) => {
       playSfx(this.scene, 'kick', { volume: 1, pitch: -2200, minGapMs: 0 });
+      if (!chained) playSfx(this.scene, 'collapseStart', { volume: 1, minGapMs: 0 });
       this.scene.fx?.shake(10, 40);
       this.scene.callout(chained ? 'FASTER!' : 'RUN!', '#ffb070', 30); // (chained: the next stretch of the chase, the rock still coming)
+    });
+    // a man the falling rock takes: the mountain slams down on him, he bursts under it (the
+    // kill's own gore: Gore.blowApart), blood sprays out ahead of the spikes, the screen jolts red
+    ev.on('collapseCrush', ({ fighter: f }) => {
+      const s = this.scene;
+      playSfx(s, 'collapseCrush', { volume: 1, minGapMs: 0 });
+      playSfx(s, 'kick', { volume: 1, pitch: -2600, minGapMs: 0 });
+      s.fx?.shake(20, 45);
+      s.rumble?.(1, 1, 600);
+      const mid = f.h + f.stats.body.h * 0.5;
+      if (f.team === 'player') {
+        s.cameras.main.flash(260, 150, 0, 0);
+        s.callout('CRUSHED!', '#ff2a1a', 40);
+        // what was inside him, flung on ahead of the spikes (his painted body is hidden: ArenaScene)
+        const D = s.gore.dismemberer; const y = f.z - mid;
+        if (D) {
+          D.bits(f.x, y, f.z, ['meat1', 'meat2', 'meat3', 'organ', 'organ', 'gut'], 9, 1.3, 1);
+          D.bits(f.x, y - 6, f.z, ['bone', 'bone', 'sinew'], 5, 1.15, 1);
+          D.bits(f.x, f.z - f.h - f.stats.body.h * 0.85, f.z, ['skullBit', 'skullBit', 'eyeball'], 3, 1.3, 1);
+        }
+        for (let i = 0; i < 6; i++) s.gore.splat?.(f.x + rand(-20, 90), f.z + rand(-6, 6), rand(2.5, 4.5), 0.7);
+      }
+      s.gore.burst(f.x, f.z, mid, 1, Math.round(70 * (s.gore.amount ?? 1)), 1.8);
+      s.gore.burst(f.x, f.z, mid + 20, 0, Math.round(30 * (s.gore.amount ?? 1)), 1.3);
+      for (let i = 0; i < 18; i++) {
+        s.gore.spawn({ x: f.x + rand(-20, 30), z: f.z + rand(-10, 10), h: rand(0, 120), vx: rand(60, 320), vz: rand(-40, 40), vh: rand(80, 300), tint: i % 2 ? 0x4a4650 : 0x6a6258, texture: 'px', scale: rand(1.2, 2.6), decal: false, life: rand(40, 80) });
+      }
     });
     ev.on('wayOpen', ({ block: b }) => {
       playSfx(this.scene, 'block', { volume: 0.9, pitch: -900, minGapMs: 0 });

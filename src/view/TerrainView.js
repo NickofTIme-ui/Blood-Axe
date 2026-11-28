@@ -699,7 +699,7 @@ export class TerrainView {
     for (const t of Object.values(v.tiles ?? {})) t.setVisible(false); // (shown again below by whichever face is painted)
     v.gables?.forEach((g) => g.setVisible(false)); v.flank?.setVisible(false);
     if (!b.solid) {
-      v.top.setVisible(false); v.front.setVisible(false); v.art?.setVisible(false); v.arts?.forEach((a) => a.setVisible(false)); v.chains?.forEach((c) => c.setVisible(false)); v.post?.setVisible(false); v.postFade?.setVisible(false); placeRoofFire(v.fire, b.x0, 0, false); // (gone: broken through, or fallen)
+      v.top.setVisible(false); v.front.setVisible(false); v.art?.setVisible(false); v.arts?.forEach((a) => a.setVisible(false)); v.chains?.forEach((c) => c.setVisible(false)); v.post?.setVisible(false); v.postFade?.setVisible(false); v.lip?.setVisible(false); placeRoofFire(v.fire, b.x0, 0, false); // (gone: broken through, or fallen)
       return;
     }
     // (a painted set piece stands in for it: the wood's rockslide, view/WoodView.js)
@@ -860,18 +860,28 @@ export class TerrainView {
       const off = slatKey === tk ? Math.round(((b.x0 * 7 + i * 331) % 1000) / 1000 * (fw - seg)) : 0;
       img.setCrop(off, 0, seg, img.frame.height);
       const sc = (w * 1.16) / seg;
-      const k = 0.55 + 0.35 * (i / Math.max(1, rows - 1));
+      // (over the chase's drops they're where your life hangs: lit, warm and plain to see, the
+      // back ones only a little darker; they were murky, Nick 2026-11-28)
+      const k = (this.mine ? 1 : 0.55) + (this.mine ? 0.2 : 0.35) * (i / Math.max(1, rows - 1));
+      const [cr, cg, cb] = this.mine ? [255, 228, 180] : [200, 215, 180];
       img.setScale(sc).setPosition((x0 + x1) / 2 - (off + seg / 2 - fw / 2) * sc + ((i * 5) % 3 - 1) * 3, yTop0 + depth * ((i + 0.5) / rows))
-        .setTint(Phaser.Display.Color.GetColor(Math.round(200 * k), Math.round(215 * k), Math.round(180 * k)))
+        .setTint(Phaser.Display.Color.GetColor(Math.min(255, Math.round(cr * k)), Math.min(255, Math.round(cg * k)), Math.min(255, Math.round(cb * k))))
         .setAngle(((b.x0 + i * 13) % 5 - 2) * 0.8)
         .setDepth(i === rows - 1 ? b.z1 + 0.6 : b.z0 - 0.5 + i * 0.01).setVisible(true);
     }
     for (let i = rows; i < v.arts.length; i++) v.arts[i].setVisible(false);
     top.setVisible(false);
     front.clear().setVisible(false);
+    // (the mine: torchlight caught along the boards' front edge, where you land)
+    if (this.mine) {
+      v.lip ??= this.scene.add.graphics();
+      v.lip.clear().setDepth(b.z1 + 0.62).setVisible(true).setBlendMode(Phaser.BlendModes.ADD);
+      raggedLine(v.lip, x0 + 2, x1 - 2, yTop1 - 2, 0xd08a40, 0.55, 2, b.x0 + 3);
+      v.lip.fillStyle(0xb06a28, 0.16).fillRect(x0 + 2, yTop0 + 2, w - 4, depth - 4);
+    }
     const pk = artKey('mine', 'timber_bridge');
     if (b.top > 0 && this.scene.textures.exists(pk)) {
-      v.post ??= this.scene.add.image(0, 0, pk).setOrigin(0.5, 0.5).setAngle(90).setTint(0x8a8076);
+      v.post ??= this.scene.add.image(0, 0, pk).setOrigin(0.5, 0.5).setAngle(90).setTint(this.mine ? 0xc8b49a : 0x8a8076);
       const pf = v.post.frame; const len = 260;
       v.post.setPosition((x0 + x1) / 2, yTop1 + 6 + len / 2).setScale(len / pf.width, Math.min(w * 0.5, 30) / pf.height)
         .setDepth(b.z1 + 0.55).setVisible(true);

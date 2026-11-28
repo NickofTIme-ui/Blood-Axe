@@ -4363,8 +4363,13 @@ const mineBreaker = (w, st, p) => { for (const pr of st.props) if (!pr.broken &&
 
 test('mine: every hero walks Hollow Mountain (no upgrades), without a fall, frees the chained and digs out the passage', () => {
   for (const hero of ['warrior', 'mage', 'rogue']) {
-    const r = campaignRun(STAGE_MINE, hero, { frames: 60 * 400, onTick: (w, st, p) => { mineBreaker(w, st, p); p.health = p.stats.maxHealth; } });
+    let crushed = 0; let gap = Infinity;
+    const r = campaignRun(STAGE_MINE, hero, { frames: 60 * 400, setup: (w) => w.events.on('collapseCrush', () => crushed++),
+      onTick: (w, st, p) => { mineBreaker(w, st, p); p.health = p.stats.maxHealth; for (const hz of st.hazards) if (hz.type === 'collapse' && hz.front != null && hz.front < hz.to) gap = Math.min(gap, p.x - hz.front); } });
     assert(r.won === 1 && r.falls === 0, `${hero}: ${r.won ? 'out' : `stuck at x ${Math.round(r.x)} (${r.stage.section.id}, ${r.stage.phase})`} in ${r.secs.toFixed(0)} s, ${r.falls} falls`);
+    // (walking, never sprinting, he outruns the wall of rock: just)
+    assert(crushed === 0, `${hero}: never caught by the falling rock (${crushed} times; closest ${Math.round(gap)} px)`);
+    if (process.env.GAP) console.log(`       ${hero}: the wall came within ${Math.round(gap)} px`);
     for (const id of ['tobin', 'hilde', 'miners', 'passage']) assert(r.rescued.includes(id), `${hero}: ${id} freed (${r.rescued})`);
     for (const id of ['opening', 'warden', 'crusher', 'collapse', 'daylight']) assert(r.beats.includes(id), `${hero}: ${id} played (${r.beats})`);
   }
@@ -4384,27 +4389,50 @@ test('mine: the portcullis holds until its counterweight is broken; then the way
   assert(p.x > gate.x1, `he walks on through (x ${Math.round(p.x)})`);
 });
 
-test('mine: the collapse chases you: it hurts whoever it catches and throws him on ahead, onto firm ground (over the drop, never into it), and stops short of the passage', () => {
+test('mine: the collapse chases you at one steady speed and kills whoever it touches: he bursts under it, then rises ahead of the rock at the stretch\'s start; it stops short of the passage', () => {
   const { world, p, st, run } = mineSetup(MINE_SEC('collapse'), { x: 7640, z: 420 });
   const hz = st.hazards.find((h) => h.type === 'collapse');
+  assert(hz.lethal && hz.steady && !hz.surge, 'a lethal, steady wall');
   let started = 0; world.events.on('collapseStart', () => started++);
-  let hits = 0; world.events.on('hazardHit', (e) => { if (e.fighter === p && e.hazard === hz) hits++; });
-  let falls = 0; world.events.on('pitFall', (e) => { if (e.fighter === p) falls++; });
+  let crushed = 0; let fatality = null;
+  world.events.on('collapseCrush', (e) => { if (e.fighter === p) crushed++; });
+  world.events.on('kill', (e) => { if (e.defender === p) fatality = e.fatality; });
   p.controller.sample = function () { this.held = {}; this.moveX = 0; this.moveZ = 0; };
   run(2);
   assert(started === 1 && hz.front != null && hz.front < 7300, `the rock starts behind him (${hz.front})`);
-  for (let i = 0; i < 60 * 12 && !hits; i++) run(1, () => { p.health = p.stats.maxHealth; });
-  run(90, () => { p.health = p.stats.maxHealth; });
-  const chasm = st.terrain.pits.find((q) => q.x0 === 7700);
-  assert(hits >= 1 && falls === 0 && p.x > chasm.x1, `caught, hurt and thrown clear over the chasm (${hits} hits, ${falls} falls, x ${Math.round(p.x)})`);
+  run(80); // (past the rumble before it comes on)
+  // one speed: the same px every second
+  const steps = [];
+  for (let k = 0; k < 3; k++) { const f0 = hz.front; run(60); steps.push(hz.front - f0); }
+  assert(steps.every((d) => Math.abs(d - hz.speed) < 1), `steady (${steps.map(Math.round)})`);
+  p.invincible = true; // (a dodge's i-frames don't save him)
+  for (let i = 0; i < 60 * 12 && !crushed; i++) run(1);
+  assert(crushed === 1 && !p.alive && p.crushed && fatality != null, `caught: burst apart (${crushed}, alive ${p.alive}, ${fatality})`);
+  p.invincible = false;
+  st.respawn();
+  run(2);
+  assert(p.alive && !p.crushed && hz.front <= hz.x0 + 2 && p.x > hz.front + 60, `rises ahead of the rock again (${Math.round(hz.front)}, hero ${Math.round(p.x)})`);
   // the last stretch's rock stops at the chasm; the passage is dug out beyond it
   const L = mineSetup(MINE_SEC('leap'), { x: 10780, z: 420 });
   const last = L.st.hazards.find((h) => h.type === 'collapse' && h.section === MINE_SEC('leap'));
   L.p.controller.sample = function () { this.held = {}; this.moveX = 0; this.moveZ = 0; };
   L.run(60 * 20, () => { L.p.health = L.p.stats.maxHealth; });
-  assert(last.front === last.to, `it stops at ${last.to} (${last.front})`);
+  assert(last.front === last.to && L.p.alive, `it stops at ${last.to} (${last.front}), short of him`);
   const rubble = L.st.props.find((pr) => pr.opens === 'passage');
   assert(last.to + 30 < rubble.x - rubble.w / 2, 'the fallen rock can be dug out in front of it');
+});
+
+test('mine: test mode\'s can\'t-die hero is thrown on ahead of the rock instead, onto firm ground, never into the drop', () => {
+  const { world, p, st, run } = mineSetup(MINE_SEC('collapse'), { x: 7640, z: 420 });
+  const hz = st.hazards.find((h) => h.type === 'collapse');
+  let hits = 0; world.events.on('hazardHit', (e) => { if (e.fighter === p && e.hazard === hz) hits++; });
+  let falls = 0; world.events.on('pitFall', (e) => { if (e.fighter === p) falls++; });
+  p.immortal = true;
+  p.controller.sample = function () { this.held = {}; this.moveX = 0; this.moveZ = 0; };
+  for (let i = 0; i < 60 * 12 && !hits; i++) run(1);
+  run(90);
+  const chasm = st.terrain.pits.find((q) => q.x0 === 7700);
+  assert(hits >= 1 && falls === 0 && p.alive && p.x > chasm.x1, `thrown clear over the chasm (${hits} hits, ${falls} falls, x ${Math.round(p.x)})`);
 });
 
 test('mine: the Workings\' ore carts come down the rails only while the fight is on: one runs a man down where he stands, and it smashes an enemy apart', () => {
@@ -4496,10 +4524,10 @@ test('mine: the miners behind the last fall of rock dig from their side once you
   assert(heard.length === 1 && (pr.broken || pr.opened), `heard once, and dug through (${pr.hp}, broken ${pr.broken})`);
 });
 
-test('mine: the chase runs on through three stretches: each picks the rock up where it was, runs faster, and a death puts it back behind that stretch\'s start', () => {
+test('mine: the chase runs on through three stretches: each picks the rock up where it was, and a death puts it back behind that stretch\'s start', () => {
   const ids = ['collapse', 'gallery', 'leap'];
   const walls = ids.map((id) => STAGE_MINE.sections[MINE_SEC(id)].hazards.find((h) => h.type === 'collapse'));
-  assert(walls.every((w) => w) && walls[0].speed < walls[1].speed && walls[1].speed < walls[2].speed, 'one in each, each faster');
+  assert(walls.every((w) => w && w.speed === walls[0].speed), 'one in each, all one speed');
   const T = new Terrain(new World(), STAGE_MINE.terrain);
   for (const id of ids) {
     const sec = STAGE_MINE.sections[MINE_SEC(id)];
@@ -4509,7 +4537,7 @@ test('mine: the chase runs on through three stretches: each picks the rock up wh
   const { world, p, st, run } = mineSetup(MINE_SEC('collapse'), { x: 7400, z: 440 });
   const [a, b] = ids.slice(0, 2).map((id) => st.hazards.find((h) => h.type === 'collapse' && h.section === MINE_SEC(id)));
   const chained = []; world.events.on('collapseStart', (e) => chained.push(e.chained));
-  p.invincible = true;
+  p.immortal = true; // (the rock would kill him: test mode keeps him on his feet)
   run(120);
   const was = a.front;
   // he runs on into the broken gallery
@@ -4518,11 +4546,11 @@ test('mine: the chase runs on through three stretches: each picks the rock up wh
   assert(st.section.id === 'gallery', st.section.id);
   assert(a.front == null && b.front != null && b.front < was + 10, `the rock comes on from where it was (${Math.round(was)} -> ${Math.round(b.front)})`);
   assert(chained.join() === 'false,true', `RUN!, then FASTER! (${chained})`);
-  // it doesn't drop out of sight: far behind, it catches up
+  // it never runs to catch up: far behind, it comes on at its one speed
   p.x = 9700; p.z = 420; st.placeOnGround(p);
   const f0 = b.front;
   run(60);
-  assert(b.front - f0 > b.speed * 1.5, `it closes on him (${Math.round(b.front - f0)} px in a second)`);
+  assert(Math.abs(b.front - f0 - b.speed) < 1, `one speed (${Math.round(b.front - f0)} px in a second)`);
   // dead here: back to this stretch's start, the rock behind it
   st.respawn();
   run(2);
