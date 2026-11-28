@@ -11,7 +11,7 @@ import { ENEMIES } from '../src/data/enemies.js';
 import { Stage } from '../src/stage/Stage.js';
 import { STAGE_GATES } from '../src/data/stageGates.js';
 import { LINE } from '../src/stage/Story.js';
-import { DROPGATE, gateX } from '../src/stage/GatesTraps.js';
+import { DROPGATE, gateX, gateBars } from '../src/stage/GatesTraps.js';
 
 SETTINGS.feel.critChance = 0;
 LINE.wait = false;
@@ -175,7 +175,7 @@ test('drop gate: a foe under it when it lands is crushed; a hero is hurt and flu
   if (hz.gate.phase === 'down') assert(p.x < gateX(hz, p.z) - DROPGATE.half, `the gate stopped him (${p.x - gateX(hz, p.z)})`);
 });
 
-test('the gate run: four gates fall one after another, never all at once, with a safe spot between each', () => {
+test('the gate run: five gates on their own beats; each up long enough to cross; a safe spot between each pair; a roll under one slips through', () => {
   const world = new World({ seed: 5 });
   const p = world.addFighter(new Fighter({ stats: CHARACTERS.warrior, team: 'player', x: 200, z: 440, controller: new Still() }));
   const sec = STAGE_GATES.sections.findIndex((q) => q.id === 'winch');
@@ -183,20 +183,52 @@ test('the gate run: four gates fall one after another, never all at once, with a
   st.start(p, { section: sec });
   st.story.lines = [];
   const gates = st.hazards.filter((h) => h.type === 'dropgate').sort((a, b) => a.x - b.x);
-  assert(gates.length >= 4, `a run of gates (${gates.length})`);
-  const order = [];
-  world.events.on('dropgate:down', ({ hazard }) => order.push(gates.indexOf(hazard)));
-  // the hero waits in the gap between the 2nd and 3rd gate the whole time: never hit
+  assert(gates.length >= 5, `a run of gates (${gates.length})`);
+  assert(new Set(gates.map((g) => g.period)).size >= 3, 'not all on one beat');
+  assert(STAGE_GATES.sections[sec].fightAt > gates.at(-1).x + 100, 'the run is cleared before the fight starts');
+  // waiting in each gap in turn: never hit
   const h0 = p.health;
-  let allShut = false;
-  for (let i = 0; i < 520; i++) {
-    p.x = (gateX(gates[1], p.z) + gateX(gates[2], p.z)) / 2;
-    world.tick(); st.update();
-    if (gates.every((g) => g.gate && (g.gate.phase === 'down' || g.gate.phase === 'fall'))) allShut = true;
+  for (let k = 0; k + 1 < gates.length; k++) {
+    for (let i = 0; i < 260; i++) {
+      p.x = (gateX(gates[k], p.z) + gateX(gates[k + 1], p.z)) / 2;
+      world.tick(); st.update();
+    }
   }
-  assert(order.slice(0, 4).join() === '0,1,2,3', `they fall in order, back to front (${order.join()})`);
-  assert(!allShut, 'there is always a way forward');
-  assert(p.health === h0, `the gap between two gates is safe (${p.health}/${h0})`);
+  for (const g of gates) {
+    const P = { ...DROPGATE, ...g };
+    const open = P.period - P.warn - P.fall - P.down - P.rise * 0.6;
+    assert(open >= 30, `gate at ${g.x} is passable for ${open} frames a beat (a walk under takes about 26)`);
+  }
+  assert(p.health === h0, `every gap between two gates is safe (${p.health}/${h0})`);
+  // rolling under the second gate as it lands: out the far side, unhurt
+  const g = gates[1];
+  const pad = new Pad(); p.controller = pad;
+  for (let i = 0; i < 400; i++) {
+    world.tick(); st.update();
+    if (g.gate.phase === 'fall' || (g.gate.phase === 'warn' && g.gate.t >= (g.warn ?? DROPGATE.warn) - 1)) break;
+  }
+  p.fsm.change('dodge'); p.facing = 1; p.vx = 600; p.x = gateX(g, p.z) - 6;
+  const h1 = p.health;
+  for (let i = 0; i < 12 && g.gate.phase !== 'down'; i++) { if (p.state === 'dodge') p.x = Math.min(p.x, gateX(g, p.z) - 2); world.tick(); st.update(); }
+  assert(g.gate.phase === 'down', 'the gate came down');
+  assert(p.health === h1 && p.x > gateX(g, p.z), `rolled through unhurt (${p.health}/${h1}, x ${p.x - gateX(g, p.z)})`);
+});
+
+test('the guides wait for a drop gate to go up before they step under it', () => {
+  const world = new World({ seed: 6 });
+  const p = world.addFighter(new Fighter({ stats: CHARACTERS.warrior, team: 'player', x: 200, z: 440, controller: new Still() }));
+  const sec = STAGE_GATES.sections.findIndex((q) => q.id === 'winch');
+  const st = new Stage(world, STAGE_GATES, {});
+  st.start(p, { section: sec });
+  const gates = st.hazards.filter((h) => h.type === 'dropgate');
+  // gateBars itself: under a shut gate, barred; already under it, free to walk out
+  const g = gates[0];
+  g.gate = { phase: 'down', t: 0, drop: 1 };
+  const gx = gateX(g, 440);
+  assert(gateBars(st, gx - 60, 440, gx, 440), 'a step under a shut gate is barred');
+  assert(!gateBars(st, gx, 440, gx + 4, 440), 'from under it he can walk out');
+  g.gate = { phase: 'up', t: 0, drop: 0 };
+  assert(!gateBars(st, gx - 60, 440, gx, 440), 'hung up, he walks under');
 });
 
 test('caltrops: a man walking onto them is hurt and hops; jumping, he passes over', () => {

@@ -6,12 +6,17 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 28 November 2026 (cloud, thread "Make the crusher hall furnace blaze"; branch claude/project-thread-fzbazz,
-  NOT on main until Nick says push). LEVEL 3 CRUSHER HALL FURNACE ON FIRE (view/FurnaceFire.js, wired in
+- 28 November 2026 (cloud, thread "Make the crusher hall furnace blaze"; ON MAIN (Nick "push all finnished work"),
+  was branch claude/project-thread-fzbazz). LEVEL 3 CRUSHER HALL FURNACE ON FIRE (view/FurnaceFire.js, wired in
   MineView.drawSetPieces): the painted fire strip (FX.firepit) roaring in the mouth and licking over the arch,
   breathing light on the rock and a firelight pool on the floor, rising embers (mouth + chimney), spark spits, a
   roar every 4-8 s (flames double, spark spray, whoosh, tiny shake when near), heat-haze displacement on the
   painted furnace (WebGL), chimney smoke. Fire crackle swells near it (counts as a roof-fire run). No new art files.
+- 28 November 2026 (cloud, thread "Give catapult their own impact marker"; branch claude/project-thread-8zswfo, NOT on
+  main until Nick says push). Catapult stones (levels 3, 4, and the Keep's embers) no longer borrow the arrows' rune
+  circle: a ChatGPT-painted cracked, scorched ember ring (assets/fx/catapult-mark.png, raw in project files
+  catapult-marker/) drawn by StageView.drawCatapultMark. It flashes in as the stone is loosed, dims while it flies, and
+  burns up and throbs as it falls; it now stays visible the whole warning. Arrows and friendly stones keep volley-mark.
 - 27 November 2026 (cloud, thread "Fix iron guards flickering"; ON MAIN (Nick "push all"); was branch
   claude/project-thread-bseu01). Level 5 Iron Guards (`ironclad`) no longer strobe solid white each time a light blow glances off
   their plate (CombatSystem sets `glintAt` instead of `flash` on a glance; SpriteEnemyView gives a short cold steel
@@ -58,6 +63,13 @@ branch, or ChatGPT's work gets lost.
   ford footbridge = ChatGPT assets/env/wood/bridge_raft.png (TerrainView.drawLogRaft). STILL OPEN: hound run/idle/bark/
   howl strips and Hornblower/Woodsman looks (need the reference strips attached in ChatGPT; prompts
   docs/hound-art-prompts.md). Raws: /mnt/project-files/level2-polish-nov27/raw/.
+- 28 November 2026 (cloud, branch claude/project-thread-gi0nk2; NOT on main until Nick says push). LEVEL 5 GATE RUN
+  REDONE (Nick: "a section where you have to time the gates going up and down and get through by running or rolling and
+  sometimes pausing between gates"). Winch room: FIVE gates x 3330-3970, 160 apart, each its own beat (I slow teacher,
+  II quick slams, III/IV take turns so you wait between them, V long down/short up); fightAt 4130, barrel 4200. A hero
+  ROLLING under a landing gate slips out the far side unhurt ('dropgateSlip', callout UNDER IT!). Guides wait for a
+  gate to be up (GatesTraps.gateBars used in Story.updateGuide; waiting isn't "stuck"). Only the nearest gate is loud
+  and shakes the screen. Tests: gate run + guides.
 - 27 November 2026, evening (cloud, branch claude/project-thread-gi0nk2; NOT on main until Nick says push). LEVEL 5
   KEEP ROAD + GATE RUN. Nick: the keep road art was "a patch work"; and "a longer sequence where the gates are dropping
   and you must time getting under them". KEEP ROAD: new ChatGPT strip assets/env/gates/keep_road.png (raw

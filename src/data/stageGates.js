@@ -191,8 +191,8 @@ export const STAGE_GATES = {
         "z": 440
       },
       "objective": "Kill the twins. Break the winch",
-      "hint": "Both chains hold the gate: break them both. Watch the chains rattle and run the gates, or put the Ashen under them",
-      "fightAt": 4000,
+      "hint": "Five drop gates: watch the chains rattle, wait in the gaps, sprint or roll under. Put the Ashen under them",
+      "fightAt": 4130,
       "needs": "winch",
       "waves": [
         [
@@ -224,7 +224,7 @@ export const STAGE_GATES = {
         },
         {
           "kind": "barrel",
-          "x": 4060,
+          "x": 4200,
           "z": 490,
           "drop": null
         }
@@ -233,38 +233,48 @@ export const STAGE_GATES = {
         {
           "type": "dropgate",
           "x": 3330,
-          "period": 240,
+          "period": 200,
           "warn": 50,
-          "down": 56,
-          "rise": 40,
-          "first": 150
+          "down": 50,
+          "rise": 36,
+          "first": 120
         },
         {
           "type": "dropgate",
-          "x": 3510,
-          "period": 240,
-          "warn": 50,
-          "down": 56,
-          "rise": 40,
-          "first": 205
+          "x": 3490,
+          "period": 120,
+          "warn": 30,
+          "fall": 6,
+          "down": 26,
+          "rise": 22,
+          "first": 100
         },
         {
           "type": "dropgate",
-          "x": 3690,
-          "period": 240,
-          "warn": 50,
-          "down": 56,
-          "rise": 40,
-          "first": 260
+          "x": 3650,
+          "period": 170,
+          "warn": 40,
+          "down": 50,
+          "rise": 30,
+          "first": 140
         },
         {
           "type": "dropgate",
-          "x": 3870,
-          "period": 240,
-          "warn": 50,
-          "down": 56,
-          "rise": 40,
-          "first": 315
+          "x": 3810,
+          "period": 170,
+          "warn": 40,
+          "down": 50,
+          "rise": 30,
+          "first": 225
+        },
+        {
+          "type": "dropgate",
+          "x": 3970,
+          "period": 230,
+          "warn": 44,
+          "down": 120,
+          "rise": 30,
+          "first": 180
         }
       ],
       "boss": {
@@ -1442,7 +1452,7 @@ export const STAGE_GATES = {
       "lines": [
         [
           "ORYN",
-          "(from the stair) Drop gates, a whole run of them, spiked. Wait for each to lift, then go. Better: put them under it."
+          "(from the stair) Five drop gates, each on its own count. Watch the chains. Wait between them, then go: run, or roll under."
         ]
       ]
     },
