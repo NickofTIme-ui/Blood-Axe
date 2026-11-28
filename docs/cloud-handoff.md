@@ -10,6 +10,12 @@ branch, or ChatGPT's work gets lost.
   THE CHAIN WARDEN: 20% bigger and double health (Nick). New boss field `grow` (data/stageMine.js boss: health 5.2,
   grow 1.2) runs entities/Enemy.js `grow()` from Stage.makeBoss: drawn bigger AND body, every swing's hitbox and the
   AI's reach scale with him (the same code a kind's `tuned` size uses). Hook range unchanged.
+- 28 November 2026 (cloud, thread "Make the crusher hall furnace blaze"; ON MAIN (Nick "push all finnished work"),
+  was branch claude/project-thread-fzbazz). LEVEL 3 CRUSHER HALL FURNACE ON FIRE (view/FurnaceFire.js, wired in
+  MineView.drawSetPieces): the painted fire strip (FX.firepit) roaring in the mouth and licking over the arch,
+  breathing light on the rock and a firelight pool on the floor, rising embers (mouth + chimney), spark spits, a
+  roar every 4-8 s (flames double, spark spray, whoosh, tiny shake when near), heat-haze displacement on the
+  painted furnace (WebGL), chimney smoke. Fire crackle swells near it (counts as a roof-fire run). No new art files.
 - 28 November 2026 (cloud, thread "Fix iron guards flickering"; ON MAIN (Nick "push all finished work"); was branch
   claude/project-thread-bseu01). SEE-THROUGH ENEMIES FIXED: cutting enemy strips painted on black treated anything darker than 14 and
   joined to the edge as background, which ate holes through dark iron and cloaks (Iron Guards, Crown Guard, arbalesters,
