@@ -11,8 +11,12 @@
 //   State for the view: hz.gate = { phase: 'up'|'warn'|'fall'|'down'|'rise', t, drop: 0..1 }
 //   It hangs on the slant the painted gate is drawn at (`lean`: its foot runs that far right
 //   from the back of the lane to the front), so "under it" depends on how deep you stand.
-//   A run of them (the winch room's gate passage, Nick 2026-11-27: "a longer sequence where
-//   the gates are dropping and you must time getting under them") just staggers `first`.
+//   A run of them (the winch room's gate passage, Nick 2026-11-27/28: "a section where you
+//   have to time the gates going up and down and get through by running or rolling and
+//   sometimes pausing between gates"): each gate keeps its own beat (`period`, `warn`,
+//   `down`, `rise`, `first`), with room to stand safe between any two. A hero ROLLING under
+//   one as it lands slips out the far side unhurt. The guides wait for a gate to be up
+//   before they step under it (gateBars, stage/Story.js).
 //
 // 'caltrops'  Iron caltrops strewn over a patch of the floor (`x`, `w`, `z0`..`z1`): anyone
 //   who steps on them on foot (heroes and the Ashen alike) yelps, hops (a short stagger)
@@ -70,6 +74,11 @@ function crush(stage, hz, P) {
     if (f.team === 'enemy' && !f.stats.boss) {
       stage.hurt(hz, f, f.health + 1, dir, 'siege'); // (crushed: Stage.hurt kills him outright)
       stage.world.events.emit('dropgateCrush', { hazard: hz, fighter: f });
+    } else if (!f.stats.boss && f.state === 'dodge') {
+      // rolled under it as it came down: out the far side of the way he was rolling, unhurt
+      const way = Math.sign(f.vx) || f.facing || dir;
+      f.x = gx + way * (P.half + f.stats.body.w * 0.6);
+      stage.world.events.emit('dropgateSlip', { hazard: hz, fighter: f });
     } else if (!f.stats.boss) {
       stage.hurt(hz, f, P.damage, dir, 'beam');
       f.x = gx + dir * (P.half + f.stats.body.w * 0.6);
@@ -86,6 +95,17 @@ function hold(stage, hz, P) {
     f.x = gx + dir * (P.half + f.stats.body.w * 0.3 + 1);
     if (Math.sign(f.vx) === -dir) f.vx = 0;
   }
+}
+
+// Does a drop gate bar a step from (x0, z0) to (x, z)? Yes if (x, z) is under one that isn't
+// hung up, unless the step starts under that same gate (then he may walk on out of it).
+export function gateBars(stage, x0, z0, x, z) {
+  for (const hz of stage.hazards ?? []) {
+    if (hz.type !== 'dropgate' || !hz.gate || hz.gate.phase === 'up') continue;
+    const half = (hz.half ?? DROPGATE.half) + 14;
+    if (Math.abs(x - gateX(hz, z)) < half && Math.abs(x0 - gateX(hz, z0)) >= half) return true;
+  }
+  return false;
 }
 
 // Is the gate down across x (for anything that wants to know, e.g. the AI): true while it's a wall
