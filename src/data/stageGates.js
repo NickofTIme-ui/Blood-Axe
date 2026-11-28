@@ -634,15 +634,6 @@ export const STAGE_GATES = {
   "terrain": [
     {
       "kind": "block",
-      "x0": 640,
-      "x1": 760,
-      "z0": 380,
-      "z1": 470,
-      "top": 40,
-      "look": "ram"
-    },
-    {
-      "kind": "block",
       "x0": 1750,
       "x1": 1950,
       "z0": 282,

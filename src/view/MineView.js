@@ -16,6 +16,7 @@ import { DEPTH } from './depths.js';
 import { drawCastle } from './castle.js';
 import { PaintedLevel, artKey } from './levelArt.js';
 import { playSfx } from '../core/Sfx.js';
+import { FurnaceFire } from './FurnaceFire.js';
 
 const COL = {
   dark: 0x050608, rockFar: 0x0e1014, rockMid: 0x16181d, rock: 0x1f2228, rockLit: 0x3a3430,
@@ -210,15 +211,17 @@ export class MineBackdrop {
   // set pieces painted later (the crusher hall's furnace mouth); drips from the roof now
   drawSetPieces() {
     const hall = this.data.sections.find((sec) => sec.id === 'crusher');
-    if (hall) this.art.piece('furnace', hall.x0 + 300, hall.x0 + 900);
+    const furnace = hall && this.art.piece('furnace', hall.x0 + 300, hall.x0 + 900);
+    if (furnace) this.furnace = new FurnaceFire(this.scene, furnace); // (on fire: flames, light, embers, sparks, heat haze)
     for (let i = 0; i < 18; i++) {
       const img = this.scene.add.image(0, 0, 'dot').setTint(0x8ab8e0).setScale(0.25, 0.6).setAlpha(0.6).setDepth(DEPTH.floor + 3.5);
       this.drips.push({ img, x: Math.random() * SETTINGS.width, y: Math.random() * 400, v: 2 + Math.random() * 3 });
     }
   }
 
-  update() {
+  update(delta) {
     const t = this.scene.time.now / 16.7;
+    this.furnace?.update(Math.min(delta ?? this.scene.game.loop.delta, 100));
     for (const f of this.flickers) f.img.setAlpha(f.base + Math.sin(t * f.rate + f.base * 40) * f.amp + (Math.random() - 0.5) * f.amp * 0.3);
     const wv = this.scene.cameras.main.worldView;
     for (const d of this.drips) {
