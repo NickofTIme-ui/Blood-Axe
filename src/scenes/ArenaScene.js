@@ -200,7 +200,8 @@ export class ArenaScene extends Phaser.Scene {
       else if (e.kind === 'melee' && e.attacker?.stats.blade) this.oathkeeperBite(e);
       // a sword cut from our side (not a kick, the shoulder or fire; the Mage and Rogue
       // sound their own): now and then the blade biting flesh (one of three takes)
-      if (e.kind === 'melee' && e.attacker?.team === 'player' && !e.attacker.stats.archetype
+      // (not on iron: the Ore Crusher rings instead, core/Voices.js)
+      if (e.kind === 'melee' && e.attacker?.team === 'player' && !e.attacker.stats.archetype && !e.defender?.stats.machine
         && e.move.fx !== 'kick' && !e.move.shoulder && e.move.cut !== 'fire' && fleshBite()) {
         playSfx(this, FLESH_CUT, { volume: 0.75, spread: 120, minGapMs: 60 });
       }
@@ -211,7 +212,7 @@ export class ArenaScene extends Phaser.Scene {
         if (D.team === 'player') {
           const big = e.crit || e.superCrit || (e.damage ?? 0) >= (D.stats.maxHealth ?? 100) * 0.12;
           playSfx(this, big ? DK.bodyBig : [...DK.body, ...DK.face.map(([k]) => [k, 0.6])], { volume: big ? 0.85 : 0.7, spread: 100, minGapMs: 70 });
-        } else if (e.kind === 'melee' && e.attacker?.team === 'player') {
+        } else if (e.kind === 'melee' && e.attacker?.team === 'player' && !D.stats.machine) {
           if (e.move.fx !== 'kick' && !e.attacker.stats.archetype) playSfx(this, DK.body, { volume: 0.35, pitch: -150, spread: 120, minGapMs: 60 });
           if (e.superCrit || e.crit) playSfx(this, 'dkBone', { volume: e.superCrit ? 0.8 : 0.55, spread: 120, minGapMs: 80 });
         }
