@@ -345,3 +345,14 @@ ENEMY_ANIMS.king = {
   // the ash wave: the chop held long overhead, then into the floor
   special2: { needs: ['chop'], phases: { startup: seq('chop', [0, 1, 2, 2, 2, 2, 2]), active: seq('chop', [3]), recovery: seq('chop', [3, 3, 3, 4]) } },
 };
+
+// THE NEWER FOES' FEAR (ChatGPT, from 29 Nov 2026, chat "Create sprite strip" in the Bloody Axe
+// project): one arm gone, they run and cower like the regular kinds (fleeB/cowerB, fleeF/cowerF,
+// fleeN/cowerN, laid out as set() says, stumps as magenta patches). Each set is optional and
+// used as soon as both its strips are in (a missing side borrows the nearest one he has:
+// view/SpriteEnemyView.js animSet).
+const FEAR = ['fleeB', 'cowerB', 'fleeF', 'cowerF', 'fleeN', 'cowerN'];
+for (const id of ['siegeguard', 'stonebreaker', 'warden5', 'ironclad', 'arbalest', 'overseer', 'wagonmaster', 'hornblower', 'woodsman']) {
+  const wide = ENEMY_STRIPS[id].walk?.wide;
+  for (const n of FEAR) ENEMY_STRIPS[id][n] = { ...set(id)[n], ...(wide ? { wide } : {}) };
+}
