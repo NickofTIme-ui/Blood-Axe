@@ -12,7 +12,6 @@
 // throne: its walls falling outward (phase 2), the colossus waking behind the lane (phase 3),
 // its heart bursting open, and its fall (phase 4).
 
-import { playSfx } from '../core/Sfx.js';
 import { SETTINGS } from '../config/settings.js';
 import { DEPTH } from './depths.js';
 import { drawCastle } from './castle.js';
@@ -345,11 +344,7 @@ export class KeepBackdrop {
     const ev = this.stage.world.events;
     const tw = this.scene.tweens;
     ev.on('gustWarn', ({ hazard }) => { if (hazard.look === 'gale') this.streak(); });
-    ev.on('gustStart', ({ hazard }) => {
-      if (hazard.look !== 'gale' && hazard.look !== 'tilt') return;
-      this.gust = hazard.for ?? 120;
-      playSfx(this.scene, 'ascentGust', { volume: 0.8, spread: 120, minGapMs: 800 }); // (the gale heard as it hits: Shattered Ascent's gust)
-    });
+    ev.on('gustStart', ({ hazard }) => { if (hazard.look === 'gale' || hazard.look === 'tilt') this.gust = hazard.for ?? 120; });
     ev.on('bossPhase', ({ phase }) => {
       if (this.stage.section?.id !== 'throne') return;
       if (phase.id === 'keep') {

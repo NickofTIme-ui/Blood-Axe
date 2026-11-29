@@ -11,7 +11,7 @@ branch, or ChatGPT's work gets lost.
   New Kenney CC0 takes (tools/sfx-gen/kenney-batch1.sh; REC.woodBreak/woodKnock/potBreak/glassBreak/bellToll/
   bellStrike/coins/jar/dig/grassStep/grabCloth in core/Sfx.js; credits in kenney-LICENSE.txt): wood splinter on
   barrel/crate/stall/cart/fence breaks and knocks, pottery for urns, glass for lamps, the challenge bell tolls and
-  rings, jars/coins on pickups, a sting on secrets, the Keep's gale gusts heard, miners' picks in Hollow Mountain,
+  rings, jars/coins on pickups, a sting on secrets, miners' picks in Hollow Mountain,
   grass steps in Gallows Wood, a cloth grab on catch, a chime on the execution restore, pause-menu clicks,
   drop-gate crush/slip. Nothing for the PC to do but the next itch build.
 - 29 November 2026 (cloud, thread "Add a skip delay to between-level scenes"; ON MAIN 0fa1929 (Nick "finnish"),
