@@ -46,30 +46,46 @@ export class TitleScene extends Phaser.Scene {
     this.makeButtons(H - 44);
     this.events.once('shutdown', () => { if (this.lobby) { this.lobby.job?.cancel(); this.input.keyboard.off('keydown', this.lobby.onKey); this.lobby = null; } });
 
+    // how to drive the menu, small at the foot of the left column under the buttons
+    this.keysHint = this.add.text(131, H - 32, 'UP / DOWN  choose   ·   ENTER  select', {
+      fontFamily: FONT.ui, fontSize: '11px', color: '#a89478',
+    }).setOrigin(0.5).setAlpha(0).setStroke('#000000', 3);
+    this.tweens.add({ targets: this.keysHint, alpha: 0.8, delay: 2200, duration: 800 });
+
     // browsers keep sound off until the first key or click: say so until it's on
-    this.soundHint = this.add.text(W - 10, H - 8, 'press any key or click for sound', {
+    this.soundHint = this.add.text(131, H - 14, 'press any key or click for sound', {
       fontFamily: FONT.ui, fontSize: '11px', color: '#b8a890',
-    }).setOrigin(1, 1).setAlpha(0).setStroke('#000000', 3);
+    }).setOrigin(0.5).setAlpha(0).setStroke('#000000', 3);
     if (this.sound.locked) this.tweens.add({ targets: this.soundHint, alpha: 0.75, delay: 2200, duration: 800 });
 
     playMusic(this, 'title');
   }
 
-  // One menu button. Returns { c, glow, plate, label }.
-  makeButton(x, y, text, w, onClick, delay = 1500, { h = 46, size = 22 } = {}) {
+  // One menu button. Returns { c, glow, plate, label, sub }. `sub` is an optional small
+  // second line under the label (CONTINUE shows where the save is), shrunk to fit.
+  makeButton(x, y, text, w, onClick, delay = 1500, { h = 46, size = 22, sub = null } = {}) {
     const c = this.add.container(x, y).setAlpha(0).setSize(w, h);
-    const glow = this.add.rectangle(0, 0, w + 14, h + 14, 0xc0161c, 0.35).setBlendMode(Phaser.BlendModes.ADD);
-    const plate = this.add.rectangle(0, 0, w, h, 0x160606, 0.92).setStrokeStyle(2, 0xb08a4a);
+    // (the red glow shows only behind the chosen button: pick() turns it on)
+    const glow = this.add.rectangle(0, 0, w + 10, h + 10, 0xc0161c, 0.35).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    const plate = this.add.rectangle(0, 0, w, h, 0x120404, 0.9).setStrokeStyle(2, 0xb08a4a);
     const inner = this.add.rectangle(0, 0, w - 8, h - 8).setStrokeStyle(1, 0x5a3a20);
-    const label = this.add.text(0, 1, text, {
+    const label = this.add.text(0, sub ? -7 : 1, text, {
       fontFamily: FONT.display, fontSize: `${size}px`, align: 'center',
     }).setOrigin(0.5).setStroke('#0a0000', 5);
     label.setLetterSpacing?.(2);
+    for (let fs = size; fs > 12 && label.width > w - 22; fs--) label.setFontSize(fs); // (long labels fit their plate)
     epicFill(label, ['#fff2c8', '#e0b060', '#7a4a10']);
     c.add([glow, plate, inner, label]);
-    const btn = { c, glow, plate, label };
+    const btn = { c, glow, plate, inner, label, w };
+    if (sub) {
+      btn.sub = this.add.text(0, h / 2 - 11, sub, {
+        fontFamily: FONT.ui, fontSize: '11px', color: '#d8c8a8', align: 'center',
+      }).setOrigin(0.5).setStroke('#000000', 3);
+      for (let fs = 11; fs > 8 && btn.sub.width > w - 18; fs--) btn.sub.setFontSize(fs);
+      c.add(btn.sub);
+    }
     this.tweens.add({ targets: c, alpha: 1, delay, duration: 700, ease: 'Sine.easeOut' });
-    this.tweens.add({ targets: glow, alpha: { from: 0.15, to: 0.55 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: glow, alpha: { from: 0.15, to: 0.5 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     // (a sized container's hit area is measured from its top-left corner)
     c.setInteractive({ hitArea: new Phaser.Geom.Rectangle(0, 0, w, h), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true });
@@ -93,25 +109,26 @@ export class TitleScene extends Phaser.Scene {
     const resume = at && STAGES[at.level] ? at : null;
     const entries = []; // [x, y, label, width, act, options]
     if (page === 'main') {
-      // the left column under the logo (the cover's red rule is at y 236-246)
-      const x = 132;
-      const bw = 232;
-      const top = 278;
+      // the left column under the logo (the cover's red rule is at y 236-246; the column
+      // is 262 wide). CONTINUE is the tall one and says where the save is on its second
+      // line, so nothing sits on top of it; the rest are evenly spaced with room between.
+      const x = 131;
+      const bw = 226;
+      const opts = { h: 32, size: 16 };
       const gap = 42;
-      const opts = { h: 34, size: 17 };
+      let y0 = 286;
       if (resume) {
         const D = STAGES[resume.level];
-        const where = resume.section > 0 ? `  ·  ${D.sections[resume.section]?.name ?? ''}` : '';
-        this.cutTitle = this.add.text(x, 258, `${D.chapter}  ${D.name}${where}`, {
-          fontFamily: FONT.ui, fontSize: '12px', color: '#e8e0d0', align: 'center', wordWrap: { width: bw + 10 },
-        }).setOrigin(0.5).setAlpha(0);
-        this.tweens.add({ targets: this.cutTitle, alpha: 0.85, delay, duration: 700 });
-        entries.push([x, top, 'CONTINUE', bw, () => this.go('solo', null, resume.level, resume.section), { h: 40, size: 22 }]);
-        entries.push([x, top + gap + 4, 'NEW CAMPAIGN', bw, () => this.go('solo', null, 'village'), opts]);
+        const part = resume.section > 0 ? D.sections[resume.section]?.name : '';
+        const sub = `${D.chapter}.  ${D.name}${part ? `  ·  ${part}` : ''}`;
+        entries.push([x, y0, 'CONTINUE', bw, () => this.go('solo', null, resume.level, resume.section), { h: 48, size: 21, sub }]);
+        y0 += 48 / 2 + 12 + 32 / 2;
+        entries.push([x, y0, 'NEW CAMPAIGN', bw, () => this.go('solo', null, 'village'), opts]);
       } else {
-        entries.push([x, top, 'BEGIN CAMPAIGN', bw, () => this.go('solo', null, 'village'), { h: 40, size: 20 }]);
+        entries.push([x, y0, 'BEGIN CAMPAIGN', bw, () => this.go('solo', null, 'village'), { h: 48, size: 20 }]);
+        y0 += 48 / 2 + 12 + 32 / 2 - gap;
       }
-      const at0 = top + gap + 4 + (resume ? gap : 0);
+      const at0 = y0 + gap;
       const rest = [
         // (two players carry on from the same checkpoint)
         ['2 PLAYERS', () => this.go('local', null, resume?.level ?? 'village', resume?.section)],
@@ -122,21 +139,38 @@ export class TitleScene extends Phaser.Scene {
       ];
       rest.forEach(([label, act], i) => entries.push([x, at0 + i * gap, label, bw, act, opts]));
     } else {
-      this.cutDim = this.add.rectangle(0, y - 254, W, SETTINGS.height, 0x050000, 0.78).setOrigin(0);
-      this.cutTitle = this.add.text(W / 2, y - 222, 'SETTINGS', { fontFamily: FONT.display, fontSize: '26px' })
+      // one dark board over the whole screen (the painting shows faintly through), a gold
+      // frame, and the buttons on an even two-column grid with the same size each
+      const H = SETTINGS.height;
+      const cx = W / 2;
+      const L = cx - 160;
+      const R = cx + 160;
+      const bw2 = 300;
+      const o = { h: 38, size: 17 };
+      this.cutDim = this.add.container(0, 0, [
+        this.add.rectangle(0, 0, W, H, 0x050000, 0.86).setOrigin(0),
+        this.add.rectangle(cx, H / 2, 700, 470, 0x0c0303, 0.9).setStrokeStyle(2, 0xb08a4a),
+        this.add.rectangle(cx, H / 2, 690, 460).setStrokeStyle(1, 0x5a3a20),
+        this.add.text(cx, 220, "DIRECTOR'S CUT  ·  THE EARLIER BUILDS", { fontFamily: FONT.ui, fontSize: '13px', color: '#c8a878' })
+          .setOrigin(0.5).setStroke('#000000', 3),
+        this.add.rectangle(cx, 120, 260, 2, 0xc0161c, 0.9),
+      ]);
+      this.cutTitle = this.add.text(cx, 92, 'SETTINGS', { fontFamily: FONT.display, fontSize: '30px' })
         .setOrigin(0.5).setStroke('#0a0000', 6);
+      this.cutTitle.setLetterSpacing?.(3);
       epicFill(this.cutTitle, ['#fff2c8', '#e0b060', '#7a4a10']);
       // THE PRACTICE YARD: every move, one at a time (data/stagePractice.js)
-      entries.push([W / 2 - 150, y - 174, 'PRACTICE', 260, () => this.go('solo', null, 'practice')]);
-      entries.push([W / 2 + 150, y - 174, this.testText(), 260, () => this.toggleTest(), { size: 19 }]);
+      entries.push([L, 160, 'PRACTICE', bw2, () => this.go('solo', null, 'practice'), o]);
+      entries.push([R, 160, this.testText(), bw2, () => this.toggleTest(), o]);
       // the DIRECTOR'S CUT: the earlier builds
-      entries.push([W / 2 - 270, y - 116, 'THE OATH ROAD', 230, () => this.go('solo')]);
-      entries.push([W / 2, y - 116, 'OATH ROAD: 2 PLAYERS', 250, () => this.go('local'), { size: 19 }]);
-      entries.push([W / 2 + 270, y - 116, 'OATH ROAD: ONLINE', 230, () => this.openLobby('oath')]);
-      entries.push([W / 2 - 190, y - 58, 'THE GALLOWS ASCENT', 300, () => this.go('solo', null, 'gallows')]);
-      entries.push([W / 2 + 190, y - 58, this.resetText(), 330, () => this.resetLevel()]);
-      entries.push([W / 2, y, 'BACK', 200, () => this.closeCut()]);
+      entries.push([L, 258, 'THE OATH ROAD', bw2, () => this.go('solo'), o]);
+      entries.push([R, 258, 'OATH ROAD: 2 PLAYERS', bw2, () => this.go('local'), o]);
+      entries.push([L, 308, 'OATH ROAD: ONLINE', bw2, () => this.openLobby('oath'), o]);
+      entries.push([R, 308, 'THE GALLOWS ASCENT', bw2, () => this.go('solo', null, 'gallows'), o]);
+      entries.push([cx, 376, this.resetText(), 380, () => this.resetLevel(), o]);
+      entries.push([cx, 446, 'BACK', 200, () => this.closeCut(), o]);
     }
+    this.keysHint?.setVisible(page === 'main');
     this.buttons = entries.map(([x, by, label, w, act, opts], i) => {
       const b = this.makeButton(x, by, label, w, act, delay + i * 80, opts);
       b.act = act;
@@ -206,8 +240,12 @@ export class TitleScene extends Phaser.Scene {
     }
     this.buttons.forEach((b, k) => {
       const on = k === this.picked;
-      b.plate.setStrokeStyle(on ? 3 : 2, on ? 0xffd070 : 0xb08a4a);
-      b.c.setScale(on ? 1.06 : 1);
+      b.plate.setStrokeStyle(on ? 3 : 2, on ? 0xffd070 : 0x8a6a3a);
+      b.plate.setFillStyle(on ? 0x2a0808 : 0x120404, on ? 0.95 : 0.82);
+      b.inner.setStrokeStyle(1, on ? 0xb08a4a : 0x4a2e18);
+      b.label.setAlpha(on ? 1 : 0.82);
+      b.glow.setVisible(on);
+      b.c.setScale(on ? 1.04 : 1);
     });
   }
 
