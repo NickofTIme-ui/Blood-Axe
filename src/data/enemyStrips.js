@@ -292,9 +292,15 @@ ENEMY_ANIMS.executioner={...ENEMY_ANIMS.butcher,special1:{needs:['heavy'],phases
 // Guard (the Gladiator's), and the King's Headsman on the scaffold (the Butcher's: Bull
 // Charge is his Headsman's Rush, Earthbreaker his Headsman's Fall). Until all six of his strips are in, he wears his kind's.
 for (const id of ['forgemaster', 'crownguard', 'headsman']) ENEMY_STRIPS[id] = Object.fromEntries(Object.entries({ walk: 8, react: 6, atk1: 5, atk2: 5, heavy: 6, special: 6 }).map(([name, frames]) => [name, { file: `${DIR}/${id}_${name}.png`, frames, ref: 0, ground: 'drawn' }]));
+// ...and their kneel for the sentence (ChatGPT 2026-11-29, chat "Create sprite strip" in the Bloody Axe
+// project): 0 dropping onto one knee, 1 both knees head bowed, 2 head raised. Optional: without
+// it his standing pose is sunk to the knee
+for (const id of ['forgemaster', 'crownguard', 'headsman']) ENEMY_STRIPS[id].kneel = { ...set(id).kneel };
 
 // Orsk: dedicated armoured siege commander, no flag; six gameplay strips.
 ENEMY_STRIPS.orsk = Object.fromEntries(Object.entries({ walk: 8, react: 6, atk1: 5, atk2: 5, heavy: 6, special: 6 }).map(([name, frames]) => [name, { file: `${DIR}/orsk_${name}.png`, frames, ref: 0, ground: 'drawn' }]));
+// (his kneel, repainted 2026-11-29 in his armoured look: the old orsk_kneel.png was the red-haired Orsk)
+ENEMY_STRIPS.orsk.kneel = { ...set('orsk').kneel };
 
 // Dedicated, complete animation sets for the mountain siege garrison.
 for(const id of ['siegeguard','stonebreaker'])ENEMY_STRIPS[id]=Object.fromEntries(Object.entries({walk:8,react:6,atk1:5,atk2:5,heavy:6,special:6}).map(([name,frames])=>[name,{file:DIR+'/'+id+'_'+name+'.png',frames,ref:0,ground:'drawn',wide:36}]));

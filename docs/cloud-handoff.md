@@ -27,6 +27,12 @@ branch, or ChatGPT's work gets lost.
   and left him at its foot on the forge floor, out of everyone's reach (the fight could never end). A boss entrance
   onto a raised floor now comes in at that floor's height (`bossEntrance` in fighterStates.js). Tests: no wind in
   the Keep, allies never lost >3 s on a walk with each hero, an ally on a lower tier is brought round.
+- 29 November 2026 (cloud, thread "Audit missing character animation art"; branch
+  claude/project-thread-wmhjwe, NOT on main until Nick says push). CHARACTER ART AUDIT: doc
+  https://claude.ai/artifact/5SrkVuyUMkAQKH4bDMBBVw lists every move with no art. First fixes: painted
+  KNEELS (ChatGPT chat "Create sprite strip", Bloody Axe project) for the Headsman, the Forgemaster, the
+  Crown Guard twins and Orsk (orsk_kneel.png was the old red-haired Orsk; replaced, old copy in project
+  files kneel-art/). Wired in data/enemyStrips.js. Next: the newer enemies' extra strips.
 - 29 November 2026 (cloud, thread "Add a skip delay to between-level scenes"; ON MAIN 0fa1929 (Nick "finnish"),
   not on itch yet). SKIP LOCK: the Black Keep scenes, the war map and the epilogue ignore every
   press for their first 5 s (the war map counts its own 5 s), and a held story scene can't be skipped whole
