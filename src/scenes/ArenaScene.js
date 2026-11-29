@@ -57,7 +57,7 @@ import {AscentFarewellView} from '../view/AscentFarewellView.js';
 import { playMusic, playCue, stopMusic, toggleMute, currentMusic } from '../core/Music.js';
 import { syncSanctuaryMusic } from '../core/SanctuaryMusic.js';
 import { syncWoodMusic } from '../core/WoodMusic.js';
-import { playSfx, fleshBite, FLESH_CUT, DK } from '../core/Sfx.js';
+import { playSfx, fleshBite, FLESH_CUT, DK, REC } from '../core/Sfx.js';
 import { voicePain, voiceDeath, voiceAttack } from '../core/Voices.js';
 import { BattlefieldAudio } from '../core/BattlefieldAudio.js';
 import {MillRescueView} from '../view/MillRescueView.js';
@@ -257,6 +257,7 @@ export class ArenaScene extends Phaser.Scene {
     // GRAB AND THROW (combat/Grab.js): hurled away screaming, the same screams as a man going
     // over a ledge (view/TerrainView.js pitDrop, never the same one twice running); the heave
     // whooshes, and he hits the ground with a thud, a jolt and dust
+    ev.on('grabCatch', () => playSfx(this, REC.grabCloth, { volume: 0.8, spread: 100, minGapMs: 60 })); // (the fist closing on his tunic)
     ev.on('grabThrow', ({ victim }) => {
       playSfx(this, 'heavySwing', { volume: 0.5, pitch: -300, spread: 100 });
       this.fx.shake(2, 5);
@@ -354,7 +355,11 @@ export class ArenaScene extends Phaser.Scene {
       for (let i = 0; i < 10; i++) this.gore.spawn({ x: fighter.x + fighter.facing * 40 + (Math.random() - 0.5) * 50, z: fighter.z, h: 2, vx: (Math.random() - 0.5) * 220, vz: 0, vh: 60 + Math.random() * 140, tint: 0x8a7a60, scale: 0.5 + Math.random() * 0.6, decal: false, life: 22 });
     });
     ev.on('kill', (e) => { if (e.sunder) this.callout('SUNDERED!', '#ff2a1a', 34); });
-    ev.on('diggersHeard', () => this.callout('THEY\'RE DIGGING FROM THE OTHER SIDE!', '#ffd27a', 22)); // (the mine's last passage: Stage.updateDiggers)
+    ev.on('diggersHeard', () => {
+      this.callout('THEY\'RE DIGGING FROM THE OTHER SIDE!', '#ffd27a', 22);
+      for (let i = 0; i < 3; i++) this.time.delayedCall(i * 520, () => playSfx(this, REC.dig, { volume: 0.7, spread: 120, minGapMs: 0 }));
+    });
+    ev.on('diggerBlow', () => playSfx(this, REC.dig, { volume: 0.55, spread: 150, minGapMs: 200 })); // (each blow of their picks through the rock) // (the mine's last passage: Stage.updateDiggers)
     ev.on('roll', ({ fighter }) => {
       const heroRoll=fighter.team==='player'&&['warrior','rogue'].includes(fighter.stats.id);
       playSfx(this, heroRoll?'heroRoll':'roll', { volume: fighter.team === 'player' ? 0.7 : 0.3, spread: heroRoll?65:120 });
@@ -1168,7 +1173,11 @@ export class ArenaScene extends Phaser.Scene {
     ev.on('secretFound', ({ pickup }) => {
       if (P.claim(`${this.stageId}:secret:${Math.round(pickup.x)}`)) this.time.delayedCall(900, () => gain('+1 SKILL POINT'));
     });
-    ev.on('challengeStart', () => this.callout('THE BELL TOLLS — HE ANSWERS', '#ff9a30', 24));
+    ev.on('challengeStart', () => {
+      this.callout('THE BELL TOLLS — HE ANSWERS', '#ff9a30', 24);
+      playSfx(this, REC.bellToll, { volume: 1, spread: 60, minGapMs: 0 }); // (the bell, tolling: Kenney CC0)
+      this.time.delayedCall(1500, () => playSfx(this, REC.bellToll, { volume: 0.7, pitch: -100, spread: 60, minGapMs: 0 }));
+    });
     ev.on('challengeWon', ({ prop }) => {
       if (P.claim(`${this.stageId}:bell:${Math.round(prop.x)}`)) gain('CHALLENGE WON  ·  +1 SKILL POINT');
       else this.callout('CHALLENGE WON', '#ffd24a', 24);
@@ -1398,7 +1407,12 @@ export class ArenaScene extends Phaser.Scene {
       if (kind === 'chain') this.callout(`EXECUTION x${targets.length}`, '#ff2a1a');
     });
     ev.on('finisherBeat', (b) => this.finisherFX(b));
-    ev.on('executionRestore', (e) => this.restoreFX(e)); // (combat/Executions.js: +20% health, stamina, mana)
+    ev.on('executionRestore', (e) => this.restoreFX(e));
+    ev.on('executionRestore', ({ fighter: f }) => { // (and a soft rising chime with it, so the +20% is heard)
+      if (f?.team !== 'player') return;
+      playSfx(this, REC.mageSpell, { volume: 0.3, pitch: 500, spread: 60, minGapMs: 0 });
+      playSfx(this, 'uiConfirm', { volume: 0.35, pitch: 200, minGapMs: 0 });
+    }); // (combat/Executions.js: +20% health, stamina, mana)
     // a finisher cut him in two: the pieces are the sprite itself (effects/SpriteCut.js)
     ev.on('finisherSplit', ({ victim: v, cut, pieces }) => {
       const dir = v.execBy?.facing ?? v.facing;

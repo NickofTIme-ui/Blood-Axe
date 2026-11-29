@@ -11,7 +11,7 @@
 //     shadow and falling grit warn before it drops. The caltrops: painted clusters on the floor.
 // Made by StageView (one per arena), drawn every frame by its update.
 
-import { playSfx } from '../core/Sfx.js';
+import { playSfx, DK } from '../core/Sfx.js';
 import { PHYSICS } from '../effects/Physics.js';
 import { DEPTH } from './depths.js';
 import { SETTINGS } from '../config/settings.js';
@@ -78,8 +78,12 @@ export class GatesFoesView {
       for (let i = 0; i < 5; i++) scene.gore?.spark(hz.x + (Math.random() - 0.5) * 30, 300 + i * 50, 2, 0x8a7a60, 8);
     });
     ev.on('dropgate:rise', ({ hazard: hz }) => playSfx(scene, 'gateOpen', { volume: 0.7 * near(hz), pitch: -200, minGapMs: 120 }));
-    ev.on('dropgateSlip', () => scene.callout?.('UNDER IT!', '#ffd090', 22));
-    ev.on('dropgateCrush', () => scene.callout?.('CRUSHED!', '#ff7050', 28));
+    ev.on('dropgateSlip', () => { scene.callout?.('UNDER IT!', '#ffd090', 22); playSfx(scene, DK.whoosh, { volume: 0.6, minGapMs: 0 }); });
+    ev.on('dropgateCrush', () => {
+      scene.callout?.('CRUSHED!', '#ff7050', 28);
+      playSfx(scene, DK.bodyBig, { volume: 0.9, pitch: -300, minGapMs: 0 });
+      playSfx(scene, 'dkBone', { volume: 0.8, minGapMs: 0 });
+    });
     ev.on('caltrops', ({ fighter: f }) => {
       playSfx(scene, 'rogueStarHit', { volume: 0.6, pitch: -300, minGapMs: 80 });
       scene.gore?.spark(f.x, f.z, 6, 0xffe0c0, 4);

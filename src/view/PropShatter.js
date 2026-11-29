@@ -13,7 +13,7 @@
 
 import { DEPTH } from './depths.js';
 import { FX } from './stripImporter.js';
-import { playSfx } from '../core/Sfx.js';
+import { playSfx, REC } from '../core/Sfx.js';
 import { PHYSICS } from '../effects/Physics.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -23,17 +23,17 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 // staves and posts; < 1: wide ones, boards); res: the pieces are cut at this many texture px
 // per screen px; spill: what comes out of it; sound: [key, pitch, volume] layered
 export const SHATTER = {
-  barrel: { pieces: 9, stretch: 3.2, spill: 'ale', dust: 0x8a7a64, sound: [['kick', -500, 0.8], ['doorClose1', 500, 0.7]] },
-  crate: { pieces: 9, stretch: 0.38, spill: 'straw', dust: 0x9a8a70, sound: [['kick', -350, 0.8], ['chestClose1', 300, 0.8]] },
-  chest: { pieces: 6, stretch: 0.5, dust: 0x8a7a64, sound: [['kick', -600, 0.8], ['chestClose2', -200, 0.9]] },
-  urn: { pieces: 10, stretch: 1, spill: 'grain', dust: 0xb0a080, sound: [['block', 1300, 0.55], ['kick', 400, 0.5]] },
-  haycart: { pieces: 14, stretch: 0.45, spill: 'hay', dust: 0xa89060, sound: [['kick', -900, 1], ['doorClose2', -300, 0.9], ['chestClose2', 200, 0.6]] },
+  barrel: { pieces: 9, stretch: 3.2, spill: 'ale', dust: 0x8a7a64, sound: [[REC.woodBreak, -150, 1], ['kick', -500, 0.8], ['doorClose1', 500, 0.7]] },
+  crate: { pieces: 9, stretch: 0.38, spill: 'straw', dust: 0x9a8a70, sound: [[REC.woodBreak, -150, 1], ['kick', -350, 0.8], ['chestClose1', 300, 0.8]] },
+  chest: { pieces: 6, stretch: 0.5, dust: 0x8a7a64, sound: [[REC.woodBreak, -150, 1], ['kick', -600, 0.8], ['chestClose2', -200, 0.9]] },
+  urn: { pieces: 10, stretch: 1, spill: 'grain', dust: 0xb0a080, sound: [[REC.potBreak, 0, 1], ['kick', 400, 0.4]] },
+  haycart: { pieces: 14, stretch: 0.45, spill: 'hay', dust: 0xa89060, sound: [[REC.woodBreak, -150, 1], ['kick', -900, 1], ['doorClose2', -300, 0.9], ['chestClose2', 200, 0.6]] },
   lamppost: { pieces: 0, dust: 0x8a7a64 },
-  stall: { pieces: 14, stretch: 0.6, dust: 0x8a7a64, sound: [['kick', -800, 1], ['doorClose2', -200, 0.9]] },
-  trestle: { pieces: 9, stretch: 0.5, dust: 0x8a7a64, sound: [['kick', -600, 0.9], ['doorClose1', 0, 0.8]] },
-  rack: { pieces: 8, stretch: 0.5, dust: 0x8a7a64, sound: [['kick', -600, 0.9], ['doorClose1', 200, 0.8]] },
-  handcart: { pieces: 11, stretch: 0.5, dust: 0x8a7a64, sound: [['kick', -800, 1], ['doorClose2', -100, 0.9]] },
-  fence: { pieces: 8, stretch: 0.35, dust: 0x8a7a64, sound: [['kick', -450, 0.8], ['doorClose2', 400, 0.8]] },
+  stall: { pieces: 14, stretch: 0.6, dust: 0x8a7a64, sound: [[REC.woodBreak, -150, 1], ['kick', -800, 1], ['doorClose2', -200, 0.9]] },
+  trestle: { pieces: 9, stretch: 0.5, dust: 0x8a7a64, sound: [[REC.woodBreak, -150, 1], ['kick', -600, 0.9], ['doorClose1', 0, 0.8]] },
+  rack: { pieces: 8, stretch: 0.5, dust: 0x8a7a64, sound: [[REC.woodBreak, -150, 1], ['kick', -600, 0.9], ['doorClose1', 200, 0.8]] },
+  handcart: { pieces: 11, stretch: 0.5, dust: 0x8a7a64, sound: [[REC.woodBreak, -150, 1], ['kick', -800, 1], ['doorClose2', -100, 0.9]] },
+  fence: { pieces: 8, stretch: 0.35, dust: 0x8a7a64, sound: [[REC.woodBreak, -150, 1], ['kick', -450, 0.8], ['doorClose2', 400, 0.8]] },
 };
 const RES = 2;          // pieces cut at 2 texture px per screen px
 const GRAVITY = 1500;   // px/s², the splinters
@@ -291,7 +291,7 @@ export class PropShatter {
     const L = paired ? { x: pr.x + 80, y: pr.z - 50 } : this.lanternAt(v);
     v.glow?.destroy(); v.glow = null;
     playSfx(this.scene, 'kick', { volume: 1, pitch: -1100, minGapMs: 0 });
-    playSfx(this.scene, 'block', { volume: 0.6, pitch: 1500, minGapMs: 0 }); // (glass)
+    playSfx(this.scene, REC.glassBreak, { volume: 0.9, minGapMs: 0 }); // (glass: Kenney CC0)
     playSfx(this.scene, 'fireWhoosh', { volume: 0.7, pitch: -200, minGapMs: 0 });
     this.scene.fx?.shake(5, 12);
     const gore = this.scene.gore;

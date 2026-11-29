@@ -1,6 +1,7 @@
 import { SETTINGS } from '../config/settings.js';
 import { CONTROLS } from '../config/controls.js';
 import { pressed } from '../core/TickInput.js';
+import { playSfx } from '../core/Sfx.js';
 
 const TYPE = "'Source Sans 3', Arial, sans-serif";
 const TITLE = "'Cinzel', Georgia, serif";
@@ -74,7 +75,8 @@ export class PauseMenu {
     this.rows.push({bg,text,arrow});
   }
   refresh() { this.rows.forEach((r,i)=>{const selected=i===this.index;r.bg.setFillStyle(selected?0x4c3020:0x191410,selected?.94:.82);r.bg.setStrokeStyle(selected?2:1,selected?0xcba86a:0x584631);r.text.setColor(selected?'#ffe7b7':'#e6d8bd');r.arrow.setVisible(selected);}); }
-  move(dir) { this.index=(this.index+dir+this.items.length)%this.items.length;this.refresh(); }
+  move(dir) { this.index=(this.index+dir+this.items.length)%this.items.length;this.refresh();this.sfx('uiMove'); }
+  sfx(key) { playSfx(this.scene,key,{volume:0.6,spread:40,minGapMs:0}); } // (Kenney UI, 2026-11-29)
   handle(recs) {
     const any=a=>recs.some(r=>pressed(r,a));
     const axis=recs.reduce((v,r)=>Math.abs(r[3])>Math.abs(v)?r[3]:v,0);
@@ -87,9 +89,10 @@ export class PauseMenu {
     this.axis=dir;
     return !!this.leaving;
   }
-  back() { if(this.page==='main')this.arena.setPaused(false);else{this.page='main';this.index=1;this.render();} }
+  back() { this.sfx('uiBack'); if(this.page==='main')this.arena.setPaused(false);else{this.page='main';this.index=1;this.render();} }
   choose() {
     if(this.page!=='main'){this.back();return;}
+    this.sfx('uiSelect');
     if(this.index===0){this.arena.setPaused(false);return;}
     if(this.index===1){this.page='controls';this.index=0;this.render();return;}
     this.arena.setPaused(false);

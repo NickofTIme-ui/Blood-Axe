@@ -933,7 +933,9 @@ export class StageView {
     }
     if (pr.kind === 'archers' || pr.kind === 'catapult') this.siege.hit(pr, dir);
     if (pr.kind === 'wagon') { this.wagonHit(pr, v, dir); return; }
-    playSfx(this.scene, pr.kind === 'wall' ? 'block' : 'kick', { volume: 0.5, pitch: pr.kind === 'wall' ? -600 : -200, minGapMs: 0 });
+    if (pr.kind === 'bell') playSfx(this.scene, REC.bellStrike, { volume: 0.8, spread: 120, minGapMs: 120 }); // (the challenge bell rings when struck)
+    else playSfx(this.scene, pr.kind === 'wall' ? 'block' : 'kick', { volume: 0.5, pitch: pr.kind === 'wall' ? -600 : -200, minGapMs: 0 });
+    if (SHATTER[pr.kind] && pr.kind !== 'urn') playSfx(this.scene, REC.woodKnock, { volume: 0.6, pitch: -100, spread: 150, minGapMs: 40 }); // (struck wood: Kenney CC0)
     this.scene.tweens.add({ targets: v.img, x: pr.x + dir * 4, duration: 40, yoyo: true, repeat: 1 });
     this.chips(pr, 6, dir);
     if (pr.kind !== 'wall') { if (v.light) lightProp(v.img, v.light, 0.85); else v.img.setTint(0xd8c8b8); } // knocked about: duller, dustier
@@ -1145,7 +1147,11 @@ export class StageView {
 
   pickup({ pickup: pk, def }) {
     if (def.trophy) { this.scene.gore.spark(pk.x, pk.z, 20, def.color, 30); return; } // (ArenaScene names the trophy)
-    playSfx(this.scene, 'block', { volume: 0.4, pitch: 900, minGapMs: 0 });
+    // what it is decides how it sounds: a glass jar (health, mana), coin and gold (treasures);
+    // the old small ring stays under them, quieter
+    if (def.score) playSfx(this.scene, REC.coins, { volume: 0.8, spread: 80, minGapMs: 0 });
+    else if (def.heal || def.mana) playSfx(this.scene, REC.jar, { volume: 0.7, spread: 120, minGapMs: 0 });
+    playSfx(this.scene, 'block', { volume: 0.25, pitch: 900, minGapMs: 0 });
     this.scene.gore.spark(pk.x, pk.z, 20, def.color, 14);
     const what = def.heal && def.mana ? 'FULLY RESTORED' : def.heal ? `+HEALTH  (${def.label})` : def.mana ? '+MANA' : def.label;
     this.scene.callout(what, def.score ? '#ffd24a' : '#e0c080', 22);
@@ -2382,6 +2388,7 @@ export class StageView {
         this.scene.gore.spawn({ x: rand(b.x0, b.x1), z: rand(b.z0 ?? 300, b.z1 ?? 500), h: rand(10, 120), vx: rand(-80, 80), vz: 0, vh: rand(40, 160), tint: 0x6a6258, texture: 'px', scale: rand(0.8, 1.6), decal: false, life: rand(30, 60) });
       }
     });
+    ev.on('secretFound', () => playSfx(this.scene, 'uiConfirm', { volume: 0.7, minGapMs: 0 })); // (a small sting for a secret)
     ev.on('secretFound', ({ count, total }) => this.scene.callout(`SECRET FOUND  ${count}/${total}`, '#ffd24a', 26));
   }
 

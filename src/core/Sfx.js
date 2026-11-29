@@ -153,6 +153,14 @@ const TAKES = {
   // the Ore Crusher (Kenney CC0 metal impacts, tools/sfx-gen/crusher-kenney.sh): its iron
   // hull ringing when struck, and the machine wrecked (crash, clatter, steam)
   crusherClank: ['crusher-clank', 4], crusherWreck: ['crusher-wreck', 2],
+  // the sound-gap fill, batch 1 (2026-11-29, tools/sfx-gen/kenney-batch1.sh; Kenney CC0):
+  woodBreak: ['wood-break', 3], woodKnock: ['wood-knock', 3], // barrels, crates, stalls, carts breaking / struck
+  potBreak: ['pot-break', 3], glassBreak: ['glass-break', 2],  // urns; the lamp's panes
+  bellToll: ['bell-toll', 2], bellStrike: ['bell-strike', 3],  // the challenge bell rung / struck
+  coins: ['coins', 2], jar: ['jar', 3],                        // treasure and trophies; health and mana jars
+  dig: ['dig', 4],                                             // the miners' picks through the rock (Hollow Mountain)
+  grassStep: ['grass-step', 5],                                // a hero's steps in Gallows Wood
+  grabCloth: ['grab-cloth', 4],                                // a fist closing on a man's tunic (the grab)
 };
 // ...as lists for playSfx (one take picked at random each time): REC.manPain etc.
 export const REC = {};

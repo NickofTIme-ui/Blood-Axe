@@ -17,3 +17,11 @@ crusher-clank-1..4.mp3 and crusher-wreck-1..2.mp3 (the Ore Crusher struck and wr
 (impactMetal_heavy_000..004, impactMetal_light_000..004; copies in
 tools/sfx-gen/kenney-metal/), CC0 1.0, with the wreck's crunch from mine-blast.wav above and
 its steam made from filtered noise. No credit required; credit given anyway: Kenney (kenney.nl).
+
+Sound-gap fill, batch 1 (2026-11-29), mixed by tools/sfx-gen/kenney-batch1.sh (copies of the
+source takes in tools/sfx-gen/kenney-batch1/), CC0 1.0:
+wood-break-1..3, wood-knock-1..3, pot-break-1..3, glass-break-1..2, bell-toll-1..2,
+bell-strike-1..3, dig-1..4, grass-step-1..5 and jar-1..3 from Kenney's "Impact Sounds"
+(impact_plank_medium, impact_wood_heavy/medium, impact_glass_heavy/medium/light,
+impact_bell_heavy, impact_mining, footstep_grass); coins-1..2 and grab-cloth-1..4 from
+Kenney's "RPG Audio" (handle_coins, cloth). No credit required; credit given anyway: Kenney (kenney.nl).
