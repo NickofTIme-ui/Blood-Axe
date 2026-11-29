@@ -23,6 +23,16 @@ export const ALLY = {
   follow: 150,     // how far behind the hero they keep when there's no fight (each one further)
   sprintAt: 320,   // further than this from where they should be: they sprint
   warpAt: 1100,    // further than this (a fall, a lift left behind): brought up behind the hero
+  // OFF SCREEN = BROUGHT ROUND (Nick, 2026-11-29: "Npcs are getting lost constantly and it's
+  // hard to proceed because they are off screen"): out of the hero's screen (sideways, or a
+  // tier above or below him) for this long, they're put back on his own ground just past
+  // the edge of his screen behind him, and walk in
+  view: 470,       // half the screen (960 wide), less a little
+  viewUp: 130,     // more than a tier and a half above or below the hero: as good as lost
+  lostAfter: 75,   // frames out of sight before they're brought round
+  leap: 95,        // the highest ledge they'll jump for (the weakest hero's reach)
+  jumpHold: 22,
+  catchUp: 1.6,    // px a frame of extra pace when they've fallen well behind on open ground    // frames a jump is held (a tap is a hop that clears nothing)
   engage: 520,     // an enemy this close to the hero (or to them) is fair game
   breath: 240,     // frames spent falling back after being beaten down
   breathGuard: 120, // ...of which untouchable
@@ -59,6 +69,12 @@ export class AllyBrain extends Controller {
     const lead = this.leaderOf();
     if (!f || !lead) return;
     f.safe = lead.safe ?? f.safe; // (a pit puts him back where the hero last stood firm)
+    // a jump under way: held to the top (a tap is a hop that clears nothing)
+    if (this.jumping > 0) {
+      this.jumping--;
+      if (!f.grounded && f.vh > 0) this.held.jump = true;
+      if (f.grounded && this.jumping < ALLY.jumpHold - 4) this.jumping = 0;
+    }
     // beaten down: up again, and a breather behind the hero
     if (f.health <= 1 && this.breath <= 0) {
       this.breath = ALLY.breath;
@@ -71,24 +87,72 @@ export class AllyBrain extends Controller {
       if (this.breath === 0) f.invincible = false;
       return this.go(lead.x - 220 - this.slot * 60, lead.z + (this.slot ? 40 : -40), true);
     }
-    // left far behind (a fall, a lift): brought up behind the hero, out of the way
-    if (Math.abs(f.x - lead.x) > ALLY.warpAt && f.grounded) {
-      f.x = (lead.safe?.x ?? lead.x) - 60 - this.slot * 40; f.z = lead.safe?.z ?? lead.z; f.vx = f.vz = f.vh = 0;
-      f.h = lead.h; f.floor = lead.floor;
-    }
+    // left behind (a fall, a lift, a tier he couldn't climb, chasing a man off the edge of
+    // the screen): out of sight too long, or far too far, he's brought round onto the
+    // hero's own ground
+    const lost = this.outOfSight(lead);
+    this.lostFor = lost ? (this.lostFor ?? 0) + 1 : 0;
+    if ((this.lostFor > ALLY.lostAfter || Math.abs(f.x - lead.x) > ALLY.warpAt) && (f.grounded || f.h < -40) && !f.held && !f.grabbing) this.bringRound(lead);
     const foe = this.pickFoe(lead);
     if (foe) return this.fight(foe);
     this.plan = null;
     // no fight: keep with the hero, a step behind and to the side
     const side = lead.facing || 1;
-    const x = lead.x - side * (ALLY.follow + this.slot * 70);
     const z = Math.max(this.world.bounds.minZ + 10, Math.min(this.world.bounds.maxZ - 10, lead.z + (this.slot ? 46 : -46)));
+    let x = lead.x - side * (ALLY.follow + this.slot * 70);
+    // (on the tiers: a spot on the hero's own ground, closer in if his tier is narrow, so they
+    // don't wait for him on the floor below)
+    const T = this.world.terrain;
+    if (T && lead.grounded) {
+      const off = (q) => Math.abs(T.groundAt(q, z) - (lead.floor ?? 0)) > 4;
+      for (let k = 0; k < 10 && (off(x) || off(x - side * 40)) && Math.sign(lead.x - x) === side; k++) x += side * 20;
+    }
+    // a long way behind on open ground: they put on a little extra pace to catch him up
+    if (f.grounded && f.state === 'walk' && Math.abs(lead.x - f.x) > ALLY.sprintAt && Math.abs((f.floor ?? 0) - (lead.floor ?? 0)) < 5) {
+      const step = Math.sign(lead.x - f.x) * ALLY.catchUp;
+      const nx = f.x + step;
+      if (!T || (!T.wallAt(nx + Math.sign(step) * 12, f.z, f.h) && Math.abs(T.groundAt(nx + Math.sign(step) * 12, f.z) - (f.floor ?? 0)) <= 4)) f.x = nx;
+    }
     this.go(x, z, false, 30);
+  }
+
+  // off the hero's screen: sideways, or a whole tier above or below him
+  outOfSight(lead) {
+    const f = this.me;
+    return Math.abs(f.x - lead.x) > ALLY.view || Math.abs((f.h ?? 0) - (lead.h ?? 0)) > ALLY.viewUp;
+  }
+
+  // Put him back on the hero's own ground: the furthest spot behind the hero (out to just
+  // past the edge of the screen) that's the same level all the way to him, so he walks in
+  // from the edge instead of popping up; failing that, where the hero last stood firm.
+  bringRound(lead) {
+    const f = this.me; const T = this.world.terrain; const B = this.world.bounds;
+    const back = -(lead.facing || 1);
+    const z = Math.max(B.minZ + 10, Math.min(B.maxZ - 10, lead.z + (this.slot ? 40 : -40)));
+    const level = (x) => !T || (!T.inPit(x, z) && Math.abs(T.groundAt(x, z) - (lead.floor ?? 0)) <= 4 && !T.wallAt(x, z, lead.floor ?? 0) && T.safeAt(x, z));
+    let at = null;
+    for (const s of [back, -back]) {
+      let x = lead.x; let ok = level(x);
+      for (let d = 20; ok && d <= ALLY.view + 30; d += 20) {
+        const nx = lead.x + s * d;
+        if (nx < B.minX + 10 || nx > B.maxX - 10 || !level(nx)) break;
+        x = nx;
+      }
+      x -= s * 40; // (a step in from any edge: not left teetering on the lip of a tier)
+      if (ok && Math.abs(x - lead.x) >= (s === back ? 60 : 120)) { at = { x, z }; break; }
+    }
+    at ??= lead.safe ? { ...lead.safe } : { x: lead.x + back * 60, z: lead.z };
+    f.x = at.x; f.z = at.z; f.vx = f.vz = f.vh = 0;
+    f.floor = T ? T.groundAt(f.x, f.z) : 0; if (f.floor < -1) f.floor = lead.floor ?? 0;
+    f.h = f.floor;
+    if (!['idle', 'walk'].includes(f.state)) f.fsm.change('idle');
+    this.lostFor = 0; this.stuck = 0; this.jumping = 0;
+    this.world.events.emit('allyCaughtUp', { fighter: f });
   }
 
   // walk (or sprint) toward a spot; true once there
   go(x, z, hurry, near = 14) {
-    const f = this.me;
+    const f = this.me; const T = this.world.terrain;
     const dx = x - f.x; const dz = z - f.z;
     if (Math.abs(dx) <= near && Math.abs(dz) <= 8) return true;
     this.moveX = Math.abs(dx) > near ? Math.sign(dx) : 0;
@@ -98,11 +162,24 @@ export class AllyBrain extends Controller {
     if (f.stats.sprint && far !== !!f.sprinting && f.state === 'walk' && this.t % 10 === 0) this.registerPress('sprint');
     if (this.moveX < 0) this.held.left = true; if (this.moveX > 0) this.held.right = true;
     if (this.moveZ < 0) this.held.up = true; if (this.moveZ > 0) this.held.down = true;
-    // a wall or a gap in the way (walking but not getting anywhere): jump it like a player
+    // a ledge he can reach or a gap in the way: jump it like a player, held. Walking and
+    // not getting anywhere (a wall he can't see over): try a jump anyway
     this.stuck = this.moveX && Math.abs(f.x - (this.lastX ?? f.x)) < 0.4 ? (this.stuck ?? 0) + 1 : 0;
     this.lastX = f.x;
-    if (f.grounded && this.stuck > 12) { this.registerPress('jump'); this.held.jump = true; this.stuck = 0; }
+    if (f.grounded && !(this.jumping > 0) && T && (this.moveX || this.moveZ) && f.state === 'walk') {
+      const ahead = f.x + this.moveX * 24;
+      const wall = T.wallAt(ahead, f.z, f.h) ?? (this.moveZ ? T.wallAt(f.x, f.z + Math.sign(this.moveZ) * 18, f.h) : null);
+      const up = wall && wall.top - (f.floor ?? 0) <= ALLY.leap && (Math.abs(dx) > 30 || Math.abs(dz) > 12);
+      const gap = !wall && T.groundAt(f.x + this.moveX * 16, f.z) < -1 && Math.abs(dx) > 40;
+      if (up || gap) this.jump();
+    }
+    if (f.grounded && this.stuck > 12) { this.jump(); this.stuck = 0; }
     return false;
+  }
+
+  jump() {
+    this.registerPress('jump'); this.held.jump = true;
+    this.jumping = ALLY.jumpHold;
   }
 
   // the man to fight: near the hero or near him, on his floor, not one somebody else is on
@@ -112,7 +189,11 @@ export class AllyBrain extends Controller {
     for (const e of this.world.fighters) {
       if (e.team !== 'enemy' || !e.alive || e.entering || e.invincible || e.removeMe || e.dummy) continue;
       if (Math.abs(e.x - lead.x) > ALLY.engage && Math.abs(e.x - f.x) > ALLY.engage * 0.6) continue;
-      if (Math.abs((e.floor ?? 0) - (f.floor ?? 0)) > 45) continue;
+      // (never chases a man off the hero's screen: that's how he got lost)
+      if (Math.abs(e.x - lead.x) > ALLY.view - 20 || Math.abs((e.h ?? 0) - (lead.h ?? 0)) > ALLY.viewUp) continue;
+      // (a man up a ledge he can jump to is fair game too: the drummers on the balcony, the
+      // jailers a tier up; much higher or lower, he leaves him to the hero)
+      if (Math.abs((e.floor ?? 0) - (f.floor ?? 0)) > ALLY.leap) continue;
       let d = Math.abs(e.x - f.x) + Math.abs(e.z - f.z) * 2;
       // spread out: a man another hero is already on counts as further away
       for (const o of this.world.fighters) {

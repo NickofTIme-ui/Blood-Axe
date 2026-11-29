@@ -5019,38 +5019,61 @@ test('keep: the colossus: at half health the King is held in the statue, untouch
   assert(B.minX > x0 + 100 && B.maxX < x1 - 100 && B.minX >= ph('last').squeeze.x0 - 1 && B.maxX <= ph('last').squeeze.x1 + 1, `the last ground closes in (${x0}..${x1} to ${B.minX}..${B.maxX})`);
 });
 
-test('keep: the gale gives warning, then pushes; behind the stones it does not', () => {
-  const { world, p, st, run } = keepSetup(KEEP_SEC('causeway'), { x: 600, z: 440 });
-  const hz = st.hazards.find((h) => h.type === 'drift');
-  assert(hz, 'a gale on the causeway');
-  const warns = []; const gusts = [];
-  world.events.on('gustWarn', (e) => warns.push(world.frame)); world.events.on('gustStart', (e) => gusts.push(world.frame));
-  const pushed = (z) => {
-    p.x = 600; p.z = z; st.placeOnGround(p);
-    let moved = 0; let x0 = p.x; let z0 = p.z;
-    run(hz.period ?? 600, () => { if (hz.state === 'blow') moved += Math.abs(p.z - z0) + Math.abs(p.x - x0); x0 = p.x; z0 = p.z; });
-    return moved;
-  };
-  const open = pushed(380);
-  assert(warns.length && gusts.length && warns[0] < gusts[0], `warned first (${warns[0]}, ${gusts[0]})`);
-  assert(open > 20, `the gust pushes (${open})`);
-  assert(pushed(hz.shelter.z - 10) === 0, 'behind the stones, nothing');
+test('keep: no wind anywhere (Nick, 2026-11-29: "remove that wind that\'s blowing you"): the only drift left is the mill\'s turning floor', () => {
+  for (const sec of STAGE_KEEP.sections) for (const hz of sec.hazards ?? []) {
+    if (hz.type !== 'drift') continue;
+    assert(hz.look === 'mill' && hz.ground && sec.id === 'mill', `${sec.id}: a ${hz.look} drift is left`);
+  }
+  for (const b of STAGE_KEEP.story) for (const [, line] of b.lines ?? []) assert(!/when it howls|behind the stones/i.test(line), `${b.id}: still talks about the gale`);
+  for (const sec of STAGE_KEEP.sections) assert(!/gale|wind/i.test(`${sec.hint} ${sec.objective}`), `${sec.id}: hint still mentions the wind`);
+  // and standing out on the causeway and the Crown Walk for a long while, nobody is moved
+  for (const [id, x] of [['causeway', 600], ['crown', 13600]]) {
+    const { world, p, st, run } = keepSetup(KEEP_SEC(id), { x, z: 380 });
+    const x0 = p.x; const z0 = p.z;
+    run(60 * 20, () => { p.health = p.stats.maxHealth; for (const f of world.fighters) if (f.team === 'enemy') f.removeMe = true; });
+    assert(Math.abs(p.x - x0) < 1 && Math.abs(p.z - z0) < 1, `${id}: he stood still and was moved (${Math.round(p.x - x0)}, ${Math.round(p.z - z0)})`);
+  }
 });
 
-test('keep: the wind never blows a hero off the edge (Nick: no blowing the players off the maps); the King\'s men can still go over', () => {
-  const { world, p, st, run } = keepSetup(KEEP_SEC('causeway'), { x: 800, z: 380 });
-  const T = st.terrain;
-  const pit = T.pits.find((q) => q.x0 < 800 && q.x1 > 800);
-  assert(pit, 'an open edge in front at x 800');
-  let fell = false;
-  const hz = st.hazards.find((h) => h.type === 'drift'); const log = [];
-  const noFoes = () => { for (const f of world.fighters) if (f.team === 'enemy') f.removeMe = true; };
-  run(1400, (i) => { p.health = p.stats.maxHealth; noFoes(); if (i % 50 === 0) log.push(Math.round(p.z)); if (T.inPit(p.x, p.z)) fell = true; });
-  assert(!fell && p.z < pit.z0 - 10 && log.at(-1) > 400, `pushed, but held short of the drop through every gust (${log.join(' ')}, edge ${pit.z0})`);
-  const e = createEnemy(world, 'grunt', 820, pit.z0 - 20);
-  let over = false;
-  run(1400, () => { p.health = p.stats.maxHealth; if (e.alive && T.inPit(e.x, e.z)) over = true; e.brain && (e.brain.sample = () => {}); });
-  assert(over || !e.alive, `an enemy at the edge can still be blown over (z ${Math.round(e.z)})`);
+// Walks the Keep (enemies cleared) with the two allies along, and counts how long each
+// spends off the hero's screen at a stretch
+function keepAllyWalk(hero) {
+  let allies = []; let worst = 0; let worstAt = ''; const off = new Map();
+  const r = campaignRun(STAGE_KEEP, hero, {
+    frames: 60 * 480, opts: { saved: SAVED_ALL },
+    setup: (w, st, p) => { allies = addAllies(w, [p], ['warrior', 'mage', 'rogue'].filter((h) => h !== hero), (id, base) => veteranStats(id, base, 30)); },
+    onTick: (w, st, p) => {
+      keepBreaker(w, st, p); p.health = p.stats.maxHealth;
+      if (w.hold || st.story.holding || st.sentence.running) return; // (a held scene: nobody moves)
+      for (const a of allies) {
+        const away = Math.abs(a.x - p.x) > 480 || Math.abs(a.h - p.h) > 240;
+        off.set(a, away ? (off.get(a) ?? 0) + 1 : 0);
+        if (off.get(a) > worst) { worst = off.get(a); worstAt = `${a.stats.id} in ${st.section.id} at x ${Math.round(a.x)} (hero ${Math.round(p.x)})`; }
+      }
+    },
+  });
+  return { r, worst, worstAt, allies };
+}
+
+test('keep: the allies keep up across the tiers: never off the hero\'s screen for more than a few seconds at a stretch, whoever you play', () => {
+  for (const hero of ['warrior', 'mage', 'rogue']) {
+    const { r, worst, worstAt } = keepAllyWalk(hero);
+    assert(r.stage.index >= KEEP_SEC('throne'), `${hero}: reached the throne (${r.stage.section.id})`);
+    assert(worst <= 60 * 3, `${hero}: lost for ${(worst / 60).toFixed(1)} s (${worstAt})`);
+  }
+});
+
+test('keep: an ally left on a lower tier is brought round onto the hero\'s ground, just off his screen behind him, and walks in', () => {
+  const { world, p, st, run } = keepSetup(KEEP_SEC('cells'), { x: 4800, z: 400 });
+  const [a] = addAllies(world, [p], ['mage'], (id, base) => veteranStats(id, base, 30));
+  for (const f of world.fighters) if (f.team === 'enemy') f.removeMe = true;
+  run(30, () => { p.health = p.stats.maxHealth; });
+  assert(p.floor === 210, `the hero is up on the fourth tier (${p.floor})`);
+  a.x = 3800; a.z = 420; st.placeOnGround(a); a.controller.lostFor = 0;
+  let caught = 0; world.events.on('allyCaughtUp', () => caught++);
+  run(60 * 3, () => { p.health = p.stats.maxHealth; for (const f of world.fighters) if (f.team === 'enemy') f.removeMe = true; });
+  assert(caught >= 1 && a.floor === p.floor, `brought up onto his tier (floor ${a.floor}, ${caught})`);
+  assert(Math.abs(a.x - p.x) < 480, `and in sight (${Math.round(a.x - p.x)})`);
 });
 
 test('every level: no enemy and no boss ever pops into view (each comes on from off-screen, or stood there before anyone could see the spot)', () => {

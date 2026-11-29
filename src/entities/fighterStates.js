@@ -946,11 +946,18 @@ export const FIGHTER_STATES = {
       f.entrance = p;
       f.unbounded = true;
       f.facing = Math.sign(p.toX - f.x) || -1;
+      // (walking on to a raised floor, the Headsman onto his roof: he comes at its height the
+      // whole way, from off-screen, instead of walking into the wall below it and standing
+      // stranded at its foot where nobody up there can reach him)
+      const T = f.world.terrain;
+      const g = T ? T.groundAt(p.toX, f.z) : 0;
+      p.level = g > (f.floor ?? 0) ? g : null;
     },
     update(f, frame) {
       const E = f.entrance;
       f.invincible = true;
       f.vz = 0;
+      if (E.level != null) { const g = f.world.terrain.groundAt(f.x, f.z); f.floor = Math.max(g, E.level); f.h = f.floor; f.vh = 0; }
       f.vx = Math.sign(E.toX - f.x) * E.speed;
       if (frame % E.stepEvery === 0) f.world.events.emit('bossStomp', { boss: f, x: f.x, z: f.z });
       // (held up on the way, by anything: he's there anyway once he should have been, and then some)

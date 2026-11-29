@@ -5,9 +5,10 @@
 // one pale place. Everything here is drawn in code (view/KeepView.js) until it's painted.
 //
 // Same format as data/stageGates.js. New here (stage/Stage.js, see its top):
-//   hazard 'drift'      the ash gale on the causeway and the Crown Walk (gusts: shelter behind
-//                       the parapet), the Ash Mill's turning stone (the back of the lane drifts
-//                       one way, the front the other), the hoist tilting in the Burning Spire
+//   hazard 'drift'      the Ash Mill's turning stone (the back of the lane drifts one way, the
+//                       front the other). (NO WIND: Nick, 2026-11-29, "remove that wind that's
+//                       blowing you, it is not fun". The causeway and Crown Walk gales and the
+//                       hoist's and throne room's tilts are gone; nothing blows anyone about.)
 //   block `carry`       the Crucible Line: buckets on a chain running back toward the furnace
 //   spawns `drop`       the Spire: men leaping onto the hoist from the floors it passes
 //   boss.duel           King Vaurath's first phase: a duel of parries; he takes little of a
@@ -19,7 +20,7 @@
 // most); a test walks it with every hero.
 //
 // THE ROUTE
-//   I    THE ASH CAUSEWAY      the long causeway on its piers, the ash gale; a shield line
+//   I    THE ASH CAUSEWAY      the long causeway on its piers, ash in the air; a shield line
 //   II   THE MUSTER HALL       every man he has left, in ranks; crossbows and drums on the
 //                              balcony, chandeliers on their chains. A shrine
 //   III  THE BURNING CELLS     up the five tiers of the prison wing as it burns from the
@@ -30,7 +31,7 @@
 //   VI   THE ASH MILL          the turning millstone; the Forgemaster on its hub
 //   VII  THE KINGS' ROOT       quiet: the old kings' tombs; the tomb guards. A shrine
 //   VIII THE BURNING SPIRE     the ore hoist up the burning tower; men from every floor
-//   IX   THE CROWN WALK        the battlements in the wind; the Crown Guard
+//   IX   THE CROWN WALK        the battlements; the Crown Guard
 //   X    THE FALLING SPAN      the bridge to the Crown, coming down behind you. A shrine
 //   XI   THE ASHEN THRONE      KING VAURATH: the duel; the Keep obeys; the Ashen Colossus;
 //                              the last ground. Then his sentence
@@ -66,7 +67,7 @@ export const STAGE_KEEP = {
       id: 'causeway', ground: 'k-causeway', groundFade: 160, name: 'THE ASH CAUSEWAY', x0: 0, x1: 1900,
       spawn: { x: 150, z: 420 },
       objective: 'Cross the causeway',
-      hint: 'When the gale howls, get behind the parapet',
+      hint: 'Mind the broken edge at the front',
       fightAt: 760,
       // a line of shields across the causeway, men behind it; then the men let out of the
       // gibbets and two coming up over the edge from the piers
@@ -77,9 +78,6 @@ export const STAGE_KEEP = {
         { kind: 'crate', x: 1820, z: 470, drop: 'mana' },
       ],
       hazards: [
-        // THE ASH GALE: a howl, an ash streak on the horizon, then the gust down the causeway
-        // toward its open edge; behind the parapet (the back of the lane) you're out of it
-        { type: 'drift', look: 'gale', x0: 200, x1: 1900, vz: 55, vx: 20, period: 460, warn: 100, for: 110, shelter: { z: 318 }, phase: 120 },
       ],
     },
     {
@@ -314,15 +312,13 @@ export const STAGE_KEEP = {
         // debris coming down the shaft
         { type: 'beam', look: 'rock', x: 12300, z: 380, w: 90, d: 90, period: 190, warn: 70, phase: 40 },
         { type: 'beam', look: 'rock', x: 12750, z: 450, w: 90, d: 90, period: 210, warn: 70, phase: 130 },
-        // THE TILT: a chain snaps and the hoist heels over toward its open front edge
-        { type: 'drift', look: 'tilt', x0: 11750, x1: 13150, vz: 45, period: 620, warn: 90, for: 120, phase: 200 },
       ],
     },
     {
       id: 'crown', ground: 'k-causeway', groundFade: 160, name: 'THE CROWN WALK', x0: 13200, x1: 14700,
       spawn: { x: 13280, z: 420 },
       objective: 'Cross the battlements. Kill the Crown Guard',
-      hint: 'The gale again: behind the merlons',
+      hint: 'Two of them: when one falls, the other fights harder',
       fightAt: 13800,
       waves: [['grunt', 'stalker', 'grunt']],
       props: [
@@ -330,7 +326,6 @@ export const STAGE_KEEP = {
         { kind: 'barrel', x: 14600, z: 330, drop: 'health' },
       ],
       hazards: [
-        { type: 'drift', look: 'gale', x0: 13200, x1: 14700, vz: 55, vx: 20, period: 420, warn: 100, for: 110, shelter: { z: 318 }, phase: 200 },
         // archers on the far tower, across the gap
         { type: 'bombard', look: 'arrows', until: 'clear', period: 220, warn: 70, shots: 2, damage: 9 },
       ],
@@ -384,11 +379,10 @@ export const STAGE_KEEP = {
       ],
       hazards: [
         // II, THE KEEP OBEYS: the floor heaves (pillars and slabs coming down), the ash rains
-        // ember, the room tilts toward the drop
+        // ember
         { type: 'beam', look: 'pillar', when: 'phase:keep', until: 'phase:colossus', x: 16300, z: 400, w: 120, d: 120, period: 220, warn: 90, phase: 0 },
         { type: 'beam', look: 'pillar', when: 'phase:keep', until: 'phase:colossus', x: 16800, z: 440, w: 120, d: 120, period: 220, warn: 90, phase: 110 },
         { type: 'bombard', look: 'ember', when: 'phase:keep', until: 'phase:colossus', period: 200, warn: 70, shots: 2, damage: 12 },
-        { type: 'drift', look: 'tilt', when: 'phase:keep', until: 'phase:colossus', x0: THRONE.x0, x1: THRONE.x1, vz: 55, period: 520, warn: 90, for: 120 },
         // III, THE ASHEN COLOSSUS: its hands slamming down, its ash breath across half the lap,
         // its crown's ember fire; the people you saved on the walls, hauling its chains and
         // throwing stones at the half-made men crawling out of its cracks
@@ -459,7 +453,7 @@ export const STAGE_KEEP = {
   exit: { x: 16300, after: 'oathKept' },
 
   terrain: [
-    // ---- I THE ASH CAUSEWAY: the parapet's merlons along the back (shelter from the gale),
+    // ---- I THE ASH CAUSEWAY: the parapet's merlons along the back,
     // and where it's broken, the open edge at the front over the chasm
     { kind: 'block', x0: 420, x1: 470, z0: 282, z1: 300, top: 50 },
     { kind: 'block', x0: 820, x1: 870, z0: 282, z1: 300, top: 50 },
@@ -588,7 +582,6 @@ export const STAGE_KEEP = {
         ['RURIK', 'Every road we walked ends here. No splitting up this time. All three of us, all the way to him.'],
       ],
     },
-    { id: 'gale', at: 300, lines: [['ORYN', 'The wind off the chasm! When it howls, get behind the stones!']] },
     { id: 'postern', at: 600, if: 'saved:vincent', lines: [['VINCENT', '(from under the causeway) His doors are mine. I\'ll have the wicket open. Hold them on the bridge.']] },
     { id: 'shields', on: 'fight:causeway', lines: [['VOICE', '(drums, shields slamming together) HOLD THE CAUSEWAY!']] },
     { id: 'doors', on: 'clear:causeway', calm: true, lines: [['VEXA', 'No more running behind carts.'], ['ORYN', 'Then we go in the front.']] },

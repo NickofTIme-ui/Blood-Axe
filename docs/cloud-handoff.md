@@ -14,6 +14,19 @@ branch, or ChatGPT's work gets lost.
   rings, jars/coins on pickups, a sting on secrets, miners' picks in Hollow Mountain,
   grass steps in Gallows Wood, a cloth grab on catch, a chime on the execution restore, pause-menu clicks,
   drop-gate crush/slip. Nothing for the PC to do but the next itch build.
+- 29 November 2026 (cloud, thread "Polish level 6 platforms and allies"; ON MAIN (Nick "push"), not on itch;
+  branch claude/project-thread-3zfn90). LEVEL 6 POLISH: (1) NO WIND (Nick: "remove that wind that's blowing you, it
+  is not fun"; the 27 Nov fix only stopped it blowing you off edges): the causeway and Crown Walk gales and the
+  hoist's and throne room's tilts are deleted from `stageKeep.js`, with Oryn's "get behind the stones" line and the
+  gale hints. The Ash Mill's turning floor is the only drift left (a floor, not wind). (2) ALLIES KEEP UP
+  (`entities/Ally.js`): jumps are held to the top (they were taps: a hop that cleared no tier), they jump ledges up
+  to 95 and gaps ahead of them, never pick a man off the hero's screen, pick men one ledge up (the drummers), put on
+  a little extra pace when far behind, follow to a spot on the hero's own tier, and when off his screen (sideways
+  or more than 130 px above/below) for 1.25 s they're brought round onto his ground just past the screen edge
+  behind him (`allyCaughtUp`). (3) THE HEADSMAN WAS STRANDED: his entrance walked him into the wall under the roof
+  and left him at its foot on the forge floor, out of everyone's reach (the fight could never end). A boss entrance
+  onto a raised floor now comes in at that floor's height (`bossEntrance` in fighterStates.js). Tests: no wind in
+  the Keep, allies never lost >3 s on a walk with each hero, an ally on a lower tier is brought round.
 - 29 November 2026 (cloud, thread "Add a skip delay to between-level scenes"; ON MAIN 0fa1929 (Nick "finnish"),
   not on itch yet). SKIP LOCK: the Black Keep scenes, the war map and the epilogue ignore every
   press for their first 5 s (the war map counts its own 5 s), and a held story scene can't be skipped whole
