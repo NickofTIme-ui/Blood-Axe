@@ -2938,6 +2938,15 @@ test('story: D-pad right moves any line on; D-pad left skips the whole conversat
   for (let i = 0; i < 10; i++) { world.tick(); st.update(); }
   assert(st.story.line.index === 1, `D-pad right moved it on (line ${st.story.line?.index})`);
   for (let i = 0; i < 30; i++) { world.tick(); st.update(); }
+  // (a held scene takes no skip in its first 5 s: Nick, 2026-11-28)
+  const held = STAGE_VILLAGE.story[0].hold;
+  if (held) {
+    assert(!st.story.done.has('opening'), 'D-pad left in the first 5 s of a held scene skips nothing');
+    c.script = { [c.t + 320]: ['padLeft'] };
+    for (let i = 0; i < 300; i++) { world.tick(); st.update(); }
+    assert(!st.story.done.has('opening'), `still nothing skipped before its 5 s (${st.story.current?.beat.id} ${st.story.current?.index} ${st.story.current?.beatAge} ${c.t})`);
+    for (let i = 0; i < 60; i++) { world.tick(); st.update(); }
+  }
   assert(st.story.done.has('opening') && st.story.line?.beat !== 'opening', 'D-pad left skipped the rest of it');
 });
 
@@ -2986,7 +2995,8 @@ test('story: a line said in passing goes by itself, in time for its length; a co
   assert(st.story.done.has('talk')&&!st.story.current,'random companion chatter is removed entirely');
   const src = readFileSync(new URL('../src/scenes/CutawayScene.js', import.meta.url), 'utf8');
   assert(!/delayedCall\([^)]*text\.length/.test(src) && !src.includes('this.auto'), 'no line in a cutaway is on a timer');
-  assert(src.includes("this.input.on('pointerdown', () => this.next())"), 'a click moves a cutaway on');
+  assert(src.includes("this.input.on('pointerdown', () => press(() => this.next()))"), 'a click moves a cutaway on');
+  assert(src.includes('skipLocked()') && src.includes('SKIP_LOCK_MS'), 'a cutaway takes no press in its first 5 s');
 }));
 
 test('village: the barn: smashing the burning beam off its door frees the people inside', () => {

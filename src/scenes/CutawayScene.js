@@ -32,7 +32,7 @@
 // Art: everything here is painted (the war table, the thrown map and the ash: ChatGPT, 27 Nov)
 // except the stand-ins used when a painted piece fails to load. Prompts for those: docs/black-keep-scenes.md.
 
-import { SETTINGS } from '../config/settings.js';
+import { SETTINGS, SKIP_LOCK_MS } from '../config/settings.js';
 import { FONT, epicFill } from '../view/fonts.js';
 import { playSfx } from '../core/Sfx.js';
 import { playMusic, playCue, stopMusic } from '../core/Music.js';
@@ -249,16 +249,21 @@ export class CutawayScene extends Phaser.Scene {
     this.oathLayer = this.add.container(0, 0); // (the oath, over everything)
     this.mapLayer = this.add.container(0, 0); // (and the war map after it)
 
+    // (no press counts for the first 5 s of the scene, nor of the war map: SKIP_LOCK_MS)
+    // (a timer, not time.now: the scene's clock reads 0 until its first frame)
+    this.openLocked = true;
+    this.time.delayedCall(SKIP_LOCK_MS, () => { this.openLocked = false; });
+    const press = (fn) => { if (!this.skipLocked()) fn(); };
     const k = this.input.keyboard;
     k?.on('keydown', (e) => {
-      if (['Escape', 'Backspace'].includes(e.key)) this.finish();
-      else if ([' ', 'Enter', 'j', 'J'].includes(e.key)) this.next();
+      if (['Escape', 'Backspace'].includes(e.key)) press(() => this.finish());
+      else if ([' ', 'Enter', 'j', 'J'].includes(e.key)) press(() => this.next());
     });
     this.input.gamepad?.on('down', (pad, button) => {
-      if (button.index === 0) this.next();
-      else if ([1, 8, 9].includes(button.index)) this.finish();
+      if (button.index === 0) press(() => this.next());
+      else if ([1, 8, 9].includes(button.index)) press(() => this.finish());
     });
-    this.input.on('pointerdown', () => this.next());
+    this.input.on('pointerdown', () => press(() => this.next()));
 
     // the king's theme (the Keep's and his own: core/Music.js 'showdown') under all five
     playMusic(this, 'showdown', { fadeIn: 2200 });
@@ -1438,6 +1443,12 @@ export class CutawayScene extends Phaser.Scene {
       L.add(hint);
       this.tweens.add({ targets: hint, alpha: { from: 0.4, to: 1 }, duration: 700, yoyo: true, repeat: -1 });
     });
+  }
+
+  // the first 5 s of the scene, and of the war map: presses do nothing
+  skipLocked() {
+    const now = this.time.now;
+    return this.openLocked || (this.mapWait && now - this.mapStart < SKIP_LOCK_MS);
   }
 
   finish() {

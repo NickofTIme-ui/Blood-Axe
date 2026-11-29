@@ -5,6 +5,11 @@
 // 1 frame = ~16.7 ms, 6 frames = 100 ms, 60 frames = 1 second.
 // Speeds are in pixels per second.
 
+// The scenes between levels (scenes/CutawayScene.js, scenes/EpilogueScene.js) and the held
+// story scenes (stage/Story.js) take no skip for their first 5 seconds: a button still being
+// mashed from the fight kept skipping them (Nick, 2026-11-28).
+export const SKIP_LOCK_MS = 5000;
+
 export const SETTINGS = {
   title: 'Blood Axe: Oath of Vengeance',
   width: 960,

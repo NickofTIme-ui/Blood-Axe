@@ -12,7 +12,7 @@
 // View only (nothing in the simulation waits on it): a press or a click moves it on,
 // ESC skips to the end. Online, each machine plays its own and the tally waits for both.
 
-import { SETTINGS } from '../config/settings.js';
+import { SETTINGS, SKIP_LOCK_MS } from '../config/settings.js';
 import { FONT, epicFill } from '../view/fonts.js';
 import { playMusic } from '../core/Music.js';
 import { DialogueBox } from '../view/DialogueBox.js';
@@ -73,16 +73,21 @@ export class EpilogueScene extends Phaser.Scene {
     this.box.setAlpha(0);
     this.end = this.add.container(0, 0).setAlpha(0);
 
+    // (no press counts for the first 5 s: config/settings.js SKIP_LOCK_MS)
+    // (a timer, not time.now: the scene's clock reads 0 until its first frame)
+    this.openLocked = true;
+    this.time.delayedCall(SKIP_LOCK_MS, () => { this.openLocked = false; });
+    const press = (fn) => { if (!this.openLocked) fn(); };
     const k = this.input.keyboard;
     k?.on('keydown', (e) => {
-      if (['Escape', 'Backspace'].includes(e.key)) this.skip();
-      else if ([' ', 'Enter', 'j', 'J'].includes(e.key)) this.next();
+      if (['Escape', 'Backspace'].includes(e.key)) press(() => this.skip());
+      else if ([' ', 'Enter', 'j', 'J'].includes(e.key)) press(() => this.next());
     });
     this.input.gamepad?.on('down', (pad, button) => {
-      if (button.index === 0) this.next();
-      else if ([1, 8, 9].includes(button.index)) this.skip();
+      if (button.index === 0) press(() => this.next());
+      else if ([1, 8, 9].includes(button.index)) press(() => this.skip());
     });
-    this.input.on('pointerdown', () => this.next());
+    this.input.on('pointerdown', () => press(() => this.next()));
     playMusic(this, 'warmap', { fadeIn: 2400 }); // ("14 Ending")
     this.next();
   }

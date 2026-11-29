@@ -88,9 +88,13 @@
 
 import { NARRATION, MINOR, ALWAYS_BOXED } from '../data/speakers.js';
 import { grabTarget } from '../combat/Grab.js';
+import { SKIP_LOCK_MS } from '../config/settings.js';
 import { updateStableMaster } from './StableMaster.js';
 import { updateSmith } from './SmithLife.js';
 import { gateBars } from './GatesTraps.js';
+
+// (the held-scene skip lock, in the story's 60-a-second frames)
+const SKIP_LOCK_FRAMES = Math.round(SKIP_LOCK_MS * 60 / 1000);
 
 // (wait: a line never moves on by itself — Nick: the text went by too fast. false: lines
 // time out by their length, as they used to)
@@ -343,6 +347,7 @@ export class Story {
       this.lineCue(c);
     }
     c.age++;
+    c.beatAge = (c.beatAge ?? 0) + 1;
     if (c.beat.hold) {
       // A held conversation pauses the whole fight, not just the helpless heroes.
       // Preserve holds owned by the opening, a boss entrance or an execution.
@@ -374,6 +379,9 @@ export class Story {
         // (not when that press grabbed a man: combat/Grab.js)
         const grabbing = p.state === 'grab' && p.fsm.frame <= 1 || (p.controller.peek('grab') && grabTarget(p));
         if (!grabbing && p.controller.consume('padRight', 4)) next = true;
+        // (a held scene can't be skipped whole in its first 5 s: SKIP_LOCK_MS. The press is
+        // thrown away, not kept: a held fight's presses don't age, so it would fire at 5 s)
+        if (c.beat.hold && c.beatAge < SKIP_LOCK_FRAMES) { p.controller.consume('padLeft', 99); continue; }
         if (p.controller.consume('padLeft', 4)) { next = true; c.skipAll = true; c.index = c.beat.lines.length - 1; }
       }
     }
