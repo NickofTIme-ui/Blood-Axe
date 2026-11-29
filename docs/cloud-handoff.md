@@ -6,8 +6,8 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 29 November 2026 (cloud, thread "Add a skip delay to between-level scenes"; branch claude/project-thread-92er24,
-  NOT on main until Nick says push). SKIP LOCK: the Black Keep scenes, the war map and the epilogue ignore every
+- 29 November 2026 (cloud, thread "Add a skip delay to between-level scenes"; ON MAIN 0fa1929 (Nick "finnish"),
+  not on itch yet). SKIP LOCK: the Black Keep scenes, the war map and the epilogue ignore every
   press for their first 5 s (the war map counts its own 5 s), and a held story scene can't be skipped whole
   (D-pad left / X) in its first 5 s; stepping line by line is unchanged. One constant: SKIP_LOCK_MS in
   src/config/settings.js. Nothing for the PC to do but the next itch build.
