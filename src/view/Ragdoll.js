@@ -29,6 +29,14 @@ const JOINTS = [0, 0.17, 0.52, 0.76, 1];
 // the way his knees bend (whichever way he faces or lies). [neck, hips, knees]
 const LIMITS = [[-0.75, 0.75], [-2.1, 0.5], [-0.08, 2.3]];
 const ITER = 5;
+// how much of a fall each joint keeps when it strikes the floor [head, neck, hips, knees,
+// feet]: the heavy middle lands dead, the head knocks and bounces a little
+const BOUNCE = [0.35, 0.2, 0.12, 0.18, 0.2];
+// the fastest a joint may move (px / frame): high enough that a finisher throws a body
+// visibly further than a jab does
+const MAX_V = 40;
+// frames after first touching down that a body still slides on its momentum
+const SLIDE = 15;
 
 const built = new Map(); // sheet key | lying ref -> the cut-up lying pose
 
@@ -250,6 +258,9 @@ export class Ragdoll {
     this.sleeping = false;
     this.prevVh = f.vh;
     this.dead = f.health <= 0;
+    // how fast he may turn over: a hard throw (a finisher) may flip him, a jab may not
+    const throwPower = Math.min(1, Math.hypot(opts.vel?.x ?? f.vx / 60, opts.vel?.y ?? f.vh / 60) / 14 + Math.abs(opts.spin ?? 0) / 3);
+    this.maxTurn = (opts.free ? PHYSICS.pieceTurn : PHYSICS.bodyTurn) * (1 + throwPower * (opts.free ? 0.8 : 1.35));
     this.released = false;
     const G = B.pts;
     const L = [];
@@ -402,7 +413,9 @@ export class Ragdoll {
         this.grounded = 0; this.settle = Math.min(this.settle, 0.02);
       }
       this.prevVh = f.vh;
-      if (!free && this.grounded > 60 && f.h <= f.floor + 1 && Math.abs(f.vx) < 6 && Math.abs(f.vh) < 6) {
+      // (a man who'll get up is put back in his painted lying pose for the get-up; a dead
+      // one stays however he landed)
+      if (!free && !this.dead && this.grounded > 60 && f.h <= f.floor + 1 && Math.abs(f.vx) < 6 && Math.abs(f.vh) < 6) {
         target.pts.forEach((t, j) => { P[j].x = P[j].px = t.x; P[j].y = P[j].py = t.y; });
         this.stepGear(f, G, floorY, target);
         continue;
@@ -423,9 +436,10 @@ export class Ragdoll {
         const fl = floorY - this.lift[j];
         const onFloor = p.y >= fl - 0.5;
         if (onFloor) down++;
-        const fr = onFloor ? (free && this.grounded > 20 ? 0.6 : 0.78) : 0.995;
-        const vx = Math.max(-24, Math.min(24, (p.x - p.px) * fr));
-        const vy = Math.max(-24, Math.min(24, (p.y - p.py) * (free && this.grounded > 20 ? 0.9 : 0.995)));
+        // (just down, he skids on what the blow gave him; then the floor takes hold)
+        const fr = onFloor ? (this.grounded < SLIDE ? 0.9 : free && this.grounded > 20 ? 0.6 : 0.78) : 0.995;
+        const vx = Math.max(-MAX_V, Math.min(MAX_V, (p.x - p.px) * fr));
+        const vy = Math.max(-MAX_V, Math.min(MAX_V, (p.y - p.py) * (free && this.grounded > 20 ? 0.9 : 0.995)));
         p.px = p.x; p.py = p.y;
         p.x += vx; p.y += vy + G;
       }
@@ -487,7 +501,7 @@ export class Ragdoll {
             held[j - 1] = held[j] = held[j + 1] = true;
           }
         }
-        for (let j = lo; j <= hi; j++) ground(P[j], floorY - this.lift[j], 0.25);
+        for (let j = lo; j <= hi; j++) ground(P[j], floorY - this.lift[j], BOUNCE[j]);
       }
       // a joint at its limit is lossy: what it holds back is spent, not stored (else a
       // body propped on a stiff joint keeps winding up its fall and jumps with it)
@@ -496,7 +510,7 @@ export class Ragdoll {
         const p = P[j];
         p.px = p.x - (p.x - p.px) * 0.6; p.py = p.y - (p.y - p.py) * 0.6;
       }
-      if (this.settle > 0 && !free) {
+      if (this.settle > 0 && !free && !this.dead) {
         for (let j = 0; j < 5; j++) {
           const p = P[j]; const t = target.pts[j];
           const dx = (t.x - p.x) * this.settle; const dy = (t.y - p.y) * this.settle;
@@ -508,7 +522,7 @@ export class Ragdoll {
           p.py = p.y - (p.y - p.py) * 0.85;
         }
       }
-      limitTurn(P, lo, hi, free ? PHYSICS.pieceTurn : PHYSICS.bodyTurn);
+      limitTurn(P, lo, hi, this.maxTurn ?? (free ? PHYSICS.pieceTurn : PHYSICS.bodyTurn));
       this.stepGear(f, G, floorY, target);
       if (free) this.release();
       // (never let a bad number loose: put him down as painted, or drop the piece)

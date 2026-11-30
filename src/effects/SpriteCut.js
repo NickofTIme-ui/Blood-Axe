@@ -27,6 +27,11 @@ import { SplitSeam } from './SplitSeam.js';
 
 const GRAVITY = 1700;
 
+// how long the remains lie (frames at 60/s) before they fade, and how many at most
+// (the oldest go first past that)
+const PIECE_LIFE = { part: 1440, gib: 900, corpse: 1440 };
+const MAX_REMAINS = 64, MAX_GIBS = 120;
+
 // the head, crown to the cut under the jaw, as a share of his standing height
 const HEAD = 0.19;
 
@@ -147,7 +152,7 @@ export class SpriteCuts {
       edge: -(sh.ay - yCut) * k, // cut face: this far above the feet
       // legs: the sweep knocks them straight over (the torso drops where they stood);
       // a perched top half keeps the legs standing until it's kicked off them
-      stand: perch ? Infinity : cut === 'legs' ? 2 : 14, fallDir: dir, bleed: 220, bleedDir: -1, age: 0,
+      stand: perch ? Infinity : cut === 'legs' ? 2 : 22, fallDir: dir, bleed: 220, bleedDir: -1, age: 0,
       toppleSpeed: cut === 'legs' ? 0.03 : 0.006,
       bandOff: offset(lowerPivot),
     });
@@ -526,6 +531,10 @@ export class SpriteCuts {
 
   add(p) {
     p.cont = { alpha: 1 };
+    // the battlefield stays a mess: a body part lies ~24s, a scrap of him ~15s
+    // (weapons, jointed halves and corpses set their own)
+    p.life ??= p.gib ? PIECE_LIFE.gib : PIECE_LIFE.part;
+    p.bleed0 = Math.max(1, p.bleed ?? 0); // (how much he had to bleed: the beats weaken as it runs out)
     // gut ropes hang off pieces like off doll chunks (effects/GutRope.js)
     p.local = (pt) => {
       const dx = pt.x - p.x; const dy = pt.y - (p.z - p.h);
@@ -639,6 +648,76 @@ export class SpriteCuts {
     if (p.other?.mode === 'stand' && p.other.stand === Infinity) p.other.stand = 34;
   }
 
+  // Roughly how big a rigid piece is (px): what it shoves others with, and how hard it lands.
+  radiusOf(p) {
+    p.hull ??= this.hullOf(p);
+    let r = 0;
+    for (const q of p.hull) r = Math.max(r, Math.hypot(q.x, q.y));
+    return Math.max(6, Math.min(40, r * 0.55));
+  }
+
+  // A dead man the game has cleared away (SpriteEnemyView.lingerCorpse): his body, as it
+  // was last drawn, left lying a while as a picture, then faded.
+  addCorpse(sprite, f) {
+    try {
+      const img = this.scene.add.image(sprite.x, sprite.y, sprite.texture.key, sprite.frame.name)
+        .setOrigin(sprite.originX, sprite.originY).setScale(sprite.scaleX, sprite.scaleY)
+        .setRotation(sprite.rotation).setFlipX(!!sprite.flipX).setDepth(sprite.depth);
+      dyeImage(this.scene, img, f.dye);
+      this.add({ img, x: sprite.x, z: f.z, h: f.z - sprite.y, rot: sprite.rotation, mode: 'corpse', depth: sprite.depth,
+        corpse: true, life: PIECE_LIFE.corpse, bleed: 0, age: 0, face: Math.sign(sprite.scaleX) || 1, dir: 1, bandOff: { x: 0, y: 0 } });
+    } catch { /* (a picture only: if it can't be copied, he's simply gone as before) */ }
+  }
+
+  // Remains don't pass through each other: overlapping pieces in the same lane are pushed
+  // apart sideways (and woken, so a piece knocked into a lying one shoves it along). Only
+  // the remains' pictures move: anything that can knock a man down (a kicked torso) is
+  // left alone, so the fight is never touched.
+  collide() {
+    const bodies = [];
+    for (const p of this.pieces) {
+      if (p.dead || p.weapon || p.bowl || p.gib || p.corpse || p.flail || p.age < 12) continue;
+      const circles = [];
+      if (p.flex && p.mode !== 'stand') {
+        const ch = p.flex.chain, R = p.flex.radii;
+        ch.points.forEach((q, i) => circles.push({ x: q.x, y: q.y, r: Math.max(5, (Array.isArray(R) ? R[i] : R) ?? 6), push: (dx) => { q.x += dx; q.px += dx * 0.6; }, wake: () => { ch.asleep = false; ch.quiet = 0; } }));
+      } else if (p.mode === 'rag' && p.rag?.pts) {
+        const R = p.rag, B = R.B;
+        for (let j = R.lo; j <= R.hi; j++) {
+          const q = R.pts[j];
+          circles.push({ x: q.x, y: q.y, r: Math.max(5, (B?.thick?.[j] ?? 16) * R.k * 0.35), push: (dx) => { q.x += dx; q.px += dx * 0.6; }, wake: () => { R.sleeping = false; } });
+        }
+      } else if (p.mode === 'fly' && !p.flex) {
+        p.radius ??= this.radiusOf(p);
+        circles.push({ x: p.x, y: p.z - p.h, r: p.radius, push: (dx) => { p.x += dx; p.vx += dx * 20; }, wake: () => { if (p.asleep) { p.asleep = false; p.still = 0; p.down = Math.min(p.down ?? 0, 200); } } });
+      } else continue;
+      if (!circles.length) continue;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, m = 0;
+      for (const c of circles) { x0 = Math.min(x0, c.x - c.r); x1 = Math.max(x1, c.x + c.r); y0 = Math.min(y0, c.y - c.r); y1 = Math.max(y1, c.y + c.r); m += c.r * c.r; }
+      bodies.push({ p, circles, x0, x1, y0, y1, m });
+    }
+    for (let i = 0; i < bodies.length; i++) {
+      const A = bodies[i];
+      for (let j = i + 1; j < bodies.length; j++) {
+        const B = bodies[j];
+        if (Math.abs(A.p.z - B.p.z) > 10) continue;                      // (another lane)
+        if ((A.p.other === B.p || B.p.other === A.p) && Math.min(A.p.age, B.p.age) < 40) continue; // (two halves just parting)
+        if (A.x1 < B.x0 || B.x1 < A.x0 || A.y1 < B.y0 || B.y1 < A.y0) continue;
+        let push = 0;
+        for (const a of A.circles) for (const b of B.circles) {
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), o = a.r + b.r - d;
+          if (o > 0.5) push += (Math.sign(dx) || (A.p.x < B.p.x ? 1 : -1)) * Math.min(o, 4);
+        }
+        if (!push) continue;
+        push = Math.max(-3, Math.min(3, push / Math.max(1, Math.sqrt(A.circles.length * B.circles.length))));
+        const share = B.m / (A.m + B.m);                                  // (the lighter one gives most)
+        for (const c of A.circles) c.push(-push * share);
+        for (const c of B.circles) c.push(push * (1 - share));
+        if (Math.abs(push) > 0.5) { A.circles[0].wake(); B.circles[0].wake(); }
+      }
+    }
+  }
+
   update() {
     this.seams=this.seams.filter(s=>{
       if(s.a.dead||s.b.dead||!s.link.step()){s.g.destroy();return false;}
@@ -650,8 +729,11 @@ export class SpriteCuts {
     const b = this.scene.world?.bounds;
     // Keep an aftermath without accumulating an unbounded number of articulated
     // corpses. Excess older remains fade first; small gibs retain their short life.
-    const remains=this.pieces.filter(p=>p.flex&&p.age<(p.life??540)-60);
-    for(const p of remains.slice(0,Math.max(0,remains.length-64)))p.age=(p.life??540)-60;
+    this.collide();
+    const remains=this.pieces.filter(p=>!p.gib&&!p.weapon&&!p.flail&&p.age<(p.life??540)-60);
+    for(const p of remains.slice(0,Math.max(0,remains.length-MAX_REMAINS)))p.age=(p.life??540)-60;
+    const gibs=this.pieces.filter(p=>p.gib&&p.age<(p.life??540)-60);
+    for(const p of gibs.slice(0,Math.max(0,gibs.length-MAX_GIBS)))p.age=(p.life??540)-60;
     for (const p of this.pieces) {
       p.age++;
       if(p.flail){
@@ -691,7 +773,10 @@ export class SpriteCuts {
         if (!p.landed) { p.vx *= 0.998; p.spin *= 0.997; } // (a little air drag)
         const floor = Math.max(0, this.scene.world?.terrain?.groundAt?.(p.x, p.z) ?? 0);
         const was = p.x;
-        const hit = stepRigid(p, p.hull, floor, { gravity: GRAVITY, bounce: p.gib ? 0.42 : 0.36, friction: p.roll ? 0.9 : 0.6, roll: p.roll });
+        // (the bigger the lump, the deader it lands: a torso thuds, a hand bounces about)
+        p.radius ??= this.radiusOf(p);
+        const bounce = p.gib ? 0.42 : Math.max(0.24, Math.min(0.38, 0.44 - p.radius * 0.005));
+        const hit = stepRigid(p, p.hull, floor, { gravity: GRAVITY, bounce, friction: p.roll ? 0.9 : 0.6, roll: p.roll });
         if (b && insideWalls(b, was) && (p.x < b.minX + 4 || p.x > b.maxX - 4)) {
           p.x = Math.max(b.minX + 4, Math.min(b.maxX - 4, p.x));
           p.vx = -p.vx * 0.35; p.spin = -p.spin * 0.5; p.asleep = false;
@@ -806,12 +891,21 @@ export class SpriteCuts {
       // pumping blood from the cut face, in beats
       if (p.bleed > 0 && gore?.level > 0) {
         p.bleed--;
-        if (p.age % 2 === 0) {
+        const normal=p.bloodNormal??{x:0,y:1};
+        const nx = (normal.x*Math.cos(p.rot)-normal.y*Math.sin(p.rot))*p.bleedDir;
+        const ny = (normal.x*Math.sin(p.rot)+normal.y*Math.cos(p.rot))*p.bleedDir;
+        // come to rest with the wound face down: the floor stops it up, and it runs out
+        // into a pool under the cut instead of spraying
+        const plugged = ny > 0.55 && (p.landed || p.mode === 'down' || p.flex?.chain?.down > 0) && p.mode !== 'rag';
+        if (plugged) {
+          p.bleed = Math.max(0, p.bleed - 3);
+          if (p.age % 12 === 0) { const cp = this.cutPoint(p); gore.splat(cp.x, p.z + rand(-1, 1), rand(0.6, 1.1), 0.7); }
+        }
+        if (!plugged && p.age % 2 === 0) {
           const cp = this.cutPoint(p);
-          const normal=p.bloodNormal??{x:0,y:1};
-          const nx = (normal.x*Math.cos(p.rot)-normal.y*Math.sin(p.rot))*p.bleedDir;
-          const ny = (normal.x*Math.sin(p.rot)+normal.y*Math.cos(p.rot))*p.bleedDir;
-          const pump = (0.55 + 0.45 * Math.max(0, Math.sin(p.age * 0.35)) * (p.bleed / 200)) * (p.pump ?? 1);
+          // each beat a little weaker than the last as he runs dry
+          const left = Math.min(1, p.bleed / (p.bleed0 ?? 200));
+          const pump = (0.55 + 0.45 * Math.max(0, Math.sin(p.age * 0.35)) * (p.bleed / 200)) * (p.pump ?? 1) * (0.35 + 0.65 * left);
           // Brief theatrical geyser, then pressure falls into distinct smaller pulses.
           const pressure=p.pressureCut?(p.age<18?620:p.age<60?340:150):150;
           const jets=p.pressureCut&&gore.level>1?(p.age<60?(p.age%4===0?5:4):3):1;
@@ -824,7 +918,7 @@ export class SpriteCuts {
       }
 
       const img = p.img;
-      const depth = p.z + (p.mode === 'fly' ? 0.2 : 0);
+      const depth = p.depth ?? (p.z + (p.mode === 'fly' ? 0.2 : 0));
       img.setPosition(p.x, p.z - p.h).setRotation(p.rot).setDepth(depth);
       if (p.age > (p.life??540)-60) {
         p.cont.alpha = Math.max(0, 1 - (p.age - ((p.life??540)-60)) / 60);

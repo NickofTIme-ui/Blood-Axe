@@ -185,6 +185,7 @@ export class ArenaScene extends Phaser.Scene {
     this.battlefieldAudio = new BattlefieldAudio(this);
     ev.on('fighterAdded', (f) => this.views.set(f.id, this.makeView(f)));
     ev.on('fighterRemoved', (f) => {
+      this.views.get(f.id)?.lingerCorpse?.(); // (a dead man's body stays a while: a picture only)
       this.views.get(f.id)?.destroy();
       this.views.delete(f.id);
     });
@@ -299,6 +300,7 @@ export class ArenaScene extends Phaser.Scene {
       const apart = this.gore.onKill(e, this.views.get(e.defender.id));
       this.fx.shake(apart ? 9 : 7, apart ? 18 : 14);
       if (apart) this.fatalityFX(e);
+      this.killBeat(apart);
     });
     ev.on('maim', (e) => {
       this.gore.onMaim(e, this.views.get(e.defender.id));
@@ -1382,6 +1384,17 @@ export class ArenaScene extends Phaser.Scene {
   // (combat/Finisher.js). The timeline's beats arrive as events; this is the show.
 
   // Slow motion for `ms` real milliseconds, then it eases back (see update()).
+  // The killing blow lands: a split-second of slow motion so it reads (longer and deeper
+  // when he comes apart). Only how fast the game's ticks pass changes, never what they
+  // do; and not on every man in a crowd: at most once a second.
+  killBeat(apart) {
+    const now = this.time.now;
+    if (now - (this.lastKillBeat ?? -1e9) < 1000) return;
+    this.lastKillBeat = now;
+    if (apart) this.slowmo(0.35, 140);
+    else this.slowmo(0.6, 70);
+  }
+
   slowmo(scale, ms) {
     this.timeScale = Math.min(this.timeScale, scale);
     this.slowUntil = Math.max(this.slowUntil ?? 0, this.time.now + ms);

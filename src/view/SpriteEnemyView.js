@@ -36,6 +36,16 @@ const KNEE = 0.27;
 // struck dead standing: game ticks in the painted hit pose, then until he's lying flat
 const DIE = { hit: 5, fall: 16 };
 
+// How one man goes down (SpriteEnemyView 'dead'): rock (how far back the blow rocks him),
+// throw (how far he's carried), rest (the tilt he lies at, degrees). From his id, so it's
+// the same each time and on both machines.
+function deathVariety(id) {
+  let h = 2166136261;
+  for (const c of String(id ?? 0)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const r = (k) => ((h >>> (k * 8)) & 255) / 255;
+  return { rock: 0.75 + r(0) * 0.6, throw: 0.7 + r(1) * 0.7, rest: (r(2) - 0.5) * 2.4 };
+}
+
 const ATTACKS = ['light1', 'light2', 'light3', 'heavy', 'special1', 'special2', 'airAttack'];
 
 // Swing smears by pose set, sized for a 108px-tall body (scaled to each enemy).
@@ -503,11 +513,21 @@ export class SpriteEnemyView {
       angle = 7 + (t < 50 ? Math.sin(t * 1.3) * 4 * (1 - t / 50) : 0);
     } else if (st === 'dead') {
       const age = f.diedLying ? DIE.fall : f.deadFor ?? fr;
-      if (age < DIE.hit) { angle = -4 * (age / DIE.hit); dx = -age * 0.8; }
+      // no two men go down quite alike: how far each is rocked back and thrown, and the
+      // tilt he ends at, are his own (from his id: the same on every machine and replay)
+      const v = deathVariety(f.id);
+      if (age < DIE.hit) { angle = -4 * v.rock * (age / DIE.hit); dx = -age * 0.8 * v.throw; }
       else if (age < DIE.fall) {
         const t = (age - DIE.hit) / (DIE.fall - DIE.hit);
-        angle = -6 - 10 * t; dx = -DIE.hit * 0.8 - t * 6; dy = -Math.sin(t * Math.PI) * 5;
-      }
+        angle = (-6 - 10 * t) * v.rock; dx = (-DIE.hit * 0.8 - t * 6) * v.throw; dy = -Math.sin(t * Math.PI) * 5 * v.throw;
+      } else if (!f.diedLying) {
+        // he hits the floor: a heavy rock and a small bounce, dying away, then still
+        const t = age - DIE.fall;
+        const left = Math.max(0, 1 - t / 22);
+        angle = v.rest + Math.sin(t * 0.75) * 3.2 * v.rock * left * left;
+        dy = -Math.abs(Math.sin(t * 0.55)) * 2.4 * left * left * left;
+        dx = (-DIE.hit * 0.8 - 6) * v.throw * Math.max(0, 1 - t / 10) * 0.35; // (the last of the slide)
+      } else angle = v.rest;
     }
     if (st === 'burning') {
       // alight: jerks back from the heat, then thrashes — arms and head going, no control
@@ -518,7 +538,9 @@ export class SpriteEnemyView {
     let alpha = 1;
     if (st === 'dead') {
       const age = f.deadAge ?? fr; // (stops counting while the body is still burning)
-      alpha = Math.max(0, 1 - Math.max(0, age - (f.burn?.heat > 0.3 ? 370 : 100)) / 50);
+      // a burnt body fades as before; any other stays solid to the end: when the game
+      // clears him away his body is left lying where he fell (lingerCorpse)
+      if (f.burn?.heat > 0.3) alpha = Math.max(0, 1 - Math.max(0, age - 370) / 50);
     }
     if (st === 'getup') alpha = fr % 4 < 2 ? 0.7 : 1;
 
@@ -690,7 +712,7 @@ export class SpriteEnemyView {
       const spin = top ? Math.max(-3, Math.min(3, (piece.spin ?? 0) / 60 * 18)) : 0;
       // (what's left on its feet stands a beat as the top goes, as the cut pieces' legs do:
       // that moment, the top half clear of legs still standing, is what reads as cut in two)
-      const hold = top ? 0 : type === 'limbs' ? 2 : 14;
+      const hold = top ? 0 : type === 'limbs' ? 2 : 22;
       // ...then they go over back the way the blade came, away from the top half (falling
       // after it, they'd land hips to hips with it: one whole body lying there again)
       const lean = !top && plan[0] ? -0.18 * (Math.sign(upper.vx ?? 0) || upper.dir || face) : undefined;
@@ -745,6 +767,14 @@ export class SpriteEnemyView {
     this.sprite.setVisible(false);
     this.chain.clear();
     this.hook?.setVisible(false);
+  }
+
+  // The game has cleared a dead man away (fighterStates 'dead'): his body is left lying
+  // in the scene a while longer as a picture only (effects/SpriteCut.js 'corpse').
+  lingerCorpse() {
+    const f = this.f, s = this.sprite;
+    if (!f || f.state !== 'dead' || f.wallPin || f.burn?.heat > 0.3 || !s?.visible || s.alpha < 0.95) return;
+    this.scene.cuts?.addCorpse?.(s, f);
   }
 
   destroy() {
