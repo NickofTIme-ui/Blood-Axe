@@ -5,13 +5,13 @@ Packages the game for the web (itch.io): release/stage (the files) and
 release/blood-axe-web.zip (forward-slash paths, index.html at the top).
 Same rules as the PowerShell script: stamp window.BUILD_TIME, copy src/lib/assets
 (minus any 'incoming' folder) and the sprite palette, re-encode big opaque PNGs as
-JPEG under the same name, and leave alone the flee/cower strips, the magenta
+JPEG under the same name (but black-backed character strips are cut out first and saved as see-through WebP), and leave alone the flee/cower strips, the magenta
 parallax layers, the Warlord strips and the earth-wall strip.
 
 Needs Pillow (pip install pillow).  Usage: python3 tools/build-release.py [--quality 93] [--no-webp]
 """
 import argparse, hashlib, io, json, os, re, shutil, time, zipfile
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ITCH_FILE_LIMIT = 1000  # itch.io refuses to unpack an HTML zip with more files
 ITCH_SIZE_LIMIT_MB = 500  # ...or one that unpacks to more than this
@@ -38,6 +38,7 @@ DROP = [
 PACKS = {
     'sfx': ['assets/audio/sfx'],
     'ui': ['assets/ui/portraits', 'assets/ui/skilltree/icons'],
+    'env': ['assets/env/wood', 'assets/env/mine', 'assets/env/ascent'],
 }
 PACK_TYPES = {'.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg',
               '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp'}
@@ -181,14 +182,126 @@ def webp(path):
         f.write(out.getvalue())
     return True
 
+# Character strips painted on black (enemies, heroes, folk). The game cuts the figure out
+# in the browser by flooding the near-black background in from the edges
+# (src/view/stripImporter.js backgroundMask; enemies with a cut-off as low as 3 since
+# 28 November). A JPEG of such a sheet rings: the black around every outline and in the
+# gaps between legs and arms turns into dark specks just above the cut-off, the flood
+# stops short, and every figure gets a black rim (itch build of 30 November). So these are
+# cut out here, on the original pixels, with the same rule as the game: the background
+# becomes see-through (which the game always treats as background), and only then is the
+# sheet saved small (lossy WebP, alpha kept exact). Dark pockets fully closed in by a
+# figure (the gap under an arm) that are still pure background black go see-through too.
+CUTOUT_DIRS = ('assets/enemies/strips', 'assets/sprites/strips', 'assets/sprites/npc')
+
+def black_level(mx):
+    """stripImporter.js blackLevel: just above the black along the sheet's edges."""
+    W, H = mx.size
+    px = mx.load()
+    v = []
+    for x in range(0, W, 2):
+        for y in (0, 1, 2, H - 3, H - 2, H - 1):
+            v.append(px[x, y])
+    for y in range(0, H, 2):
+        for x in (0, 1, 2, W - 3, W - 2, W - 1):
+            v.append(px[x, y])
+    v.sort()
+    return max(3, min(14, v[int(len(v) * 0.9)] + 3))
+
+def cutout(path, rel, quality):
+    """True if a black-background strip was cut out and saved as see-through WebP."""
+    if not rel.startswith(CUTOUT_DIRS):
+        return False
+    src = open(path, 'rb').read()
+    with Image.open(io.BytesIO(src)) as im:
+        im.load()
+        if im.mode == 'RGBA' and im.getchannel('A').getextrema()[0] < 250:
+            return False  # already see-through
+        rgb = im.convert('RGB')
+    W, H = rgb.size
+    if max(W, H) > 16383 or W < 8 or H < 8:
+        return False
+    if max(max(rgb.getpixel(c)) for c in ((0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1))) > 24:
+        return False  # not painted on black
+    r, g, b = rgb.split()
+    mx = ImageChops.lighter(ImageChops.lighter(r, g), b)
+    # enemies: bgLevel 'auto' (BootScene); everyone else: the importer's default 14
+    level = black_level(mx) if rel.startswith('assets/enemies/') else 14
+    m = mx.point(lambda v: 0 if v < level else 255)
+    p = m.load()
+    for x in range(W):
+        for y in (0, H - 1):
+            if p[x, y] == 0:
+                ImageDraw.floodfill(m, (x, y), 128, thresh=0)
+    for y in range(H):
+        for x in (0, W - 1):
+            if p[x, y] == 0:
+                ImageDraw.floodfill(m, (x, y), 128, thresh=0)
+    # closed-in pockets of pure background black: any left-over dark region holding a
+    # solid 9x9 block of it (paint never is that flat; a speck in the shading is smaller)
+    pure = min(level, 6)
+    blocks = ImageChops.multiply(m.point(lambda v: 255 if v == 0 else 0),
+                                 mx.point(lambda v: 255 if v < pure else 0)).filter(ImageFilter.MinFilter(9))
+    data = blocks.tobytes()
+    i = data.find(b'\xff')
+    while i >= 0:
+        xy = (i % W, i // W)
+        if p[xy] == 0:
+            ImageDraw.floodfill(m, xy, 128, thresh=0)
+        i = data.find(b'\xff', i + 1)
+    alpha = m.point(lambda v: 0 if v == 128 else 255)
+    black = Image.new('RGB', (W, H))
+    rgba = Image.composite(rgb, black, alpha)
+    rgba.putalpha(alpha)
+    out = io.BytesIO()
+    rgba.save(out, 'WEBP', quality=quality, alpha_quality=100, method=4)
+    if out.tell() >= len(src):
+        rgba.save(out := io.BytesIO(), 'WEBP', lossless=True, exact=False, method=4)
+    with open(path, 'wb') as f:
+        f.write(out.getvalue())
+    return True
+
+# The level art (assets/env, minus the parallax layers) as WebP with the see-through edges
+# kept exact but the colour lossy at q93: lossless left the build over itch's 500 MB
+# (30 November, 532 MB -> 469 MB). Opaque level art still goes JPEG first.
+def env_webp(path, rel):
+    if not rel.startswith('assets/env/') or re.match(r'^plx_', os.path.basename(rel), re.I) \
+            or rel.startswith('assets/env/parallax/'):
+        return False
+    src = open(path, 'rb').read()
+    if src[:4] != b'\x89PNG' or len(src) < 64 * 1024:
+        return False
+    with Image.open(io.BytesIO(src)) as im:
+        im.load()
+        if max(im.size) > 16383:
+            return False
+        img = im.convert('RGBA' if im.mode in ('RGBA', 'LA', 'P', 'PA') else 'RGB')
+    out = io.BytesIO()
+    img.save(out, 'WEBP', quality=93, alpha_quality=100, exact=True, method=4)
+    if out.tell() >= len(src) * 0.95:
+        return False
+    with open(path, 'wb') as f:
+        f.write(out.getvalue())
+    return True
+
 before = after = n = shrunk = webps = 0
+cutouts = 0
 for dirpath, _, files in os.walk(os.path.join(stage, 'assets')):
     for name in files:
         if not name.lower().endswith('.png'):
             continue
         p = os.path.join(dirpath, name)
+        rel = os.path.relpath(p, stage).replace(os.sep, '/')
         size = os.path.getsize(p)
         before += size
+        if not args.no_webp:
+            try:
+                if cutout(p, rel, max(args.quality, 88)):
+                    cutouts += 1
+                    after += os.path.getsize(p)
+                    continue
+            except Exception as e:
+                print(f'  kept {name} uncut: {e}')
         if not skip(name, size):
             try:
                 if jpeg(p, args.quality):
@@ -217,12 +330,12 @@ for dirpath, _, files in os.walk(os.path.join(stage, 'assets')):
         # relies on the same thing). Keeps the build under itch's 500 MB (2026-11-24).
         if not args.no_webp:
             try:
-                if webp(p):
+                if env_webp(p, rel) or webp(p):
                     webps += 1
             except Exception as e:
                 print(f'  kept {name} as PNG: {e}')
         after += os.path.getsize(p)
-print(f'{shrunk} PNGs losslessly shrunk, {webps} saved as lossless WebP')
+print(f'{cutouts} black-backed strips cut out (see-through WebP), {shrunk} PNGs losslessly shrunk, {webps} saved as WebP')
 print(f'{n} PNGs re-encoded: {before / 2**20:.1f} MB -> {after / 2**20:.1f} MB')
 
 def sniff(data, name):
