@@ -350,9 +350,10 @@ ENEMY_ANIMS.king = {
 // project): one arm gone, they run and cower like the regular kinds (fleeB/cowerB, fleeF/cowerF,
 // fleeN/cowerN, laid out as set() says, stumps as magenta patches). Each set is optional and
 // used as soon as both its strips are in (a missing side borrows the nearest one he has:
-// view/SpriteEnemyView.js animSet).
+// view/SpriteEnemyView.js animSet). The Hangman's other strips live in assets/npcs/mill-rescue, his fear
+// ones here with the rest.
 const FEAR = ['fleeB', 'cowerB', 'fleeF', 'cowerF', 'fleeN', 'cowerN'];
-for (const id of ['siegeguard', 'stonebreaker', 'warden5', 'ironclad', 'arbalest', 'overseer', 'wagonmaster', 'hornblower', 'woodsman']) {
+for (const id of ['siegeguard', 'stonebreaker', 'warden5', 'ironclad', 'arbalest', 'overseer', 'wagonmaster', 'hornblower', 'woodsman', 'executioner']) {
   const wide = ENEMY_STRIPS[id].walk?.wide;
   for (const n of FEAR) ENEMY_STRIPS[id][n] = { ...set(id)[n], ...(wide ? { wide } : {}) };
 }
