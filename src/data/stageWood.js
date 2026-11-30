@@ -54,6 +54,7 @@ export const STAGE_WOOD = {
   width: 9200,
   theme: 'wood',
   music: 'wilderness', // (core/Music.js)
+  ambience: { key: 'forestRain', volume: 0.6, label: 'RAIN' }, // looped all through the level (core/LevelAmbience.js)
   quietMusic: true, // rain alone till the first ambush, then the track for good (core/WoodMusic.js)
   tall: true,
   castle: { x: 760, scale: 0.6, detail: 0.5 }, // nearer now: a silhouette over the wood
@@ -166,7 +167,7 @@ export const STAGE_WOOD = {
       hazards: [],
     },
     {
-      id: 'ford', ground: 'w-ford', groundFade: 160, name: 'THE OLD FORD', x0: 4400, x1: 5600,
+      id: 'ford', ground: 'w-ford', groundFade: 160, name: 'THE OLD FORD', x0: 4400, x1: 5600, water: 1,
       spawn: { x: 4460, z: 440 },
       objective: 'Get Ansel across the ford',
       hint: 'Keep them away from him: he freezes when they come close. The shallows slow everyone, them too',

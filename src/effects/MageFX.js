@@ -41,6 +41,7 @@ export const MAGE_SOUNDS = {
   blinkIn: [[DK.whoosh, { volume: 0.5, pitch: -200 }], ['dkPop', { volume: 0.5, pitch: 300 }]],
   barrierCast: [[DK.whooshLong, { volume: 0.6, pitch: -300 }], ['dkSlam', { volume: 0.9, pitch: -500, spread: 60 }], [REC.mageSpell, { volume: 0.45, pitch: -400 }], [REC.mageStone, { volume: 0.8, pitch: -300 }]],
   earthUp: [[REC.mageStone, { volume: 1, pitch: -200 }], ['kick', { volume: 1, pitch: -1300 }], ['block', { volume: 0.5, pitch: -1100 }]],
+  rockWall: [['mageRockWall', { volume: 1, spread: 60 }], ['kick', { volume: 0.5, pitch: -1300 }]], // (Nick's own take, 2026-11-30)
   earthDown: [['kick', { volume: 0.7, pitch: -1500 }]],
   earthHit: [[REC.mageStone, { volume: 0.7, minGapMs: 60 }], ['dkSlam', { volume: 0.6, pitch: -700, minGapMs: 60 }], ['kick', { volume: 0.5, pitch: -1100, minGapMs: 60 }]],
   earthBreak: [[REC.mageStone, { volume: 1, pitch: -500 }], ['kick', { volume: 1, pitch: -1600 }], ['heavySwing', { volume: 0.5, pitch: -900 }], ['block', { volume: 0.4, pitch: -1300 }]],
@@ -773,7 +774,7 @@ export class MageFX {
   // ------------------------------------------------------------ barriers
 
   wallUp(b) {
-    this.sound('earthUp', b.owner);
+    this.sound('rockWall', b.owner);
     this.scene.fx.shake(7, 14);
     const v = new EarthWallView(this.scene, b);
     this.walls.set(b, v);

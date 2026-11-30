@@ -94,3 +94,17 @@ crusher-clank-1..4.mp3, crusher-wreck-1..2.mp3
     Kenney "Impact Sounds" (metal heavy/light), CC0 1.0 (www.kenney.nl); mixed by
     tools/sfx-gen/crusher-kenney.sh. Details in kenney-LICENSE.txt. No new credit line needed
     (Kenney is already in the paste line above).
+
+NICK'S SOUNDS (2026-11-30)
+forest-rain.ogg/.mp3 (Gallows Wood rain bed), cave-ambience.ogg/.mp3 (Hollow Mountain cave air),
+hearthfire-cast.mp3 (Rurik's Hearthfire Bolt), mage-rock-wall.mp3 (the Mage's earth wall),
+torch-loop.ogg/.mp3 (the burning crackle, core/FireAmbience.js), river-loop.ogg/.mp3 (near water),
+nick-swing-1..3.mp3 (sword swings), nick-block-1..2.mp3 (sword blocks),
+nick-flesh-1..3.mp3 (sword into flesh), nick-parry-1..3.mp3 (parries),
+chest-open.mp3 (chests), nick-unlock.mp3 (cage locks), wood-walk-1..2 / wood-run-1..2.mp3 (steps on wood)
+    Supplied by Nick ("Forest Night Rain.wav", "Cave.wav", "Fireball 1.wav", "Rock Wall 2.wav",
+    "Torch Loop.wav", "River Stream Loop.wav", "Sword Attack 1-3.wav", "Sword Blocked 1-2.wav",
+    "Sword Impact Hit 1-3.wav", "Sword Parry 1-3.wav", "Chest Open 1.wav", "Gate Open.wav",
+    "Wood Walk 1-2.wav", "Wood Run 1-2.wav").
+    Source / licence: TO CONFIRM with Nick before a wider release.
+    The two beds were cut to loop (last 3 s crossfaded into the first) and levelled.

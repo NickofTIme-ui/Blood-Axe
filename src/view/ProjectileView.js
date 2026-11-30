@@ -40,7 +40,9 @@ export class ProjectileView {
         // cast whoosh + the lava roar riding along with the fireball, together
         const loud = projectile.team === 'player' ? 1 : 0.5;
         this.fire = { loud, hits: 0 };
-        playSfx(scene, 'fireWhoosh', { volume: 0.8 * loud, spread: 100, minGapMs: 30 });
+        // (the Hearthfire Bolt has its own cast, Nick's recording, 2026-11-30)
+        if (this.hearth && scene.cache.audio.exists('hearthfireCast')) playSfx(scene, 'hearthfireCast', { volume: 0.9 * loud, spread: 60, minGapMs: 30 });
+        else playSfx(scene, 'fireWhoosh', { volume: 0.8 * loud, spread: 100, minGapMs: 30 });
         this.loop = startLoop(scene, 'fireLoop', { volume: 0.45 * loud });
       }
     } else if (d.look === 'knife' || d.look === 'shuriken') {

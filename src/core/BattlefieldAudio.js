@@ -24,7 +24,9 @@ export class BattlefieldAudio {
     scene.world.events.on('millBondsCut',()=>playSfx(scene,'bladeOut',{volume:.5,spread:50,minGapMs:0}));
     scene.world.events.on('lockPick', () => playSfx(scene, 'lockUnlock', {volume: 0.5}));
     scene.world.events.on('wayOpen', () => playSfx(scene, 'gateOpen', {volume: 0.55, minGapMs: 400}));
-    scene.world.events.on('chestOpen', () => playSfx(scene, [['chestOpen1',1],['chestOpen2',1]], {volume:0.65,spread:50}));
+    scene.world.events.on('chestOpen', () => playSfx(scene, [['chestOpen1',1],['chestOpen2',1],['chestOpen3',2]], {volume:0.65,spread:50}));
+    // the lock of a cage giving way as the man inside is freed (Nick's take, 2026-11-30)
+    scene.world.events.on('npcRescued', ({ npc }) => { if (npc?.rescue === 'cage') playSfx(scene, 'cageUnlock', {volume: 0.8, spread: 40, minGapMs: 0}); });
     scene.world.events.on('fighterAdded', f => {
       // Troops already stationed in the scene have their weapons drawn.
       if (f.team === 'enemy' && f.entering && SWORD_USERS.has(f.stats.id)) this.pending.add(f);

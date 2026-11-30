@@ -44,6 +44,7 @@ export const STAGE_MINE = {
   tall: true,
   castle: { x: 760, scale: 0.8, detail: 0.6 }, // (seen only from the far side, at the end)
   music: 'caves', // (core/Music.js)
+  ambience: { key: 'caveAmbience', volume: 0.6, label: 'CAVE' }, // looped all through the level (core/LevelAmbience.js)
   companions: { leaveAfter: 'opening', meet: 11100, farewell: 'daylight' },
 
   sections: [
@@ -98,7 +99,7 @@ export const STAGE_MINE = {
       hazards: [],
     },
     {
-      id: 'river', ground: 'm-river', groundFade: 160, name: 'THE UNDERGROUND RIVER', x0: 4300, x1: 5800,
+      id: 'river', ground: 'm-river', groundFade: 160, name: 'THE UNDERGROUND RIVER', x0: 4300, x1: 5800, water: 1,
       spawn: { x: 4360, z: 440 },
       objective: 'Kill the Chain Warden',
       hint: 'Stepping stones: tap jump from stone to stone. Jump the Warden\'s hook',

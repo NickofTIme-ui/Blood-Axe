@@ -19,6 +19,8 @@ export const SFX = {
   lockUnlock: 'assets/audio/sfx/lock-unlock.wav',
   chestOpen1: 'assets/audio/sfx/chest-open-1.wav',
   chestOpen2: 'assets/audio/sfx/chest-open-2.wav',
+  chestOpen3: 'assets/audio/sfx/chest-open.mp3', // Nick's chest (2026-11-30), mixed in with the two above
+  cageUnlock: 'assets/audio/sfx/nick-unlock.mp3',  // Nick's lock giving way: a cage swinging open (2026-11-30)
   chestClose1: 'assets/audio/sfx/chest-close-1.wav',
   chestClose2: 'assets/audio/sfx/chest-close-2.wav',
   swordUnsheath1: 'assets/audio/sfx/sword-unsheath-1.wav',
@@ -37,7 +39,31 @@ export const SFX = {
   fireWhoosh: 'assets/audio/sfx/fire-whoosh.mp3',  // Firebolt cast (plays with the lava loop)
   fireLoop: 'assets/audio/sfx/fire-lava-loop.mp3', // Firebolt in flight: loops until it lands
   fireImpact: 'assets/audio/sfx/fire-impact.mp3',  // Firebolt bursting on a body or the ground
-  fireAmbience: 'assets/audio/sfx/fire-ambience.mp3', // anything burning, under the rest (core/FireAmbience.js)
+  // anything burning, under the rest (core/FireAmbience.js): Nick's torch loop since 2026-11-30
+  // (was fire-ambience.mp3, kept in the folder)
+  fireAmbience: ['assets/audio/sfx/torch-loop.ogg', 'assets/audio/sfx/torch-loop.mp3'],
+  // a level's own sound bed, looped all through it (core/LevelAmbience.js; Nick's recordings,
+  // 2026-11-30): ogg loops without a gap, the mp3 is there for browsers without ogg
+  forestRain: ['assets/audio/sfx/forest-rain.ogg', 'assets/audio/sfx/forest-rain.mp3'], // the Gallows Wood
+  riverLoop: ['assets/audio/sfx/river-loop.ogg', 'assets/audio/sfx/river-loop.mp3'], // running water, swelling near a river (a section's `water`)
+  caveAmbience: ['assets/audio/sfx/cave-ambience.ogg', 'assets/audio/sfx/cave-ambience.mp3'], // the Hollow Mountain
+  hearthfireCast: 'assets/audio/sfx/hearthfire-cast.mp3', // Rurik's Hearthfire Bolt leaving his hand (Nick, 2026-11-30)
+  nickSwing1: 'assets/audio/sfx/nick-swing-1.mp3', // Nick's sword swings, mixed in with the rest (2026-11-30)
+  nickSwing2: 'assets/audio/sfx/nick-swing-2.mp3',
+  nickSwing3: 'assets/audio/sfx/nick-swing-3.mp3',
+  nickBlock1: 'assets/audio/sfx/nick-block-1.mp3', // Nick's sword blocks, mixed in with block-clash (2026-11-30)
+  nickBlock2: 'assets/audio/sfx/nick-block-2.mp3',
+  nickFlesh1: 'assets/audio/sfx/nick-flesh-1.mp3', // Nick's sword-into-flesh hits, in FLESH_CUT (2026-11-30)
+  nickFlesh2: 'assets/audio/sfx/nick-flesh-2.mp3',
+  nickFlesh3: 'assets/audio/sfx/nick-flesh-3.mp3',
+  nickParry1: 'assets/audio/sfx/nick-parry-1.mp3', // Nick's parries: every parry now (2026-11-30)
+  nickParry2: 'assets/audio/sfx/nick-parry-2.mp3',
+  nickParry3: 'assets/audio/sfx/nick-parry-3.mp3',
+  woodWalk1: 'assets/audio/sfx/wood-walk-1.mp3', // a hero's steps on timber, alternating (core/Footsteps.js; Nick, 2026-11-30)
+  woodWalk2: 'assets/audio/sfx/wood-walk-2.mp3',
+  woodRun1: 'assets/audio/sfx/wood-run-1.mp3',   // the same at a sprint
+  woodRun2: 'assets/audio/sfx/wood-run-2.mp3',
+  mageRockWall: 'assets/audio/sfx/mage-rock-wall.mp3',    // the Mage's earth wall bursting up (Nick, 2026-11-30)
   second: 'assets/audio/sfx/combo-second.mp3',     // 2nd swing of the light combo (the return)
   finisher: 'assets/audio/sfx/combo-finisher.mp3', // 3rd swing of the light combo (the overhand)
   heavySwing: 'assets/audio/sfx/heavy-swing.mp3',  // heavy two-handed swing (on the button press)
@@ -240,7 +266,9 @@ export function fleshBite(chance = 0.5) {
 }
 
 // The blade-in-flesh sound for a sword cut: one of these, picked at random.
-export const FLESH_CUT = [['stationaryKill', 1], ['bladeHit7', 1], ['bladeHit8', 1]];
+// (Nick's three flesh hits mixed in, 2026-11-30: flesh only, never on iron)
+export const FLESH_CUT = [['stationaryKill', 1], ['bladeHit7', 1], ['bladeHit8', 1], ['nickFlesh1', 1], ['nickFlesh2', 1], ['nickFlesh3', 1]];
+export const PARRY = [['nickParry1', 1], ['nickParry2', 1], ['nickParry3', 1]];
 
 // Deadly Kombat takes, as lists for playSfx (one picked at random each time)
 export const DK = {

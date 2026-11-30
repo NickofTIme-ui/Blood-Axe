@@ -41,6 +41,8 @@ import { SpriteCuts } from '../effects/SpriteCut.js';
 import { finisherTargets, IMPALE, impalePierce } from '../combat/Finisher.js';
 import { Burning } from '../effects/Burn.js';
 import { FireAmbience } from '../core/FireAmbience.js';
+import { LevelAmbience } from '../core/LevelAmbience.js';
+import { Footsteps } from '../core/Footsteps.js';
 import { Stage } from '../stage/Stage.js';
 import { StageView } from '../view/StageView.js';
 import { TerrainView } from '../view/TerrainView.js';
@@ -57,7 +59,7 @@ import {AscentFarewellView} from '../view/AscentFarewellView.js';
 import { playMusic, playCue, stopMusic, toggleMute, currentMusic } from '../core/Music.js';
 import { syncSanctuaryMusic } from '../core/SanctuaryMusic.js';
 import { syncWoodMusic } from '../core/WoodMusic.js';
-import { playSfx, fleshBite, FLESH_CUT, DK, REC } from '../core/Sfx.js';
+import { playSfx, fleshBite, FLESH_CUT, PARRY, DK, REC } from '../core/Sfx.js';
 import { voicePain, voiceDeath, voiceAttack } from '../core/Voices.js';
 import { BattlefieldAudio } from '../core/BattlefieldAudio.js';
 import {MillRescueView} from '../view/MillRescueView.js';
@@ -89,6 +91,9 @@ const SENTENCE_CAM = { start: 1.12, creep: 1.24, punch: 1.34, after: 1.2 };
 
 // How far above the floor a tall stage's camera can climb (px)
 const CAM_CLIMB = 360;
+
+// a plain block: the old clash, or one of Nick's two sword blocks (2026-11-30)
+const BLOCK_SOUNDS = [['block', 2], ['nickBlock1', 1], ['nickBlock2', 1]];
 
 export class ArenaScene extends Phaser.Scene {
   constructor() {
@@ -311,12 +316,12 @@ export class ArenaScene extends Phaser.Scene {
     ev.on('block', (e) => {
       this.gore.spark(e.x, e.z, e.h, 0xfff2a0, 8);
       this.fx.shake(1, 4);
-      playSfx(this, 'block', { volume: 0.8 });
+      playSfx(this, BLOCK_SOUNDS, { volume: 0.8 }); // (block-clash, or one of Nick's)
     });
     ev.on('parry', (e) => {
       this.gore.spark(e.x, e.z, e.h, 0xffffff, 22);
       this.fx.shake(3, 8);
-      playSfx(this, 'block', { volume: 1, pitch: 250 }); // brighter ring for a parry
+      playSfx(this, PARRY, { volume: 1, spread: 80, minGapMs: 40 }); // Nick's parry takes (2026-11-30)
       this.callout('PARRY!', '#ffffff');
     });
     ev.on('guardBreak', (e) => {
@@ -327,10 +332,12 @@ export class ArenaScene extends Phaser.Scene {
       this.callout('GUARD BREAK', '#ff9a30');
     });
     // Swing sounds fire the instant the attack starts (on the button press), hit or miss:
-    //   combo 1 = swoosh (or the extra swing sound), 2 = slice 2, 3 = the finisher slice
+    //   combo 1 = swoosh (or the extra swing sounds), 2 = slice 2, 3 = the finisher slice
+    // (Nick's three sword swings, 2026-11-30, are mixed in with the swoosh and slice 2)
+    const NICK_SWINGS = [['nickSwing1', 1], ['nickSwing2', 1], ['nickSwing3', 1]];
     const SWING_SOUNDS = {
-      light1: [['whiff', 2], ['swingAlt', 1]],
-      light2: [['second', 2], ['swingAlt', 1]],
+      light1: [['whiff', 2], ['swingAlt', 1], ...NICK_SWINGS],
+      light2: [['second', 2], ['swingAlt', 1], ...NICK_SWINGS],
       light3: 'finisher',
       launcher: 'finisher',
       sunder: 'heavySwing',
@@ -345,7 +352,7 @@ export class ArenaScene extends Phaser.Scene {
       playSfx(this, key, { volume: vol * loud, spread: state === 'heavy' ? 100 : 150, minGapMs: 40 });
     });
     ev.on('attackStart', ({ fighter, state }) => {
-      if (state === 'airAttack') playSfx(this, [['whiff', 2], ['swingAlt', 1]], { volume: fighter.team === 'player' ? 0.6 : 0.25 });
+      if (state === 'airAttack') playSfx(this, [['whiff', 2], ['swingAlt', 1], ...NICK_SWINGS], { volume: fighter.team === 'player' ? 0.6 : 0.25 });
     });
     // the Sunder (X, X, Y, Y) slams into the floor: the cut goes on into the ground
     ev.on('sunderLand', ({ fighter, hit }) => {
@@ -586,6 +593,8 @@ export class ArenaScene extends Phaser.Scene {
 
     if (!this.stageData.quietMusic) playMusic(this, this.stageData.music ?? 'battle'); // (the wood starts in the quiet: core/WoodMusic.js)
     this.fireAmbience = new FireAmbience(this); // the crackle of whatever is burning
+    this.levelAmbience = new LevelAmbience(this); // the level's own bed: rain in the wood, cave air in the mine
+    this.footsteps = new Footsteps(this); // heroes' steps on wood
   }
 
   // Sparta kick landing: shockwave ring, dust off the floor, heavy shake.
@@ -1918,6 +1927,8 @@ export class ArenaScene extends Phaser.Scene {
   update(_time, delta) {
     this.battlefieldAudio?.update();
     this.fireAmbience?.update(delta); // (fades out while leaving)
+    this.levelAmbience?.update(delta);
+    this.footsteps?.update();
     if (this.leaving) return; // (fading out to the next level: goNextLevel)
     this.localKeys();
     const s = this.session;

@@ -59,7 +59,7 @@ export const SETTINGS = {
   ground: { pick: 'cathedral', brightness: 0.85 },
 
   // Music volume 0..1. Press M in game to mute/unmute.
-  audio: { music: 0.5, muted: false, sfx: 0.8, fireAmbience: 1 },
+  audio: { music: 0.5, muted: false, sfx: 0.8, fireAmbience: 1, ambience: 1 },
 
   // Online co-op: the servers that help two browsers find a path to each other.
   // STUN finds a direct line, which works for many home networks. When the two networks
