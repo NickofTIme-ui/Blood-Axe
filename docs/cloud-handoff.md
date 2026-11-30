@@ -2411,3 +2411,4 @@ assets/sprites/strips, assets/sprites/npc are cut out on the original pixels (sa
 rule as the game, plus closed-in pure-black pockets) and saved as lossy WebP with exact
 alpha. Also folded in the PC's scratch patch (env pack + assets/env WebP q93). Rebuild
 with python tools/build-release.py and re-upload.
+- Torch loop for background fires, Hearthfire Bolt cast, Mage rock wall, sword swings/blocks/flesh/stab hits, parries, chest, cage unlock, wood steps, deepened enemy cries, split stabs. Credits in assets/audio/sfx/CREDITS-recorded.txt (all made by Nick himself, confirmed 2026-11-30).

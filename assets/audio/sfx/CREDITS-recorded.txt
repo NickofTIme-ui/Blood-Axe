@@ -108,7 +108,7 @@ chest-open.mp3 (chests), nick-unlock.mp3 (cage locks), wood-walk-1..2 / wood-run
     "Wood Walk 1-2.wav", "Wood Run 1-2.wav").
 evil-cry-1..4.mp3 (enemy knocked down / killed; pitched down ~5 semitones, low end lifted),
 split-stab-1..2.mp3 (a man split in two), sword-stab-1..3.mp3 (sword hits)
-    From Hove Audio's "Sword Combat" pack (VOXScrm_DamageGrunt 01/13/22/27, GOREStab_SwordStabGore
-    01/11, WEAPSwrd_SwordStab 01/11/17), supplied by Nick. Licence terms: TO CONFIRM with Nick.
-    Source / licence: TO CONFIRM with Nick before a wider release.
+    Made by Nick himself (confirmed 2026-11-30; files VOXScrm_DamageGrunt 01/13/22/27,
+    GOREStab_SwordStabGore 01/11, WEAPSwrd_SwordStab 01/11/17). No licence needed.
+    Made by Nick himself (confirmed 2026-11-30): the game's own sounds, no licence needed.
     The two beds were cut to loop (last 3 s crossfaded into the first) and levelled.
