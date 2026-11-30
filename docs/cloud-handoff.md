@@ -2341,3 +2341,7 @@ letterbox, scene V line fixed and retitled "NO ONE LEFT TO SEND", painted war ta
 - His own iron cage: `assets/env/gates/vincent_cage_shut.png` / `_open.png` (cut clean, same size, cage middle at VCAGE_OX). Drawn in front of him while he's locked in (no code bars), his shout sits above it ("GET ME OUT OF HERE!").
 - Freed he no longer fades: npc `stay: 105` (Story.free/updateNpcs) keeps him stood by the open cage, waving then at ease facing the hero, until the heroes are ~880 px away, then he goes ahead as before.
 - Keep road (Nick: empty text boxes): only Vincent (postern) and the reeve (`speaker: 'REEVE'` on the granary family) talk; the miner and Bram lines are gone. Everyone saved stands at the foot of the road to the Keep (x 9800-10300, back of the lane), `weary: true` = cowering pose, watching the heroes go.
+
+## 2026-11-30: Nick's sound batch (on main, not on itch yet)
+- Rain bed (Gallows Wood), cave bed (Hollow Mountain), river near water: src/core/LevelAmbience.js. TUNING SLIDERS are ON (SLIDER = true, top right of those levels). Before an itch upload: set Nick's chosen numbers as each level's `ambience.volume` (and WATER_VOLUME) and set SLIDER = false.
+- Torch loop for background fires, Hearthfire Bolt cast, Mage rock wall, sword swings/blocks/flesh/stab hits, parries, chest, cage unlock, wood steps, deepened enemy cries, split stabs. Credits in assets/audio/sfx/CREDITS-recorded.txt (licence of Nick's files and the Hove Audio "Sword Combat" pack TO CONFIRM).
