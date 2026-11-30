@@ -186,7 +186,11 @@ const TAKES = {
   coins: ['coins', 2], jar: ['jar', 3],                        // treasure and trophies; health and mana jars
   dig: ['dig', 4],                                             // the miners' picks through the rock (Hollow Mountain)
   grassStep: ['grass-step', 5],                                // a hero's steps in Gallows Wood
-  grabCloth: ['grab-cloth', 4],                                // a fist closing on a man's tunic (the grab)
+  grabCloth: ['grab-cloth', 4],
+  // Nick's picks (2026-11-30): sword-combat grunts pitched down to sound more evil (an
+  // enemy knocked down or killed), and gore stabs under a man split in two
+  evilCry: ['evil-cry', 4], splitStab: ['split-stab', 2],
+  swordStab: ['sword-stab', 3], // Nick's sword-stab hits, in FLESH_CUT                                // a fist closing on a man's tunic (the grab)
 };
 // ...as lists for playSfx (one take picked at random each time): REC.manPain etc.
 export const REC = {};
@@ -267,7 +271,7 @@ export function fleshBite(chance = 0.5) {
 
 // The blade-in-flesh sound for a sword cut: one of these, picked at random.
 // (Nick's three flesh hits mixed in, 2026-11-30: flesh only, never on iron)
-export const FLESH_CUT = [['stationaryKill', 1], ['bladeHit7', 1], ['bladeHit8', 1], ['nickFlesh1', 1], ['nickFlesh2', 1], ['nickFlesh3', 1]];
+export const FLESH_CUT = [['stationaryKill', 1], ['bladeHit7', 1], ['bladeHit8', 1], ['nickFlesh1', 1], ['nickFlesh2', 1], ['nickFlesh3', 1], ['swordStab1', 1], ['swordStab2', 1], ['swordStab3', 1]];
 export const PARRY = [['nickParry1', 1], ['nickParry2', 1], ['nickParry3', 1]];
 
 // Deadly Kombat takes, as lists for playSfx (one picked at random each time)

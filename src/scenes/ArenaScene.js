@@ -42,7 +42,6 @@ import { finisherTargets, IMPALE, impalePierce } from '../combat/Finisher.js';
 import { Burning } from '../effects/Burn.js';
 import { FireAmbience } from '../core/FireAmbience.js';
 import { LevelAmbience } from '../core/LevelAmbience.js';
-import { Footsteps } from '../core/Footsteps.js';
 import { Stage } from '../stage/Stage.js';
 import { StageView } from '../view/StageView.js';
 import { TerrainView } from '../view/TerrainView.js';
@@ -223,7 +222,7 @@ export class ArenaScene extends Phaser.Scene {
         }
       }
       // ...and he cries out (core/Voices.js; a killing blow gets his death cry from 'kill' instead)
-      if (D && (e.damage ?? 0) > 0) voicePain(this, D, { big: e.crit || e.superCrit || (e.damage ?? 0) >= (D.stats.maxHealth ?? 100) * 0.2 });
+      if (D && (e.damage ?? 0) > 0) voicePain(this, D, { down: !!e.move?.knockdown, big: e.crit || e.superCrit || (e.damage ?? 0) >= (D.stats.maxHealth ?? 100) * 0.2 });
     });
     // enemies shouting as they swing, now and then (core/Voices.js)
     ev.on('attackStart', ({ fighter, state }) => voiceAttack(this, fighter, state));
@@ -594,7 +593,6 @@ export class ArenaScene extends Phaser.Scene {
     if (!this.stageData.quietMusic) playMusic(this, this.stageData.music ?? 'battle'); // (the wood starts in the quiet: core/WoodMusic.js)
     this.fireAmbience = new FireAmbience(this); // the crackle of whatever is burning
     this.levelAmbience = new LevelAmbience(this); // the level's own bed: rain in the wood, cave air in the mine
-    this.footsteps = new Footsteps(this); // heroes' steps on wood
   }
 
   // Sparta kick landing: shockwave ring, dust off the floor, heavy shake.
@@ -796,6 +794,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     if (e.fatality === 'explode') cam.flash(120, 140, 10, 10);
     if (e.fatality === 'halfH' || e.fatality === 'halfV') playSfx(this, 'bloodSplatter', { volume: 0.9, spread: 80, minGapMs: 60 });
+    if (e.fatality === 'halfH' || e.fatality === 'halfV') playSfx(this, REC.splitStab, { volume: 0.85, spread: 60, minGapMs: 60 }); // (Nick's gore stabs, 2026-11-30)
     if (e.fatality === 'halfV') playSfx(this, 'splitGore', { volume: 0.85, spread: 80, minGapMs: 60 }); // split top to bottom: the guts too
     if (e.fatality === 'decap') playSfx(this, [['headOff', 1], ['limbOff', 1]], { volume: 0.9, spread: 80, minGapMs: 60 });
     if (e.fatality === 'limbs') playSfx(this, 'limbOff', { volume: 0.9, spread: 80, minGapMs: 60 });
@@ -1928,7 +1927,6 @@ export class ArenaScene extends Phaser.Scene {
     this.battlefieldAudio?.update();
     this.fireAmbience?.update(delta); // (fades out while leaving)
     this.levelAmbience?.update(delta);
-    this.footsteps?.update();
     if (this.leaving) return; // (fading out to the next level: goNextLevel)
     this.localKeys();
     const s = this.session;

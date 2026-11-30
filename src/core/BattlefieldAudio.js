@@ -1,4 +1,5 @@
 import { playSfx, REC } from './Sfx.js';
+import { woodStep } from './Footsteps.js';
 
 // Archer volleys 20% louder (Nick, 2026-11-03)
 const VOLLEY_GAIN = 1.2;
@@ -42,7 +43,7 @@ export class BattlefieldAudio {
     for (const f of s.players ?? []) {
       const last = this.steps.get(f);
       const moving = f.alive && f.grounded && (f.state === 'walk' || f.state === 'run') && !f.hitstop && f.stats.id !== 'mage';
-      const state = { x:f.x, z:f.z, distance:last?.distance ?? 0, moving, tick:s.world.frame };
+      const state = { x:f.x, z:f.z, distance:last?.distance ?? 0, moving, tick:s.world.frame, foot:last?.foot ?? 0 };
       if (moving && last?.moving && last.tick !== s.world.frame) {
         const distance = Math.hypot(f.x-last.x,(f.z-last.z)*(f.stats.walkSpeed/f.stats.depthSpeed || 1));
         if (distance < 40) state.distance += distance;
@@ -51,7 +52,11 @@ export class BattlefieldAudio {
           state.distance %= stride;
           // sprinting: the step brought up to full level, so it carries over the music
           // (Gallows Wood: steps in the grass, and none of these in the ford: the wade has its own)
-          if (s.stageId === 'gallowsWood') { if ((s.stage?.terrain?.wadeAt?.(f.x, f.z) ?? 1) >= 1) playSfx(s, REC.grassStep, { volume: f.sprinting ? 0.7 : 0.5, spread: 90, minGapMs: 70 }); }
+          // on timber (a log or plank bridge, the village's beams and roofs): Nick's wood steps,
+          // the two takes alternating, walk or run (core/Footsteps.js, 2026-11-30)
+          const wood = woodStep(s, f, state);
+          if (wood) playSfx(s, wood, { volume: f.sprinting ? 0.6 : 0.55, spread: 70, minGapMs: 0 });
+          else if (s.stageId === 'gallowsWood') { if ((s.stage?.terrain?.wadeAt?.(f.x, f.z) ?? 1) >= 1) playSfx(s, REC.grassStep, { volume: f.sprinting ? 0.7 : 0.5, spread: 90, minGapMs: 70 }); }
           else if (f.sprinting) playSfx(s,'sprintStep',{volume:0.415,spread:90,minGapMs:70});
           else playSfx(s,'stoneStep',{volume:0.29,spread:90,minGapMs:70});
         }

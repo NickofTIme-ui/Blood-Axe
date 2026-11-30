@@ -19,7 +19,8 @@ export function voiceOf(f) {
   if (id === 'rogue') return { pain: REC.vexaPain, death: REC.vexaDeath, yell: REC.vexaAttack, pitch: 0, spread: 80 };
   if (id === 'warrior' || id === 'mage') return { pain: REC.heroPain, death: [['heroDeath', 1]], yell: null, pitch: id === 'mage' ? 120 : -60, spread: 70 };
   if (id === 'ghoul') return { pain: REC.brutePain, death: REC.bruteDeath, yell: REC.bruteYell, pitch: 0, spread: 120 };
-  return { pain: REC.manPain, death: REC.manDeath, yell: REC.manYell, pitch: DEEP[id] ?? 0, spread: 160 };
+  // (Nick's deepened cries, 2026-11-30: an enemy knocked down, and mixed into the death cries)
+  return { pain: REC.manPain, death: [...REC.manDeath, ...REC.evilCry.map(([k]) => [k, 2.5])], down: REC.evilCry, yell: REC.manYell, pitch: DEEP[id] ?? 0, spread: 160 };
 }
 
 // Rate limits (ms, real time): one man doesn't grunt at every blow of a combo, and a crowd
@@ -29,7 +30,7 @@ const lastPain = new WeakMap();
 let lastPainAny = 0, lastDeathAny = 0, lastYellAny = 0;
 
 // A man hit and still standing.
-export function voicePain(scene, f, { big = false } = {}) {
+export function voicePain(scene, f, { big = false, down = false } = {}) {
   const v = voiceOf(f);
   if (!v || !f.alive || f.health <= 0) return;
   const hero = f.team === 'player';
@@ -46,6 +47,8 @@ export function voicePain(scene, f, { big = false } = {}) {
   if (!hero && !big && Math.random() > 0.5) return;
   lastPain.set(f, now);
   if (!hero) lastPainAny = now;
+  // an enemy knocked off his feet: one of the deep cries (where his voice has them)
+  if (!hero && down && v.down) { playSfx(scene, v.down, { volume: 0.6, pitch: v.pitch, spread: 80, minGapMs: 60 }); return; }
   playSfx(scene, v.pain, { volume: hero ? 0.62 : 0.55, pitch: v.pitch, spread: v.spread, minGapMs: 60 });
 }
 
