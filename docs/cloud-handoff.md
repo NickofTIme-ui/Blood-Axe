@@ -32,7 +32,12 @@ branch, or ChatGPT's work gets lost.
   https://claude.ai/artifact/5SrkVuyUMkAQKH4bDMBBVw lists every move with no art. First fixes: painted
   KNEELS (ChatGPT chat "Create sprite strip", Bloody Axe project) for the Headsman, the Forgemaster, the
   Crown Guard twins and Orsk (orsk_kneel.png was the old red-haired Orsk; replaced, old copy in project
-  files kneel-art/). Wired in data/enemyStrips.js. Next: the newer enemies' extra strips.
+  files kneel-art/). Wired in data/enemyStrips.js. 30 Nov (ON MAIN, Nick "push when all are done"): the
+  FEAR sets (fleeB/cowerB, fleeF/cowerF, fleeN/cowerN, ChatGPT) for all ten newer foes: Siege Guard,
+  Stonebreaker, Gate Warden, Iron Guard, Arbalester, Overseer, Wagonmaster, Hornblower, Woodsman, the Hangman
+  (executioner; his fear strips sit in enemies/strips with the rest). Wired by the FEAR loop at the end of
+  data/enemyStrips.js. Previews in project files new-foes-art/. Still open from the audit: thrown/scruff/
+  throat/impaled/doom strips for these men, throat pair holds, drummers, older Rurik poses, hound-grabbed.
 - 29 November 2026 (cloud, thread "Add a skip delay to between-level scenes"; ON MAIN 0fa1929 (Nick "finnish"),
   not on itch yet). SKIP LOCK: the Black Keep scenes, the war map and the epilogue ignore every
   press for their first 5 s (the war map counts its own 5 s), and a held story scene can't be skipped whole
