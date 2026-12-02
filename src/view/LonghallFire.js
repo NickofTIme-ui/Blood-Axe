@@ -18,13 +18,17 @@ const PW = 1774; const PH = 887;
 // [x0, x1, y] in painting px, flame height in painting px: where flame roots on the thatch
 const RUNS = [
   // the eaves, both sides: flame licking up off the thatch's lower edge
-  [115, 640, 572, 90], [1150, 1680, 578, 90],
+  // (in pieces with short gaps, each its own height, so it reads as thatch catching, not a strip)
+  [115, 300, 574, 80], [320, 480, 570, 100], [495, 640, 566, 85],
+  [1150, 1330, 576, 95], [1345, 1520, 578, 80], [1535, 1680, 582, 100],
   // the left roof's top edge, stepping up to the ridge (the right one is painted burning)
   [205, 400, 420, 110], [380, 560, 365, 120], [540, 700, 312, 120],
 ];
-// smoke off the roof: [x, y, height at full, lean] in painting px
+// smoke off the roof: [x, y, height at full, lean] in painting px. Rooted low on the thatch,
+// just over the eaves: in the fight the camera frames the hall from its eaves down, so it's
+// the columns' glowing feet rolling up out of the top of the screen that are seen
 const SMOKE = [
-  [470, 360, 900, 1], [1180, 300, 1100, 1], [1450, 330, 820, -1], [250, 430, 640, -1],
+  [330, 560, 760, 1], [1290, 555, 820, 1], [700, 470, 700, -1], [1560, 565, 640, -1], [130, 590, 520, 1],
 ];
 
 // How hard the hall burns (0..1) for a stage: before the fight, a fire that's just caught;
