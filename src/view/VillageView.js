@@ -19,6 +19,7 @@ import { artKey, PaintedLevel } from './levelArt.js';
 import { PaintedFire } from './PaintedFire.js';
 import { torchFlame } from './TorchFlame.js';
 import { TownChurchView } from './TownChurchView.js';
+import { LonghallFire } from './LonghallFire.js';
 
 const COL = {
   skyTop: 0x07070f, skyMid: 0x1a1426, skyLow: 0x4a2a2a,
@@ -196,7 +197,13 @@ export class VillageBackdrop {
         }
         x = this.width; continue;
       }
-      if (id === 'hall' && x >= sec.x0 + 200 && x < sec.x0 + 1200) { x = piece('longhall', sec.x0 + 200, sec.x0 + 1200, () => this.drawLonghall(g, sec.x0 + 200, sec.x0 + 1200, top), { bottom: 40 }); continue; } // (down on the paving's step: stageVillage 'hall' groundTopFade)
+      if (id === 'hall' && x >= sec.x0 + 200 && x < sec.x0 + 1200) {
+        // (down on the paving's step: stageVillage 'hall' groundTopFade); painted, it burns
+        // for real: flame along its eaves, smoke thickening through Varek's fight (Nick, 2026-12-02)
+        const hall = this.art.piece('longhall', sec.x0 + 200, sec.x0 + 1200, { bottom: 40 });
+        if (hall) { this.paintedFire.add(hall); this.longhallFire = new LonghallFire(this.scene, this.stage, hall); } else this.drawLonghall(g, sec.x0 + 200, sec.x0 + 1200, top);
+        x = sec.x0 + 1200; continue;
+      }
       const barn = id === 'mill' && prop('barn');
       if (barn && x >= barn.x - 130 && x < barn.x + 150) { x = piece('barn', barn.x - 130, barn.x + 150, () => this.drawBarn(g, barn.x - 130, barn.x + 150, top)); continue; }
       const stab = id === 'stables' && prop('stables');
@@ -504,6 +511,7 @@ export class VillageBackdrop {
   update() {
     this.church?.update();
     this.paintedFire.update(this.scene.time.now);
+    this.longhallFire?.update(this.scene.time.now);
     const t = this.scene.time.now / 16.7;
     this.updateStables(t);
     for (const f of this.flickers) f.img.setAlpha(f.base + Math.sin(t * f.rate + f.base * 40) * f.amp + (Math.random() - 0.5) * f.amp * 0.4);

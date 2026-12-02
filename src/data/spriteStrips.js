@@ -193,6 +193,10 @@ export const FX_STRIPS = {
   // fire running along a roof's ridge (view/RoofFire.js, the Burning Roofs): 8 wide, low bands
   // of flame on magenta, 2 across and 4 down, each one's foot on the same line (ChatGPT)
   rooffire: { file: 'assets/fx/rooffire-strip.png', frames: 8, columns: 2, rows: 4, height: 120, fps: 12, bg: 'magenta' },
+  // a column of thick smoke rising off a fire, lit from under (view/SmokeColumn.js: the Longhall,
+  // the Ashen Road's roofs): 8 looping frames, 4 across and 2 down, already cut out with soft
+  // edges (tools/bake-smoke-column.py from ChatGPT's sheet on white, 2026-12-02)
+  smokecolumn: { file: 'assets/fx/smoke-column-strip.png', frames: 8, columns: 4, rows: 2, height: 256, fps: 7 },
   // the Mage's stone wall: 6 jagged slab variants on magenta (effects/MageFX.js); until
   // the file exists the slabs are drawn as rock shapes
   earthwall: { file: 'assets/fx/earthwall-strip.png', frames: 6, height: 260, bg: 'magenta' },
