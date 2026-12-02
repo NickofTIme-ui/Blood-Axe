@@ -269,6 +269,8 @@ export const STAGE_VILLAGE = {
       // turn, trampling whoever stands in their way (Ashen men or Oath Keepers). The fight
       // goes on through it.
       id: 'stables', ground: 'v-stables', groundFade: 160, name: 'THE BURNING STABLES', x0: 5700, x1: 7100,
+      // smoke drifting along the foot of the stables, where the yard met them on a ruled line (view/SeamSmoke.js)
+      seamSmoke: true,
       spawn: { x: 5760, z: 440 },
       objective: 'Free the horses',
       hint: 'Smash the bar off the stable gate. Then mind the stampede',
@@ -359,6 +361,9 @@ export const STAGE_VILLAGE = {
       // under the church, so the church's own walls and steps run down to the street
       groundTopFade: { depth: 50, x0: CHURCH.x - 345, x1: 9475, feather: 70 }, // (and under the gate: its own road meets the street)
       groundDecals: { n: 26 }, // (cracks, ash, debris over its cobbles, as the longhall's)
+      // and smoke drifting along the foot of the houses and the church, down where the
+      // cobbles start under that melt (view/SeamSmoke.js)
+      seamSmoke: { x1: 9500, dy: 46 },
       spawn: { x: 8460, z: 440 },
       objective: 'The road north',
       hint: '',

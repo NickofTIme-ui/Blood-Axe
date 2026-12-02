@@ -25,6 +25,7 @@ import { SiegeAnim } from './SiegeAnim.js';
 import { PropShatter, SHATTER, LAMP_ART } from './PropShatter.js';
 import { propLight, lightProp, rimGlow, groundUnder, moveGround } from './propGround.js';
 import { SPRITES } from './levelArt.js';
+import { SeamSmoke } from './SeamSmoke.js';
 
 // the convoy's draught horses (horses() below): their size on the 'horse-pull' sheet, how
 // far ahead of the wagon's front they walk, how far up the road from its base the far one
@@ -115,6 +116,7 @@ export class StageView {
     this.stage = stage;
     this.makeTextures();
     this.buildSections();
+    this.seamSmoke = new SeamSmoke(scene, stage.sections); // (smoke along the paving's top edge: view/SeamSmoke.js)
     this.propSprites = new Map();
     this.siege = new SiegeAnim(this); // (the archer posts and catapults: view/SiegeAnim.js)
     this.shatter = new PropShatter(this); // (props bursting into pieces of themselves: view/PropShatter.js)
@@ -2618,6 +2620,7 @@ export class StageView {
     this.chestHint.setVisible(!!chest && !chest.opened);
     if(chest)this.chestHint.setPosition(chest.x,chest.z-(chest.y??0)-chest.h-10).setDepth(chest.z+100);
     this.siege.update();
+    this.seamSmoke.update();
     this.gatesFoes.update();
     this.syncStacked();
     this.syncPairs();

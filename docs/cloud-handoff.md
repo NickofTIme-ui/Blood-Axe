@@ -21,6 +21,12 @@ branch, or ChatGPT's work gets lost.
   art-incoming/floor-decals/, cut by tools/cut-floor-decals.py, needs scipy) are scattered flat over those two
   floors by `StageView.groundDecals` (section option `groundDecals: { n }` in stageVillage.js; seeded, never
   overlapping, smaller at the back). Any other section can take it. PC: nothing but the next itch build.
+- 2 December 2026 (cloud, thread "Soften the ground seam in Stables and North Gate"; branch claude/project-thread-cf9lid,
+  NOT on main until Nick says push). GROUND SEAM SMOKE: level 1's Stables and North Gate met the backdrop on a ruled
+  straight line. New `view/SeamSmoke.js`: a section's `seamSmoke` option (true or {x0,x1,feather,alpha,tint,rise,dy})
+  lays a low band of soft smoke puffs drifting along the paving's top edge plus a still soot shadow, feathered at
+  both ends, under the darkness wash and the fighters. On 'stables' and 'gate' (dy 46: the church's groundTopFade
+  pushes the cobble line lower). Any level can reuse it. Code only, nothing for the PC but the next itch build.
 - 29 November 2026 (cloud, thread "Find and fill missing sound effects"; branch claude/project-thread-m93ofv,
   NOT on main until Nick says push). SOUND GAPS, BATCH 1: gap list doc https://claude.ai/artifact/LqVuWUuJf4Zh9RqMFYmtWu.
   New Kenney CC0 takes (tools/sfx-gen/kenney-batch1.sh; REC.woodBreak/woodKnock/potBreak/glassBreak/bellToll/
