@@ -6,6 +6,15 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 2 December 2026 (cloud, thread "Set the Ashen Road village ablaze"; branch claude/project-thread-6vkwiz,
+  NOT on main until Nick says push). LEVEL 1 BACK WALL BURNS: the three back-wall rows
+  (assets/env/village/wall.png, wall_b.png, wall_c.png) are ChatGPT repaints of the old rows with gables ablaze,
+  collapsed burning roofs, flames out of windows, every window lit (raw ChatGPT files in
+  /mnt/project-files/ashen-road-ablaze/chatgpt-raw/, fitted to the old rows' ground line by tools/fit-wall-row.py).
+  `src/view/VillageBlaze.js` finds the painted fire in the wall texture and adds flickering firelight per window,
+  live torch-flame tongues on the burning gables, and the Longhall thread's ChatGPT smoke columns
+  (src/view/SmokeColumn.js + assets/fx/smoke-column-strip.png, same files as that thread's commit 9ff6399) behind
+  each burning roof. Test: tests/village-blaze-test.js. The PC's release build must re-pack these three rows.
 - 29 November 2026 (cloud, thread "Find and fill missing sound effects"; branch claude/project-thread-m93ofv,
   NOT on main until Nick says push). SOUND GAPS, BATCH 1: gap list doc https://claude.ai/artifact/LqVuWUuJf4Zh9RqMFYmtWu.
   New Kenney CC0 takes (tools/sfx-gen/kenney-batch1.sh; REC.woodBreak/woodKnock/potBreak/glassBreak/bellToll/

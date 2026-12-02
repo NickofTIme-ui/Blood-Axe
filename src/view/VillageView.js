@@ -20,6 +20,7 @@ import { PaintedFire } from './PaintedFire.js';
 import { torchFlame } from './TorchFlame.js';
 import { TownChurchView } from './TownChurchView.js';
 import { LonghallFire } from './LonghallFire.js';
+import { VillageBlaze } from './VillageBlaze.js';
 
 const COL = {
   skyTop: 0x07070f, skyMid: 0x1a1426, skyLow: 0x4a2a2a,
@@ -173,7 +174,13 @@ export class VillageBackdrop {
     // (the houses stop at the church: nothing but the night stands behind the north gate's palisade, Nick 2026-11-23)
     // (the houses stop behind the church's tallest pinnacle, where the cut can't be seen: past it
     // only the sky stands over the church's roof and the north gate's palisade, Nick 2026-11-23)
-    if (painted) this.paintedFire.add(this.art.wall(this.data.church ? this.data.church.x + 169 : this.width), true);
+    if (painted) {
+      const wall = this.art.wall(this.data.church ? this.data.church.x + 169 : this.width);
+      this.paintedFire.add(wall, true);
+      // its fire alive: every window's glow flickering, flames and smoke off the burning gables
+      // (view/VillageBlaze.js: Nick, 2026-12-02, "so it reads as a raid from the first second")
+      this.blaze = new VillageBlaze(s, wall);
+    }
     // Architecture stays behind the lane; only the matching loading deck is solid.
     this.art.piece('mill', 4500, 5200, { bottom: 8 });
     for (let x = 0; x < this.width;) {
@@ -514,6 +521,7 @@ export class VillageBackdrop {
     this.longhallFire?.update(this.scene.time.now);
     const t = this.scene.time.now / 16.7;
     this.updateStables(t);
+    this.blaze?.update(t);
     for (const f of this.flickers) f.img.setAlpha(f.base + Math.sin(t * f.rate + f.base * 40) * f.amp + (Math.random() - 0.5) * f.amp * 0.4);
     const wv = this.scene.cameras.main.worldView;
     for (const e of this.embers) {
