@@ -311,6 +311,9 @@ export const STAGE_VILLAGE = {
       // band with a hard line on top: it's rubbed out under the hall, which now stands right on
       // the paving's stone step (view/VillageView.js, longhall bottom 40) (Nick, 2026-11-24)
       groundTopFade: { depth: 40, hold: 0.7, x0: 7340, x1: 8260, feather: 50 },
+      // its big cobbles broken up with painted cracks, ash drifts and debris (view/StageView.js
+      // groundDecals): it read as one tile in a grid (Nick, 2026-12-02)
+      groundDecals: { n: 26 },
       spawn: { x: 7160, z: 440 },
       objective: 'Kill the Ash Captain',
       hint: 'His archers are firing: wreck their post',
@@ -355,6 +358,7 @@ export const STAGE_VILLAGE = {
       // the paving's painted wall cut the church off on a hard line: its top melts away
       // under the church, so the church's own walls and steps run down to the street
       groundTopFade: { depth: 50, x0: CHURCH.x - 345, x1: 9475, feather: 70 }, // (and under the gate: its own road meets the street)
+      groundDecals: { n: 26 }, // (cracks, ash, debris over its cobbles, as the longhall's)
       spawn: { x: 8460, z: 440 },
       objective: 'The road north',
       hint: '',

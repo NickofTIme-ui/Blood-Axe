@@ -15,6 +15,12 @@ branch, or ChatGPT's work gets lost.
   live torch-flame tongues on the burning gables, and the Longhall thread's ChatGPT smoke columns
   (src/view/SmokeColumn.js + assets/fx/smoke-column-strip.png, same files as that thread's commit 9ff6399) behind
   each burning roof. Test: tests/village-blaze-test.js. The PC's release build must re-pack these three rows.
+- 2 December 2026 (cloud, thread "Break up the Longhall and North Gate cobbles"; branch claude/project-thread-2k87bj,
+  NOT on main until Nick says push). FLOOR DRESSING: the longhall's and north gate's big cobbles read as one tile in a
+  grid. New ChatGPT decals `assets/env/village/floor_crack_1..8`, `floor_ash_1..4`, `floor_bits_1..4` (sheets in
+  art-incoming/floor-decals/, cut by tools/cut-floor-decals.py, needs scipy) are scattered flat over those two
+  floors by `StageView.groundDecals` (section option `groundDecals: { n }` in stageVillage.js; seeded, never
+  overlapping, smaller at the back). Any other section can take it. PC: nothing but the next itch build.
 - 29 November 2026 (cloud, thread "Find and fill missing sound effects"; branch claude/project-thread-m93ofv,
   NOT on main until Nick says push). SOUND GAPS, BATCH 1: gap list doc https://claude.ai/artifact/LqVuWUuJf4Zh9RqMFYmtWu.
   New Kenney CC0 takes (tools/sfx-gen/kenney-batch1.sh; REC.woodBreak/woodKnock/potBreak/glassBreak/bellToll/

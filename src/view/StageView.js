@@ -686,6 +686,54 @@ export class StageView {
     return this.scene.add.image(x0 - fade, top, tex).setOrigin(0).setScale(1 / R).setDepth(DEPTH.floor + 0.4).setTint(tint);
   }
 
+  // `groundDecals` { n, kinds }: painted cracks, ash drifts and scattered debris (ChatGPT,
+  // `floor_<kind>_<n>.png` in the level's art) laid flat over a section's paving, so its big
+  // cobbles stop reading as one tile repeated in a grid (Nick, 2026-12-02). Placed the same
+  // every time (seeded from the section), smaller towards the back wall, never on top of one
+  // another, kept clear of the strip right under the back wall.
+  groundDecals(sec, top, tint, tileW, tile0) {
+    const scene = this.scene;
+    const theme = scene.stageData?.theme;
+    const have = scene.registry.get('levelArt') ?? [];
+    const keys = [];
+    for (const kind of sec.groundDecals.kinds ?? ['crack', 'ash', 'bits']) {
+      for (let i = 1; i <= 8; i++) { const k = `lvl-${theme}-floor_${kind}_${i}`; if (have.includes(k) || scene.textures.exists(k)) keys.push(k); }
+    }
+    if (!keys.length) return;
+    const covers = keys.filter((k) => !k.includes('_crack_')); // (ash and debris: soft enough to hide a seam)
+    // (a touch darker than the paving: they sit in its dirt, not lit on top of it)
+    const shade = Phaser.Display.Color.ValueToColor(tint).darken(12).color;
+    let seed = (sec.x0 * 9301 + 49297) % 233280;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const H = SETTINGS.height;
+    const y0 = top + 64; // (clear of the back wall's foot and its melt)
+    const placed = [];
+    const put = (x, t, key, force) => {
+      const y = y0 + t * (H - 6 - y0); // t: 0 = back of the lane, 1 = the front edge of the screen
+      const w = (150 + rnd() * 130) * (key.includes('_crack_') ? 1.6 : 1) * (0.6 + 0.55 * t);
+      if (!force && placed.some((p) => Math.abs(p.x - x) < (p.w + w) * 0.5 && Math.abs(p.y - y) < (p.w + w) * 0.17)) return false;
+      const img = scene.add.image(x, y, key).setDepth(DEPTH.floor + 0.5).setTint(shade)
+        .setFlipX(rnd() < 0.5).setAlpha(key.includes('_ash_') ? 0.8 : 0.95);
+      img.setScale(w / img.width);
+      placed.push({ x, y, w });
+      return true;
+    };
+    // first, ash and debris down every line where the paving painting repeats, so its seam
+    // (and its sameness) is broken up
+    if (covers.length && tileW > 0) {
+      for (let sx = tile0 + tileW * Math.ceil((sec.x0 + 40 - tile0) / tileW); sx < sec.x1 - 40; sx += tileW) {
+        for (const t of [0.04, 0.28, 0.52, 0.76, 0.98]) put(sx + (rnd() - 0.5) * 40, t + (rnd() - 0.5) * 0.12, covers[Math.floor(rnd() * covers.length) % covers.length], true);
+      }
+    }
+    const n = sec.groundDecals.n ?? Math.round((sec.x1 - sec.x0) / 50);
+    for (let i = 0, tries = 0; i < n && tries < n * 30; tries++) {
+      const t = rnd();
+      const x = sec.x0 + 20 + rnd() * (sec.x1 - sec.x0 - 40);
+      if (put(x, t, keys[Math.floor(rnd() * keys.length) % keys.length], false)) i++;
+    }
+  }
+
+
   // Each section gets its own floor art, a darkness wash (deeper the further in you go)
   // and pools of coloured light, so the five read as different places.
   buildSections() {
@@ -707,6 +755,7 @@ export class StageView {
         if (sec.groundFade) this.fadedGround(key, src, sec.x0, sec.x1, top, H - top, s, sec.groundFade, tint, sec.groundTopFade);
         else scene.add.tileSprite(sec.x0, top, width, H - top, key).setOrigin(0).setDepth(DEPTH.floor + 1.5)
           .setTileScale(s, s).setTint(tint);
+        if (sec.groundDecals) this.groundDecals(sec, top, tint, src.width * s, 0); // (the paving repeats from world x 0: fadedGround)
       }
       // darkness over the back wall and floor (not the fighters)
       // (it stops short of the next section: the two moods are blended across the join below,

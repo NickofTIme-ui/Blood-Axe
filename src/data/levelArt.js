@@ -44,7 +44,11 @@ export const LEVEL_ART = {
       // the burning alley seen down between two houses, under the roofs' gaps (view/TerrainView.js
       // burningCellar), and the dark foreground strip along the bottom of the screen
       // (view/VillageView.js drawForeground): Nick's second level 1 review, 2026-11-03
-      'roof_gap', 'fg'],
+      'roof_gap', 'fg',
+      // flat floor dressing over the longhall's and north gate's cobbles (view/StageView.js
+      // groundDecals; ChatGPT 2026-12-02, cut by tools/cut-floor-decals.py)
+      ...[1, 2, 3, 4].flatMap((i) => [`floor_ash_${i}`, `floor_bits_${i}`]),
+      ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `floor_crack_${i}`)],
     props: { wreckage: { file: 'prop_wreckage.png', pair: true }, cartwreck: { file: 'prop_cart.png', pair: true, texture: 'cartwreck' },
       archers: { file: 'prop_archers.png', pair: true }, barricade: { file: 'prop_barricade.png', pair: true } },
     surfaces: { roof_top: { fit: true }, roof_front: { px: 180 }, beam: { px: 40 }, board: { fit: true },
