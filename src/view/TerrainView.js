@@ -33,6 +33,30 @@ import { torchFlame } from './TorchFlame.js';
 import { roofFire, placeRoofFire } from './RoofFire.js';
 import { applyAtmosphere, gradient } from './atmosphere.js';
 
+// The oath shrine's painted runes and candle-smoke are icy blue-white. For the burning
+// village, repaint every cold (blue/cyan) pixel as ember orange at the same brightness;
+// the warm and grey stone is left as painted. Returns a new canvas.
+function emberRunes(img) {
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  const d = ctx.getImageData(0, 0, c.width, c.height);
+  const p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3]) continue;
+    const r = p[i]; const g = p[i + 1]; const b = p[i + 2];
+    const cold = b - Math.max(r, (r + g) / 2);
+    if (cold <= 6) continue;
+    const t = Math.min(1, cold / 40); // how blue: grey-blue stone shifts a little, the runes fully
+    const v = Math.max(r, g, b);
+    const er = v; const eg = v * 0.55; const eb = v * 0.22; // ember at the same brightness
+    p[i] = r + (er - r) * t; p[i + 1] = g + (eg - g) * t; p[i + 2] = b + (eb - b) * t;
+  }
+  ctx.putImageData(d, 0, 0);
+  return c;
+}
+
 // the painted oath shrine is drawn this tall (about twice a man)
 const SHRINE_H = 170;
 // the painted lantern post: drawn this tall; its lantern at this point of the 300x400 picture
@@ -144,7 +168,7 @@ const VIL = {
   roofTop: 0x5a4a40, roofRim: 0xf0d0a8, roofFront: 0x2a1c16, roofSeam: 0x40342c, timber: 0x160e0a,
   beamTop: 0x6a5038, beamRim: 0xf0c890, beamFront: 0x3a2618,
   boardTop: 0x5a3420, boardRim: 0xffa860, boardFront: 0x2e180c, boardCrack: 0xff6a20,
-  cellarLip: 0xff6a2a, oath: 0x9ad0ff, oathStone: 0x6a7078,
+  cellarLip: 0xff6a2a, oath: 0x9ad0ff, oathEmber: 0xff8a3a, oathStone: 0x6a7078,
 };
 
 export class TerrainView {
@@ -1506,12 +1530,18 @@ export class TerrainView {
       if (r.kind === 'oath' && s.textures.exists('shrine-oath-src')) {
         // the painted OATH SHRINE (assets/env/shrine_oath.png, on magenta: cut out once)
         if (!s.textures.exists('shrine-oath')) s.textures.addCanvas('shrine-oath', keyLayer(s.textures.get('shrine-oath-src').getSourceImage(), 'magenta'));
-        const stone = s.add.image(r.x, y0 + 4, 'shrine-oath').setOrigin(0.5, 0.985).setScale(SHRINE_H / 512).setDepth(r.z - 0.3);
+        // (in the burning village the icy blue-white runes clashed with the ember night: Nick's
+        // level 1 note, 2026-12-02. There the stone's cold light is repainted as embers)
+        const ember = s.stageId === 'village';
+        if (ember && !s.textures.exists('shrine-oath-ember')) s.textures.addCanvas('shrine-oath-ember', emberRunes(s.textures.get('shrine-oath').getSourceImage()));
+        const stone = s.add.image(r.x, y0 + 4, ember ? 'shrine-oath-ember' : 'shrine-oath').setOrigin(0.5, 0.985).setScale(SHRINE_H / 512).setDepth(r.z - 0.3);
         // (in Gallows Wood the pale daylight stone stood out like a cut-out against the wet dark:
-        // Nick's review 2026-11-27. There it takes the wood's cold light, its own blue glow kept)
+        // Nick's review 2026-11-27. There it takes the wood's cold light, its own blue glow kept;
+        // at 0.82 it still read pale grey: now the hanging tree's own 0.72, Nick 2026-12-02)
         const L = PROP_LIGHT[s.stageId];
-        if (s.stageId === 'gallowsWood' && L) lightProp(stone, L, 0.82);
-        const glow = s.add.image(r.x + 2, y0 - SHRINE_H * 0.6, 'glow').setScale(2.6).setTint(VIL.oath).setAlpha(0.4)
+        if (s.stageId === 'gallowsWood' && L) lightProp(stone, L, 0.72);
+        if (ember && L) lightProp(stone, L, 1.25);
+        const glow = s.add.image(r.x + 2, y0 - SHRINE_H * 0.6, 'glow').setScale(2.6).setTint(ember ? VIL.oathEmber : VIL.oath).setAlpha(0.4)
           .setBlendMode(Phaser.BlendModes.ADD).setDepth(r.z - 0.2);
         this.restGlows.push(glow);
         s.tweens.add({ targets: glow, alpha: { from: 0.2, to: 0.5 }, duration: 1300, yoyo: true, repeat: -1 });

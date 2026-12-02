@@ -46,6 +46,11 @@ branch, or ChatGPT's work gets lost.
   painting's foot (pit z0+96) and fades in at its top and sides (featheredKey), so above the bridge you see
   the painted chasm, waterfall and arch ruins, and the gorge only fills the drop under the deck. Code only.
 
+- 2 December 2026 (cloud, thread "Warm the oath shrine glow"; code only). OATH SHRINE TINTS: in the village
+  (level 1) the painted shrine's icy blue runes/smoke are repainted ember at load (emberRunes in
+  view/TerrainView.js, texture 'shrine-oath-ember'), the stone takes the village prop light and its glow is
+  VIL.oathEmber. In Gallows Wood (level 2) the shrine's light tint is now 0.72, the hanging tree's own. Other
+  levels unchanged. Shots: /mnt/project-files/oath-shrine-tint/before-after.jpg.
 - 29 November 2026 (cloud, thread "Find and fill missing sound effects"; branch claude/project-thread-m93ofv,
   NOT on main until Nick says push). SOUND GAPS, BATCH 1: gap list doc https://claude.ai/artifact/LqVuWUuJf4Zh9RqMFYmtWu.
   New Kenney CC0 takes (tools/sfx-gen/kenney-batch1.sh; REC.woodBreak/woodKnock/potBreak/glassBreak/bellToll/
