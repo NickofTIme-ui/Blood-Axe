@@ -26,7 +26,7 @@ import { MineBackdrop } from './MineView.js';
 import { AscentBackdrop } from './AscentView.js';
 import { GatesBackdrop } from './GatesView.js';
 import { KeepBackdrop } from './KeepView.js';
-import { artKey, PaintedLevel } from './levelArt.js';
+import { artKey, PaintedLevel, featheredKey } from './levelArt.js';
 import { LEVEL_ART } from '../data/levelArt.js';
 import { keyLayer } from './envArt.js';
 import { torchFlame } from './TorchFlame.js';
@@ -412,16 +412,18 @@ export class TerrainView {
     }
   }
 
+  // The causeway's gorge (Nick, 2026-12-02: "a visible grey rectangle"). Above the bridge the
+  // painted scene (scene_causeway) already shows the chasm, its walls and the mist, so the gorge
+  // picture starts low, under the painting's own foot, and fades in from nothing at its top and
+  // sides: it only fills the drop under the deck and through the arch, never a slab with a
+  // ruled top laid over the painting.
   drawAscentGorge(p, g) {
-    const s=this.scene,top=p.z0-30,h=SETTINGS.height+180-top,w=p.x1-p.x0;
-    // Paint depth as an image. Gradient-filled polygons triangulate into visible wedges.
+    const s=this.scene,top=p.z0+96,h=SETTINGS.height+180-top,pad=40,x0=p.x0-pad,w=p.x1-p.x0+pad*2;
     const key=artKey('ascent','gorge');
-    const mask=s.make.graphics({add:false}).fillStyle(0xffffff,1).fillPoints(raggedRect(p.x0,top,w,h,p.x0,'none',5),true);
     if(s.textures.exists(key)){
-      const im=s.add.image(p.x0,top,key).setOrigin(0).setDisplaySize(w,h).setTint(0xb4c1c5).setDepth(DEPTH.floor+4.02);
-      im.setMask(mask.createGeometryMask());
-    }else g.fillStyle(0x31454d,1).fillRect(p.x0,top,w,h);
-    s.events.once('shutdown',()=>mask.destroy());
+      const soft=featheredKey(s,key,{top:.34,left:.12,right:.12});
+      s.add.image(x0,top,soft).setOrigin(0).setDisplaySize(w,h).setTint(0xa9aca8).setDepth(DEPTH.floor+4.02);
+    }else vFade(g,x0,top,w,h,0x31454d,0,1);
   }
 
   drawWades() {

@@ -40,6 +40,12 @@ branch, or ChatGPT's work gets lost.
   everyone by `WoodView.drawFloorBits` (view only). The lone barrel moved to the back edge in front of the roots;
   the secret sack sits in a bed of litter with the broken snare beside it. Before/after
   `/mnt/project-files/wood-road-floor/before-after.jpg`. Nothing for the PC but the next itch build.
+- 2 December 2026 (cloud, thread "Finish the level 4 causeway gorge"). The grey rectangle behind the
+  level 4 bridge was gorge.png laid as a flat tinted slab from the pit's top (TerrainView drawAscentGorge),
+  covering scene_causeway's own painted chasm with a ruled top edge. Now the gorge art starts under the
+  painting's foot (pit z0+96) and fades in at its top and sides (featheredKey), so above the bridge you see
+  the painted chasm, waterfall and arch ruins, and the gorge only fills the drop under the deck. Code only.
+
 - 29 November 2026 (cloud, thread "Find and fill missing sound effects"; branch claude/project-thread-m93ofv,
   NOT on main until Nick says push). SOUND GAPS, BATCH 1: gap list doc https://claude.ai/artifact/LqVuWUuJf4Zh9RqMFYmtWu.
   New Kenney CC0 takes (tools/sfx-gen/kenney-batch1.sh; REC.woodBreak/woodKnock/potBreak/glassBreak/bellToll/
