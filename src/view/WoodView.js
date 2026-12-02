@@ -62,6 +62,7 @@ export class WoodBackdrop {
     // and it sits back behind them the way the village's paving does; Nick's review 2026-11-05)
     if (art.has('ground')) art.ground().setTint(0x8c9294); else this.drawRoad();
     this.drawSetPieces();
+    this.drawFloorBits();
   }
 
   get pad() { return SETTINGS.width * 2; }
@@ -252,6 +253,21 @@ export class WoodBackdrop {
           g.fillStyle(r() < 0.5 ? COL.rock : COL.rockDark, 1).fillCircle(bx, by, rad);
         }
       }
+    }
+  }
+
+  // THE FLOOR'S LITTER (data/stageWood.js `floorBits`): roots, puddles, fallen branches, a
+  // poacher's broken snare, painted lying flat (ChatGPT, tools/cut-wood-floor.py) and laid on
+  // the mud under everyone, so the road isn't one wide bare plain (Nick, 2026-12-02). In the
+  // floor's own light, under the section's darkness; nothing stands on them or is hit by them.
+  drawFloorBits() {
+    for (const b of this.data.floorBits ?? []) {
+      if (!this.art.has(b.art)) continue;
+      const img = this.scene.add.image(b.x, b.z, artKey('wood', b.art)).setOrigin(0.5, b.foot ?? 0.62)
+        .setDepth(DEPTH.floor + 2).setTint(b.tint ?? 0xb8bcbc);
+      img.setScale(b.w / img.width);
+      if (b.flip) img.setFlipX(true);
+      if (b.alpha != null) img.setAlpha(b.alpha);
     }
   }
 

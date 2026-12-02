@@ -32,6 +32,14 @@ branch, or ChatGPT's work gets lost.
   rain): a near sheet of 60 heavy rain streaks in front of everything, the far drizzle brighter (170 drops), stronger
   front fog banks, and boot-height mist: 7 rows of drifting wisps across the lane, each drawn just above its own z so
   feet wade in it (alpha 0.15-0.25; any thicker and it blankets the floor). Sound sliders untouched. Nothing for the PC.
+- 2 December 2026 (cloud, thread "Dress the Wood Road floor"; branch claude/project-thread-7gjyit, NOT on main
+  until Nick says push). WOOD ROAD FLOOR (level 2, section I): ChatGPT painted eight flat floor pieces (raw
+  `/mnt/project-files/wood-road-floor/raw/wood_floor_bits.png`, cut by `tools/cut-wood-floor.py` into
+  `assets/env/wood/floor_*.png`): roots, a root cluster, two puddles, a pine branch, a dead branch, a broken
+  poacher's snare stake, needle litter. Placed by `floorBits` in `stageWood.js`, drawn flat on the mud under
+  everyone by `WoodView.drawFloorBits` (view only). The lone barrel moved to the back edge in front of the roots;
+  the secret sack sits in a bed of litter with the broken snare beside it. Before/after
+  `/mnt/project-files/wood-road-floor/before-after.jpg`. Nothing for the PC but the next itch build.
 - 29 November 2026 (cloud, thread "Find and fill missing sound effects"; branch claude/project-thread-m93ofv,
   NOT on main until Nick says push). SOUND GAPS, BATCH 1: gap list doc https://claude.ai/artifact/LqVuWUuJf4Zh9RqMFYmtWu.
   New Kenney CC0 takes (tools/sfx-gen/kenney-batch1.sh; REC.woodBreak/woodKnock/potBreak/glassBreak/bellToll/

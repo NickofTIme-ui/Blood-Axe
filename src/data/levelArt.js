@@ -87,7 +87,11 @@ export const LEVEL_ART = {
       'hanged_1', 'hanged_2', 'hanged_3', 'signal_lantern', 'signal_lantern_down', 'boulder_shelf',
       'war_horn', 'war_horn_blow',
       // the treetops along the top of the back wall (view/WoodView.js canopy)
-      'canopy'],
+      'canopy',
+      // the road's litter lying flat on the mud (view/WoodView.js drawFloorBits; ChatGPT
+      // 2026-12-02, tools/cut-wood-floor.py)
+      'floor_root_long', 'floor_roots', 'floor_puddle', 'floor_puddle_rut', 'floor_branch_pine',
+      'floor_branch_dead', 'floor_snare_broken', 'floor_litter'],
     props: {
       wagon: { file: 'convoy_wagon.png', pair: true },
       cagecart: { file: 'cage_cart.png', pair: true, texture: 'cagecart' },

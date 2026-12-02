@@ -95,7 +95,9 @@ export const STAGE_WOOD = {
         // the stream, the log bridge (terrain tag 'felled'); whoever's under it is crushed
         { kind: 'pine', x: 700, z: 426, fellDir: 1, len: 300, bridge: 'felled', drop: null },
         { kind: 'crate', look: 'crate-v0', x: 1320, z: 470, drop: 'health' }, // (the wood's crates are named plain ones: left to chance one came up the market's apples, 2026-11-27)
-        { kind: 'barrel', x: 420, z: 300, drop: null },
+        // (the barrel stood alone out in the open mud; now it's on the road's back edge in
+        // front of the roots, a fallen branch beside it: Nick, 2026-12-02)
+        { kind: 'barrel', x: 470, z: 296, drop: null },
         // a sack cart's load tipped in the ditch where a wheel went (the near edge)
         ...group([['sack', 660, 502], ['sack', 700, 506], ['crate-v2', 748, 500]]),
         // the rear guard's camp at the road's end: their sacks and a crate on the ground, their
@@ -363,6 +365,30 @@ export const STAGE_WOOD = {
   weather: 'drizzle',
   // moonlight through the pines, at the hanging tree and over the kennels (view/WoodWeather.js)
   moonlight: [{ x: 2250, z: 380, w: 260 }, { x: 7840, z: 380, w: 320 }],
+
+  // the mud's litter (view only; view/WoodView.js drawFloorBits): painted roots, puddles,
+  // fallen branches and a poacher's broken snare lying flat on the road, so the wood road
+  // isn't one bare mud plain with a lone sack and barrel out in it (Nick, 2026-12-02).
+  // x, z its middle; w its width. Kept off the stream and the notched pine's fall
+  floorBits: [
+    // the poacher's cache in the ferns behind the start: his sack in a bed of needles, his
+    // snare snapped beside it, a root coming out of the trees over them
+    { art: 'floor_litter', x: 70, z: 292, w: 190 },
+    { art: 'floor_snare_broken', x: 150, z: 300, w: 160 },
+    { art: 'floor_root_long', x: 290, z: 288, w: 260, flip: true },
+    // the back edge by the barrel: a pine's roots out into the road, a branch down off it
+    { art: 'floor_roots', x: 480, z: 286, w: 240 },
+    { art: 'floor_branch_dead', x: 630, z: 306, w: 200 },
+    // out on the road: rainwater standing in the ruts and a hollow
+    { art: 'floor_puddle_rut', x: 250, z: 404, w: 240 },
+    { art: 'floor_puddle', x: 560, z: 420, w: 210 },
+    // the far bank, round the rear guard's camp
+    { art: 'floor_root_long', x: 1290, z: 290, w: 300 },
+    { art: 'floor_branch_pine', x: 1110, z: 352, w: 240, flip: true },
+    { art: 'floor_puddle_rut', x: 1230, z: 404, w: 260, flip: true },
+    { art: 'floor_litter', x: 1420, z: 470, w: 175, flip: true },
+    { art: 'floor_puddle', x: 1060, z: 456, w: 175, flip: true },
+  ],
 
   // the dead (view only): prisoners who fell on the road and were left there
   bodies: [{ x: 300, z: 480, pose: 1 }, { x: 1250, z: 330, pose: 0 }, { x: 3420, z: 520, pose: 2 }, { x: 7900, z: 480, pose: 1 }],
