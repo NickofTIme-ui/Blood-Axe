@@ -27,6 +27,11 @@ branch, or ChatGPT's work gets lost.
   lays a low band of soft smoke puffs drifting along the paving's top edge plus a still soot shadow, feathered at
   both ends, under the darkness wash and the fighters. On 'stables' and 'gate' (dy 46: the church's groundTopFade
   pushes the cobble line lower). Any level can reuse it. Code only, nothing for the PC but the next itch build.
+- 2 December 2026 (cloud, thread "Make the rain and mist visible"; branch claude/project-thread-054b08, NOT on main
+  until Nick says push). GALLOWS WOOD RAIN + MIST (`view/WoodWeather.js`, code only, level 2 is the only level with
+  rain): a near sheet of 60 heavy rain streaks in front of everything, the far drizzle brighter (170 drops), stronger
+  front fog banks, and boot-height mist: 7 rows of drifting wisps across the lane, each drawn just above its own z so
+  feet wade in it (alpha 0.15-0.25; any thicker and it blankets the floor). Sound sliders untouched. Nothing for the PC.
 - 29 November 2026 (cloud, thread "Find and fill missing sound effects"; branch claude/project-thread-m93ofv,
   NOT on main until Nick says push). SOUND GAPS, BATCH 1: gap list doc https://claude.ai/artifact/LqVuWUuJf4Zh9RqMFYmtWu.
   New Kenney CC0 takes (tools/sfx-gen/kenney-batch1.sh; REC.woodBreak/woodKnock/potBreak/glassBreak/bellToll/
