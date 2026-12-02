@@ -534,6 +534,7 @@ export const STAGE_KEEP = {
   ],
 
   // violet torches all the way; the forge needs none
+  lanternLight: { color: 0xa88aff, r: 290, k: 0.9 },
   lanterns: [
     { x: 300, z: 290 }, { x: 1000, z: 290 }, { x: 1700, z: 290 }, { x: 2000, z: 290 }, { x: 2800, z: 290 }, { x: 3600, z: 290 },
     { x: 3800, z: 290 }, { x: 5600, z: 290 }, { x: 6600, z: 290 }, { x: 10100, z: 290 }, { x: 11600, z: 290 },

@@ -520,8 +520,8 @@ export class ArenaScene extends Phaser.Scene {
     this.ascentDestruction=this.stage.ascentSiege?new AscentDestruction(this,this.stage):null;
     this.npcView = this.stage.story ? new NpcView(this, this.stage) : null;
     if (this.stageData.king) this.setupKing(this.world.events); // (King Hakon in the square: stage/KingHakon.js)
-    // warm firelight on the fighters near the village's fires (view/FireLight.js)
-    this.fireLight = this.stage.data?.firelight ? new FireLight(this, this.stage) : null;
+    // Stage-authored firelight and lantern reflections on painted fighters.
+    this.fireLight = this.stageData.firelight || this.stageData.lanternLight ? new FireLight(this, this.stage) : null;
     // the wood's drizzle, ground fog, lantern pools and foreground ferns (view/WoodWeather.js)
     this.woodWeather = this.stageData.weather === 'drizzle' ? new WoodWeather(this, this.stage) : null;
     this.speakerMarker = this.stage.story ? new SpeakerMarker(this) : null; // over whoever is talking

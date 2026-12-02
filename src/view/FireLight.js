@@ -1,4 +1,4 @@
-// FireLight.js — Firelight on the fighters (village only for now), view only.
+// FireLight.js — Local fire and lantern light on painted fighters, view only.
 //
 // Nick's second level 1 review (2026-11-03): the fighters had the same flat light all down
 // the burning street, so they looked pasted on. Each fighter near a fire gets a warm glow:
@@ -16,25 +16,37 @@ export class FireLight {
     this.scene = scene;
     this.stage = stage;
     const d = stage.data ?? {};
+    const lamp = d.lanternLight;
+    this.color = lamp?.color ?? WARM;
+    this.lightHazards = !!d.firelight;
     this.lights = [
       ...(d.firelight ?? []).map((l) => ({ ...l })),
-      ...(d.lanterns ?? []).map((l) => ({ x: l.x, z: l.z, r: 160, k: 0.45 })),
+      ...(d.lanterns ?? []).map(({ x, z }) => ({
+        x, z, r: lamp?.r ?? 160, k: lamp?.k ?? 0.45,
+        // Match the ground sampled when TerrainView places the painted brazier.
+        height: lamp ? Math.max(0, stage.terrain?.groundAt(x, z) ?? 0) : undefined,
+      })),
     ];
     this.glows = new Map(); // view -> its glow copy
     this.t = 0;
   }
 
   // how much fire falls on a spot, and which way it comes from
-  lightAt(x, z) {
+  lightAt(x, z, height = 0) {
     let best = 0, dir = 0;
-    const take = (lx, lz, r, k) => {
-      const dx = x - lx, dz = (z - lz) * 1.6, dist = Math.hypot(dx, dz);
+    const take = (lx, lz, r, k, sourceHeight) => {
+      const dx = x - lx;
+      if (Math.abs(dx) >= r) return;
+      const dz = (z - lz) * 1.6;
+      const dh = sourceHeight == null ? 0 : (height - sourceHeight) * 2;
+      const dist = Math.hypot(dx, dz, dh);
       if (dist >= r) return;
       const v = k * (1 - dist / r) ** 1.5;
       if (v > best) { best = v; dir = Math.sign(dx) || 1; }
     };
-    for (const l of this.lights) take(l.x, l.z, l.r, l.k);
-    for (const hz of this.stage.hazards ?? []) {
+    for (const l of this.lights) take(l.x, l.z, l.r, l.k, l.height);
+    const hazards = this.lightHazards ? this.stage.hazards : null;
+    for (const hz of hazards ?? []) {
       if (hz.type !== 'fire' || hz.look === 'steam') continue; // (steam gives no warm light)
       const burst = this.stage.firePhase?.(hz) === 'burst';
       take(hz.x, hz.z, burst ? 300 : 220, burst ? 1 : 0.55);
@@ -45,15 +57,21 @@ export class FireLight {
   update() {
     this.t += 1;
     const seen = new Set();
+    const viewport = this.scene.cameras.main.worldView;
     for (const v of this.scene.views?.values() ?? []) {
       const s = v.sprite, f = v.fighter ?? v.f;
       if (!s || !f || !s.frame || !s.active) continue;
       seen.add(v);
       let g = this.glows.get(v);
-      const { v: light, dir } = s.visible && f.state !== 'dead' ? this.lightAt(f.x, f.z) : { v: 0, dir: 0 };
+      const margin = Math.abs(s.displayWidth) + 2;
+      if (!s.visible || f.state === 'dead' || s.x + margin < viewport.left || s.x - margin > viewport.right) {
+        g?.setVisible(false);
+        continue;
+      }
+      const { v: light, dir } = this.lightAt(f.x, f.z, f.h);
       if (light < 0.02) { g?.setVisible(false); continue; }
       if (!g) {
-        g = this.scene.add.image(0, 0, s.texture.key, s.frame.name).setBlendMode(Phaser.BlendModes.ADD).setTintFill(WARM);
+        g = this.scene.add.image(0, 0, s.texture.key, s.frame.name).setBlendMode(Phaser.BlendModes.ADD).setTintFill(this.color);
         this.glows.set(v, g);
       }
       const flicker = 0.85 + 0.15 * Math.sin(this.t * 0.23 + f.x * 0.01) * Math.sin(this.t * 0.11);

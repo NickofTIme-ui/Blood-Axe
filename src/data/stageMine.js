@@ -278,6 +278,7 @@ export const STAGE_MINE = {
   ],
 
   // torches on the walls marking the way
+  lanternLight: { color: 0xffb050, r: 290, k: 0.9 },
   lanterns: [
     { x: 500, z: 290 }, { x: 1500, z: 290 }, { x: 2700, z: 290 }, { x: 3200, z: 290 }, { x: 4140, z: 290 },
     { x: 4900, z: 290 }, { x: 5900, z: 290 }, { x: 7300, z: 290 }, { x: 8000, z: 290 }, { x: 8800, z: 290 },

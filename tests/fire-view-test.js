@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { StageView } from '../src/view/StageView.js';
 import { FX } from '../src/view/stripImporter.js';
+import { FireLight } from '../src/view/FireLight.js';
+import { Terrain } from '../src/stage/Terrain.js';
+import { STAGE_MINE } from '../src/data/stageMine.js';
+import { STAGE_KEEP } from '../src/data/stageKeep.js';
 
 for (const look of ['cart', undefined]) for (const paintedFlames of [false, true]) {
   const images = [], openings = [];
@@ -34,4 +38,23 @@ for (const look of ['cart', undefined]) for (const paintedFlames of [false, true
   assert.ok(!images.includes('cartwreck'),'Hay/cart artwork covers the trap');
 }
 delete FX.firepit; delete globalThis.Phaser;
+
+for (const [data, color] of [[STAGE_MINE, 0xffb050], [STAGE_KEEP, 0xa88aff]]) {
+  const terrain = new Terrain({ bounds: { minZ: 282, maxZ: 520 } }, data.terrain);
+  const lamp = data.lanterns[0];
+  const height = Math.max(0, terrain.groundAt(lamp.x, lamp.z));
+  const light = new FireLight({}, { data, terrain });
+  assert.equal(light.color, color);
+  const near = light.lightAt(lamp.x + 12, lamp.z, height);
+  const far = light.lightAt(lamp.x + 120, lamp.z, height);
+  assert.ok(near.v > far.v && far.v > 0);
+  assert.equal(near.dir, 1);
+  assert.equal(light.lightAt(lamp.x - 12, lamp.z, height).dir, -1);
+  assert.equal(light.lightAt((lamp.x + data.lanterns[1].x) / 2, lamp.z, height).v, 0);
+  assert.equal(light.lightAt(lamp.x, lamp.z, height + 180).v, 0);
+  for (const raised of light.lights.filter(l => l.height >= 150)) {
+    assert.ok(light.lightAt(raised.x, raised.z, raised.height).v > light.lightAt(raised.x, raised.z, 0).v);
+  }
+}
+console.log('Fighter lighting: amber and violet lamps, direction, distance and platform height passed.');
 console.log('Fire-trap checks passed: original stone/ember artwork restored, no hay carts, warning glow and flames preserved.');
