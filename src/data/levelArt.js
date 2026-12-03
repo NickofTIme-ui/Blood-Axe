@@ -80,7 +80,7 @@ export const LEVEL_ART = {
       'snared_hound_1', 'snared_hound_2', 'snared_hound_3',
       // the streams and the old ford, each with its own banks (view/TerrainView.js paintedWater;
       // ChatGPT, 2026-11-19: tools/cut-water-art.py)
-      'water_stream', 'water_ford', 'water_stone_1', 'water_stone_2', 'water_stone_3',
+      'water_stream', 'water_ford', 'water_stone_1', 'water_stone_2', 'water_stone_3', 'water_stone_4', 'water_stone_5', 'water_stone_6',
       // round 4 (2026-11-20, tools/cut-wood-art.py): the hanging tree's dead (view/NpcView.js
       // drawHanged), the Ashen signal lantern lit and knocked down (view/WoodTrapsView.js), the
       // cage carts' boulder and shelf (view/TerrainView.js), the war horn (view/WoodTrapsView.js)

@@ -6,7 +6,7 @@ pieces view/TerrainView.js paintedWater lays over each crossing:
   stream.png -> assets/env/wood/water_stream.png   (Gallows Wood's streams)
   ford.png   -> assets/env/wood/water_ford.png     (the old ford's shallows and channel)
   river.png  -> assets/env/mine/water_river.png    (Hollow Mountain's underground river)
-  stones.png -> assets/env/wood/water_stone_1..3.png (the streams' stepping stones, split and trimmed)
+  stones.png -> assets/env/wood/water_stone_1..6.png (the streams' stepping stones, six different, split and trimmed)
 
 Magenta keyed to alpha with a soft edge (as tools/cut-wood-art.py), its top (the trees behind) cut off and faded in, NOT
 trimmed sideways: the game reads the water's share of the picture's width (`frac` in paintedWater) off the whole frame. Scaled to MAX wide.
@@ -70,22 +70,39 @@ def main(src):
         print(raw, '->', out, im.size)
 
 
+def _spans(v, minlen=40):
+    out = []; start = None
+    for i, x in enumerate(list(v) + [False]):
+        if x and start is None: start = i
+        if not x and start is not None:
+            if i - start > minlen: out.append((start, i))
+            start = None
+    return out
+
+
+STONE_SCALE = 0.6  # (one scale for all six, so a small cobble stays small next to a big boulder)
+
+
 def stones(src):
-    """stones.png (three stepping stones in a row) -> assets/env/wood/water_stone_1..3.png, each trimmed."""
+    """stones.png (six different stepping stones, ChatGPT 2026-12-02, in rows on magenta) ->
+    assets/env/wood/water_stone_1..6.png, each trimmed, all at one scale (view/TerrainView.js drawStones
+    scatters them over each stepping-stone block; Nick, 2026-12-02: "the same stone repeated in a neat grid")."""
     f = Path(src) / 'stones.png'
     if not f.exists():
         print('skip stones.png'); return
-    im = key(Image.open(f)); a = np.asarray(im)[..., 3] > 20
-    cols = a.any(0); spans = []; start = None
-    for i, v in enumerate(list(cols) + [False]):
-        if v and start is None: start = i
-        if not v and start is not None:
-            if i - start > 40: spans.append((start, i))
-            start = None
-    for n, (x0, x1) in enumerate(spans[:3], 1):
-        piece = im.crop((x0, 0, x1, im.height)); bb = piece.getbbox(); piece = piece.crop(bb)
-        if piece.width > 320: piece = piece.resize((320, round(piece.height * 320 / piece.width)), Image.LANCZOS)
-        out = ROOT / 'wood' / f'water_stone_{n}.png'; piece.save(out, optimize=True); print('stones ->', out, piece.size)
+    im = key(Image.open(f))
+    # (the magenta bled into the dark water rings as a purple fringe: pull its red down to the green)
+    px = np.asarray(im).astype(np.int32); r, g, b = px[..., 0], px[..., 1], px[..., 2]
+    spill = (r > g - 2) & (b > g + 12)
+    px[..., 0] = np.where(spill, np.minimum(r, g * 3 // 4), r); px[..., 2] = np.where(spill, np.minimum(b, g + 22), b)
+    im = Image.fromarray(px.clip(0, 255).astype(np.uint8), 'RGBA'); a = px[..., 3] > 20
+    n = 0
+    for y0, y1 in _spans(a.any(1)):
+        for x0, x1 in _spans(a[y0:y1].any(0)):
+            n += 1
+            piece = im.crop((x0, y0, x1, y1)); piece = piece.crop(piece.getbbox())
+            piece = piece.resize((round(piece.width * STONE_SCALE), round(piece.height * STONE_SCALE)), Image.LANCZOS)
+            out = ROOT / 'wood' / f'water_stone_{n}.png'; piece.save(out, optimize=True); print('stones ->', out, piece.size)
 
 
 if __name__ == '__main__':

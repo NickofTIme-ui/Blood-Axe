@@ -101,6 +101,14 @@ function raggedRect(x, y, w, h, seed, straight, amp = 5) {
 
 // where the painted stepping stones' flat tops are (a share of each cut-out's height from its top)
 const STONE_TOP = 0.32;
+// the wood's six painted stepping stones (ChatGPT 2026-12-02, tools/cut-water-art.py, all cut at one
+// scale): a mossy boulder, a long slab, a small cobble, a split rock, two rocks huddled, a worn oval.
+// `top`: where its flat top is (share of its height); `wide`: how much of its width is stone, not the
+// water ring round it
+const WOOD_STONES = [
+  { top: 0.25, wide: 0.86 }, { top: 0.27, wide: 0.88 }, { top: 0.3, wide: 0.84 },
+  { top: 0.28, wide: 0.86 }, { top: 0.32, wide: 0.84 }, { top: 0.27, wide: 0.84 },
+];
 
 // A wood stream's outline (a pit across the whole lane): narrow where it comes out of the
 // trees at the back, exact to the pit through the lane, then widening toward the camera; its
@@ -879,7 +887,8 @@ export class TerrainView {
     const rows = Math.max(2, Math.round(depth / 45));
     // painted (ChatGPT, 2026-11-19: three wet boulders, tools/cut-water-art.py): one per row,
     // their flat tops where you land, the back ones darker
-    const keys = (this.mine ? [0, 1, 2].map((n) => artKey('mine', `stone_${n}`)) : [1, 2, 3].map((n) => artKey('wood', `water_stone_${n}`))).filter((k) => this.scene.textures.exists(k));
+    const keys = (this.mine ? [0, 1, 2].map((n) => artKey('mine', `stone_${n}`)) : [1, 2, 3, 4, 5, 6].map((n) => artKey('wood', `water_stone_${n}`))).filter((k) => this.scene.textures.exists(k));
+    if (!this.mine && keys.length >= WOOD_STONES.length) { this.scatterStones(v, x0, x1, yTop0, yTop1, keys); return; }
     if (keys.length) {
       v.arts ??= [];
       for (let i = 0; i < rows; i++) {
@@ -925,6 +934,47 @@ export class TerrainView {
     }
     top.setDepth(b.z0 - 0.5);
     front.setDepth(b.z1 + 0.5);
+  }
+
+  // The wood's stepping stones, scattered (Nick, 2026-12-02: "the same stone repeated in a neat
+  // grid. Vary the stones and scatter them"): two or three DIFFERENT painted stones per block, each
+  // its own size, a little off the line and turned, unevenly spaced back to front, so the two
+  // blocks over a stream never read as one stone tiled. Every stone is at least as wide as the
+  // block's footing and its top stays over it, so where you can stand is still where a stone is.
+  scatterStones(v, x0, x1, yTop0, yTop1, keys) {
+    const { top, front, b } = v;
+    const w = x1 - x0; const depth = yTop1 - yTop0;
+    const seed = Math.round(b.x0 / 10) + Math.round(b.z0 / 10) * 0.37;
+    // (not the same count on every block: one stream's two blocks get three stones and two)
+    const rows = Math.max(2, Math.round(depth / 45) - (Math.round(b.x0 / 10) % 2));
+    // a shuffle of the six, its own for this block (none twice on one block)
+    const order = keys.map((k, n) => ({ n, r: wob(n + 20, seed) })).sort((a, c) => a.r - c.r).map((o) => o.n);
+    if (Math.round(b.x0 / 10) % 2) order.reverse(); // (so the next block over starts from other stones)
+    // unevenly spaced back to front: each gap its own, the whole run still filling the footing
+    const gaps = Array.from({ length: rows }, (_, i) => 0.5 + wob(i + 40, seed));
+    const sum = gaps.reduce((a, c) => a + c, 0);
+    v.arts ??= [];
+    let run = 0;
+    for (let i = 0; i < rows; i++) {
+      const n = order[i % order.length]; const fit = WOOD_STONES[n];
+      const t = (run + gaps[i] / 2) / sum; run += gaps[i];
+      const img = v.arts[i] ??= this.scene.add.image(0, 0, keys[n]);
+      img.setTexture(keys[n]).setOrigin(0.5, fit.top);
+      // its size: the stones as painted, one against another (the cobble smaller than the boulder),
+      // never narrower than the footing; the ones nearer the camera a touch bigger
+      const fw = img.frame.width * fit.wide;
+      const tall = img.frame.height / img.frame.width > 0.7 ? 0.85 : 1; // (the boulder and the split rock stand high: a touch smaller)
+      const want = Math.max(w * 1.1, w * (1.05 + wob(i + 60, seed) * 0.6) * (fw / 240)) * (rows < 3 ? 1.25 : 1) * tall;
+      const k = 0.7 + 0.3 * (i / Math.max(1, rows - 1));
+      // off the line, never so far its top leaves the footing
+      const cx = (x0 + x1) / 2 + (wob(i, seed) - 0.5) * 2 * Math.min(w * 0.3, (want - w) / 2 + w * 0.12);
+      img.setPosition(cx, yTop0 + depth * t).setScale(want / fw)
+        .setAngle((wob(i + 80, seed) - 0.5) * 9).setFlipX(wob(i + 90, seed) > 0.5)
+        .setTint(Phaser.Display.Color.GetColor(Math.round(255 * k), Math.round(255 * k), Math.round(255 * k)))
+        .setDepth(i === rows - 1 ? b.z1 + 0.5 : b.z0 - 0.5 + i * 0.01).setVisible(true);
+    }
+    for (let i = rows; i < v.arts.length; i++) v.arts[i].setVisible(false);
+    top.setVisible(false); front.setVisible(false);
   }
 
   // A log bridge in the wood: the painted fallen trunk laid several times from the back of
