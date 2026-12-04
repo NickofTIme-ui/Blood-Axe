@@ -298,8 +298,10 @@ export const STAGE_WOOD = {
     // the two cage carts (painted, view/NpcView.js): solid, and a man can be stood on one.
     // Their footprints run out to the painted wheels and the dirt under them, the whole width
     // of the cart (Nick, 2026-11-16: "you can walk through its shadow"); the drawbar is free
-    { kind: 'block', x0: 3636, x1: 3848, z0: 304, z1: 352, top: 50, hideArt: true },
-    { kind: 'block', x0: 4040, x1: 4226, z0: 416, z1: 462, top: 50, hideArt: true },
+    // (2026-12-04: refitted to ChatGPT's painted carts, view/CageCartView.js: drawn from 0.55 of
+    // their width, so the body and wheels run ~145 left and ~75 right of the cage's spot)
+    { kind: 'block', x0: 3605, x1: 3825, z0: 300, z1: 352, top: 50, hideArt: true },
+    { kind: 'block', x0: 3998, x1: 4215, z0: 412, z1: 462, top: 50, hideArt: true },
     // THE HIGH SHELF (optional): a mossy boulder at the back of the road (+70: a held jump),
     // and over it a rock shelf 150 higher, like the Gallows Ascent's roost: Vexa's double
     // jump, Oryn's rise, Rurik with WIND STEP. One painted outcrop (boulder_shelf.png,

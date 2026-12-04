@@ -111,6 +111,9 @@ export class WoodTrapsView {
     const heroes = this.scene.players?.filter((p) => p.alive) ?? [];
     const now = this.scene.time.now;
     const pool = this.mistPuffs ??= [];
+    // the cage carts stand clear of it while their people are still locked in: the mist hid them
+    // pale in the backdrop like scenery, not the thing you've come to free (Nick, 2026-12-02)
+    const cages = (this.stage.story?.npcs ?? []).filter((n) => n.pose === 'cage' && n.state === 'trapped').map((n) => n.home);
     let n = 0;
     for (const M of this.rig.mists) {
       if (M.x1 < cam.scrollX - 100 || M.x0 > cam.scrollX + cam.width / cam.zoom + 100) continue;
@@ -122,6 +125,7 @@ export class WoodTrapsView {
           // thin around each hero: he sees a little way into it; past that, men are shapes
           let k = 1;
           for (const p of heroes) { const d = Math.hypot((p.x - cx) * 0.8, (p.z - z) * 1.6); k = Math.min(k, Math.max(0, Math.min(1, (d - 100) / 190))); }
+          for (const c of cages) { const d = Math.hypot((c.x - cx) * 0.9, (c.z - 40 - z) * 1.4); k = Math.min(k, Math.max(0, Math.min(1, (d - 170) / 160))); }
           const edge = Math.min(1, (x - M.x0) / 200, (M.x1 - x) / 200);
           const a = base * k * Math.max(0, edge) * (0.75 + 0.25 * Math.sin(now / 1100 + i * 0.7 + j));
           if (a < 0.02) continue;
