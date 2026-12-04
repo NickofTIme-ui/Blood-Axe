@@ -886,6 +886,9 @@ export class ArenaScene extends Phaser.Scene {
       this.netSave?.rescue(npc.id);
       this.callout(`${(npc.savedAs ?? npc.name).toUpperCase()}  ·  SAVED`, // (savedAs: groups freed together share one callout)
         '#e8f0ff', 24);
+      // The Wood carts drop their padlock at the painted door. BattlefieldAudio
+      // already plays the cage opening here.
+      if (npc.cartArt && this.textures.exists(npc.cartArt) && this.textures.exists(npc.cartArt + '-broken')) return;
       playSfx(this, 'block', { volume: 0.5, pitch: 400, minGapMs: 0 });
       this.gore.spark(npc.x, npc.z, Math.max(0, npc.h) + 40, 0xe8f0ff, 16);
     });

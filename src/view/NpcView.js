@@ -14,6 +14,7 @@
 // own that never runs: the fight can't touch them.
 
 import { DEPTH, depthScale } from './depths.js';
+import { CageCartView } from './CageCartView.js';
 import { NPC, GUIDE } from '../stage/Story.js';
 import { FONT } from './fonts.js';
 import { World } from '../core/World.js';
@@ -787,6 +788,31 @@ export class NpcView {
     v.shadow.setVisible(false);
     g.setVisible(true).setAlpha(1).setDepth(n.z);
     if (n.pose === 'cage') {
+      if (n.cartArt && this.scene.textures.exists(n.cartArt) && this.scene.textures.exists(n.cartArt + '-broken')) {
+        const cart = v.paintedCart ??= new CageCartView(this.scene, n);
+        cart.draw(n);
+        v.halo.setVisible(false);
+        // The painting includes the captives. Each steps from the threshold into
+        // the same formation used when they begin to flee.
+        if (!['free', 'fleeing', 'gathered'].includes(n.state)) return;
+        const count = n.group ? 3 : 1;
+        const emerging = n.state === 'free';
+        const dir = n.dir ?? -1;
+        g.setDepth(n.z + 0.6);
+        for (let i = 0; i < count; i++) {
+          const head = this.crowdHead(n, i, count, k, t, n.state === 'fleeing' ? 'run' : 'stand', dir, 40);
+          const age = n.t - 1 - i * 6;
+          if (emerging && age < 0) continue;
+          const step = emerging ? Math.min(1, age / 16) : 1;
+          const bed = cart.height * 0.30;
+          const footX = n.x + head.dx * step;
+          const footY = (emerging ? cart.z : y) + head.dz - bed * (1 - step * step) - 6 * Math.sin(Math.PI * step);
+          this.tilt = head.tilt;
+          this.figure(g, footX, footY, k * (head.s ?? 1), step < 1 ? 'cower' : head.pose, head.tt, tun(i), head.dir, head.who);
+          this.tilt = undefined;
+        }
+        return;
+      }
       // the cage stays on its cart where it stood (home); only the prisoners run
       const cx = n.home.x; const cz = n.home.z;
       const cy = cz - (v.cageH ??= n.h);
@@ -1076,7 +1102,9 @@ export class NpcView {
     const S = this.story;
     const m = v.meter.clear();
     const q = S.prompts.find((p) => p.npc === n);
-    const y = n.z - n.h;
+    // The usual prompt would cover the painted faces. Move it and its meter below the wheels.
+    const cartPrompt = n.cartArt && (q?.kind === 'open' || q?.kind === 'busy');
+    const y = cartPrompt ? n.home.z + 161 : n.z - n.h;
     const text = !q ? '' : q.kind === 'talk' ? 'E  /  D-PAD ▲   TALK' : q.kind === 'open' ? 'HOLD  E  /  D-PAD ▲   OPEN' : 'KILL THEM FIRST';
     v.tip.setVisible(!!text).setText(text).setPosition(n.x, y - (q?.kind === 'talk' ? 163 : 128));
     // (a colour change redraws the words and sends them to the graphics card: only when it changes)

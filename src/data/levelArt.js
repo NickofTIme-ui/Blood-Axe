@@ -84,7 +84,12 @@ export const LEVEL_ART = {
       'war_horn', 'war_horn_blow',
       // the treetops along the top of the back wall (view/WoodView.js canopy)
       'canopy'],
-    props: { wagon: { file: 'convoy_wagon.png', pair: true }, cagecart: { file: 'cage_cart.png', pair: true, texture: 'cagecart' } },
+    props: {
+      wagon: { file: 'convoy_wagon.png', pair: true },
+      cagecart: { file: 'cage_cart.png', pair: true, texture: 'cagecart' },
+      tanners: { file: 'cage_tanners.webp', pair: true, alpha: true },
+      wenna: { file: 'cage_wenna.webp', pair: true, alpha: true },
+    },
     surfaces: { rock_top: { fit: true }, rock_front: { px: 160 }, log: { px: 40 }, plank: { fit: true } },
   },
   mine: {

@@ -384,11 +384,13 @@ export const STAGE_WOOD = {
     { id: 'hanged-2', name: 'a hanged woman', pose: 'hanged', art: 'hanged_2', bough: 'inner', x: 2247, z: 298 },
     {
       id: 'tanners', name: 'the tanner\'s boys', x: 3750, z: 340, pose: 'cage', group: true, rescue: 'cage',
+      cartArt: 'prop-tanners',
       folk: ['folk-boy', 'folk-lad', 'folk-apprentice'], // (data/folk.js: boys, once they're painted)
       lock: { x: 3750, z: 372, h: 0 }, flee: { x: 3000, z: 500 },
     },
     {
       id: 'wenna', name: 'Old Wenna', x: 4140, z: 450, pose: 'cage', rescue: 'cage',
+      cartArt: 'prop-wenna',
       lock: { x: 4140, z: 482, h: 0 }, flee: { x: 3000, z: 400 },
     },
     {
