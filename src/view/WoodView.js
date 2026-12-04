@@ -61,11 +61,31 @@ export class WoodBackdrop {
     // (the painted mud darkened and its puddles' glare taken down: fighters read against it,
     // and it sits back behind them the way the village's paving does; Nick's review 2026-11-05)
     if (art.has('ground')) art.ground().setTint(0x8c9294); else this.drawRoad();
+    if (art.has('wall') && art.has('ground')) this.softenSeam();
     this.drawSetPieces();
     this.drawFloorBits();
   }
 
   get pad() { return SETTINGS.width * 2; }
+
+  // THE SEAM where the road's mud meets the foot of the painted wood: the wall's foot is lit
+  // near white, the mud tinted down, so the two met on a ruled line straight across the screen
+  // (Nick, 2026-12-03: "there's still a line going across the middle of the screen"). The
+  // wall's foot is shaded down to the mud's light over its last 110 px, and a soft crease of
+  // shadow laps a little way onto the mud, so the road runs in under the trees.
+  softenSeam() {
+    const top = SETTINGS.world.floorTop - 50;
+    const x0 = -this.pad; const w = this.width + this.pad * 2;
+    this.scene.add.graphics().setDepth(DEPTH.floor - 0.9)
+      .fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.5, 0.5)
+      .fillRect(x0, top - 110, w, 118);
+    // (the wall's painted foot ends at top + 8 on a ruled line over the mud: a soft belt of the
+    // mud's own dark rubs it out, densest right on the join, the trees' shadow on the road)
+    const mud = 0x120e0b; const k = 0.5;
+    this.scene.add.graphics().setDepth(DEPTH.floor + 1.8)
+      .fillGradientStyle(mud, mud, mud, mud, 0, 0, k, k).fillRect(x0, top - 30, w, 30)
+      .fillGradientStyle(mud, mud, mud, mud, k, k, 0, 0).fillRect(x0, top, w, 36);
+  }
 
   drawSky() {
     const s = this.scene;
