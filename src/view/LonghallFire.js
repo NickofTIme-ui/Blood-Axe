@@ -1,29 +1,21 @@
 // LonghallFire.js — THE LONGHALL burning (level 1, section VI; Nick, 2026-12-02: "the story
 // calls it the burning longhall, but the facade is clean"). Over the painted hall
-// (assets/env/village/longhall.png): live flame running along both eaves and up the left
-// roof (the painting only burns on the right), and columns of smoke off the roof
+// (assets/env/village/longhall.png, repainted by ChatGPT with the whole roof and both eaves
+// alight, its flames set flickering by view/PaintedFire.js), columns of smoke off the roof
 // (view/SmokeColumn.js) that thicken and climb through the Ash Captain's fight: a little
 // smoke while the hall waits, more once Varek is in, and the more he's hurt the worse it
 // burns, full by the time he falls (and it stays that way).
+// (Strips of the roof-fire sprite laid along the eaves were tried and looked pasted on, straight
+// lines that never blended into the thatch: Nick, 2026-12-04. The fire lives in the painting.)
 //
 // All of it in the painting's own pixels (1774 x 887), placed onto the hall wherever it's
 // drawn, so it stays on the thatch if the hall is ever moved or resized.
 
-import { roofFire } from './RoofFire.js';
 import { smokeColumn } from './SmokeColumn.js';
 import { torchFlame } from './TorchFlame.js';
 
 const PW = 1774; const PH = 887;
 
-// [x0, x1, y] in painting px, flame height in painting px: where flame roots on the thatch
-const RUNS = [
-  // the eaves, both sides: flame licking up off the thatch's lower edge
-  // (in pieces with short gaps, each its own height, so it reads as thatch catching, not a strip)
-  [115, 300, 574, 80], [320, 480, 570, 100], [495, 640, 566, 85],
-  [1150, 1330, 576, 95], [1345, 1520, 578, 80], [1535, 1680, 582, 100],
-  // the left roof's top edge, stepping up to the ridge (the right one is painted burning)
-  [205, 400, 420, 110], [380, 560, 365, 120], [540, 700, 312, 120],
-];
 // smoke off the roof: [x, y, height at full, lean] in painting px. Rooted low on the thatch,
 // just over the eaves: in the fight the camera frames the hall from its eaves down, so it's
 // the columns' glowing feet rolling up out of the top of the screen that are seen
@@ -50,12 +42,6 @@ export class LonghallFire {
     const k = img.displayWidth / PW;
     const left = img.x - img.displayWidth / 2; const bottom = img.y;
     const at = (px, py) => [left + px * k, bottom - (PH - py) * k];
-    this.runs = RUNS.map(([x0, x1, y, h], i) => {
-      const [wx0, wy] = at(x0, y); const [wx1] = at(x1, y);
-      const run = roofFire(scene, wx0, wx1, wy, { height: h * k, depth: img.depth + 0.004, seed: 41 + i * 13 });
-      for (const f of run?.sprites ?? []) f.baseSy = f.scaleY;
-      return run;
-    }).filter(Boolean);
     // (the wall torches already painted burn for real too: small live flames over them)
     for (const [px, py] of [[178, 712], [610, 712], [1160, 712], [1595, 712]]) {
       const [wx, wy] = at(px, py);
@@ -70,7 +56,6 @@ export class LonghallFire {
 
   apply() {
     const v = this.level;
-    for (const run of this.runs) for (const f of run.sprites) f.setScale(f.scaleX, f.baseSy * (0.6 + 0.55 * v));
     // (the columns come in one after another as it takes hold: the last only when it's at its worst)
     this.smoke.forEach((c, i) => c.setLevel((v - i * 0.12) / (1 - i * 0.12)));
   }
