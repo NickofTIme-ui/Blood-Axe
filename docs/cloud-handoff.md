@@ -83,6 +83,10 @@ copy them into a cloud clone's `.git/objects`, then cherry-pick the commits list
   everyone by `WoodView.drawFloorBits` (view only). The lone barrel moved to the back edge in front of the roots;
   the secret sack sits in a bed of litter with the broken snare beside it. Before/after
   `/mnt/project-files/wood-road-floor/before-after.jpg`. Nothing for the PC but the next itch build.
+- 4 December 2026 (cloud, same thread). The bridge deck's two ends met the dirt road on a ruled vertical cut.
+  AscentRouteView softBridgeEnds() now breaks the paving up into loose cobbles over its last 60 px on solid
+  ground (4940-5000, 5600-5660) with road mud trodden onto the next stretch; coping and piers stay whole. Code only.
+
 - 2 December 2026 (cloud, thread "Finish the level 4 causeway gorge"). The grey rectangle behind the
   level 4 bridge was gorge.png laid as a flat tinted slab from the pit's top (TerrainView drawAscentGorge),
   covering scene_causeway's own painted chasm with a ruled top edge. Now the gorge art starts under the
