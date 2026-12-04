@@ -13,7 +13,8 @@
 //   lift    { ..., move: { axis: 'top' | 'x', range, period, phase, ride } } (ride: only moves while stood on)
 //           a platform that rides up and down (or along); whoever stands on it rides too
 //   crumble { ..., fall: 32, back: 240 }  a rotten plank: stood on, it shakes for `fall`
-//           frames, drops, and is back `back` frames later
+//           frames, drops, and is back `back` frames later (steady: true, drawn the same but
+//           it holds: the Black Keep's planks over its drops, where allies kept sinking)
 //   pit     { x0, x1, z0, z1 }   no floor: whoever goes in falls out of the fight
 //   wade    { x0, x1, z0, z1, slow }  shallow water over the floor (Gallows Wood's ford): it
 //           is still floor, but whoever walks in it on foot wades, at `slow` of his pace
@@ -179,7 +180,7 @@ export class Terrain {
         f.x += b.dx;
         f.h = f.floor = b.top; // (up or down, his feet stay on it: no tiny falls every frame)
       }
-      if (b.kind === 'crumble' && b.solid && !b.shake && b.down === 0) {
+      if (b.kind === 'crumble' && !b.steady && b.solid && !b.shake && b.down === 0) {
         b.shake = 1;
         this.world.events.emit('plankCreak', { block: b });
       }

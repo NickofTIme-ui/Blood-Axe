@@ -54,7 +54,7 @@ export class KeepBackdrop {
     this.drawWalls();
     if (art.has('ground')) art.ground(); else this.drawGround();
     this.drawForge();
-    this.drawMill();
+    // (no Ash Mill stone any more: Nick 2026-12-04 couldn't tell what the spinning thing was)
     this.drawSpire();
     this.drawThrone();
     this.drawAsh();
@@ -242,30 +242,6 @@ export class KeepBackdrop {
     }
   }
 
-  // the Ash Mill: the turning stone on the floor, its grooves going round
-  drawMill() {
-    const s = this.scene;
-    const ml = this.sec('mill');
-    const W = SETTINGS.world;
-    this.millG = s.add.graphics().setDepth(DEPTH.floor + 2);
-    this.mill = { cx: (ml.x0 + ml.x1) / 2, cz: (W.floorTop + W.floorBottom) / 2, rx: (ml.x1 - ml.x0) / 2 - 60, rz: (W.floorBottom - W.floorTop) / 2 + 20, a: 0 };
-  }
-
-  drawMillFrame() {
-    const M = this.mill; const g = this.millG;
-    if (!M) return;
-    const on = this.stage.hazards.some((h) => h.type === 'drift' && h.look === 'mill' && h.state === 'blow');
-    if (on) M.a += 0.006;
-    g.clear();
-    g.fillStyle(0x3a3236, 0.5).fillEllipse(M.cx, M.cz, M.rx * 2, M.rz * 2);
-    g.lineStyle(2, 0x1e1a1c, 0.8);
-    for (let k = 0; k < 16; k++) {
-      const a = M.a + (k / 16) * Math.PI * 2;
-      g.lineBetween(M.cx + Math.cos(a) * M.rx * 0.18, M.cz + Math.sin(a) * M.rz * 0.18, M.cx + Math.cos(a) * M.rx, M.cz + Math.sin(a) * M.rz);
-    }
-    g.strokeEllipse(M.cx, M.cz, M.rx * 1.3, M.rz * 1.3);
-  }
-
   // the Burning Spire: the tower's floors sliding down past the hoist once it's rising
   drawSpire() {
     const s = this.scene;
@@ -398,7 +374,6 @@ export class KeepBackdrop {
       if (m.x > wv.width + 20) m.x = -20;
       m.img.setPosition(wv.x + m.x + Math.sin(t * 0.03 + m.sway) * 10, wv.y + m.y);
     }
-    this.drawMillFrame();
     this.drawSpireFrame();
     if (this.colossus?.alpha > 0) {
       const b = this.stage.boss;

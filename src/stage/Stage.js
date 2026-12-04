@@ -116,7 +116,7 @@ import { updateDropGate, updateCaltrops } from './GatesTraps.js';
 import { Tutorial } from './Tutorial.js';
 import { STAGE, PICKUPS, PROPS, PROP_LOOKS, PROP_VARIANTS } from '../data/stage.js';
 import { ENEMIES, HORDE_SIZE } from '../data/enemies.js';
-import { createEnemy, grow, offscreenX, inView } from '../entities/Enemy.js';
+import { createEnemy, grow, offscreenX, inView, ENTER } from '../entities/Enemy.js';
 import { toWorldBox, overlaps } from '../combat/Boxes.js';
 import { Terrain, PIT_LOST, STEP } from './Terrain.js';
 import { Story } from './Story.js';
@@ -142,6 +142,7 @@ const REVIVE_AFTER = 360; // ticks a fallen hero lies there before he rises besi
 const ADVANCE_AT = 300;  // px past the next section's start that locks you into it
 const SEALED = 200;      // px: a wall across the lane this tall can't be climbed (nobody comes on from behind it)
 const STUCK_AFTER = 180;  // frames a man walking on can stand stuck (a stream, a ledge) before he's brought round
+const ENTRANCE_IN_SIGHT = 200; // a boss walking in stops at least this far inside the right edge of the heroes' screen
 const ENTRANCE_PACE = 1.35; // a boss's entrance (walk in, the field frozen, the awe after) runs this much faster than its data
 
 // Fire grate: idle -> glowing warning -> eruption (frames)
@@ -765,7 +766,9 @@ export class Stage {
     // off-screen like any man of a wave (his twin a step behind him)
     const heroes = this.players.filter((p) => p.alive);
     const side = this.sealedSide(1, heroes) ? -1 : 1;
-    const x = E ? sec.x1 + E.from : offscreenX(this.world, heroes, side, 0);
+    // (an entrance starts just off the heroes' screen, never further: past the end of a room
+    // wider than the screen he'd walk a long way with the field frozen)
+    const x = E ? Math.min(sec.x1 + E.from, offscreenX(this.world, heroes, 1) + E.from) : offscreenX(this.world, heroes, side, 0);
     const boss = this.makeBoss(def, x, 430, !E);
     this.boss = boss;
     this.bossSpawned = true;
@@ -779,7 +782,11 @@ export class Stage {
       this.twins = [boss, twin];
     }
     if (E) {
-      const toX = Math.max(this.world.bounds.minX + 60, sec.x1 - E.to);
+      // ...and he stops where the heroes can see him: a room wider than the screen put him
+      // off its right edge, frozen there through his awe, behind the gathered folk at the
+      // King's throne (Nick, 2026-12-04: "the boss spawns off screen in a bugged spot")
+      const inSight = offscreenX(this.world, heroes, 1) - ENTER.margin - ENTRANCE_IN_SIGHT;
+      const toX = Math.max(this.world.bounds.minX + 60, Math.min(sec.x1 - E.to, inSight));
       // every entrance runs ENTRANCE_PACE times faster than its level data says: a quicker
       // stride, stomps closer together (the walk cycle keeps time with them), a shorter awe
       const speed = E.speed * ENTRANCE_PACE;

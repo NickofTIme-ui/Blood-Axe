@@ -5,10 +5,8 @@
 // one pale place. Everything here is drawn in code (view/KeepView.js) until it's painted.
 //
 // Same format as data/stageGates.js. New here (stage/Stage.js, see its top):
-//   hazard 'drift'      the Ash Mill's turning stone (the back of the lane drifts one way, the
-//                       front the other). (NO WIND: Nick, 2026-11-29, "remove that wind that's
-//                       blowing you, it is not fun". The causeway and Crown Walk gales and the
-//                       hoist's and throne room's tilts are gone; nothing blows anyone about.)
+//   (NO WIND: Nick, 2026-11-29, "remove that wind that's blowing you, it is not fun". No
+//   drift of any kind: the Ash Mill's turning floor went too, 2026-12-04.)
 //   block `carry`       the Crucible Line: buckets on a chain running back toward the furnace
 //   spawns `drop`       the Spire: men leaping onto the hoist from the floors it passes
 //   boss.duel           King Vaurath's first phase: a duel of parries; he takes little of a
@@ -23,12 +21,12 @@
 //   I    THE ASH CAUSEWAY      the long causeway on its piers, ash in the air; a shield line
 //   II   THE MUSTER HALL       every man he has left, in ranks; crossbows and drums on the
 //                              balcony, chandeliers on their chains. A shrine
-//   III  THE BURNING CELLS     up the five tiers of the prison wing as it burns from the
-//                              bottom: open the cells (the village's people)
-//   IV   THE HEADSMAN'S SCAFFOLD  the King's Headsman on the roof of the wing; then the
-//                              roof gives way and everyone falls through into the forge
+//   III  THE BURNING CELLS     down the prison hall as it burns from the near end: open
+//                              the cells (the village's people)
+//   IV   THE HEADSMAN'S SCAFFOLD  the King's Headsman at his block; then down the stair
+//                              into the forge
 //   V    THE CRUCIBLE LINE     a shrine on the slag; the buckets over the furnace mouth
-//   VI   THE ASH MILL          the turning millstone; the Forgemaster on its hub
+//   VI   THE FORGE FLOOR       the Forgemaster among his furnace vents
 //   VII  THE KINGS' ROOT       quiet: the old kings' tombs; the tomb guards. A shrine
 //   VIII THE BURNING SPIRE     the ore hoist up the burning tower; men from every floor
 //   IX   THE CROWN WALK        the battlements; the Crown Guard
@@ -119,15 +117,17 @@ export const STAGE_KEEP = {
     {
       id: 'cells', ground: 'k-cells', groundFade: 160, name: 'THE BURNING CELLS', x0: 3700, x1: 5500,
       spawn: { x: 3760, z: 420 },
-      objective: 'Open the cells. Climb',
-      hint: 'Hold E at a cell door once the guards are down. The fire climbs a tier at a time',
+      objective: 'Open the cells before the fire reaches them',
+      hint: 'Hold E at a cell door once the guards are down. The fire spreads down the hall',
       // THE RISING FIRE (stage/KeepSetPieces.js): every `every` frames the fire takes the next
-      // tier up; a cell still shut on a tier it has taken is lost. Dying puts it back
+      // stretch of the hall; a cell still shut on a stretch it has taken is lost. Dying puts it
+      // back. (One flat floor now, Nick 2026-12-04: the five stacked tiers read as walls, and
+      // men knocked off them dropped into the gap behind, out of sight)
       rise: {
         every: 60 * 35,
         tiers: [{ cells: ['cellsLow'] }, { cells: ['cellsMid'] }, { cells: [] }, { cells: ['ilse'] }],
       },
-      // small and close: two jailers on each tier, hounds on the stair
+      // small and close: two jailers at each cell, hounds down the hall
       spawns: [
         [{ x: 4150, z: 420, inPlace: true }, { x: 4220, z: 380, inPlace: true }],
         [{ x: 4560, z: 400 }, { x: 4600, z: 360 }, { x: 4640, z: 430 }],
@@ -140,22 +140,22 @@ export const STAGE_KEEP = {
         { kind: 'crate', x: 5250, z: 440, drop: 'mana' },
       ],
       hazards: [
-        // the bottom tier burning, the next one catching
+        // the near end of the hall burning, the next stretch catching
         { type: 'fire', x: 3830, z: 360, w: 110, d: 100, phase: 0 },
         { type: 'fire', x: 3830, z: 470, w: 110, d: 100, phase: 100 },
-        { type: 'fire', x: 4020, z: 470, w: 90, d: 80, y: 70, phase: 50 },
-        { type: 'fire', x: 4380, z: 440, w: 80, d: 80, y: 140, phase: 150 },
-        // a crossbow on the tier above you, whichever tier you're on
+        { type: 'fire', x: 4020, z: 470, w: 90, d: 80, phase: 50 },
+        { type: 'fire', x: 4380, z: 440, w: 80, d: 80, phase: 150 },
+        // a crossbow up on the gallery over the hall
         { type: 'bombard', look: 'arrows', period: 230, warn: 70, shots: 1, damage: 9 },
-        // the fire taking each tier in turn (`rise:<n>`: once it has reached that tier)
-        { type: 'fire', when: 'rise:1', x: 3990, z: 380, w: 120, d: 100, y: 70, phase: 0 },
-        { type: 'fire', when: 'rise:1', x: 4180, z: 450, w: 110, d: 90, y: 70, phase: 90 },
-        { type: 'fire', when: 'rise:2', x: 4320, z: 400, w: 100, d: 100, y: 140, phase: 30 },
-        { type: 'fire', when: 'rise:2', x: 4570, z: 430, w: 110, d: 90, y: 140, phase: 120 },
-        { type: 'fire', when: 'rise:3', x: 4720, z: 390, w: 110, d: 100, y: 210, phase: 60 },
-        { type: 'fire', when: 'rise:3', x: 4910, z: 440, w: 110, d: 90, y: 210, phase: 150 },
-        { type: 'fire', when: 'rise:4', x: 5080, z: 430, w: 110, d: 90, y: 280, phase: 20 },
-        { type: 'fire', when: 'rise:4', x: 5230, z: 380, w: 100, d: 90, y: 280, phase: 110 },
+        // the fire taking each stretch of the hall in turn (`rise:<n>`: once it has reached it)
+        { type: 'fire', when: 'rise:1', x: 3990, z: 380, w: 120, d: 100, phase: 0 },
+        { type: 'fire', when: 'rise:1', x: 4180, z: 450, w: 110, d: 90, phase: 90 },
+        { type: 'fire', when: 'rise:2', x: 4320, z: 400, w: 100, d: 100, phase: 30 },
+        { type: 'fire', when: 'rise:2', x: 4570, z: 430, w: 110, d: 90, phase: 120 },
+        { type: 'fire', when: 'rise:3', x: 4720, z: 390, w: 110, d: 100, phase: 60 },
+        { type: 'fire', when: 'rise:3', x: 4910, z: 440, w: 110, d: 90, phase: 150 },
+        { type: 'fire', when: 'rise:4', x: 5080, z: 430, w: 110, d: 90, phase: 20 },
+        { type: 'fire', when: 'rise:4', x: 5230, z: 380, w: 100, d: 90, phase: 110 },
       ],
     },
     {
@@ -217,31 +217,21 @@ export const STAGE_KEEP = {
       rest: { x: 7100, z: 330, kind: 'oath' }, // (at the back, off the line you land on: not knelt at the moment you arrive)
     },
     {
-      id: 'mill', ground: 'k-forge', groundFade: 160, name: 'THE ASH MILL', x0: 8600, x1: 10000,
+      id: 'mill', ground: 'k-forge', groundFade: 160, name: 'THE FORGE FLOOR', x0: 8600, x1: 10000,
       spawn: { x: 8680, z: 420 },
-      objective: 'Stop the mill. Kill the Forgemaster',
-      hint: 'The back of the stone turns one way, the front the other. Break the drive pins',
+      objective: 'Kill the Forgemaster',
+      hint: 'Mind the furnace vents',
       fightAt: 8900,
-      needs: 'pins',
+      // (the Ash Mill's turning floor, its three drive pins and its sweeping spokes are gone:
+      // Nick, 2026-12-04, couldn't tell what they were. A plain, hard fight on the forge floor)
       waves: [['thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall'], ['butcher', 'ghoul', 'ghoul']],
       props: [
-        // the hub's three drive pins: break them all and the stone stops
-        { kind: 'pin', tag: 'pins', x: 9180, z: 300, drop: null },
-        { kind: 'pin', tag: 'pins', x: 9300, z: 300, drop: 'health' },
-        { kind: 'pin', tag: 'pins', x: 9420, z: 300, drop: null },
+        { kind: 'barrel', x: 9300, z: 470, drop: 'health' },
       ],
       hazards: [
-        // THE TURNING STONE: the back half drifts left, the front half right; reversed when he
-        // pulls the lever; faster when he throws it into overdrive; still once the pins break
-        { type: 'drift', look: 'mill', x0: 8700, x1: 9900, ground: true, until: 'phase:reverse', bands: [{ z0: 0, z1: 400, vx: -55 }, { z0: 400, z1: 999, vx: 55 }], silence: 'pins' },
-        { type: 'drift', look: 'mill', x0: 8700, x1: 9900, ground: true, when: 'phase:reverse', until: 'phase:overdrive', bands: [{ z0: 0, z1: 400, vx: 60 }, { z0: 400, z1: 999, vx: -60 }], silence: 'pins' },
-        { type: 'drift', look: 'mill', x0: 8700, x1: 9900, ground: true, when: 'phase:overdrive', bands: [{ z0: 0, z1: 400, vx: -85 }, { z0: 400, z1: 999, vx: 85 }], silence: 'pins' },
-        // the spokes sweeping across the stone
-        { type: 'blade', x: 9000, z: 360, swing: 90, phase: 0 },
-        { type: 'blade', x: 9600, z: 460, swing: 90, phase: 75 },
-        // the crushers where the stone grinds the wall
-        { type: 'fire', look: 'crusher', x: 8740, z: 400, w: 60, d: 230, phase: 0 },
-        { type: 'fire', look: 'crusher', x: 9860, z: 400, w: 60, d: 230, phase: 105 },
+        // the furnace vents along the back of the floor: flame up, then quiet
+        { type: 'fire', x: 9000, z: 330, w: 90, d: 60, y: 30, phase: 0 },
+        { type: 'fire', x: 9600, z: 330, w: 90, d: 60, y: 30, phase: 110 },
       ],
       boss: {
         type: 'berserker', look: 'forgemaster', name: 'The Forgemaster', health: 3.0, damage: 1.1, size: 1.12,
@@ -255,8 +245,8 @@ export const STAGE_KEEP = {
           last: 'The fire never asked who they were. Neither did I.',
         },
         phases: [
-          { id: 'reverse', at: 0.66, adds: ['thrall', 'thrall', 'thrall'], callout: 'HE THROWS THE LEVER!' },
-          { id: 'overdrive', at: 0.33, rage: true, speed: 1.15, callout: 'OVERDRIVE!' },
+          { id: 'reverse', at: 0.66, adds: ['thrall', 'thrall', 'thrall'], callout: 'HE CALLS HIS SLAVES!' },
+          { id: 'overdrive', at: 0.33, rage: true, speed: 1.15, callout: 'HE STOKES HIMSELF RED-HOT!' },
         ],
       },
     },
@@ -468,19 +458,12 @@ export const STAGE_KEEP = {
     { kind: 'block', x0: 2160, x1: 3440, z0: 282, z1: 340, top: 70 },
     { kind: 'block', x0: 3440, x1: 3500, z0: 282, z1: 360, top: 35 },
 
-    // ---- III THE BURNING CELLS: up the tiers of the cell block (each a gallery round the well)
-    { kind: 'block', x0: 3900, x1: 4260, z0: 320, z1: 490, top: 70 },
-    { kind: 'block', x0: 4260, x1: 4380, z0: 300, z1: 480, top: 140 },
-    { kind: 'block', x0: 4380, x1: 4490, z0: 300, z1: 480, top: 70 },   // (the tier below the broken section: a fall costs you one tier)
-    { kind: 'crumble', x0: 4410, x1: 4460, z0: 330, z1: 470, top: 140, fall: 34, back: 220 }, // a gallery section half gone
-    { kind: 'block', x0: 4490, x1: 4640, z0: 300, z1: 480, top: 140 },
-    { kind: 'block', x0: 4640, x1: 4980, z0: 300, z1: 470, top: 210 },
-    { kind: 'block', x0: 4980, x1: 6800, ...FULL, top: 280 },   // the top tier, out onto the roof
+    // ---- III THE BURNING CELLS: one flat floor down the prison hall, the cells along the
+    // back wall (no stacked tiers: Nick 2026-12-04)
 
-    // ---- IV THE HEADSMAN'S SCAFFOLD: the scaffold on the roof, and where the roof gives way
-    { kind: 'block', x0: 5980, x1: 6420, z0: 330, z1: 470, top: 320 },
-    { kind: 'crumble', x0: 6800, x1: 6860, ...FULL, top: 280, fall: 24, back: 400 },
-    // (beyond it: the fall, all the way down into the forge)
+    // ---- IV THE HEADSMAN'S SCAFFOLD: the scaffold, a low stage against the back wall (to
+    // the wall: nobody drops into a gap behind it)
+    { kind: 'block', x0: 5980, x1: 6420, z0: 282, z1: 470, top: 40 },
 
     // ---- V THE CRUCIBLE LINE: the furnace mouth under the whole cavern, the buckets over it on
     // their chain (running back toward the fire), the gantry stop halfway
@@ -493,9 +476,6 @@ export const STAGE_KEEP = {
     { kind: 'block', x0: 8160, x1: 8260, z0: 340, z1: 490, top: 30, carry: -50, look: 'crucible' },
     { kind: 'block', x0: 8310, x1: 8400, z0: 340, z1: 490, top: 30, carry: -50, look: 'crucible' },
 
-    // ---- VI THE ASH MILL: the still hub in the middle of the turning stone
-    { kind: 'block', x0: 9230, x1: 9370, z0: 360, z1: 400, top: 40, look: 'hub' },
-
     // ---- VII THE KINGS' ROOT: narrow tunnels between the tombs (two crypts open out), the
     // broken floor over the drop in the second
     { kind: 'block', x0: 10200, x1: 10500, z0: 282, z1: 360, top: 300, look: 'tomb' },
@@ -503,8 +483,8 @@ export const STAGE_KEEP = {
     { kind: 'block', x0: 10840, x1: 11000, z0: 282, z1: 360, top: 300, look: 'tomb' },
     { kind: 'block', x0: 10840, x1: 11000, z0: 470, z1: 520, top: 70, look: 'tomb' }, // (a low sarcophagus: a tall tomb in the front lane hid the fight)
     { kind: 'pit', x0: 11060, x1: 11240, ...FULL },
-    { kind: 'crumble', x0: 11100, x1: 11150, z0: 330, z1: 480, top: 0, fall: 40, back: 220 },
-    { kind: 'crumble', x0: 11190, x1: 11240, z0: 330, z1: 480, top: 0, fall: 40, back: 220 },
+    { kind: 'crumble', x0: 11100, x1: 11150, z0: 330, z1: 480, top: 0, steady: true },
+    { kind: 'crumble', x0: 11190, x1: 11240, z0: 330, z1: 480, top: 0, steady: true },
     { kind: 'block', x0: 11400, x1: 11700, z0: 282, z1: 360, top: 300, look: 'tomb' },
     { kind: 'block', x0: 11400, x1: 11700, z0: 470, z1: 520, top: 70, look: 'tomb' }, // (a low sarcophagus: a tall tomb in the front lane hid the fight)
 
@@ -521,9 +501,9 @@ export const STAGE_KEEP = {
 
     // ---- X THE FALLING SPAN: the bridge's broken stretches (planks over the gaps)
     { kind: 'pit', x0: 15000, x1: 15160, ...FULL },
-    { kind: 'crumble', x0: 15040, x1: 15100, z0: 340, z1: 480, top: 0, fall: 40, back: 200 },
+    { kind: 'crumble', x0: 15040, x1: 15100, z0: 340, z1: 480, top: 0, steady: true },
     { kind: 'pit', x0: 15420, x1: 15540, ...FULL },
-    { kind: 'crumble', x0: 15460, x1: 15500, z0: 340, z1: 480, top: 0, fall: 40, back: 200 },
+    { kind: 'crumble', x0: 15460, x1: 15500, z0: 340, z1: 480, top: 0, steady: true },
 
     // ---- XI THE ASHEN THRONE: the dais at the back; the colossus's arms and shoulders, the
     // way up to its crown (steps of stone along the back of the room)
@@ -548,30 +528,30 @@ export const STAGE_KEEP = {
     // THE BURNING CELLS: the village's people, taken north in level 1, a cell on each tier
     {
       id: 'cellsLow', name: 'the village\'s people', x: 4120, z: 336, pose: 'cage', group: true, rescue: 'cage', section: 'cells', burns: true,
-      lock: { x: 4120, z: 370 }, flee: null, gather: { x: 16560, z: 360 },
+      lock: { x: 4120, z: 370 }, flee: null, gather: { x: 17120, z: 296 },
     },
     {
       id: 'cellsMid', name: 'the smith\'s apprentices', x: 4560, z: 316, pose: 'cage', group: true, rescue: 'cage', section: 'cells', burns: true,
-      lock: { x: 4560, z: 350 }, flee: null, gather: { x: 16620, z: 470 },
+      lock: { x: 4560, z: 350 }, flee: null, gather: { x: 17180, z: 312 },
     },
     {
       id: 'ilse', name: 'Ilse', x: 5320, z: 300, pose: 'cage', rescue: 'cage', section: 'cells', burns: true,
-      lock: { x: 5320, z: 334 }, flee: null, gather: { x: 16700, z: 450 },
+      lock: { x: 5320, z: 334 }, flee: null, gather: { x: 17240, z: 300 },
     },
     // THE HEADSMAN'S SCAFFOLD: the last of them, kneeling in a line at the block
     {
       id: 'theLine', name: 'the kneeling line', x: 6250, z: 300, pose: 'group', rescue: 'defend', section: 'scaffold', wave: 1,
-      flee: null, gather: { x: 16780, z: 400 },
+      flee: null, gather: { x: 17300, z: 318 },
     },
     // THE CRUCIBLE LINE: the forge's chained workers, on the far landing
     {
       id: 'forge', name: 'the forge\'s chained', x: 8460, z: 296, pose: 'group', rescue: 'wreckage', tag: 'forge',
-      flee: null, gather: { x: 16860, z: 360 },
+      flee: null, gather: { x: 17340, z: 298 },
     },
     // at the end: who you saved on the whole road, on the Keep's last ledge
-    { id: 'vincentEnd', name: 'Vincent', x: 16900, z: 420, if: 'saved:vincent' },
-    { id: 'minersEnd', name: 'the miners', x: 16940, z: 360, pose: 'group', if: 'saved:shelter' },
-    { id: 'jorenEnd', name: 'Joren', x: 16960, z: 480, if: 'saved:joren' },
+    { id: 'vincentEnd', name: 'Vincent', x: 17160, z: 340, if: 'saved:vincent' },
+    { id: 'minersEnd', name: 'the miners', x: 17260, z: 350, pose: 'group', if: 'saved:shelter' },
+    { id: 'jorenEnd', name: 'Joren', x: 17330, z: 340, if: 'saved:joren' },
   ],
 
   story: [
@@ -589,14 +569,14 @@ export const STAGE_KEEP = {
     { id: 'muster', at: 2050, lines: [['ORYN', 'That\'s every man he has left.'], ['RURIK', 'Then this is the last time we do this.']] },
     { id: 'bows', on: 'fight:muster', lines: [['VEXA', 'Crossbows on the balcony! Wreck them!']] },
     { id: 'smoke', on: 'clear:muster', calm: true, lines: [['VEXA', 'The cells are up those stairs. I can smell the smoke from here.']] },
-    { id: 'cells', at: 3760, lines: [['RURIK', 'He\'s burning them in their cells. Climb!']] },
+    { id: 'cells', at: 3760, lines: [['RURIK', 'He\'s burning them in their cells. Get them out!']] },
     { id: 'cellOpen', on: 'rescued:cellsLow', lines: [['VOICE', '(from the cell) Oath Keepers? You came all this way?'], ['RURIK', 'We said we would. Get down the far stair.']] },
     { id: 'ilse', on: 'rescued:ilse', lines: [['ILSE', 'Rurik! My father... is he alive?'], ['RURIK', 'Hale\'s alive. He\'s waiting for you.']] },
     { id: 'below', on: 'clear:cells', calm: true, lines: [['ILSE', 'They take people down. Below. Nobody comes back up the same.']] },
     { id: 'bell', at: 5600, lines: [['VOICE', '(a bell, slow, on the roof; then a blade coming down)']] },
     { id: 'headsman', on: 'boss:scaffold', lines: [['HEADSMAN', 'Kneel in the line. It goes quicker.'], ['RURIK', 'Put it down.']] },
     { id: 'theLine', on: 'rescued:theLine', lines: [['VOICE', '(the kneeling line, running for the stair) Go! Go!']] },
-    { id: 'fall', on: 'clear:scaffold', calm: true, lines: [['VEXA', 'The roof\'s going. The whole wing is going!'], ['RURIK', 'Then down. It\'s the one way he didn\'t want us to go.']] },
+    { id: 'fall', on: 'clear:scaffold', calm: true, lines: [['VEXA', 'The whole wing is going!'], ['RURIK', 'Then down the stair. It\'s the one way he didn\'t want us to go.']] },
     {
       id: 'forge', at: 6960, calm: true, hold: true,
       lines: [
@@ -606,12 +586,10 @@ export const STAGE_KEEP = {
       ],
     },
     { id: 'buckets', at: 7150, lines: [['ORYN', 'The buckets run back to the fire. Keep moving or you go in with the ore!']] },
-    { id: 'chained', on: 'rescued:forge', lines: [['VOICE', '(the forge\'s chained, coughing) The mill... it grinds the ash. Stop the mill.']] },
-    { id: 'mill', at: 8700, lines: [['VEXA', 'The whole floor\'s turning. Back half one way, front half the other!']] },
-    { id: 'forgemaster', on: 'boss:mill', lines: [['FORGEMASTER', 'You\'ve put my fire out of breath. I\'ll feed you to it.']] },
-    { id: 'reverse', on: 'phase:mill:reverse', lines: [['ORYN', 'He\'s turned it round! The other way!']] },
-    { id: 'pins', on: 'broken:pins', lines: [['VOICE', '(iron shrieking; the mill grinding to a stop; fire roaring up every pipe)']] },
-    { id: 'pipes', on: 'clear:mill', calm: true, lines: [['ORYN', 'That fire\'s going somewhere.'], ['VEXA', 'Up. Where he is.']] },
+    { id: 'chained', on: 'rescued:forge', lines: [['VOICE', '(the forge\'s chained, coughing) The Forgemaster... he works us till we drop. Stop him.']] },
+        { id: 'forgemaster', on: 'boss:mill', lines: [['FORGEMASTER', 'You\'ve put my fire out of breath. I\'ll feed you to it.']] },
+    { id: 'reverse', on: 'phase:mill:reverse', lines: [['ORYN', 'More of them, out of the furnace smoke!']] },
+        { id: 'pipes', on: 'clear:mill', calm: true, lines: [['ORYN', 'That fire\'s going somewhere.'], ['VEXA', 'Up. Where he is.']] },
     {
       id: 'kings', at: 10180, calm: true,
       lines: [

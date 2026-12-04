@@ -7,7 +7,7 @@ import { World } from '../src/core/World.js';
 import { SETTINGS } from '../src/config/settings.js';
 import { Controller } from '../src/core/Controller.js';
 import { Fighter } from '../src/entities/Fighter.js';
-import { createEnemy, ENTER, inView } from '../src/entities/Enemy.js';
+import { createEnemy, ENTER, inView, offscreenX } from '../src/entities/Enemy.js';
 import { CHARACTERS } from '../src/data/characters.js';
 import { ENEMIES, WAVES } from '../src/data/enemies.js';
 import { chooseFatality, chooseMaim, FATALITIES } from '../src/combat/Fatality.js';
@@ -5063,17 +5063,59 @@ test('keep: the allies keep up across the tiers: never off the hero\'s screen fo
   }
 });
 
-test('keep: an ally left on a lower tier is brought round onto the hero\'s ground, just off his screen behind him, and walks in', () => {
-  const { world, p, st, run } = keepSetup(KEEP_SEC('cells'), { x: 4800, z: 400 });
+test('keep: an ally left on the floor below is brought round onto the hero\'s ground (the muster balcony), just off his screen behind him, and walks in', () => {
+  const { world, p, st, run } = keepSetup(KEEP_SEC('muster'), { x: 2900, z: 310 });
   const [a] = addAllies(world, [p], ['mage'], (id, base) => veteranStats(id, base, 30));
   for (const f of world.fighters) if (f.team === 'enemy') f.removeMe = true;
-  run(30, () => { p.health = p.stats.maxHealth; });
-  assert(p.floor === 210, `the hero is up on the fourth tier (${p.floor})`);
-  a.x = 3800; a.z = 420; st.placeOnGround(a); a.controller.lostFor = 0;
+  run(30, () => { p.health = p.stats.maxHealth; p.x = 2900; p.z = 310; });
+  assert(p.floor === 70, `the hero is up on the balcony (${p.floor})`);
+  a.x = 1960; a.z = 460; st.placeOnGround(a); a.controller.lostFor = 0;
   let caught = 0; world.events.on('allyCaughtUp', () => caught++);
-  run(60 * 3, () => { p.health = p.stats.maxHealth; for (const f of world.fighters) if (f.team === 'enemy') f.removeMe = true; });
-  assert(caught >= 1 && a.floor === p.floor, `brought up onto his tier (floor ${a.floor}, ${caught})`);
+  run(60 * 3, () => { p.health = p.stats.maxHealth; p.x = 2900; p.z = 310; for (const f of world.fighters) if (f.team === 'enemy') f.removeMe = true; });
+  assert(caught >= 1 && a.floor === p.floor, `brought up onto his ground (floor ${a.floor}, ${caught})`);
   assert(Math.abs(a.x - p.x) < 480, `and in sight (${Math.round(a.x - p.x)})`);
+});
+
+// Nick, 2026-12-04: "the enemies fall behind the platform and you can't find them"
+test('keep: no raised ground leaves a gap behind it to drop into out of sight, and nothing turns or spins underfoot', () => {
+  const { world, st } = keepSetup(0);
+  const B = world.bounds;
+  for (const b of st.terrain.blocks) {
+    if (b.top <= 0 || st.terrain.inPit((b.x0 + b.x1) / 2, b.z1 - 1)) continue; // (a plank or a bucket over a drop: behind it is the drop)
+    const gap = b.z0 - B.minZ;
+    assert(gap <= 0 || gap >= 80, `a block at x ${b.x0}..${b.x1} (top ${b.top}) leaves a ${gap} px slot behind it`);
+    assert(b.top <= 70 || b.z0 <= B.minZ, `a block at x ${b.x0}..${b.x1} stands ${b.top} px out in the lane: no towering tiers (only tombs and the like, against the back wall)`);
+  }
+  for (const b of st.terrain.blocks) if (b.kind === 'crumble') assert(b.steady, `a plank at x ${b.x0} gives way under the allies`);
+  for (const sec of STAGE_KEEP.sections) {
+    assert(!(sec.hazards ?? []).some((hz) => hz.type === 'drift' || hz.type === 'blade'), `${sec.id}: something turns or swings underfoot`);
+    assert(!(sec.props ?? []).some((q) => q.kind === 'pin'), `${sec.id}: drive pins nobody can read`);
+  }
+});
+
+// Nick, 2026-12-04: "the boss spawns off screen in a bugged spot"
+test('every boss who walks in stops where the heroes can see him, and starts just off their screen', () => {
+  for (const data of [STAGE_KEEP, STAGE_GATES, STAGE_ASCENT, STAGE_MINE]) {
+    data.sections.forEach((sec, i) => {
+      if (!sec.boss?.entrance) return;
+      const world = new World({ seed: 31 });
+      const p = world.addFighter(new Fighter({ stats: CHARACTERS.warrior, team: 'player', x: 200, z: 440, controller: new Scripted() }));
+      const st = new Stage(world, data, { saved: SAVED_ALL });
+      st.start(p, { section: i });
+      hush(st);
+      p.x = sec.fightAt ?? sec.x0 + 300; p.z = 430; st.placeOnGround(p);
+      st.fightOn = true; st.waveIndex = 99;
+      st.spawnBoss();
+      const k = st.boss;
+      const right = offscreenX(world, [p], 1) - ENTER.margin;
+      assert(k.x > right, `${data.id}/${sec.id}: he starts off screen (${Math.round(k.x)} vs edge ${Math.round(right)})`);
+      assert(k.x - right < 400, `${data.id}/${sec.id}: and not far past it (${Math.round(k.x - right)} px)`);
+      let n = 0;
+      while (k.state === 'bossEntrance' && n++ < 60 * 30) { world.tick(); st.update(); p.health = p.stats.maxHealth; }
+      assert(k.state !== 'bossEntrance', `${data.id}/${sec.id}: he finishes walking in`);
+      assert(k.x < right - 60, `${data.id}/${sec.id}: he stops on screen (x ${Math.round(k.x)}, the screen ends at ${Math.round(right)})`);
+    });
+  }
 });
 
 test('every level: no enemy and no boss ever pops into view (each comes on from off-screen, or stood there before anyone could see the spot)', () => {
