@@ -1,3 +1,4 @@
 release/
 assets/incoming/
 
+__pycache__/

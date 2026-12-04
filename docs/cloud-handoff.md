@@ -6,6 +6,24 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+UPDATE 4 December 2026: ChatGPT/Codex now works in a git checkout on the PC,
+`C:\Users\nickr\Documents\Codex\2026-12-02\new-chat-2\work\Blood-Axe` (its own branch, commits never
+pushed; objects borrow from Documents\blood-axe via .git/objects/info/alternates). To bring its work in:
+grant folder access, stage `.git/HEAD`, `.git/logs/HEAD` and every loose object under `.git/objects/??/`,
+copy them into a cloud clone's `.git/objects`, then cherry-pick the commits listed in logs/HEAD.
+
+- 4 December 2026 (cloud, thread "Bring in ChatGPT's latest build and push all"). ALL ON MAIN, one push each,
+  npm test green before every push: ChatGPT's Mine/Keep fighter lighting (amber mine lamps, violet Keep
+  braziers, FireLight `lanternLight`) and Gallows Wood cage rescues (painted carts cage_tanners/cage_wenna.webp,
+  view/CageCartView.js, falling lock); then the cloud threads' Longhall fire, Ashen Road ablaze, Longhall/North
+  Gate cobble decals, Stables/North Gate seam smoke, Gallows Wood rain + mist, stepping stones, Wood Road floor,
+  causeway gorge, oath shrine tints, and the sound credits (Nick made them). Every entry below that says "NOT on
+  main until Nick says push" for those threads is now on main. CAGE CARTS: two versions existed; ChatGPT's newer
+  painted carts are the ones drawn. From the cloud version (cage_cart_3/1.png, never merged) only the mist clearing
+  round a locked cart (WoodTrapsView) came over, and the cart footprints in stageWood.js were refitted to
+  ChatGPT's art (x 3605-3825 and 3998-4215). STILL OPEN before itch: LevelAmbience SLIDER = true (waiting on
+  Nick's numbers). Nothing on itch yet; next "update itch" builds from this main.
+
 - 2 December 2026 (cloud, thread "Set the Ashen Road village ablaze"; branch claude/project-thread-6vkwiz,
   NOT on main until Nick says push). LEVEL 1 BACK WALL BURNS: the three back-wall rows
   (assets/env/village/wall.png, wall_b.png, wall_c.png) are ChatGPT repaints of the old rows with gables ablaze,
@@ -2400,7 +2418,7 @@ letterbox, scene V line fixed and retitled "NO ONE LEFT TO SEND", painted war ta
 
 ## 2026-11-30: Nick's sound batch (on main, not on itch yet)
 - Rain bed (Gallows Wood), cave bed (Hollow Mountain), river near water: src/core/LevelAmbience.js. TUNING SLIDERS are ON (SLIDER = true, top right of those levels). Before an itch upload: set Nick's chosen numbers as each level's `ambience.volume` (and WATER_VOLUME) and set SLIDER = false.
-- Torch loop for background fires, Hearthfire Bolt cast, Mage rock wall, sword swings/blocks/flesh/stab hits, parries, chest, cage unlock, wood steps, deepened enemy cries, split stabs. Credits in assets/audio/sfx/CREDITS-recorded.txt (licence of Nick's files and the Hove Audio "Sword Combat" pack TO CONFIRM).
+- Torch loop for background fires, Hearthfire Bolt cast, Mage rock wall, sword swings/blocks/flesh/stab hits, parries, chest, cage unlock, wood steps, deepened enemy cries, split stabs. Credits in assets/audio/sfx/CREDITS-recorded.txt (all made by Nick himself, confirmed 2026-11-30).
 
 ## 2026-11-30: black rims on characters (itch build)
 The 30 Nov itch build (--quality 72) JPEG'd the black-backed character strips; JPEG noise
@@ -2411,4 +2429,3 @@ assets/sprites/strips, assets/sprites/npc are cut out on the original pixels (sa
 rule as the game, plus closed-in pure-black pockets) and saved as lossy WebP with exact
 alpha. Also folded in the PC's scratch patch (env pack + assets/env WebP q93). Rebuild
 with python tools/build-release.py and re-upload.
-- Torch loop for background fires, Hearthfire Bolt cast, Mage rock wall, sword swings/blocks/flesh/stab hits, parries, chest, cage unlock, wood steps, deepened enemy cries, split stabs. Credits in assets/audio/sfx/CREDITS-recorded.txt (all made by Nick himself, confirmed 2026-11-30).
