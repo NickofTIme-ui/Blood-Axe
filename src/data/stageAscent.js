@@ -29,6 +29,14 @@ export const STAGE_ASCENT = {
       "name": "THE CLIFF ROAD",
       "x0": 0,
       "x1": 1400,
+      "groundDecals": {
+        "n": 12,
+        "kinds": [
+          "snow",
+          "scree",
+          "crack"
+        ]
+      },
       "spawn": {
         "x": 150,
         "z": 440
@@ -117,6 +125,14 @@ export const STAGE_ASCENT = {
       "name": "THE CUT ROAD",
       "x0": 1400,
       "x1": 3000,
+      "groundDecals": {
+        "n": 14,
+        "kinds": [
+          "snow",
+          "scree",
+          "crack"
+        ]
+      },
       "spawn": {
         "x": 1460,
         "z": 440
@@ -171,6 +187,14 @@ export const STAGE_ASCENT = {
       "name": "THE SHELTER",
       "x0": 3000,
       "x1": 4500,
+      "groundDecals": {
+        "n": 10,
+        "kinds": [
+          "snow",
+          "scree",
+          "crack"
+        ]
+      },
       "spawn": {
         "x": 3060,
         "z": 440
@@ -551,6 +575,14 @@ export const STAGE_ASCENT = {
       "name": "THE SIEGE CAMP",
       "x0": 7600,
       "x1": 9000,
+      "groundDecals": {
+        "n": 10,
+        "kinds": [
+          "snow",
+          "scree",
+          "crack"
+        ]
+      },
       "spawn": {
         "x": 7660,
         "z": 440
@@ -664,6 +696,14 @@ export const STAGE_ASCENT = {
       "name": "THE HIGH PASS",
       "x0": 9000,
       "x1": 9800,
+      "groundDecals": {
+        "n": 8,
+        "kinds": [
+          "snow",
+          "scree",
+          "crack"
+        ]
+      },
       "spawn": {
         "x": 9060,
         "z": 440

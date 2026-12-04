@@ -12,6 +12,25 @@ pushed; objects borrow from Documents\blood-axe via .git/objects/info/alternates
 grant folder access, stage `.git/HEAD`, `.git/logs/HEAD` and every loose object under `.git/objects/??/`,
 copy them into a cloud clone's `.git/objects`, then cherry-pick the commits listed in logs/HEAD.
 
+- 4 December 2026 (cloud, thread "Rework level 4 and animate Vincent's scorpion"; branch
+  claude/project-thread-p8nzo7, NOT on main until Nick says push). VINCENT'S SCORPION (Iron Gates, level 5;
+  Nick chose to keep him there): Nick's lore, Vincent made the scorpions for the old royal house; the Ashen
+  butchered them, took the castle and turned his engines on the villages. New ChatGPT art: vincent_push.png
+  (8 poses: six-beat push walk, heave, haul; tools/bake-push-row.py keeps his hands on one spot) and the
+  scorpion kit scorpion_cart.png (loaded / just fired, no near wheels) + scorpion_wheel.png
+  (tools/cut-scorpion-kit.py). VincentView.pushedCart: when manned, the cart stands facing the Ashen's way,
+  he heaves its trail round (it swings to face the enemy, "THEIR OWN SCORPION!"), pushes it up into place
+  with the wheels turning, rolls it up and down the yard to each lane with him pushing, winds/aims/looses
+  from his old sheet; the string shows fired until he winds it back. Yard ballista `first: 170` so the turn
+  plays before the first shot (scorpion test runs 6 s now). His rescue talk has two new lines (the lore).
+  LEVEL 4 VISUALS: scene_pass.png (ChatGPT): the high pass, abandoned Ashen tents, the Iron Gates burning
+  below and the Black Keep filling the sky, a new AscentPlates spot at x 8900 (replaces the washed-out
+  gates_view at the end); surf_siege_front.png: the battery terrace's front is a timber-revetted earthwork
+  with gabions, not a flat grey slab (TerrainView `siege_front`); floor_snow/scree/crack_1..4 decals
+  scattered over the road, stair, shelter, camp and pass (section `groundDecals`, now also for painted
+  floors). Bridge/gorge untouched (another thread owns it). Raw ChatGPT files: art-incoming/vincent-push,
+  scorpion-kit, ascent-dec04.
+
 - 4 December 2026 (cloud, thread "Bring in ChatGPT's latest build and push all"). ALL ON MAIN, one push each,
   npm test green before every push: ChatGPT's Mine/Keep fighter lighting (amber mine lamps, violet Keep
   braziers, FireLight `lanternLight`) and Gallows Wood cage rescues (painted carts cage_tanners/cage_wenna.webp,
