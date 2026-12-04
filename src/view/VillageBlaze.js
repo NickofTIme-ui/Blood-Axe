@@ -93,6 +93,8 @@ export class VillageBlaze {
         const gw = Math.min(200, Math.max(26, p.w * 1.9)); const gh = Math.min(200, Math.max(24, p.h * 1.9));
         const glow = scene.add.image(x, y, 'glow').setDisplaySize(gw, gh).setTint(FIRE)
           .setBlendMode(Phaser.BlendModes.ADD).setDepth(base);
+        // the painted fire itself, alive: its own pixels redrawn each frame (see paintedFire below)
+        if (p.n >= 40) this.paintedFire(img, s, wall, x - wall.x, y - wall.y, p);
         const big = p.n > 600 && p.top < h * 0.25; // (a fire up in the roofs, not a window)
         this.flickers.push({ img: glow, base: big ? 0.34 : 0.3, amp: big ? 0.16 : 0.14, rate: 0.1 + r() * 0.14, ph: r() * 40 });
         if (!big) continue;
@@ -111,6 +113,58 @@ export class VillageBlaze {
     }
   }
 
+  // The painted fire in one patch, redrawn live: the patch's own fire pixels (the wall's paint,
+  // the same pixels PaintedFire tests for) are copied into a small canvas texture and each one
+  // is re-lit every frame: a rising wave of brightness through the flames, a little per-pixel
+  // flicker, the tips thinning. Shown plain over the wall, so the still paint underneath is covered.
+  paintedFire(img, s, wall, cx, cy, p) {
+    const scene = this.scene;
+    const dw = Math.ceil(p.w) + 8; const dh = Math.ceil(p.h) + 8;
+    const x0 = cx - dw / 2; const y0 = cy - dh / 2;
+    const key = `living-patch-${wall.texture.key}-${this.patchN = (this.patchN ?? 0) + 1}`;
+    const c = document.createElement('canvas'); c.width = dw; c.height = dh;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, x0 / s, y0 / s, dw / s, dh / s, 0, 0, dw, dh);
+    const base = ctx.getImageData(0, 0, dw, dh);
+    const px = base.data;
+    const fire = [];
+    for (let i = 0; i < px.length; i += 4) {
+      const r = px[i], g = px[i + 1], b = px[i + 2], a = px[i + 3];
+      if (firePixel(r, g, b, a)) fire.push({ i, x: (i / 4) % dw, y: Math.floor(i / 4 / dw), r, g, b, a });
+    }
+    if (fire.length < 20) return;
+    const tex = scene.textures.createCanvas(key, dw, dh);
+    const out = tex.context.createImageData(dw, dh);
+    out.data.set(px);
+    tex.context.putImageData(out, 0, 0);
+    const img2 = scene.add.image(wall.x + cx, wall.y + cy, key).setDisplaySize(dw, dh)
+      .setDepth(DEPTH.floor - 0.993);
+    const rec = { tex, out, fire, base: px, img: img2, ph: Math.random() * 40, left: wall.x + x0, top: wall.y + y0 };
+    this.living ??= [];
+    this.living.push(rec);
+    return rec;
+  }
+
+  updateLiving(t) {
+    for (const L of this.living ?? []) {
+      const d = L.out.data; const B = L.base;
+      for (const f of L.fire) {
+        // a wave climbing the flames: brighter where the wave is, dimmer above it
+        const wave = Math.sin(t * 0.11 - f.y * 0.16 + f.x * 0.07 + L.ph) * 0.5 + 0.5;
+        const flick = Math.sin(t * 0.37 + f.x * 1.3 + f.y * 0.9 + L.ph) * 0.5 + 0.5;
+        const k = 0.55 + 0.35 * wave + 0.15 * flick;
+        const tip = Math.max(0, 1 - f.y / Math.max(1, L.tex.height) * 0.6);
+        const j = f.i;
+        d[j] = Math.min(255, f.r * k * 1.1);
+        d[j + 1] = Math.min(255, f.g * k * (0.85 + 0.25 * wave));
+        d[j + 2] = Math.min(255, f.b * k * 0.9);
+        d[j + 3] = Math.min(255, f.a * (0.75 + 0.25 * flick) * (0.6 + 0.4 * tip));
+      }
+      L.tex.context.putImageData(L.out, 0, 0);
+      L.tex.refresh();
+    }
+  }
+
   // A column of the Longhall's painted smoke (view/SmokeColumn.js) rolling up off a burning
   // roof, leaning with the wind, a little thinner than the Longhall's own (it's further back)
   smokeColumn(x, y, w, r) {
@@ -120,6 +174,7 @@ export class VillageBlaze {
   }
 
   update(t) {
+    if (this.living && (this.lastLive === undefined || t - this.lastLive >= 5)) { this.lastLive = t; this.updateLiving(t); }
     for (const f of this.flickers) {
       f.img.setAlpha(Math.max(0, f.base + Math.sin(t * f.rate + f.ph) * f.amp * 0.7 + Math.sin(t * f.rate * 2.7 + f.ph * 1.3) * f.amp * 0.3 + (Math.random() - 0.5) * f.amp * 0.5));
     }
