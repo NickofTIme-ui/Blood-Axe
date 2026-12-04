@@ -6,6 +6,11 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 4 December 2026 (cloud, thread "Soften the ground seam in Stables and North Gate"; branch claude/project-thread-cf9lid,
+  NOT on main until Nick says push). STABLE GATE BAR ("please make this better"): new `view/GateBarFire.js` brings the
+  burning bar to life (its painted flames flicker via PaintedFire, embers and smoke rise off it, a firelight pool on
+  the mud and a glow on the gate); the flat yellow outlined oval is replaced by a breathing ring of glowing coals at
+  its foot; PROP_FOOT.wreckage 0.9 so the pile sits on the mud instead of floating. Code only.
 UPDATE 4 December 2026: ChatGPT/Codex now works in a git checkout on the PC,
 `C:\Users\nickr\Documents\Codex\2026-12-02\new-chat-2\work\Blood-Axe` (its own branch, commits never
 pushed; objects borrow from Documents\blood-axe via .git/objects/info/alternates). To bring its work in:

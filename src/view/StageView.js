@@ -37,7 +37,7 @@ const HORSE = { scale: 0.72, ahead: 84, lift: 0, dz: 16, step: 36, gallop: 0.62 
 // they stand (origin y). The convoy wagon's painting has its wheels 18% up from the bottom
 // edge, so drawn from the bottom it floated ~70 px above where it really is and blows only
 // landed on the empty mud under it (Nick, 2026-11-24: "serious hit detection work")
-export const PROP_FOOT = { wagon: 0.82, crate: 0.96, barrel: 0.97 }; // (crate, barrel: the mine's, data/levelArt.js; the only level-painted ones)
+export const PROP_FOOT = { wagon: 0.82, crate: 0.96, barrel: 0.97, wreckage: 0.9 }; // (wreckage: prop_wreckage.png's rubble ends 0.9 down; at 1 the burning gate bar floated over the mud) // (crate, barrel: the mine's, data/levelArt.js; the only level-painted ones)
 
 const rand = (a, b) => a + Math.random() * (b - a);
 // a colour darkened (k < 1) or lightened

@@ -21,6 +21,7 @@ import { torchFlame } from './TorchFlame.js';
 import { TownChurchView } from './TownChurchView.js';
 import { LonghallFire } from './LonghallFire.js';
 import { VillageBlaze } from './VillageBlaze.js';
+import { GateBarFire } from './GateBarFire.js';
 
 const COL = {
   skyTop: 0x07070f, skyMid: 0x1a1426, skyLow: 0x4a2a2a,
@@ -305,9 +306,12 @@ export class VillageBackdrop {
 
   // The bar across the stable gate, marked so it can't be missed (Nick, 2026-11-23: "make a
   // visual to get attention to where it's needed to break"): a pulsing ring of fire-light on
-  // the ground round it, a bobbing chevron and SMASH THE GATE BAR over it, gone once it breaks
+  // the ground round it (view/GateBarFire.js), a bobbing chevron and SMASH THE GATE BAR over it, gone once it breaks
   updateGateMark(t, inside) {
     const bar = this.stage.props?.find((p) => p.tag === 'stables');
+    // its fire, its light and the ember ring round its foot (view/GateBarFire.js)
+    if (bar && !this.gateFire && this.scene.stageView?.propSprites?.get(bar.id)) this.gateFire = new GateBarFire(this.scene, bar, this.paintedFire);
+    this.gateFire?.update(t, this.scene.game.loop.delta);
     const on = inside && bar && !bar.broken;
     if (!on) { if (this.gateMark) for (const o of Object.values(this.gateMark)) o.setVisible(false); return; }
     const M = this.gateMark ??= {
@@ -318,9 +322,7 @@ export class VillageBackdrop {
     const bob = Math.abs(Math.sin(t * 0.09)) * 8;
     const top = bar.z - 150;
     const g = M.g.clear().setVisible(true);
-    // the ring on the ground, breathing out and back
-    g.lineStyle(4, 0xffb040, 0.45 + 0.4 * pulse).strokeEllipse(bar.x, bar.z + 4, 230 + 40 * pulse, 56 + 10 * pulse);
-    g.fillStyle(0xff8a20, 0.10 + 0.10 * pulse).fillEllipse(bar.x, bar.z + 4, 230 + 40 * pulse, 56 + 10 * pulse);
+    // (the ring on the ground: embers round its foot now, view/GateBarFire.js; Nick, 2026-12-04)
     // the chevron pointing down at the bar
     const cy = top + bob;
     g.fillStyle(0x140c06, 0.9).fillTriangle(bar.x - 20, cy - 3, bar.x + 20, cy - 3, bar.x, cy + 23);
