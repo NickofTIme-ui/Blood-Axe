@@ -127,7 +127,7 @@ export function drawScorpion(sv, hz) {
   const cam = s.cameras.main.worldView;
   const on = !!hz.manned;
   g.setVisible(on);
-  if (!on) { hideVincent(hz); hz.eimg?.setVisible(false); }
+  if (!on) { hideVincent(hz); hz.eimg?.setVisible(false); hz.vIntroT0 = null; hz.cartPrev = null; }
   const T = sv.stage.terrain;
   const ground = (x, z) => (T ? Math.max(0, T.groundAt(x, z)) : 0);
   const t = s.time.now / 16.7;
@@ -141,7 +141,7 @@ export function drawScorpion(sv, hz) {
     if (a) {
       const f = Math.max(0, Math.min(1, (hz.t - a.from) / Math.max(1, a.fire - a.from)));
       const col = f < 0.6 ? 0xffd070 : 0xff4a2a;
-      const x0 = hz.x + 60 * BIG; const x1 = Math.max(x0 + 200, cam.right + 40);
+      const x0 = hz.x + (SPRITES['scorpion-cart'] ? CART.w * k * 0.5 : 60 * BIG); const x1 = Math.max(x0 + 200, cam.right + 40);
       const ly = a.z - ground(x0, a.z);
       lane.fillStyle(col, 0.08 + 0.18 * f).fillRect(x0, ly - 10, x1 - x0, 20);
       lane.lineStyle(2, col, 0.35 + 0.5 * f).lineBetween(x0, ly - 10, x1, ly - 10).lineBetween(x0, ly + 10, x1, ly + 10);
@@ -155,20 +155,27 @@ export function drawScorpion(sv, hz) {
     const kick = Math.max(0, (hz.recoil ?? 0)) * 1.2;
     hz.recoil = Math.max(0, (hz.recoil ?? 0) - 1);
     const ex = hz.x - kick;
-    if (SPRITES.scorpion) {
+    if (SPRITES['scorpion-cart'] && SPRITES['scorpion-wheel'] && SPRITES['vincent-push']) {
+      pushedCart(s, hz, g, ex, y, z, k, t);
+    } else if (SPRITES.scorpion) {
       // the painted scorpion (made in ChatGPT: docs/vincent-art-prompts.md)
       const S = SPRITES.scorpion;
       hz.eimg ??= s.add.image(0, 0, S.key, 'f0').setOrigin(0.5, 1);
       hz.eimg.setPosition(ex, y + 2).setScale(k * 0.5).setDepth(z).setVisible(true);
     } else engine(g, ex, y, ek, hz.aim ? Math.max(0, Math.min(1, (hz.t - hz.aim.from) / Math.max(1, hz.aim.fire - hz.aim.from))) : 1, !hz.recoil || hz.recoil < 4);
-    // Vincent at the back of it: winding it, aiming, pulling the lever; at ease between shots
-    const pose = hz.recoil > 0 ? 'loose' : hz.aim ? (hz.t - hz.aim.from < (hz.aim.fire - hz.aim.from) * 0.55 ? 'crank' : 'aim') : 'stand';
-    drawVincent(s, hz, g, ex - (SPRITES.scorpion ? 125 * k : 46 * ek), y + 2, k, pose, t, 1, z + 0.2);
+    if (!hz.cartDrawn) {
+      // Vincent at the back of it: winding it, aiming, pulling the lever; at ease between shots
+      const pose = hz.recoil > 0 ? 'loose' : hz.aim ? (hz.t - hz.aim.from < (hz.aim.fire - hz.aim.from) * 0.55 ? 'crank' : 'aim') : 'stand';
+      drawVincent(s, hz, g, ex - (SPRITES.scorpion ? 125 * k : 46 * ek), y + 2, k, pose, t, 1, z + 0.2);
+    }
+  } else {
+    for (const im of [hz.cimg, hz.pimg, ...(hz.wimg ?? [])]) im?.setVisible(false);
   }
   for(const im of hz.boltArt??[])im.setVisible(false);
   let boltIndex=0;
   // the bolts in flight
   for (const b of hz.bolts ?? []) {
+    if (hz.cartDrawn && b.x < hz.x + CART.w * k * 0.45) continue; // (still in the groove: the cart's own art shows it)
     const by = b.z - ground(b.x, b.z) - b.h;
     bolts.setDepth(b.z + 1);
     bolts.fillStyle(0xffffff, 0.18).fillRect(b.x - 220, by - 2, 200, 4); // (its streak)
@@ -184,6 +191,71 @@ export function drawScorpion(sv, hz) {
     bolts.fillStyle(IRON, 1).fillTriangle(b.x, by - 6, b.x, by + 6, b.x + 20, by);
     bolts.fillStyle(IRON_LIT, 1).fillTriangle(b.x, by - 6, b.x + 20, by, b.x + 4, by - 2);
   }
+}
+
+// ------------------------------------------------------------ the pushed scorpion
+// Vincent turns the Ashen's own engine on them (Nick 2026-12-04: he made the old royal
+// house's scorpions; the Ashen took the castle and its engines). The ChatGPT kit: the cart
+// (loaded / just fired) without its near wheels, a wheel that turns as it rolls, and Vincent
+// leaning into the push-bar. When it's first manned it stands facing back the way the Ashen
+// aimed it; he heaves its trail round (the cart swings to face the enemy) and pushes it up
+// into place. In the fight it rolls up and down the yard to its lane with him pushing, and
+// he winds, aims and looses from the standing sheet.
+// w: the cart's width at depth scale 1; hubs / hubY: its axles (fractions of the frame);
+// wheel: a near wheel's diameter (fraction of the width); barY: the push-bar's height
+// (fraction down the frame); back: how far back it starts before he pushes it up.
+export const CART = { w: 388, hubs: [0.237, 0.65], hubY: 0.818, wheel: 0.1616, barY: 0.627, back: 170, turn: 64, push: 96 };
+const PUSH_HANDS = 185 / 338; // his hands' height up the push sheet's frame
+const PUSH_BEAT = 16; // px of road per beat of his pushing walk (at depth scale 1)
+const clamp01 = (q) => Math.max(0, Math.min(1, q));
+const smooth = (q) => q * q * (3 - 2 * q);
+
+function pushedCart(s, hz, g, ex, y, z, k, t) {
+  hz.cartDrawn = true;
+  const C = SPRITES['scorpion-cart']; const Wh = SPRITES['scorpion-wheel']; const P = SPRITES['vincent-push'];
+  const W = CART.w * k; const H = (W * C.fh) / C.fw;
+  // the turn, then the push into place (view time; a fight already under way skips it)
+  let f = t - (hz.vIntroT0 ??= t);
+  if (hz.aim || hz.recoil > 0 || hz.bolts?.length) { f = Math.max(f, CART.turn + CART.push); hz.vIntroT0 = t - f; }
+  const turnP = clamp01(f / CART.turn);
+  const pushP = clamp01((f - CART.turn) / CART.push);
+  const face = turnP >= 1 ? 1 : -Math.cos(Math.PI * smooth(turnP)); // -1 (the Ashen's way) to 1
+  const cx = ex - CART.back * k * (1 - smooth(pushP));
+  const lift = turnP > 0 && turnP < 1 ? Math.sin(Math.PI * turnP) * 7 * k : 0;
+  const base = y + 2 - lift;
+  if (!hz.calledOut && f > 4 && turnP < 1) { hz.calledOut = true; s.callout?.('THEIR OWN SCORPION!', '#ffd070', 28); }
+  if (!hz.turnThud && turnP >= 1) { hz.turnThud = true; playSfx(s, 'block', { volume: 0.6, pitch: -1600, minGapMs: 0 }); s.fx?.shake(2, 8); }
+  // how far it rolled this frame turns the wheels and his feet
+  const prev = hz.cartPrev;
+  const moved = prev ? Math.hypot(cx - prev.x, y - prev.y) : 0;
+  hz.cartPrev = { x: cx, y };
+  const r = (W * CART.wheel) / 2;
+  if (moved < 40) { hz.wheelA = (hz.wheelA ?? 0) + moved / r; hz.pushDist = (hz.pushDist ?? 0) + moved; }
+  const rolling = moved > 0.25 && moved < 40;
+  // loaded, or the string still forward from the last shot until he's wound it back
+  if (hz.aim && hz.t - hz.aim.from > (hz.aim.fire - hz.aim.from) * 0.55) hz.fired = false;
+  hz.cimg ??= s.add.image(0, 0, C.key, 'f0').setOrigin(0.5, 1);
+  hz.cimg.setTexture(C.key, hz.fired ? 'f1' : 'f0').setPosition(cx, base).setScale((W / C.fw) * face, H / C.fh).setDepth(z).setVisible(true);
+  hz.wimg ??= [0, 1].map(() => s.add.image(0, 0, Wh.key, 'f0').setOrigin(0.5, 0.5));
+  hz.wimg.forEach((im, i) => {
+    im.setPosition(cx + (CART.hubs[i] - 0.5) * W * face, base - (1 - CART.hubY) * H)
+      .setScale((2 * r / Wh.fw) * Math.max(0.15, Math.abs(face)), 2 * r / Wh.fh).setRotation(hz.wheelA ?? 0).setDepth(z + 0.05).setVisible(true);
+  });
+  // Vincent: heaving the trail round, pushing, or at the engine
+  const ps = (H * (1 - CART.barY)) / (PUSH_HANDS * P.fh);
+  const rear = cx - (W / 2) * Math.max(0.3, Math.abs(face)) + 10 * k;
+  let frame = -1;
+  if (turnP < 1) frame = turnP < 0.5 ? 6 : 7;
+  else if (pushP < 1 || rolling) frame = Math.floor((hz.pushDist ?? 0) / (PUSH_BEAT * k)) % 6;
+  if (frame >= 0) {
+    hideVincent(hz);
+    hz.pimg ??= s.add.image(0, 0, P.key, 'f0').setOrigin(1, 1);
+    hz.pimg.setTexture(P.key, `f${frame}`).setPosition(rear, y + 2).setScale(ps).setFlipX(false).setDepth(z + 0.2).setVisible(true);
+    return;
+  }
+  hz.pimg?.setVisible(false);
+  const pose = hz.recoil > 0 ? 'loose' : hz.aim ? (hz.t - hz.aim.from < (hz.aim.fire - hz.aim.from) * 0.55 ? 'crank' : 'aim') : 'stand';
+  drawVincent(s, hz, g, cx - W / 2 - 24 * k, y + 2, k, pose, t, 1, z + 0.2);
 }
 
 // The engine: a two-wheeled cart, the stock along it, iron bow arms at the front and the
@@ -230,7 +302,7 @@ export function listenScorpion(sv) {
     if (boss) s.callout?.('VINCENT!', '#ffd070', 34);
   });
   ev.on('boltLoose', ({ hazard: hz }) => {
-    hz.recoil = 10;
+    hz.recoil = 10; hz.fired = true;
     playSfx(s, 'heavySwing', { volume: 0.9, pitch: -1100, minGapMs: 0 });
     playSfx(s, 'block', { volume: 0.7, pitch: -1800, minGapMs: 0 });
     s.fx?.shake(3, 10);

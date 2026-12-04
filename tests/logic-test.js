@@ -5301,7 +5301,7 @@ test('gates: Vincent\'s Gate Scorpion picks the lane with the most Ashen, warns,
   const hits = []; world.events.on('boltHit', (e) => hits.push(e.fighter));
   const beats = []; world.events.on('storyBeat', (e) => beats.push(e.beat.id));
   st.story.beats.find((b) => b.id === 'skewer').fired = false;
-  run(60 * 4, () => {
+  run(60 * 6, () => {
     p.health = p.stats.maxHealth; p.x = 5300; p.z = 460;
     for (const e of [...lane, lone, big]) { if (e.state === 'knockdown') continue; e.vx = e.vz = 0; }
   });

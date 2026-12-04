@@ -21,6 +21,7 @@ const SPOTS = [
   [6200, -150, 'battery', [], false],
   [7560, -80, 'camp_b', ['camp'], true],
   [8240, -80, 'camp', [], false],
+  [8900, -80, 'pass', [], false], // (the high pass: the Iron Gates below, the Black Keep filling the sky)
 ];
 
 export class AscentPlates {

@@ -134,10 +134,10 @@ export const LEVEL_ART = {
     ],
     wall: { height: 140 }, // (low: the Keep across the gorge shows over it)
     ground: true,
-    pieces: ['overhang', 'palisade', 'camp', 'gates_view', 'causeway', 'gorge', 'crater', 'scene_road', 'scene_refuge', 'scene_battery', 'scene_camp', 'scene_road_b', 'scene_road_c', 'scene_causeway', 'scene_camp_b', 'boulder'],
+    pieces: ['overhang', 'palisade', 'camp', 'gates_view', 'causeway', 'gorge', 'crater', 'scene_road', 'scene_refuge', 'scene_battery', 'scene_camp', 'scene_road_b', 'scene_road_c', 'scene_causeway', 'scene_camp_b', 'scene_pass', 'boulder'],
       tiles: { refuge_floor: {height: 348}, siege_floor: {height: 348} },
     props: { catapult: { file: 'prop_catapult.png', pair: true } },
-    surfaces: { rock_top: { px: 348 }, siege_top: { px: 348 }, rock_front: { px: 140 }, plank: { fit: true } }, // (the half-gone bridge's planks, cut from the plank bridge in assets/incoming/bridges_raw.png)
+    surfaces: { rock_top: { px: 348 }, siege_top: { px: 348 }, rock_front: { px: 140 }, siege_front: { px: 140 }, plank: { fit: true } }, // (the half-gone bridge's planks, cut from the plank bridge in assets/incoming/bridges_raw.png)
   },
   gates: {
     dir: 'assets/env/gates/',
@@ -332,6 +332,15 @@ export const SPRITE_SHEETS = {
   'scorpion-bolt': {file:'assets/sprites/npc/scorpion_bolt.png',frames:1,height:46},
   'earthbreaker-wave': {file:'assets/sprites/npc/earthbreaker_wave.png',frames:1,height:360},
   scorpion: { file: 'assets/sprites/npc/scorpion.png', frames: 1, height: 190 }, // his Gate Scorpion, side on
+  // ...and the scorpion he pushes and turns on them (ChatGPT kit 2026-12-04, cut by
+  // tools/cut-scorpion-kit.py): the cart loaded / just fired, both without their near wheels,
+  // and the near wheel face-on (VincentView spins it as the cart rolls). Kept at its painted size.
+  'scorpion-cart': { file: 'assets/sprites/npc/scorpion_cart.png', frames: 2, height: 455, bg: 'magenta' },
+  'scorpion-wheel': { file: 'assets/sprites/npc/scorpion_wheel.png', frames: 1, height: 254, bg: 'magenta' },
+  // Vincent leaning into the cart's push-bar (ChatGPT 2026-12-04, tools/bake-push-row.py:
+  // every pose's hands at the same spot): a six-beat pushing walk, then heaving the trail
+  // round and hauling it back (the turn)
+  'vincent-push': { file: 'assets/sprites/npc/vincent_push.png', frames: 8, height: 329, bg: 'magenta' },
   'hound-walk': { file: 'assets/enemies/strips/hound_walk.png', frames: 6, height: 120 },
   // the gallop, one stride (ChatGPT, from the walk strip as reference, 2026-11-27; view/HoundView.js)
   'hound-run': { file: 'assets/enemies/strips/hound_run.png', frames: 8, height: 120 },

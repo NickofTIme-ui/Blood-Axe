@@ -380,7 +380,8 @@ export const STAGE_GATES = {
           "crew": "vincent",
           "if": "saved:vincent",
           "x": 4960,
-          "z": 400
+          "z": 400,
+          "first": 170
         },
         {
           "type": "caltrops",
@@ -1008,6 +1009,14 @@ export const STAGE_GATES = {
         [
           "VINCENT",
           "They locked me up for opening the gate."
+        ],
+        [
+          "VINCENT",
+          "I built the scorpions for the old royal house. The Ashen butchered them, took the castle, and turned my engines on your villages."
+        ],
+        [
+          "VINCENT",
+          "Time I turned one back on them."
         ],
         [
           "RURIK",

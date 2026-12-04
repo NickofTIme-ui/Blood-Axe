@@ -786,7 +786,9 @@ export class TerrainView {
     // cage are thin things hanging in the air
     const depthDown = mat === 'plank' ? 12 : mat === 'iron' ? 16
       : Math.max(0, b.top) + (this.terrain.inPit((x0 + x1) / 2, b.z1 - 1) ? 120 : 0);
-    const frontArt = mat === 'rock' && this.surface(v, 'front', 'rock_front', x0, yTop1 + 1, w, depthDown, b.z1 + 0.4);
+    // (the Ascent's battery: its raised gun terrace faces you as a timber-revetted earthwork, not bare rock)
+    const siegeFront = this.theme === 'ascent' && (b.mat === 'siegeGround' || (b.x0 >= 6200 && b.x1 <= 7600)) && b.tag !== 'batteryGate';
+    const frontArt = mat === 'rock' && ((siegeFront && this.surface(v, 'front', 'siege_front', x0, yTop1 + 1, w, depthDown, b.z1 + 0.4)) || this.surface(v, 'front', 'rock_front', x0, yTop1 + 1, w, depthDown, b.z1 + 0.4));
     if (!frontArt) front.fillStyle(C[2], 1).fillRect(x0, yTop1 + 1, w, depthDown);
     if (mat === 'rock' && !frontArt) {
       front.fillStyle(COL.rockShade, 1);

@@ -758,7 +758,7 @@ export class StageView {
         else scene.add.tileSprite(sec.x0, top, width, H - top, key).setOrigin(0).setDepth(DEPTH.floor + 1.5)
           .setTileScale(s, s).setTint(tint);
         if (sec.groundDecals) this.groundDecals(sec, top, tint, src.width * s, 0); // (the paving repeats from world x 0: fadedGround)
-      }
+      } else if (sec.groundDecals) this.groundDecals(sec, top, 0xe5e5d8, 0, 0); // (a painted scene's floor, the Ascent's: snow, scree, cracks over its open road)
       // darkness over the back wall and floor (not the fighters)
       // (it stops short of the next section: the two moods are blended across the join below,
       // so no hard vertical edge shows against the sky)
