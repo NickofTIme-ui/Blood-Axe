@@ -68,6 +68,10 @@ export class BootScene extends Phaser.Scene {
     this.load.image('cage-src', 'assets/env/cage.png'); // the painted cage (view/NpcView.js drawCaptive)
     // Vincent's own iron cage on the gatehouse landing, shut and broken open (ChatGPT, 2026-11-28;
     // cut out clean beforehand, view/NpcView.js drawGatewright)
+    // the Gallows Wood cage carts' live prisoners and the bars drawn over them (view/CageCartView.js;
+    // ChatGPT 2026-12-05, tools/bake-caged-row.py and tools/bake-empty-cage-cart.py)
+    for (const who of ['man', 'woman', 'old', 'wenna']) this.load.spritesheet(`caged-${who}`, `assets/sprites/npc/caged_${who}.png`, { frameWidth: 220, frameHeight: 300 });
+    this.load.image('cagecart-bars', 'assets/env/wood/cage_cart_bars.webp');
     this.load.image('vcage-shut', 'assets/env/gates/vincent_cage_shut.png');
     this.load.image('vcage-open', 'assets/env/gates/vincent_cage_open.png');
     this.load.image('arrow-src', 'assets/fx/arrow.png'); // the painted Ashen war arrow, cut out (view/StageView.js 'arrow-fly')

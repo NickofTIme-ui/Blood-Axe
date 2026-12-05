@@ -97,6 +97,8 @@ export const LEVEL_ART = {
       cagecart: { file: 'cage_cart.png', pair: true, texture: 'cagecart' },
       tanners: { file: 'cage_tanners.webp', pair: true, alpha: true },
       wenna: { file: 'cage_wenna.webp', pair: true, alpha: true },
+      // the same cart painted empty, for the live prisoners (tools/bake-empty-cage-cart.py)
+      cageempty: { file: 'cage_empty.webp', pair: true, alpha: true },
     },
     surfaces: { rock_top: { fit: true }, rock_front: { px: 160 }, log: { px: 40 }, plank: { fit: true } },
   },

@@ -790,7 +790,7 @@ export class NpcView {
     if (n.pose === 'cage') {
       if (n.cartArt && this.scene.textures.exists(n.cartArt) && this.scene.textures.exists(n.cartArt + '-broken')) {
         const cart = v.paintedCart ??= new CageCartView(this.scene, n);
-        cart.draw(n);
+        cart.draw(n, this.stage, t);
         v.halo.setVisible(false);
         // The painting includes the captives. Each steps from the threshold into
         // the same formation used when they begin to flee.

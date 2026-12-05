@@ -413,12 +413,15 @@ export const STAGE_WOOD = {
     {
       id: 'tanners', name: 'the tanner\'s boys', x: 3750, z: 340, pose: 'cage', group: true, rescue: 'cage',
       cartArt: 'prop-tanners',
+      // live inside it (view/CageCartView.js): the empty cart, and three on their own sheets
+      liveCart: 'prop-cageempty', caged: [{ who: 'man', slot: 'left' }, { who: 'woman', slot: 'door' }, { who: 'old', slot: 'right' }],
       folk: ['folk-boy', 'folk-lad', 'folk-apprentice'], // (data/folk.js: boys, once they're painted)
       lock: { x: 3750, z: 372, h: 0 }, flee: { x: 3000, z: 500 },
     },
     {
       id: 'wenna', name: 'Old Wenna', x: 4140, z: 450, pose: 'cage', rescue: 'cage',
       cartArt: 'prop-wenna',
+      liveCart: 'prop-cageempty', caged: [{ who: 'wenna', slot: 'door' }],
       lock: { x: 4140, z: 482, h: 0 }, flee: { x: 3000, z: 400 },
     },
     {
