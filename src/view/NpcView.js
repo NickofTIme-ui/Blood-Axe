@@ -388,7 +388,7 @@ export class NpcView {
     // someone to save: a pale light behind him, pulsing
     // ...and someone with something to say: a warm one (with the bubble over him, drawPrompt)
     const needs = n.state === 'trapped' || n.state === 'threatened';
-    const talks = !n.act && this.hasWord(n);
+    const talks = this.showsWord(n);
     // (a talker's is small and faint: five of them stood together at the north gate made one
     // big yellow block of light; Nick's second level 1 review, 2026-11-03)
     v.halo.setVisible(needs || talks).setPosition(n.x, n.z - n.h - 58).setDepth(n.z - 0.6).setTint(needs ? 0xdfe8ff : 0xffd890)
@@ -1097,6 +1097,26 @@ export class NpcView {
     return !n.mourning&&!this.story.holding&&!!this.story.talkBeat(n);
   }
 
+  // Only ONE talker at a time wears the bubble (and the warm glow): the one nearest a hero.
+  // Six "..." over the crowd at the church at once was a wall of boxes (Nick, 2026-12-05);
+  // the others wait their turn, and the next one lights up once he's been heard.
+  showsWord(n) {
+    return !n.act && this.talker === n;
+  }
+
+  pickTalker() {
+    const heroes = (this.stage.players ?? []).filter((p) => p.alive);
+    let best = null; let bd = Infinity;
+    for (const n of this.story?.npcs ?? []) {
+      if (n.act || !this.hasWord(n)) continue;
+      for (const p of heroes) {
+        const d = Math.abs(p.x - n.x) + Math.abs(p.z - n.z) * 0.5;
+        if (d < bd) { bd = d; best = n; }
+      }
+    }
+    this.talker = best;
+  }
+
   // What a hero near him can do now, and the meter that goes with it.
   drawPrompt(n, v) {
     const S = this.story;
@@ -1116,7 +1136,7 @@ export class NpcView {
     };
     // someone with something to say, before a hero is near enough for the prompt: a speech
     // bubble bobbing over his head, so he's seen from across the street
-    if (!n.act && this.hasWord(n)) {
+    if (this.showsWord(n)) {
       const by = y - 140 + 4 * Math.sin(this.scene.time.now * 0.004);
       // (a scrap of old parchment, not a white cartoon bubble: Nick's level 1 review,
       // 2026-11-03) dark ink edge, aged paper with a shaded lower half, ink dots
@@ -1272,6 +1292,7 @@ export class NpcView {
   }
 
   update() {
+    this.pickTalker();
     for (const n of this.story?.npcs ?? []) this.drawNpc(n, this.views.get(n.id));
     this.updateCompanions();
     const help=this.story?.npcs.find(n=>n.helpAge>0&&['threatened','trapped','bound'].includes(n.state));
