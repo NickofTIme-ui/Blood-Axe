@@ -1,12 +1,20 @@
 // WoodWeather.js — Gallows Wood's weather and light, view only (Nick's level 2 review,
 // 2026-11-05: "rain, fog and lantern glow").
 //
-//   - a cold drizzle slanting across the whole screen, with rings where it hits the mud
-//   - a second, nearer sheet of rain in front of everything: heavier, faster streaks, so the
-//     rain reads (Nick, 2026-12-02: "rain and mist are barely visible")
+//   - rain in three depths (Nick, 2026-12-05: "the rain falls in straight lines, RANDOM
+//     PATTERN"): a far sheet of small faint streaks behind the fighters, a middle sheet, and a
+//     few big soft streaks right in front of the camera. Every streak gets its own length,
+//     speed, thickness, brightness and lean, respawns at a random spot (no columns, no
+//     repeating rhythm), and the wind gusts and eases so the whole sheet sways. The sheets
+//     slide against the camera at different rates, so the rain sits in the world.
+//   - splashes where it hits the mud: a flat ring and a few droplets thrown up, at random
+//     spots across the lane, sized for how near they are
 //   - low ground fog drifting along the front of the road, in front of the fighters
-//   - mist lying at boot height across the whole lane: rows of drifting wisps, each row just
-//     in front of the men standing behind it, so their feet wade in it
+//   - mist lying at boot height across the lane: loose, ragged patches of it (Nick,
+//     2026-12-05: "mist is coming across like lines"), each at its own spot in the lane and
+//     its own size, thickness and drift, thickening and thinning slowly, feathered on every
+//     side, so no rows or stripes show. Each patch draws just in front of the men standing
+//     behind it, so their feet wade in it
 //   - pools of warm light on the mud under the lanterns (FireLight lights the men in them)
 //   - black ferns and grass right at the front edge, sliding past faster than the road
 //
@@ -19,19 +27,21 @@ import { artKey } from './levelArt.js';
 const PAINTED_FERNS = ['fern_1', 'fern_2', 'fern_3'].map((n) => artKey('wood', n));
 
 export const WEATHER = {
-  drops: 170,       // far rain streaks on screen at once
-  slant: 0.22,      // sideways per unit fallen (the wind off the hills)
-  fall: [13, 19],   // px a frame
-  alpha: [0.16, 0.34],
-  nearDrops: 60,    // the near sheet, in front of everything
-  nearFall: [24, 32],
-  nearAlpha: [0.3, 0.5],
-  rings: 4,         // splash rings started a frame
+  // the rain's three sheets: count on screen, fall speed (px a frame), streak length and
+  // thickness (px), alpha, how far it slides against the camera, and its draw depth
+  rain: [
+    { n: 200, fall: [8, 13], len: [7, 16], thick: [0.8, 1.3], alpha: [0.10, 0.24], par: 0.55, depth: DEPTH.decals + 3, tex: 'rain-streak' },
+    { n: 150, fall: [14, 21], len: [14, 30], thick: [1, 1.8], alpha: [0.16, 0.34], par: 1, depth: DEPTH.popups - 40, tex: 'rain-streak' },
+    { n: 26, fall: [26, 36], len: [40, 80], thick: [4, 7], alpha: [0.10, 0.22], par: 1.5, depth: DEPTH.popups - 35, tex: 'rain-streak-soft' },
+  ],
+  slant: 0.17,      // sideways per unit fallen (the wind off the hills), before gusts
+  gust: 0.09,       // how far the gusts swing the slant either way
+  lean: 0.05,       // each streak's own lean either side of the wind
+  splashes: 3.2,    // splashes started a frame, on average
   fogBanks: 7,
   fogAlpha: [0.3, 0.42],
-  mistRows: 7,      // rows of boot-height mist across the lane
-  mistPerRow: 4,    // wisps in a row across the screen
-  mistAlpha: [0.15, 0.25], // (each row overlaps the next, so they add up)
+  mistPatches: 26,  // patches of boot-height mist around the camera (they wrap round it)
+  mistAlpha: [0.24, 0.42], // (patches overlap and add up: above ~0.3 the floor goes white)
   fernEvery: 210,   // px between foreground clumps (with jitter)
 };
 
@@ -48,20 +58,18 @@ export class WoodWeather {
     this.makeTextures();
     const W = SETTINGS.width; const H = SETTINGS.height;
     const r = rng(77);
-    // the rain: screen-space streaks
-    this.rain = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.popups - 40);
-    this.drops = Array.from({ length: WEATHER.drops }, () => ({
-      x: r() * (W + 200) - 100, y: r() * H, v: WEATHER.fall[0] + r() * (WEATHER.fall[1] - WEATHER.fall[0]), l: 10 + r() * 16,
-      a: WEATHER.alpha[0] + r() * (WEATHER.alpha[1] - WEATHER.alpha[0]),
+    // the rain: three sheets of streaks, screen-space, each streak its own
+    this.sheets = WEATHER.rain.map((L) => ({
+      L,
+      drops: Array.from({ length: L.n }, () => {
+        const d = { img: scene.add.image(0, 0, L.tex).setOrigin(0.5, 1).setScrollFactor(0).setDepth(L.depth).setTint(0xc8d6e0) };
+        this.respawn(d, L, true);
+        return d;
+      }),
     }));
-    // the near sheet: long bright streaks right in front of the camera
-    this.nearRain = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.popups - 35);
-    this.nearDrops = Array.from({ length: WEATHER.nearDrops }, () => ({
-      x: r() * (W + 300) - 150, y: r() * H, v: WEATHER.nearFall[0] + r() * (WEATHER.nearFall[1] - WEATHER.nearFall[0]), l: 30 + r() * 26,
-      a: WEATHER.nearAlpha[0] + r() * (WEATHER.nearAlpha[1] - WEATHER.nearAlpha[0]),
-    }));
-    this.rings = [];
-    this.ringG = scene.add.graphics().setDepth(DEPTH.decals + 2);
+    this.lastScroll = null;
+    this.splashes = [];
+    this.splashG = scene.add.graphics().setDepth(DEPTH.decals + 2);
     // the fog: soft banks low along the front of the road
     this.fog = [];
     for (let i = 0; i < WEATHER.fogBanks; i++) {
@@ -69,18 +77,18 @@ export class WoodWeather {
         .setDepth(SETTINGS.world.floorBottom + 30).setAlpha(WEATHER.fogAlpha[0] + r() * (WEATHER.fogAlpha[1] - WEATHER.fogAlpha[0])).setScale(2.6 + r() * 1.6, 0.34 + r() * 0.16).setTint(0xa4b4c0);
       this.fog.push({ img, x: r() * this.data.width, y: H - 40 - r() * 70, rate: 0.12 + r() * 0.2 });
     }
-    // the boot-height mist: rows across the lane from the back to the front, each drawn just
-    // above its own z so it covers the feet of anyone standing behind it
+    // the boot-height mist: ragged patches scattered through the lane, each drawn just above
+    // its own z so it covers the feet of anyone standing behind it
     this.mist = [];
-    const WW = SETTINGS.world;
-    for (let row = 0; row < WEATHER.mistRows; row++) {
-      const z = WW.floorTop + 6 + (row / (WEATHER.mistRows - 1)) * (WW.floorBottom - WW.floorTop - 6);
-      for (let i = 0; i < WEATHER.mistPerRow; i++) {
-        const img = scene.add.image(0, 0, 'wood-mist').setOrigin(0.5, 0.78).setDepth(z + 2)
-          .setAlpha(WEATHER.mistAlpha[0] + r() * (WEATHER.mistAlpha[1] - WEATHER.mistAlpha[0]))
-          .setScale(0.9 + r() * 0.6, 0.4 + r() * 0.2).setFlipX(r() < 0.5).setTint(0xb0bec8);
-        this.mist.push({ img, x: (i + r() * 0.8) * ((W + 700) / WEATHER.mistPerRow), z, rate: 0.18 + r() * 0.22, ph: r() * 6.28 });
-      }
+    const WW = SETTINGS.world; const R = Math.random;
+    const span = W + 900;
+    for (let i = 0; i < WEATHER.mistPatches; i++) {
+      // spread across the screen evenly-ish (so no bare gaps), then jittered
+      const z = WW.floorTop + 4 + Math.pow(R(), 0.85) * (WW.floorBottom - WW.floorTop + 10);
+      const a = WEATHER.mistAlpha[0] + R() * (WEATHER.mistAlpha[1] - WEATHER.mistAlpha[0]);
+      const img = scene.add.image(0, 0, `wood-mist-${i % 3}`).setOrigin(0.5, 0.62).setDepth(z + 2)
+        .setScale(0.8 + R() * 0.9, 0.45 + R() * 0.45).setFlipX(R() < 0.5).setFlipY(R() < 0.3).setTint(0xb0bec8).setAlpha(a);
+      this.mist.push({ img, a, x: ((i + R() * 0.9) / WEATHER.mistPatches) * span, z, rate: 0.08 + R() * 0.3, ph: R() * 6.28, breathe: 2600 + R() * 4200 });
     }
     // the lanterns' light on the mud
     for (const l of this.data.lanterns ?? []) {
@@ -120,8 +128,42 @@ export class WoodWeather {
     }
   }
 
+  // a streak starts somewhere random above (or, at the start, anywhere on) the screen, with
+  // its own speed, length, thickness, brightness and lean
+  respawn(d, L, anywhere = false) {
+    const W = SETTINGS.width; const H = SETTINGS.height; const R = Math.random;
+    const pick = (a) => a[0] + R() * (a[1] - a[0]);
+    d.k = R(); // 0 = the slow, short, faint end of the sheet, 1 = the fast, long end
+    d.v = L.fall[0] + (L.fall[1] - L.fall[0]) * (0.6 * d.k + 0.4 * R());
+    d.l = L.len[0] + (L.len[1] - L.len[0]) * (0.6 * d.k + 0.4 * R());
+    d.w = pick(L.thick);
+    d.a = pick(L.alpha);
+    d.lean = (R() * 2 - 1) * WEATHER.lean;
+    d.x = R() * (W + 360) - 120;
+    d.y = anywhere ? R() * (H + 80) - 40 : -d.l - R() * H * 0.35;
+    d.img.setAlpha(d.a).setScale(d.w / d.img.width, d.l / d.img.height);
+  }
+
   makeTextures() {
     const s = this.scene;
+    // a rain streak: bright at the falling head, fading up the tail, soft at the sides
+    const streak = (key, w, soft) => {
+      if (s.textures.exists(key)) return;
+      const c = s.textures.createCanvas(key, w, 64); const x = c.context;
+      for (let i = 0; i < w; i++) {
+        const e = Math.abs((i + 0.5) / w - 0.5) * 2; // 0 at the middle, 1 at the edge
+        const side = soft ? Math.exp(-e * e * 3) : Math.max(0, 1 - e * e);
+        const g = x.createLinearGradient(0, 0, 0, 64);
+        g.addColorStop(0, 'rgba(255,255,255,0)');
+        g.addColorStop(0.55, `rgba(255,255,255,${0.35 * side})`);
+        g.addColorStop(0.92, `rgba(255,255,255,${side})`);
+        g.addColorStop(1, `rgba(255,255,255,${0.5 * side})`);
+        x.fillStyle = g; x.fillRect(i, 0, 1, 64);
+      }
+      c.refresh();
+    };
+    streak('rain-streak', 3, false);
+    streak('rain-streak-soft', 12, true);
     if (!s.textures.exists('wood-fog')) {
       const c = s.textures.createCanvas('wood-fog', 256, 256); const x = c.context;
       const g = x.createRadialGradient(128, 128, 4, 128, 128, 127);
@@ -129,21 +171,28 @@ export class WoodWeather {
       x.fillStyle = g; x.fillRect(0, 0, 256, 256);
       c.refresh();
     }
-    if (!s.textures.exists('wood-mist')) {
-      // a long low wisp: overlapping soft blobs, flat along the ground, ragged on top
-      const c = s.textures.createCanvas('wood-mist', 512, 112); const x = c.context; const r = rng(13);
-      for (let i = 0; i < 26; i++) {
-        const cx = 50 + r() * 412; const cy = 66 + r() * 22; const rad = 22 + r() * 34;
+    // mist patches: a loose cloud of soft blobs, thicker in the middle, feathered away on
+    // every side (no flat bottom edge, so overlapping patches never line up into bands)
+    for (let v = 0; v < 3; v++) {
+      const key = `wood-mist-${v}`;
+      if (s.textures.exists(key)) continue;
+      const Wd = 512; const Hd = 192;
+      const c = s.textures.createCanvas(key, Wd, Hd); const x = c.context; const r = rng(13 + v * 101);
+      for (let i = 0; i < 70; i++) {
+        const u = (r() + r() + r()) / 3; const w = (r() + r()) / 2; // bunched toward the middle
+        const cx = 40 + u * (Wd - 80); const cy = 30 + w * (Hd - 60); const rad = 14 + r() * 40;
         const g = x.createRadialGradient(cx, cy, 1, cx, cy, rad);
-        g.addColorStop(0, 'rgba(255,255,255,0.32)'); g.addColorStop(0.5, 'rgba(255,255,255,0.14)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-        x.save(); x.translate(cx, cy); x.scale(2.2, 0.75); x.translate(-cx, -cy);
+        const k = 0.08 + r() * 0.2;
+        g.addColorStop(0, `rgba(255,255,255,${k})`); g.addColorStop(0.55, `rgba(255,255,255,${k * 0.45})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+        x.save(); x.translate(cx, cy); x.rotate((r() - 0.5) * 0.5); x.scale(1.4 + r() * 1.4, 0.6 + r() * 0.5); x.translate(-cx, -cy);
         x.fillStyle = g; x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2); x.restore();
       }
-      // fade the ends so the wisps melt into each other
+      // feather the whole patch away toward its edges (an oval fade)
       x.globalCompositeOperation = 'destination-in';
-      const e = x.createLinearGradient(0, 0, 512, 0);
-      e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(0.2, 'rgba(0,0,0,1)'); e.addColorStop(0.8, 'rgba(0,0,0,1)'); e.addColorStop(1, 'rgba(0,0,0,0)');
-      x.fillStyle = e; x.fillRect(0, 0, 512, 112);
+      x.save(); x.translate(Wd / 2, Hd / 2); x.scale(1, Hd / Wd);
+      const e = x.createRadialGradient(0, 0, 0, 0, 0, Wd / 2);
+      e.addColorStop(0, 'rgba(0,0,0,1)'); e.addColorStop(0.45, 'rgba(0,0,0,0.85)'); e.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = e; x.fillRect(-Wd / 2, -Wd / 2, Wd, Wd); x.restore();
       x.globalCompositeOperation = 'source-over';
       c.refresh();
     }
@@ -178,37 +227,44 @@ export class WoodWeather {
   update() {
     const s = this.scene; const W = SETTINGS.width; const H = SETTINGS.height;
     const cam = s.cameras.main;
-    // rain
-    const g = this.rain.clear();
-    for (const d of this.drops) {
-      d.y += d.v; d.x -= d.v * WEATHER.slant;
-      if (d.y > H + 20) { d.y = -20 - (d.x * 7 % 40); d.x = (d.x * 13 + 331) % (W + 200) - 100 + 200 * WEATHER.slant; }
-      if (d.x < -100) d.x += W + 200;
-      g.lineStyle(1, 0xc8d6e0, d.a).lineBetween(d.x, d.y, d.x + d.l * WEATHER.slant, d.y - d.l);
+    const dt = Math.min(3, (s.game.loop.delta || 16.7) / 16.7);
+    const t = s.time.now;
+    // the wind gusts and eases: two slow swells that never quite line up
+    const wind = WEATHER.slant + WEATHER.gust * (0.65 * Math.sin(t / 2300) + 0.35 * Math.sin(t / 830 + 1.7));
+    const dScroll = this.lastScroll == null ? 0 : cam.scrollX - this.lastScroll;
+    this.lastScroll = cam.scrollX;
+    for (const { L, drops } of this.sheets) {
+      for (const d of drops) {
+        const sl = wind + d.lean;
+        d.y += d.v * dt; d.x -= d.v * sl * dt + dScroll * L.par;
+        if (d.y - d.l > H + 10) this.respawn(d, L);
+        if (d.x < -140) d.x += W + 360; else if (d.x > W + 240) d.x -= W + 360;
+        d.img.setPosition(d.x, d.y).setRotation(Math.atan(sl));
+      }
     }
-    // the near sheet: a soft wide streak with a bright core
-    const n = this.nearRain.clear();
-    for (const d of this.nearDrops) {
-      d.y += d.v; d.x -= d.v * WEATHER.slant;
-      if (d.y > H + 60) { d.y = -60 - (d.x * 7 % 60); d.x = (d.x * 17 + 457) % (W + 300) - 150 + 300 * WEATHER.slant; }
-      if (d.x < -150) d.x += W + 300;
-      const tx = d.x + d.l * WEATHER.slant; const ty = d.y - d.l;
-      n.lineStyle(3, 0xc8d6e0, d.a * 0.35).lineBetween(d.x, d.y, tx, ty);
-      n.lineStyle(1.4, 0xe6eef4, d.a).lineBetween(d.x, d.y, tx, ty);
-    }
-    // splash rings on the road
+    // splashes on the road, at random spots: bigger and brighter nearer the camera
     const B = this.stage.world.bounds;
-    for (let i = 0; i < WEATHER.rings; i++) {
-      const k = (s.time.now * 0.37 + i * 911 + this.rings.length * 53) % 1;
-      this.rings.push({ x: cam.scrollX + ((s.time.now * 1.7 + i * 337) % W), z: B.minZ + k * (B.maxZ - B.minZ + 20), t: 0 });
+    let n = Math.floor(WEATHER.splashes * dt + Math.random());
+    while (n-- > 0) {
+      const k = Math.random();
+      const near = Math.pow(Math.random(), 0.7); // 0 = back of the lane, 1 = the front
+      this.splashes.push({
+        x: cam.scrollX + Math.random() * W, z: B.minZ + near * (B.maxZ - B.minZ + 20), t: 0,
+        life: 12 + k * 10, size: (0.6 + near * 0.8) * (0.7 + Math.random() * 0.6),
+        drops: Array.from({ length: Math.floor(Math.random() * 4) }, () => ({ vx: (Math.random() * 2 - 1) * 1.3, vy: -1 - Math.random() * 1.6 })),
+      });
     }
-    const rg = this.ringG.clear();
-    for (const r of this.rings) {
-      r.t++;
-      const k = r.t / 18;
-      rg.lineStyle(1, 0xd0dce6, 0.42 * (1 - k)).strokeEllipse(r.x, r.z, 4 + k * 14, 1.5 + k * 4);
+    const sg = this.splashG.clear();
+    for (const p of this.splashes) {
+      p.t += dt;
+      const k = p.t / p.life; const sz = p.size;
+      sg.lineStyle(1, 0xd0dce6, 0.3 * (1 - k) * Math.min(1, sz)).strokeEllipse(p.x, p.z, (3 + k * 13) * sz, (1.2 + k * 3.6) * sz);
+      for (const q of p.drops) {
+        const tt = p.t; const px = p.x + q.vx * tt * sz; const py = p.z + (q.vy * tt + 0.16 * tt * tt) * sz;
+        if (py <= p.z) sg.fillStyle(0xdbe5ee, 0.55 * (1 - k)).fillRect(px, py, sz > 1 ? 1.6 : 1, sz > 1 ? 1.6 : 1);
+      }
     }
-    this.rings = this.rings.filter((r) => r.t < 18);
+    this.splashes = this.splashes.filter((p) => p.t < p.life);
     // fog drifts with the wind
     const sx = cam.scrollX * 1.08;
     for (const f of this.fog) {
@@ -218,12 +274,14 @@ export class WoodWeather {
       x = ((x % span) + span) % span - 450;
       f.img.setPosition(x + sx, f.y + Math.sin(s.time.now / 2400 + f.x) * 6);
     }
-    // the boot-height mist drifts the same way, wrapping round the camera
-    const mspan = W + 700;
+    // the boot-height mist drifts the same way, each patch at its own pace, thickening and
+    // thinning, wrapping round the camera
+    const mspan = W + 900;
     for (const m of this.mist) {
-      m.x += m.rate;
-      const x = (((m.x - cam.scrollX) % mspan) + mspan) % mspan - 350;
-      m.img.setPosition(x + cam.scrollX, m.z + Math.sin(s.time.now / 3100 + m.ph) * 2);
+      m.x += m.rate * dt;
+      const x = (((m.x - cam.scrollX) % mspan) + mspan) % mspan - 450;
+      m.img.setPosition(x + cam.scrollX, m.z + Math.sin(t / 3100 + m.ph) * 3)
+        .setAlpha(m.a * (0.7 + 0.3 * Math.sin(t / m.breathe + m.ph)));
     }
   }
 }

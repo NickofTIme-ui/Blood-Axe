@@ -17,6 +17,12 @@ pushed; objects borrow from Documents\blood-axe via .git/objects/info/alternates
 grant folder access, stage `.git/HEAD`, `.git/logs/HEAD` and every loose object under `.git/objects/??/`,
 copy them into a cloud clone's `.git/objects`, then cherry-pick the commits listed in logs/HEAD.
 
+- 5 December 2026 (cloud, thread "Fix straight-line rain pattern"; Nick "go"). ON MAIN, not on itch: Gallows Wood
+  rain and mist redone in view/WoodWeather.js. Rain = three depth sheets (far behind the fighters, middle, big soft
+  near streaks), each streak its own length/speed/thickness/alpha/lean, random respawn, gusting wind, slides against
+  the camera; splashes = ring + thrown droplets at random spots. Mist = 26 ragged feathered patches (3 generated
+  textures wood-mist-0..2) at random lane depths, each drifting and breathing, instead of rows (they read as stripes).
+
 - 5 December 2026 (cloud, thread "Push level 6 and level 4 work"; Nick "push all"). ON MAIN, one push each,
   npm test green before every push (no failures, the old 3 ascent failures are gone): first the level 6 fixes
   (23aa5a2: flat cells + low scaffold, planks over drops hold, bosses stop on screen, Ash Mill pins/stone removed,
