@@ -1,5 +1,7 @@
 // Animate only the bright orange pixels already painted into a building. Shutters,
 // beams and stone keep their original silhouette; no extra fire is pasted over them.
+import { livingFire } from './livingFire.js';
+
 export function firePixel(r, g, b, a) {
   return a > 100 && r > 160 && g > 28 && g < r * 0.87 && b < g * 0.4;
 }
@@ -27,6 +29,9 @@ export class PaintedFire {
 
   add(display, tiled = false) {
     if (!display) return;
+    // (on the graphics card the painted flames themselves move: view/livingFire.js; this
+    // recoloured overlay is only the canvas renderer's fallback now)
+    if (livingFire(this.scene, display)) return;
     const sourceKey = display.texture.key;
     let rec = this.sources.get(sourceKey);
     if (!rec) {
