@@ -134,19 +134,20 @@ const ROUTE = [
   { name: 'THE IRON GATES', glyph: 'gate', x: 660, y: 300 },
   { name: 'THE BLACK KEEP', glyph: 'keep', x: 790, y: 178 },
 ];
-// where the places are on the painted map (assets/cinematics/keep-war-map.jpg, ChatGPT 23 Nov:
-// 1536x1024 shown 960 wide, 50 px cropped off the top): measured off the painting
-const PAINTED_AT = [{ x: 133, y: 371 }, { x: 275, y: 250 }, { x: 433, y: 358 }, { x: 566, y: 184 }, { x: 684, y: 275 }, { x: 804, y: 91 }];
-// the roads between the places on the painted map, along its own dotted roads (one per
-// level: from place i to place i+1); the first is how they came into the village
-const PAINTED_ROADS = [
- [[133,371],[180,362],[215,317],[244,279],[275,250]],
- [[275,250],[319,285],[365,324],[400,349],[433,358]],
- [[433,358],[478,320],[503,271],[528,228],[547,196],[566,184]],
- [[566,184],[585,195],[598,224],[612,272],[642,300],[684,275]],
- [[684,275],[718,245],[756,221],[786,179],[804,135],[804,91]],
-];
-const INTO_VILLAGE = [[40, 420], [70, 400], [100, 392], [133, 371]];
+// The painted map (assets/cinematics/keep-war-map.jpg, ChatGPT 5 Dec, repainted so the road
+// runs Village, Gallows Wood, Hollow Mountain, up the Ascent, THROUGH the Iron Gates and up to
+// the Keep: Nick, 5 Dec). 1536x1024, shown 960 wide (x 0.625) and MAP_TOP px up.
+const MAP_TOP = 30;
+const MAP_K = 0.625;
+// ITS ONE DASHED ROAD, traced off the painting dash by dash (source px), village to the Keep's
+// door: the blood trail is drawn along exactly this, so it stays on the painted road (Nick,
+// 5 Dec: the old trail wandered off it). The first two points bring it in from the map's edge.
+const ROAD_SRC = [[60,800],[120,782],[193,768],[205,757],[220,723],[234,705],[244,684],[249,661],[254,637],[265,617],[283,601],[304,591],[327,584],[347,571],[360,550],[369,528],[386,512],[408,507],[428,516],[439,536],[442,559],[445,582],[453,602],[468,616],[488,626],[505,640],[514,659],[521,680],[533,698],[550,710],[570,717],[589,724],[625,738],[663,742],[700,738],[739,730],[759,723],[778,712],[793,697],[805,679],[813,659],[820,639],[834,623],[854,614],[875,611],[896,604],[909,589],[905,570],[897,551],[909,534],[928,525],[948,520],[968,511],[974,494],[962,484],[946,478],[932,466],[961,447],[976,441],[989,419],[1005,405],[1026,397],[1047,393],[1069,393],[1091,396],[1112,397],[1133,392],[1140,379],[1170,362],[1205,330],[1225,308],[1242,297],[1259,284],[1279,277],[1299,272],[1319,264],[1335,251],[1346,237],[1352,222]];
+// where each place sits ON that road (source px): the village's edge, the bend under the
+// gallows tree, the mine's mouth, the cliff stair, the gate, the Keep's door
+const PLACE_SRC = [[193,768],[408,507],[663,742],[905,570],[1140,379],[1352,222]];
+const onMap = ([x, y]) => [x * MAP_K, y * MAP_K - MAP_TOP];
+const PAINTED_AT = PLACE_SRC.map((q) => { const [x, y] = onMap(q); return { x, y }; });
 const ROADS = ['FOUR ROADS TO THE BLACK KEEP', 'THREE ROADS TO THE BLACK KEEP', 'TWO ROADS TO THE BLACK KEEP', 'ONE ROAD TO THE BLACK KEEP', 'NO ROADS LEFT'];
 
 // what the tension sets, scene by scene (index: the chapter, 0-4)
@@ -1048,7 +1049,7 @@ export class CutawayScene extends Phaser.Scene {
     // the painted map when it's in (its places where the painting has them); else drawn in code
     const painted = this.textures.exists('keep-war-map');
     const R = painted ? ROUTE.map((r, i) => ({ ...r, ...PAINTED_AT[i] })) : ROUTE;
-    const art = painted ? this.add.image(0, -50, 'keep-war-map').setOrigin(0).setDisplaySize(W, W / 1.5).setAlpha(0) : null;
+    const art = painted ? this.add.image(0, -MAP_TOP, 'keep-war-map').setOrigin(0).setDisplaySize(W, W / 1.5).setAlpha(0) : null;
     if (art) m.add(art);
     // the parchment (scorched and torn from the fourth scene: it was thrown, and trodden on)
     const p = this.add.graphics().setAlpha(0);
@@ -1105,9 +1106,7 @@ export class CutawayScene extends Phaser.Scene {
     // turning sharp there; ROAD_AT is how far along it each place is)
     let whole = null; const ROAD_AT = [];
     if (painted) {
-      const pts = [...INTO_VILLAGE];
-      for (const r of PAINTED_ROADS) pts.push(...r.slice(1));
-      whole = spline(pts);
+      whole = spline(ROAD_SRC.map(onMap));
       const N = 1200; const samples = [];
       for (let k = 0; k <= N; k++) samples.push(whole.getPointAt(k / N));
       for (const { x: px, y: py } of PAINTED_AT) {
@@ -1142,7 +1141,7 @@ export class CutawayScene extends Phaser.Scene {
         this.tweens.add({ targets: g, scale: 3.2, duration: t >= 4 ? 420 : 900, yoyo: true, repeat: -1 });
       } else g = this.add.container(0, 0);
       const label = painted
-        ? this.add.text(r.x, r.y + 30, r.name, { fontFamily: FONT.display, fontSize: '13px', color: '#f4e4c4' }).setOrigin(0.5, 0).setStroke('#140a04', 4)
+        ? this.add.text(r.x, Math.min(r.y + 30, H - 72), r.name, { fontFamily: FONT.display, fontSize: '13px', color: '#f4e4c4' }).setOrigin(0.5, 0).setStroke('#140a04', 4)
         : this.add.text(r.x, r.y + 26, r.name, { fontFamily: FONT.display, fontSize: '12px', color: '#3a2410' }).setOrigin(0.5, 0);
       const set = [g, label];
       if (!last) {
@@ -1161,7 +1160,7 @@ export class CutawayScene extends Phaser.Scene {
     const tok = this.token(from.x, from.y).setAlpha(0);
     tok.face(march ? whole.getTangentAt(march.u0).angle() : Math.atan2(to.y - from.y, to.x - from.x), 1); // (set down leaning into its road)
     m.add(tok);
-    const roads = this.add.text(W / 2, painted ? H - 80 : y0 + ph - 34, ROADS[t], { fontFamily: FONT.display, fontSize: '22px' }).setOrigin(0.5).setAlpha(0);
+    const roads = this.add.text(painted ? W * 0.36 : W / 2, painted ? 46 : y0 + ph - 34, ROADS[t], { fontFamily: FONT.display, fontSize: '22px' }).setOrigin(0.5).setAlpha(0);
     roads.setLetterSpacing?.(4);
     epicFill(roads, ['#c03020', '#7a0a08', '#300402']);
     m.add(roads);
@@ -1243,7 +1242,7 @@ export class CutawayScene extends Phaser.Scene {
         const z = 1.16;
         // (half way in on the Keep, but never past the painting's edges: no black at the sides)
         const mx = Phaser.Math.Clamp((W / 2 - keep.x * z) * 0.5, W - W * z, 0);
-        const my = painted ? Phaser.Math.Clamp((H / 2 - keep.y * z) * 0.5, H - (W / 1.5 - 50) * z, 50 * z) : (H / 2 - keep.y * z) * 0.5;
+        const my = painted ? Phaser.Math.Clamp((H / 2 - keep.y * z) * 0.5, H - (W / 1.5 - MAP_TOP) * z, MAP_TOP * z) : (H / 2 - keep.y * z) * 0.5;
         this.tweens.add({ targets: m, scale: z, x: mx, y: my, duration: 2600, ease: 'Sine.easeInOut' });
         this.tweens.add({ targets: roads, alpha: 0, duration: 900 }); // (the count has been read: out of the way of NEXT)
         burst(keep.x, keep.y - 8, t >= 4 ? 0xff2010 : 0x9070ff, 6);
