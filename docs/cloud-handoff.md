@@ -12,8 +12,14 @@ pushed; objects borrow from Documents\blood-axe via .git/objects/info/alternates
 grant folder access, stage `.git/HEAD`, `.git/logs/HEAD` and every loose object under `.git/objects/??/`,
 copy them into a cloud clone's `.git/objects`, then cherry-pick the commits listed in logs/HEAD.
 
+- 5 December 2026 (cloud, thread "Push level 6 and level 4 work"; Nick "push all"). ON MAIN, one push each,
+  npm test green before every push (no failures, the old 3 ascent failures are gone): first the level 6 fixes
+  (23aa5a2: flat cells + low scaffold, planks over drops hold, bosses stop on screen, Ash Mill pins/stone removed,
+  saved folk at the back of the throne room), then Vincent's scorpion + level 4 visuals (1307d4c, dd97664,
+  entry below). Not on itch yet. Still off main: causeway gorge and Stables seam threads (failed, nothing new).
+
 - 4 December 2026 (cloud, thread "Rework level 4 and animate Vincent's scorpion"; branch
-  claude/project-thread-p8nzo7, NOT on main until Nick says push). VINCENT'S SCORPION (Iron Gates, level 5;
+  claude/project-thread-p8nzo7; ON MAIN 5 December 2026 (Nick "push all"), not on itch). VINCENT'S SCORPION (Iron Gates, level 5;
   Nick chose to keep him there): Nick's lore, Vincent made the scorpions for the old royal house; the Ashen
   butchered them, took the castle and turned his engines on the villages. New ChatGPT art: vincent_push.png
   (8 poses: six-beat push walk, heave, haul; tools/bake-push-row.py keeps his hands on one spot) and the
