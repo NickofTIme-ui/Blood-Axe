@@ -120,6 +120,8 @@ export class BootScene extends Phaser.Scene {
     preloadLevelArt(this); // (the campaign levels' painted art: data/levelArt.js)
     preloadPropArt(this); // (the props and debris repainted, 2026-11-02: view/propArt.js)
     for (const p of ['rage', 'hurl', 'cast', 'defy']) this.load.image(`king-${p}`, `assets/enemies/king_vaurath_${p}.png`); // his acts in the Black Keep scenes (ChatGPT, 23 Nov)
+    for (const p of ['idle', 'listen', 'speak', 'point', 'loom', 'fury']) this.load.image(`king-${p}`, `assets/enemies/king_vaurath_${p}.png`); // his idle and talking poses (ChatGPT, 5 Dec)
+    for (const p of ['ready', 'attention', 'salute', 'eager', 'grip', 'boast']) this.load.image(`malgor-${p}`, `assets/enemies/malgor_${p}.png`); // Malgor's, beside him (ChatGPT, 5 Dec)
     this.load.image('king-vaurath', 'assets/enemies/king_vaurath_stand.png'); // the king in his cutaways (scenes/CutawayScene.js)
     // the speakers' portraits for the dialogue box (data/speakers.js; one not painted yet gets a stand-in)
     for (const id of PORTRAIT_IDS) this.load.image(`portrait-${id}`, `assets/ui/portraits/${id}.png`);

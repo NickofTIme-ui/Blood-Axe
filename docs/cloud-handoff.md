@@ -12,6 +12,16 @@ branch, or ChatGPT's work gets lost.
   frame by Gore.shapeDrop (turns with the arc, stretches a little with speed), varied sizes. SpriteCut's attached
   halfV seam is a sagging, tapered flesh strand instead of a straight 4 px bar. Code only.
 
+- 5 December 2026 (cloud, thread "Animate King Vaurath and fix war map"; ON MAIN, Nick "push all one by one").
+  WAR MAP repainted in ChatGPT (assets/cinematics/keep-war-map.jpg): Village, Gallows Wood, Hollow Mountain, the
+  Ascent, THROUGH the Iron Gates, the Black Keep, on ONE dashed road. ROAD_SRC in scenes/CutawayScene.js is that road
+  traced dash by dash (source px); the blood trail and the token run along it, PLACE_SRC are the places on it. If
+  the map is ever repainted, retrace ROAD_SRC/PLACE_SRC. KING VAURATH: 6 idle/talking poses
+  (assets/enemies/king_vaurath_{idle,listen,speak,point,loom,fury}.png, KING_IDLE) and MALGOR: 6
+  (assets/enemies/malgor_{ready,attention,salute,eager,grip,boast}.png, MALGOR_IDLE), ChatGPT sheets cut off magenta.
+  Each line takes a pose ('king'/'malgor' on the beat), they cross-fade and breathe (update). WAR TABLE: bigger, in
+  front of Malgor, and a new 'table' beat after each first report cuts to the map on it from above: the king's flag
+  on the lost place goes over and the Oath Keepers' standard slams down there (tableClose).
 - 5 December 2026 (cloud, thread "Soften straight tree edge"; Nick "GO GO GO"). ON MAIN. Gallows Wood's felled
   notched pine: the standing stump ended on a dead straight line (one painting cropped at the notch).
   `tools/split-pine-stump.py` now splits trap_pine.png into trap_pine_stump.png (torn splinters up out of the stump)

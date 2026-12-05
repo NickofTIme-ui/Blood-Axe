@@ -45,14 +45,15 @@ export const CUTAWAYS = {
     beats: [
       { act: 'enter' },
       { who: 'MESSENGER', text: 'My king. The village stands. Varek is dead, and every man he led.' },
-      { who: 'VAURATH', text: 'Who did this?' },
+      { act: 'table' }, // what that means, on his war table: his flag on the village goes over
+      { who: 'VAURATH', text: 'Who did this?', king: 'loom' },
       { who: 'MESSENGER', text: 'Three of them, my king. Hakon\'s son, Rurik, and the two who ride with him.' },
       { who: 'MESSENGER', text: 'Oath Keepers, my king. And now our men are saying the name.' },
-      { who: 'MALGOR', text: 'Let me ride, my king. I\'ll bring you their heads.' },
-      { who: 'VAURATH', text: 'No. Varek was careless. I am not.' },
+      { who: 'MALGOR', text: 'Let me ride, my king. I\'ll bring you their heads.', malgor: 'eager' },
+      { who: 'VAURATH', text: 'No. Varek was careless. I am not.', king: 'loom', malgor: 'attention' },
       { act: 'ember' }, // his power, shown: ember-fire gathered in one hand, then a wave of ash that puts out every torch
-      { who: 'VAURATH', text: 'An oath is only words, Marshal. Words burn like everything else.' },
-      { who: 'VAURATH', text: 'Close the wood road. Hang whoever they try to free, and make them watch.' },
+      { who: 'VAURATH', text: 'An oath is only words, Marshal. Words burn like everything else.', king: 'speak' },
+      { who: 'VAURATH', text: 'Close the wood road. Hang whoever they try to free, and make them watch.', king: 'point', malgor: 'salute' },
     ],
   },
   convoy: {
@@ -60,12 +61,13 @@ export const CUTAWAYS = {
     beats: [
       { act: 'enter', run: true },
       { who: 'MESSENGER', text: 'My king... the Houndmaster is dead. His hounds with him. The cages are empty.' },
+      { act: 'table' },
       { who: 'MESSENGER', text: 'They came out of the rain, and the wood went quiet. Every prisoner walked free.' },
-      { who: 'VAURATH', text: 'Every prisoner? The Houndmaster swore that wood would hold them.' },
+      { who: 'VAURATH', text: 'Every prisoner? The Houndmaster swore that wood would hold them.', king: 'fury' },
       { act: 'strike' }, // irritation: his fist on the arm of the throne; the stone cracks (and stays cracked)
-      { who: 'MALGOR', text: 'Give me the mountain road. They won\'t pass me.' },
-      { who: 'VAURATH', text: 'Patience, Marshal. The pass is buried. Let them crawl into the mine after their people.' },
-      { who: 'VAURATH', text: 'Work the captives harder. If the Oath Keepers want them, let them dig.' },
+      { who: 'MALGOR', text: 'Give me the mountain road. They won\'t pass me.', malgor: 'boast' },
+      { who: 'VAURATH', text: 'Patience, Marshal. The pass is buried. Let them crawl into the mine after their people.', king: 'speak', malgor: 'grip' },
+      { who: 'VAURATH', text: 'Work the captives harder. If the Oath Keepers want them, let them dig.', king: 'point', malgor: 'attention' },
     ],
   },
   collapse: {
@@ -73,12 +75,13 @@ export const CUTAWAYS = {
     beats: [
       { act: 'enter' },
       { who: 'MESSENGER', text: 'We brought the mountain down on them, my king. They walked out the far side. With the miners.' },
-      { who: 'VAURATH', text: 'So my own miners walk with them now.' },
-      { who: 'MALGOR', text: 'The Crusher is scrap. The Chain Warden is in the river.' },
-      { who: 'MALGOR', text: 'And my men have started saying their names.' },
+      { act: 'table' },
+      { who: 'VAURATH', text: 'So my own miners walk with them now.', king: 'loom' },
+      { who: 'MALGOR', text: 'The Crusher is scrap. The Chain Warden is in the river.', malgor: 'attention' },
+      { who: 'MALGOR', text: 'And my men have started saying their names.', malgor: 'grip' },
       { act: 'hurl' }, // frustration: the war map and its markers flung off the table across the hall (and left there)
-      { who: 'VAURATH', text: 'Every road I close, they open. Every wall I build, they climb.' },
-      { who: 'VAURATH', text: 'Send for Orsk. Burn the ascent. Leave them nothing to stand on.' },
+      { who: 'VAURATH', text: 'Every road I close, they open. Every wall I build, they climb.', king: 'fury' },
+      { who: 'VAURATH', text: 'Send for Orsk. Burn the ascent. Leave them nothing to stand on.', king: 'point', malgor: 'salute' },
     ],
   },
   retreat: {
@@ -87,12 +90,13 @@ export const CUTAWAYS = {
       { act: 'horns' }, // the retreat sounding across the Keep: long, low horns; the torches shiver
       { act: 'enter', run: true },
       { who: 'CAPTAIN', text: 'My king... Orsk is dead. The ascent is lost. The men are running for the gates.' },
-      { who: 'VAURATH', text: 'My army is running from three people?' },
-      { who: 'MALGOR', text: 'Give me the Iron Gates, my king. Nothing passes me.' },
-      { who: 'VAURATH', text: 'Take them. Every man behind the iron. Let the Oath Keepers break themselves on it.' },
+      { act: 'table' },
+      { who: 'VAURATH', text: 'My army is running from three people?', king: 'fury' },
+      { who: 'MALGOR', text: 'Give me the Iron Gates, my king. Nothing passes me.', malgor: 'eager' },
+      { who: 'VAURATH', text: 'Take them. Every man behind the iron. Let the Oath Keepers break themselves on it.', king: 'point', malgor: 'salute' },
       { who: 'CAPTAIN', text: 'My king, the men are afraid. They say the Oath Keepers cannot be killed...' },
       { act: 'kill' }, // unease, turned on his own: an ember bolt from his hand; the captain burns to ash where he stands
-      { who: 'VAURATH', text: 'Now they have something else to be afraid of.' },
+      { who: 'VAURATH', text: 'Now they have something else to be afraid of.', king: 'loom', malgor: 'attention' },
     ],
   },
   fear: {
@@ -101,13 +105,14 @@ export const CUTAWAYS = {
     beats: [
       { act: 'enter', run: true },
       { who: 'MESSENGER', text: 'My king... the gates are open. The Marshal...' },
+      { act: 'table' },
       { act: 'helm' }, // the Iron Marshal's helm, dented and split, rolled across the floor to the foot of the dais
-      { who: 'VAURATH', text: 'Three times he begged me to let him ride. The one time I said yes, they killed him.' },
+      { who: 'VAURATH', text: 'Three times he begged me to let him ride. The one time I said yes, they killed him.', king: 'listen' },
       { act: 'gutter' }, // fear: the ember-fire gathers in his hand, shakes, and gutters out
       { who: 'MESSENGER', text: 'The town is burning, my king. The people are going over to them.' },
-      { who: 'VAURATH', text: 'Then burn the prison wing. Every cell. Every soul.' },
+      { who: 'VAURATH', text: 'Then burn the prison wing. Every cell. Every soul.', king: 'point' },
       { who: 'MESSENGER', text: 'My king... those are the prisoners they came for...' },
-      { who: 'VAURATH', text: 'Yes. Let them climb my walls for ashes.' },
+      { who: 'VAURATH', text: 'Yes. Let them climb my walls for ashes.', king: 'loom' },
       { act: 'doors' }, // the Keep's doors boom; the messenger runs; the fire comes back into his hand
       { who: 'VAURATH', text: 'Let them come.' },
     ],
@@ -175,17 +180,36 @@ const KING_POSES = {
   defy: { body: 535, feetX: 171, pt: [245, 261] }, // the sword raised: "Let them come."
 };
 
+// his idle and talking frames (ChatGPT, 5 Dec: assets/enemies/king_vaurath_<name>.png, cut from
+// one sheet, so one scale, already facing left): feetX = between his feet, pt = the hand that
+// matters (where the ember-light sits), in source px. He takes one for every line: his own (the
+// line's 'king', else 'speak'), and 'listen' while anyone else talks (Nick, 5 Dec: "animate the king")
+const KING_IDLE = {
+  idle: { feetX: 162, pt: [115, 235] }, // tall, both hands on the pommel, chin up
+  listen: { feetX: 161, pt: [115, 250] }, // head down, eyes narrowed
+  speak: { feetX: 209, pt: [42, 125] }, // the open palm: a command
+  point: { feetX: 197, pt: [8, 238] }, // pointing down at whoever kneels before him
+  loom: { feetX: 155, pt: [110, 262] }, // leaning in over them
+  fury: { feetX: 156, pt: [30, 160] }, // the fist, shaking
+};
+const KING_IDLE_H = 609; // (crown to feet of 'idle': the sheet's scale)
+// Malgor's own (ChatGPT, 5 Dec: assets/enemies/malgor_<name>.png, facing right): where his feet
+// are (px), how tall he stands in the hall, and which way he faces (to the hall, or turned to his
+// king to speak to him)
+const MALGOR_IDLE = { ready: 131, attention: 106, salute: 122, eager: 166, grip: 159, boast: 174 };
+const MALGOR_H = 403; const MALGOR_ON_SCREEN = 158;
+
 // where everyone stands in the hall (960 x 540)
 const SPOT = {
   king: [793.8, 364], // his feet, before the throne
   malgor: [598, 388],
   kneel: [330, 430], // the bearer of the news
-  table: [672, 396], // the war table at the foot of the dais (scenes 1-3)
+  table: [612, 470], // the war table at the foot of the dais, in front of Malgor (scenes 1-3)
   ash: [300, 436], // where the captain burned (scene 4, and still there in 5)
   floorMap: [418, 482], // where the thrown war map lands, and stays (scenes 3-5)
 };
 // how wide the painted props are in the hall (px): the war table, the thrown map, the ash
-const PROP_W = { table: 176, floorMap: 196, ash: 140 };
+const PROP_W = { table: 236, floorMap: 196, ash: 140 };
 // (and lit by the hall: a violet cast and a little darker, so they sit in it and don't glare)
 const PROP_TINT = 0xb4a6c8;
 // where the camera looks for each shot: [x, y, zoom]
@@ -436,16 +460,23 @@ export class CutawayScene extends Phaser.Scene {
         this.tweens.add({ targets: gd, y: gd.y + 2, duration: 260, yoyo: true, repeat: -1, repeatDelay: 1800 + i * 700, delay: 600 + i * 450, ease: 'Quad.easeOut' });
       }
     }
-    // the war table at the foot of the dais, the map on it (until he throws it)
-    if (t <= 2) this.drawTable();
-    // Warlord Malgor, his champion, at the foot of the dais: his own painted strips
+    // Warlord Malgor, his champion, at the foot of the dais behind the war table: his own idle
+    // poses (MALGOR_IDLE), breathing (update), turning to his king when he speaks to him
     const sheet = this.registry.get('enemySprites')?.warlord;
-    if (!this.def.noMalgor && sheet && this.textures.exists(`${sheet.key}-react`)) {
+    if (!this.def.noMalgor && this.textures.exists('malgor-ready')) {
+      this.malgor = this.add.image(SPOT.malgor[0], SPOT.malgor[1], 'malgor-ready');
+      this.root.add(this.malgor);
+      this.malgorShow('ready', false, 0);
+    } else if (!this.def.noMalgor && sheet && this.textures.exists(`${sheet.key}-react`)) {
       this.malgor = this.add.image(SPOT.malgor[0], SPOT.malgor[1], `${sheet.key}-react`, 'f0').setOrigin(sheet.ax / sheet.fw, sheet.ay / sheet.fh)
         .setScale(-0.8 / sheet.res, 0.8 / sheet.res);
       this.root.add(this.malgor);
       this.tweens.add({ targets: this.malgor, scaleY: this.malgor.scaleY * 1.008, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
+    // the war table at the foot of the dais, the map on it (until he throws it): in front of
+    // him, big enough to see what's on it (its close-up: table())
+    if (t <= 2) this.drawTable();
+    if (this.fallenTable) this.root.bringToTop(this.fallenTable);
     // the bearer of the news: off stage until he comes in ('enter')
     this.messenger = this.figure('grunt', 'walk', 0, -80, SPOT.kneel[1], 1.1);
     if (!this.messenger) {
@@ -489,17 +520,72 @@ export class CutawayScene extends Phaser.Scene {
     const [kx, ky] = SPOT.king;
     const P = KING_POSES[name];
     if (!P || !this.textures.exists(`king-${name}`)) {
+      this.kingAct = null;
+      if (this.kingShow(this.kingRest ?? 'idle', 120)) return null;
       king.setTexture('king-vaurath').setFlipX(true).setOrigin(0.5, 1).setScale(KING_ART.height / king.height);
       this.eyes?.setVisible(true);
       this.breath?.resume();
       return null;
     }
+    this.kingAct = name;
+    this.kingBreathing = false;
     this.breath?.pause();
     king.setTexture(`king-${name}`).setFlipX(false);
     const sc = KING_ART.height / P.body;
     king.setScale(sc).setOrigin(P.feetX / king.width, 1).setPosition(kx, ky);
     this.eyes?.setVisible(false);
     return [kx + (P.pt[0] - P.feetX) * sc, ky - (king.height - P.pt[1]) * sc];
+  }
+
+  // his idle and talking frames (KING_IDLE): the one asked for, cross-faded from the last so
+  // he moves rather than pops; he breathes in it (update). Returns where its hand is.
+  kingShow(name, fade = 180) {
+    const king = this.king; const P = KING_IDLE[name];
+    if (!king || !P || !this.textures.exists(`king-${name}`)) return null;
+    const [kx, ky] = SPOT.king;
+    if (fade && king.texture.key !== `king-${name}`) this.ghost(king, fade);
+    const sc = KING_ART.height / KING_IDLE_H;
+    king.setTexture(`king-${name}`).setFlipX(false).setScale(sc).setOrigin(P.feetX / king.width, 1).setPosition(kx, ky);
+    this.eyes?.setVisible(false); // (the painting's own eyes burn)
+    this.kingBase = sc;
+    this.kingBreathing = true;
+    return [kx + (P.pt[0] - P.feetX) * sc, ky - (king.height - P.pt[1]) * sc];
+  }
+
+  // Malgor in one of his poses (MALGOR_IDLE), facing the hall or turned to his king
+  malgorShow(name, faceKing = this.malgorFacesKing, fade = 180) {
+    const m = this.malgor;
+    if (!m || MALGOR_IDLE[name] == null || !this.textures.exists(`malgor-${name}`)) return;
+    if (fade && (m.texture.key !== `malgor-${name}` || faceKing !== this.malgorFacesKing)) this.ghost(m, fade);
+    const sc = MALGOR_ON_SCREEN / MALGOR_H;
+    m.setTexture(`malgor-${name}`).setOrigin(MALGOR_IDLE[name] / m.width, 1).setScale(faceKing ? sc : -sc, sc);
+    this.malgorBase = sc;
+    this.malgorFacesKing = faceKing;
+  }
+
+  // the figure as it was a moment ago, fading out over the new pose (a cross-fade)
+  ghost(f, ms) {
+    const g = this.add.image(f.x, f.y, f.texture.key, f.frame.name).setOrigin(f.originX, f.originY)
+      .setScale(f.scaleX, f.scaleY).setFlipX(f.flipX).setTint(f.tintTopLeft);
+    this.root.addAt(g, this.root.getIndex(f) + 1);
+    this.tweens.add({ targets: g, alpha: 0, duration: ms, onComplete: () => g.destroy() });
+  }
+
+  // everyone in the hall answers the line: the king takes his line's pose when it's his (and
+  // leans into it), and listens to anyone else; Malgor turns to his king to speak to him, and
+  // takes the pose the line gives him (stiffening when he's refused, saluting an order)
+  react(b) {
+    if (this.king && !this.kingAct) {
+      const mine = b.who === 'VAURATH';
+      const hand = this.kingShow(b.king ?? (mine ? 'speak' : (this.kingRest ?? 'listen')));
+      if (hand && !this.hand?.scale) this.hand?.setPosition(...hand);
+      if (mine) this.tweens.add({ targets: this.king, x: SPOT.king[0] - 5, duration: 260, yoyo: true, hold: 500, ease: 'Sine.easeOut' });
+    }
+    if (this.malgor?.texture.key.startsWith('malgor-')) {
+      if (b.who === 'MALGOR') this.malgorShow(b.malgor ?? 'eager', true);
+      else if (b.malgor) this.malgorShow(b.malgor, true);
+      else if (b.who === 'MESSENGER' || b.who === 'CAPTAIN') this.malgorShow('ready', false);
+    }
   }
 
   drawKing(W, H) {
@@ -521,7 +607,9 @@ export class CutawayScene extends Phaser.Scene {
       this.hand = this.add.image(hx, hy, 'glow').setScale(0).setTint(0xff8a30).setBlendMode(Phaser.BlendModes.ADD);
       this.root.add([back, king, this.kingLight, this.eyes, this.hand]);
       // he breathes, slowly (paused while he's in one of his acts: kingPose)
-      this.breath = this.tweens.add({ targets: king, scaleY: king.scaleY * 1.006, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const rest = this.kingShow('idle', 0); // (his idle frames: update breathes them)
+      if (rest) this.hand.setPosition(...rest);
+      else this.breath = this.tweens.add({ targets: king, scaleY: king.scaleY * 1.006, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     } else {
       // (the art failed to load: a code-drawn stand-in, tall, crowned, a long cape, ember eyes)
       const k = this.add.graphics();
@@ -581,6 +669,7 @@ export class CutawayScene extends Phaser.Scene {
       if (this.textures.exists('keep-war-table-fallen')) {
         const f = this.add.image(tx - 10, ty + 6, 'keep-war-table-fallen').setOrigin(0.5, 1);
         this.root.add(f.setScale(PROP_W.table / f.width).setTint(PROP_TINT));
+        this.fallenTable = f; // (in front of Malgor, like the table was)
       }
       const [mx, my] = SPOT.floorMap;
       const m = this.add.image(mx, my, 'keep-floor-map').setOrigin(0.5, 1).setAngle(-3);
@@ -668,6 +757,9 @@ export class CutawayScene extends Phaser.Scene {
 
   update(time) {
     this.box?.update(time);
+    // the king and his Marshal breathe: slow, deep, each in his own time (in their idle poses)
+    if (this.kingBreathing && this.king) this.king.scaleY = this.kingBase * (1 + 0.008 * Math.sin(time / 640));
+    if (this.malgorBase && this.malgor) this.malgor.scaleY = this.malgorBase * (1 + 0.01 * Math.sin(time / 520 + 2));
     if (this.mapBeats && !this.finished) this.mapClock();
   }
 
@@ -690,7 +782,7 @@ export class CutawayScene extends Phaser.Scene {
     const b = this.def.beats[this.step];
     if (!b) { this.oath(); return; }
     const acts = {
-      enter: () => this.enter(b), ember: () => this.ember(), strike: () => this.strike(), hurl: () => this.hurl(),
+      enter: () => this.enter(b), ember: () => this.ember(), strike: () => this.strike(), hurl: () => this.hurl(), table: () => this.tableClose(),
       horns: () => this.horns(), kill: () => this.kill(), helm: () => this.helm(), gutter: () => this.gutter(),
       doors: () => this.doors(),
     };
@@ -698,6 +790,7 @@ export class CutawayScene extends Phaser.Scene {
     // (a line waits for a press: it never moves on by itself)
     const shot = b.shot ?? SHOT_OF[b.who] ?? 'wide';
     if (shot !== this.shot) this.frame(shot, 700);
+    this.react(b);
     this.say(b.who, b.text);
   }
 
@@ -741,6 +834,10 @@ export class CutawayScene extends Phaser.Scene {
     const W = SETTINGS.width; const H = SETTINGS.height;
     this.frame('king', 600);
     this.act(3400, () => {
+      const palm = this.kingShow('speak'); // (the open palm the fire gathers in)
+      if (palm) this.hand.setPosition(...palm);
+      this.malgorShow('attention', true);
+      this.time.delayedCall(1400, () => this.kingShow('fury', 90)); // (he closes it)
       this.tweens.add({ targets: this.hand, scale: 2.6, alpha: 1, duration: 1200, ease: 'Sine.easeIn' });
       this.tweens.add({ targets: this.kingLight, alpha: 0.45, duration: 1200 });
       playSfx(this, 'fireWhoosh', { volume: 0.5, pitch: -600, minGapMs: 0 });
@@ -814,6 +911,7 @@ export class CutawayScene extends Phaser.Scene {
         playSfx(this, 'dkSlam', { volume: 0.8, pitch: -900, minGapMs: 0 });
         this.crack(true);
         this.stagger(this.messenger, 14);
+        this.malgorShow('attention', true, 90);
         this.eyes.setAlpha(1).setTint(0xffd080);
         this.tweens.add({ targets: this.kingLight, alpha: 0.3, duration: 120, yoyo: true });
       });
@@ -861,6 +959,7 @@ export class CutawayScene extends Phaser.Scene {
           } });
         } else this.tweens.add({ targets: this.table, angle: -78, x: tx - 30, y: ty + 4, duration: 380, ease: 'Quad.easeIn', onComplete: landed });
         this.stagger(this.messenger, 20);
+        this.malgorShow('grip', false, 90);
         this.eyes.setAlpha(1).setTint(0xffd080);
       });
     });
@@ -973,6 +1072,9 @@ export class CutawayScene extends Phaser.Scene {
   gutter() {
     this.frame('king', 500);
     this.act(3400, () => {
+      const palm = this.kingShow('speak');
+      if (palm) this.hand.setPosition(...palm);
+      this.time.delayedCall(2300, () => { this.kingRest = 'listen'; this.kingShow('listen', 400); }); // (and his head goes down)
       this.tweens.add({ targets: this.hand, scale: 1.8, alpha: 1, duration: 900, ease: 'Sine.easeIn' });
       playSfx(this, 'fireWhoosh', { volume: 0.4, pitch: -900, minGapMs: 0 });
       this.time.delayedCall(950, () => {
@@ -1095,32 +1197,11 @@ export class CutawayScene extends Phaser.Scene {
     // flow smoothly from point to point", not a chain of brush dabs)
     const pathLayer = this.add.container(0, 0).setAlpha(0);
     m.add(pathLayer);
-    const spline = (pts) => new Phaser.Curves.Spline(pts.map(([x, y]) => new Phaser.Math.Vector2(x, y)));
-    const ink = (g, pts) => { // (a dark edge, the blood, and a wet line along it)
-      if (pts.length < 2) return;
-      g.lineStyle(7, 0x2a0202, 0.55).strokePoints(pts);
-      g.lineStyle(4, 0x8a0c0c, 0.95).strokePoints(pts);
-      g.lineStyle(1.4, 0xe04030, 0.55).strokePoints(pts);
-    };
     // (the whole road, village to Keep, is ONE curve, so it bends through each place instead of
-    // turning sharp there; ROAD_AT is how far along it each place is)
-    let whole = null; const ROAD_AT = [];
-    if (painted) {
-      whole = spline(ROAD_SRC.map(onMap));
-      const N = 1200; const samples = [];
-      for (let k = 0; k <= N; k++) samples.push(whole.getPointAt(k / N));
-      for (const { x: px, y: py } of PAINTED_AT) {
-        let best = 0; let bd = Infinity;
-        samples.forEach((q, k) => { const d = (q.x - px) ** 2 + (q.y - py) ** 2; if (d < bd) { bd = d; best = k; } });
-        ROAD_AT.push(best / N);
-      }
-    }
-    const inkBetween = (g, u0, u1) => { // (the whole road from u0 to u1, in even steps)
-      const n = Math.max(2, Math.ceil(whole.getLength() / 3 * (u1 - u0)));
-      const pts = [];
-      for (let k = 0; k <= n; k++) pts.push(whole.getPointAt(u0 + (k / n) * (u1 - u0)));
-      ink(g, pts);
-    };
+    // turning sharp there; ROAD_AT is how far along it each place is: roadOnMap)
+    const onRoad = painted ? this.roadOnMap() : null;
+    const whole = onRoad?.whole ?? null; const ROAD_AT = onRoad?.at ?? [];
+    const inkBetween = (g, u0, u1) => onRoad.inkBetween(g, u0, u1);
     if (painted) {
       const done = this.add.graphics();
       inkBetween(done, 0, ROAD_AT[t]);
@@ -1260,6 +1341,93 @@ export class CutawayScene extends Phaser.Scene {
     // (a press from here on skips the rest)
     this.busy = false;
     this.mapWait = true;
+  }
+
+  // the painted map's one road as a curve (ROAD_SRC, on screen), how far along it each place is,
+  // and the blood ink drawn along it between two points of it (a dark edge, the blood, a wet line)
+  roadOnMap() {
+    const whole = new Phaser.Curves.Spline(ROAD_SRC.map(onMap).map(([x, y]) => new Phaser.Math.Vector2(x, y)));
+    const N = 1200; const samples = [];
+    for (let k = 0; k <= N; k++) samples.push(whole.getPointAt(k / N));
+    const at = PAINTED_AT.map(({ x: px, y: py }) => {
+      let best = 0; let bd = Infinity;
+      samples.forEach((q, k) => { const d = (q.x - px) ** 2 + (q.y - py) ** 2; if (d < bd) { bd = d; best = k; } });
+      return best / N;
+    });
+    const inkBetween = (g, u0, u1) => {
+      const n = Math.max(2, Math.ceil(whole.getLength() / 3 * (u1 - u0)));
+      const pts = [];
+      for (let k = 0; k <= n; k++) pts.push(whole.getPointAt(u0 + (k / n) * (u1 - u0)));
+      g.lineStyle(7, 0x2a0202, 0.55).strokePoints(pts);
+      g.lineStyle(4, 0x8a0c0c, 0.95).strokePoints(pts);
+      g.lineStyle(1.4, 0xe04030, 0.55).strokePoints(pts);
+    };
+    return { whole, at, inkBetween };
+  }
+
+  // ------------------------------------------------------------ the war table, close up
+  // What the news means, on the king's own war table, seen from above by candlelight (Nick,
+  // 5 Dec: at the table "you can't tell what's happening there"): the painted map on it, his
+  // black flags on the places he still holds, the Oath Keepers' blood trail up to the place the
+  // news is about; there his flag goes over, and their red standard is slammed down in its place.
+  tableClose() {
+    const W = SETTINGS.width; const H = SETTINGS.height;
+    if (!this.textures.exists('keep-war-map')) { this.next(); return; }
+    const t = this.t;
+    this.act(4100, () => {
+      const L = this.add.container(0, 0).setAlpha(0);
+      this.insert.add(L);
+      L.add(this.add.rectangle(-60, -60, W + 120, H + 120, 0x000000, 1).setOrigin(0));
+      const m = this.add.container(0, 0);
+      L.add(m);
+      // (the map lies in the king's dark hall: dimmer and colder than the war map's own scene)
+      m.add(this.add.image(0, -MAP_TOP, 'keep-war-map').setOrigin(0).setDisplaySize(W, W / 1.5).setTint(t >= 3 ? 0xa898b0 : 0xc0b0c8));
+      const road = this.roadOnMap();
+      const trail = this.add.graphics();
+      road.inkBetween(trail, 0, road.at[t]);
+      m.add(trail);
+      let lost = null;
+      PAINTED_AT.forEach((q, i) => {
+        if (i === PAINTED_AT.length - 1) return; // (the Keep: his own, no flag)
+        const f = this.flag(q.x + 24, q.y - 2);
+        if (i < t) f.knock(false).setAlpha(0.85);
+        if (i === t) lost = f;
+        m.add(f);
+      });
+      // the candles at the table's edge, and the hall's dark closing round it
+      const candle = this.add.image(W * 0.1, H * 0.9, 'glow').setScale(10, 7).setTint(0xff9a40).setAlpha(0.2).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: candle, alpha: 0.12, duration: 160, yoyo: true, repeat: -1, repeatDelay: 220 });
+      L.add([candle, this.add.image(W / 2, H / 2, 'cut-vignette').setDisplaySize(W, H).setAlpha(1)]);
+      // in on the place the news is about, slowly
+      const { x: px, y: py } = PAINTED_AT[t];
+      const place = (z) => ({
+        x: Phaser.Math.Clamp(W / 2 - px * z, W - W * z, 0),
+        y: Phaser.Math.Clamp(H / 2 - py * z, H - (W / 1.5 - MAP_TOP) * z, MAP_TOP * z),
+        scale: z,
+      });
+      m.setPosition(place(1.3).x, place(1.3).y).setScale(1.3);
+      this.tweens.add({ targets: m, ...place(1.75), duration: 3900, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: L, alpha: 1, duration: 280 });
+      // his flag there goes over
+      this.time.delayedCall(900, () => {
+        lost?.knock(true);
+        playSfx(this, 'block', { volume: 0.5, pitch: -1200, minGapMs: 0 });
+      });
+      // and theirs comes down in its place
+      this.time.delayedCall(1700, () => {
+        const tok = this.token(px, py).setScale(2.4);
+        tok.face(-0.4, 1);
+        m.add(tok);
+        this.tweens.add({ targets: tok, scale: 1, duration: 220, ease: 'Quad.easeIn', onComplete: () => {
+          const b = this.add.image(px, py, 'glow').setScale(1).setTint(0xff3020).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.9);
+          m.add(b);
+          this.tweens.add({ targets: b, scale: 4, alpha: 0, duration: 700, ease: 'Quad.easeOut', onComplete: () => b.destroy() });
+          this.cameras.main.shake(220, 0.007);
+          playSfx(this, 'dkSlam', { volume: 0.7, pitch: -900, minGapMs: 0 });
+        } });
+      });
+      this.time.delayedCall(3650, () => this.tweens.add({ targets: L, alpha: 0, duration: 420, onComplete: () => L.destroy() }));
+    });
   }
 
   // the map's clock: the track's own position while it plays, else the scene's
