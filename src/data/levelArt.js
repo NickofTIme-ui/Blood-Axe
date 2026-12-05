@@ -69,7 +69,7 @@ export const LEVEL_ART = {
     pieces: ['hanging_tree', 'kennels', 'rockslide',
       // the wood's traps (view/WoodTrapsView.js) and front ferns (view/WoodWeather.js), cut from
       // ChatGPT paintings by tools/cut-wood-art.py (2026-11-14); code-drawn without them
-      'trap_pine', 'trap_logpile', 'trap_logpile_loose', 'trap_log', 'trap_snare', 'trap_snare_sprung',
+      'trap_pine', 'trap_pine_stump', 'trap_pine_top', 'trap_logpile', 'trap_logpile_loose', 'trap_log', 'trap_snare', 'trap_snare_sprung',
       'trap_stakes', 'trap_stakes_open', 'pen_gate', 'fern_1', 'fern_2', 'fern_3',
       // round 2 (2026-11-16): the ford's deadfall, the Houndmaster's net (flying, fallen)
       'trap_deadfall', 'net_fly', 'net_down',

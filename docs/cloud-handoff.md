@@ -6,6 +6,12 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 5 December 2026 (cloud, thread "Soften straight tree edge"; Nick "GO GO GO"). ON MAIN. Gallows Wood's felled
+  notched pine: the standing stump ended on a dead straight line (one painting cropped at the notch).
+  `tools/split-pine-stump.py` now splits trap_pine.png into trap_pine_stump.png (torn splinters up out of the stump)
+  and trap_pine_top.png (matching sockets in the butt), clears the magenta fringe; WoodTrapsView uses them (falls back
+  to the old crop without them). Re-run the tool if trap_pine.png is repainted.
+
 - 4 December 2026 (cloud, thread "Soften the ground seam in Stables and North Gate"; branch claude/project-thread-cf9lid,
   NOT on main until Nick says push). STABLE GATE BAR ("please make this better"): new `view/GateBarFire.js` brings the
   burning bar to life (its painted flames flicker via PaintedFire, embers and smoke rise off it, a firelight pool on

@@ -23,7 +23,7 @@ const woodLit = (img, k = 1) => { if (img) lightProp(img, WOOD_LIGHT, k); return
 
 const BARK = artKey('wood', 'surf-log');
 // the painted traps (ChatGPT, 2026-11-14; tools/cut-wood-art.py): each falls back to code
-const ART = Object.fromEntries(['trap_pine', 'trap_logpile', 'trap_logpile_loose', 'trap_log', 'trap_snare',
+const ART = Object.fromEntries(['trap_pine', 'trap_pine_stump', 'trap_pine_top', 'trap_logpile', 'trap_logpile_loose', 'trap_log', 'trap_snare',
   'trap_snare_sprung', 'trap_stakes', 'trap_stakes_open', 'pen_gate', 'trap_deadfall', 'net_fly', 'net_down',
   'signal_lantern', 'signal_lantern_down', 'war_horn', 'war_horn_blow'].map((n) => [n, artKey('wood', n)]));
 // the painted signal lantern (ChatGPT, 2026-11-20; Nick: "the signal lantern needs GOOD ART"):
@@ -258,11 +258,15 @@ export class WoodTrapsView {
       // notch) stays standing; the rest hinges over at the notch (Nick, 2026-11-16: the trees
       // "awkwardly flop over": the whole tree, roots and all, used to tip over from the ground)
       const flip = (pr.fellDir ?? 1) > 0;
-      const stumpImg = s.add.image(0, 8, ART.trap_pine).setOrigin(SPOT.pine.x, SPOT.pine.y);
+      // The break isn't a ruled line: tools/split-pine-stump.py tears the painting along the
+      // notch, splinters standing up out of the stump, their sockets in the trunk's butt (Nick,
+      // 2026-12-05: "can the edge of the tree look more natural not a straight line")
+      const split = s.textures.exists(ART.trap_pine_stump) && s.textures.exists(ART.trap_pine_top);
+      const stumpImg = s.add.image(0, 8, split ? ART.trap_pine_stump : ART.trap_pine).setOrigin(SPOT.pine.x, SPOT.pine.y);
       const sc = 430 / stumpImg.height; stumpImg.setScale(sc).setFlipX(flip);
       const FH = stumpImg.frame.height; const FW = stumpImg.frame.width;
       const cut = SPOT.pine.y * FH - PINE_HINGE / sc; // (the notch's row in the painting)
-      stumpImg.setCrop(0, cut, FW, FH - cut);
+      if (!split) stumpImg.setCrop(0, cut, FW, FH - cut);
       woodLit(stumpImg, 1.05);
       const stump = s.add.container(pr.x, pr.z - (pr.y ?? 0)).setDepth(pr.z - 0.1).add(stumpImg);
       // its roots in the mud: a soft dark pool and a little kicked-up dirt, not a flat ring
@@ -270,8 +274,8 @@ export class WoodTrapsView {
       shadow.setVisible(false);
       // the hinge: the container sits at the notch; the trunk hangs off it, foot where it was
       c.setY(pr.z - (pr.y ?? 0) + 8 - PINE_HINGE);
-      const img = s.add.image(0, PINE_HINGE, ART.trap_pine).setOrigin(SPOT.pine.x, SPOT.pine.y).setScale(sc).setFlipX(flip);
-      img.setCrop(0, 0, FW, cut + 2);
+      const img = s.add.image(0, PINE_HINGE, split ? ART.trap_pine_top : ART.trap_pine).setOrigin(SPOT.pine.x, SPOT.pine.y).setScale(sc).setFlipX(flip);
+      if (!split) img.setCrop(0, 0, FW, cut + 2);
       woodLit(img, 1.05);
       c.add(img);
       const v = { c, stump, notch: s.add.graphics().setY(PINE_HINGE - 8), shadow, H, W, hits: 0, fallen: false, painted: true, hingeY: c.y };
