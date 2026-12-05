@@ -45,6 +45,15 @@ pushed; objects borrow from Documents\blood-axe via .git/objects/info/alternates
 grant folder access, stage `.git/HEAD`, `.git/logs/HEAD` and every loose object under `.git/objects/??/`,
 copy them into a cloud clone's `.git/objects`, then cherry-pick the commits listed in logs/HEAD.
 
+- 5 December 2026 (cloud, thread "Animate the caged prisoners"; Nick "push all one by one"). GALLOWS WOOD CAGE CARTS
+  are alive: both carts now use one ChatGPT cart painted EMPTY (assets/env/wood/cage_empty.webp, made from cage_wenna by
+  tools/bake-empty-cage-cart.py) with its bars cut out as a front layer (cage_cart_bars.webp); the prisoners kneel
+  between them on their own six-pose ChatGPT sheets (assets/sprites/npc/caged_{man,woman,old,wenna}.png, laid by
+  tools/bake-caged-row.py: grip, rattle, beg, cower, look, hope). view/CageCartView.js drives them: they cower and
+  look toward the Ashen when foes are near, beg toward a hero and rattle the bars (the cart shakes), clasp hands while
+  the lock is picked, look about when it's quiet. Old cage_tanners/cage_wenna kept as fallback. Level 6 Black Keep
+  cells still use the older drawn captive figures.
+
 - 5 December 2026 (cloud, thread "Fix straight-line rain pattern"; Nick "go"). ON MAIN, not on itch: Gallows Wood
   rain and mist redone in view/WoodWeather.js. Rain = three depth sheets (far behind the fighters, middle, big soft
   near streaks), each streak its own length/speed/thickness/alpha/lean, random respawn, gusting wind, slides against
