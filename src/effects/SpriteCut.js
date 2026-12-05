@@ -722,7 +722,15 @@ export class SpriteCuts {
     this.seams=this.seams.filter(s=>{
       if(s.a.dead||s.b.dead||!s.link.step()){s.g.destroy();return false;}
       const [a,b]=s.link.ends();
-      s.g.clear().lineStyle(4,0x641b20,Math.min(s.a.cont.alpha,s.b.cont.alpha)).lineBetween(a.x,a.y,b.x,b.y);
+      // (a strand of torn flesh that sags under its own weight and thins in the middle,
+      // never a ruler-straight bar: Nick 2026-12-05)
+      const al=Math.min(s.a.cont.alpha,s.b.cont.alpha),len=Math.hypot(b.x-a.x,b.y-a.y);
+      const sag=Math.min(26,6+len*0.35),mx=(a.x+b.x)/2+(s.bow??=Math.random()*6-3),my=(a.y+b.y)/2+sag;
+      s.g.clear();
+      let px=a.x,py=a.y;
+      for(let i=1;i<=10;i++){const t=i/10,u=1-t,x=u*u*a.x+2*u*t*mx+t*t*b.x,y=u*u*a.y+2*u*t*my+t*t*b.y;
+        const w=1.4+3.2*Math.abs(t-0.55)*2;
+        s.g.lineStyle(w,0x5a1219,al).lineBetween(px,py,x,y).lineStyle(Math.max(0.6,w*0.35),0x9a2a2a,al*0.7).lineBetween(px,py-w*0.2,x,y-w*0.2);px=x;py=y;}
       return true;
     });
     const gore = this.scene.gore;

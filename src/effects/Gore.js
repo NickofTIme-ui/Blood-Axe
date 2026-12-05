@@ -40,6 +40,12 @@ export class Gore {
       tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
       const w=Math.floor(src.width/2),h=Math.floor(src.height/2);
       for(let i=0;i<4;i++)if(!tex.has(`ink-${i}`))tex.add(`ink-${i}`,0,(i%2)*w,Math.floor(i/2)*h,w,h);
+      // the painted droplet (top left) cut tight to its paint, so it is drawn at its own
+      // shape and never squashed into a rod: the whole teardrop for fast drops, and just its
+      // round head for slow ones (sheet is 1254 square: the drop sits at 57..577 x 221..389)
+      const k=w/627;
+      if(!tex.has('ink-drop'))tex.add('ink-drop',0,57*k,221*k,520*k,168*k);
+      if(!tex.has('ink-bead'))tex.add('ink-bead',0,57*k,221*k,240*k,168*k);
       this.bloodArt=true;
     }
     this.drops = []; // flying blood, gibs and sparks
@@ -121,13 +127,23 @@ export class Gore {
       old.img.destroy();
     }
     const blood=this.bloodArt&&texture==='dot'&&decal&&!material;
-    const streak=blood&&Math.hypot(vx,vh)>230;
-    const img = this.scene.add.image(x, z - h, blood?'blood-ink-sheet':texture,blood?`ink-${streak?1:0}`:undefined).setTint(blood?0xffffff:tint).setScale(scale);
-    const bloodWidth=blood?(streak?rand(30,52):rand(10,18))*scale:0;
-    // Broaden fast painted jets across their direction of travel; keep their
-    // length, artwork, motion, droplet count and floor splashes unchanged.
-    if(blood)img.setDisplaySize(bloodWidth,rand(8,14)*scale*(streak?1.8:1)).setRotation(Math.atan2(vz-vh,vx));
-    this.drops.push({ img, x, z, h, vx, vz, vh, scale, decal, life, spin, material,blood,bloodWidth });
+    // (Nick 2026-12-05: blood flew as ruler-straight lines. The jet painting was squashed
+    // to a sliver, so its streaks read as parallel rods. Now every drop is the painted
+    // droplet at its own shape: round head leading, tail trailing, turning with its arc
+    // as gravity bends it, a little longer while it is fast. Mostly small, a few big.)
+    const fast=blood&&Math.hypot(vx,vh)>260;
+    const img = this.scene.add.image(x, z - h, blood?'blood-ink-sheet':texture,blood?(fast?'ink-drop':'ink-bead'):undefined).setTint(blood?0xffffff:tint).setScale(scale);
+    const thick=blood?(Math.random()<0.12?rand(7,11):rand(2.6,6))*Math.max(0.45,scale):0;
+    const d={ img, x, z, h, vx, vz, vh, scale, decal, life, spin, material, blood, thick, aspect: fast?520/168:240/168 };
+    if(blood){img.setFlipX(true);this.shapeDrop(d);}
+    this.drops.push(d);
+  }
+
+  // a flying drop: its length from its speed (a fast one draws out, a slow one rounds up),
+  // pointing the way it is going right now
+  shapeDrop(d){
+    const sp=Math.hypot(d.vx,d.vh);
+    d.img.setDisplaySize(d.thick*d.aspect*(0.8+Math.min(0.55,sp/1400)),d.thick).setRotation(Math.atan2(d.vz-d.vh,d.vx));
   }
 
   // A spray of blood. dir = direction the hit was travelling (-1/1).
@@ -450,7 +466,7 @@ export class Gore {
       d.h += d.vh * dt;
       d.life--;
       if (d.spin) d.img.rotation += d.spin * dt;
-      if(d.blood)d.img.setRotation(Math.atan2(d.vz-d.vh,d.vx));
+      if(d.blood)this.shapeDrop(d);
 
       // (on a stage with ledges it lands on whatever is under it; the floor's stains are
       // only for the floor: a drop that lands on a ledge just soaks in)
