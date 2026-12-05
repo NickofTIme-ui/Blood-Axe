@@ -226,6 +226,8 @@ const COMMON = {
   missile: { needs: ['fly'], frames: seq('fly', [1, 2, 3, 4]), fps: 10, loop: true },
   nabbed: { needs: ['scruff'], frames: seq('scruff', [1]) },
   marched: { needs: ['scruff'], frames: seq('scruff', [2, 3, 4, 5]), fps: 10, loop: true },
+  // his blow turned on a guard or a parry (view/Recoil.js), when painted
+  recoil: { needs: ['recoil'], frames: seq('recoil', [0, 1, 2, 3, 4, 5]) },
 };
 
 export const ENEMY_ANIMS = {
@@ -362,4 +364,26 @@ const FEAR = ['fleeB', 'cowerB', 'fleeF', 'cowerF', 'fleeN', 'cowerN'];
 for (const id of ['siegeguard', 'stonebreaker', 'warden5', 'ironclad', 'arbalest', 'overseer', 'wagonmaster', 'hornblower', 'woodsman', 'executioner']) {
   const wide = ENEMY_STRIPS[id].walk?.wide;
   for (const n of FEAR) ENEMY_STRIPS[id][n] = { ...set(id)[n], ...(wide ? { wide } : {}) };
+}
+
+// thrown back off a hero's guard (view/Recoil.js; Nick 2026-12-05: "they just shake frozen"):
+// 0 his ready stance (the size), 1 jolted as his blade bounces off, 2 weapon knocked wide,
+// chest open, leaning back, 3 stumbling a step back, 4 dazed, guard down, 5 bringing his
+// guard back up. ChatGPT, 2026-12-05 (prompt: docs/enemy-recoil-art-prompts.md). Optional:
+// without it his hit pose, walk (backwards) and stance stand in.
+// where each pose stands: his hips (arms and weapons fly every way in these poses, and the
+// importer's chest band would put the body somewhere else each frame). Measured by
+// tools/recoil-centers.html.
+export const RECOIL_CENTERS = {
+  grunt: [0.0886, 0.2454, 0.4318, 0.5894, 0.7523, 0.8967],
+  stalker: [0.0765, 0.2331, 0.4125, 0.5846, 0.7451, 0.9009],
+  butcher: [0.0761, 0.236, 0.4123, 0.5932, 0.748, 0.9132],
+  ghoul: [0.0793, 0.2327, 0.4288, 0.5843, 0.7533, 0.9127],
+  penitent: [0.089, 0.2362, 0.4105, 0.6029, 0.76, 0.9186],
+  berserker: [0.081, 0.237, 0.3937, 0.5816, 0.7575, 0.9197],
+};
+export const RECOIL_DRAWN = ['grunt', 'stalker', 'butcher', 'ghoul', 'penitent', 'berserker'];
+for (const id of RECOIL_DRAWN) {
+  if (!ENEMY_STRIPS[id]) continue;
+  ENEMY_STRIPS[id].recoil = { file: `${DIR}/${id}_recoil.png`, frames: 6, ref: 0, centers: RECOIL_CENTERS[id], ground: 'drawn', optional: true, ...(ENEMY_STRIPS[id].walk?.wide ? { wide: ENEMY_STRIPS[id].walk.wide } : {}) };
 }

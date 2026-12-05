@@ -316,13 +316,17 @@ export class ArenaScene extends Phaser.Scene {
     });
     ev.on('block', (e) => {
       this.gore.spark(e.x, e.z, e.h, 0xfff2a0, 8);
-      this.fx.shake(1, 4);
       playSfx(this, BLOCK_SOUNDS, { volume: 0.8 }); // (block-clash, or one of Nick's)
+      // an enemy's blade jarred back off the guard (combat/CombatSystem.js REBOUND): hot
+      // steel thrown off the edge, a heavier knock, a nudge of the camera, his grunt
+      if (e.rebound) this.guardClash(e, false);
+      else this.fx.shake(1, 4);
     });
     ev.on('parry', (e) => {
       this.gore.spark(e.x, e.z, e.h, 0xffffff, 22);
-      this.fx.shake(3, 8);
       playSfx(this, PARRY, { volume: 1, spread: 80, minGapMs: 40 }); // Nick's parry takes (2026-11-30)
+      if (e.kind === 'melee' && e.attacker && e.attacker.team !== 'player') this.guardClash(e, true);
+      else this.fx.shake(3, 8);
       this.callout('PARRY!', '#ffffff');
     });
     ev.on('guardBreak', (e) => {
@@ -628,6 +632,49 @@ export class ArenaScene extends Phaser.Scene {
       });
     }
     if (f?.team === 'player') this.callout(n === 1 ? 'SHOULDER SMASH!' : `RAN THROUGH ${n}!`, '#ffd24a');
+  }
+
+  // A blow turned on a hero's guard (parry: true when he knocked it wide). The painted
+  // spark is the caller's; this is the rest of the clash: a shower of hot steel thrown off
+  // the edges the way the man is thrown, a white ring off a parry, a deep knock under the
+  // ring of the steel and his heel going back, a short shove of the camera, a quick zoom
+  // punch off a parry, and the man's own grunt.
+  guardClash(e, parry) {
+    const x = e.x, y = e.z - e.h, dir = e.dir || 1;
+    const back = -dir; // the way the attacker is thrown
+    const n = parry ? 16 : 8;
+    for (let i = 0; i < n; i++) {
+      this.gore.spawn({
+        x: x + (Math.random() - 0.5) * 6, z: e.z + (Math.random() - 0.5) * 6, h: e.h + (Math.random() - 0.5) * 8,
+        vx: (back * (0.35 + Math.random() * 0.9) + (Math.random() - 0.5) * 0.9) * (parry ? 330 : 240),
+        vz: (Math.random() - 0.5) * 60, vh: 60 + Math.random() * (parry ? 300 : 210),
+        tint: Math.random() < 0.5 ? 0xffd27a : 0xfff4d0, scale: 0.16 + Math.random() * 0.2, decal: false, life: 10 + Math.floor(Math.random() * 12),
+      });
+    }
+    if (parry) {
+      const ring = this.add.ellipse(x, y, 20, 20, 0xffffff, 0).setStrokeStyle(3, 0xffffff, 0.95)
+        .setDepth(DEPTH.popups - 2).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: ring, scaleX: 4.2, scaleY: 2.6, alpha: 0, duration: 230, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    }
+    const flash = this.add.circle(x, y, parry ? 20 : 12, 0xfff6d8, parry ? 0.75 : 0.5).setDepth(DEPTH.popups - 2).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: flash, scale: parry ? 2.4 : 1.7, alpha: 0, duration: parry ? 130 : 90, onComplete: () => flash.destroy() });
+    playSfx(this, 'dkPop', { volume: parry ? 0.55 : 0.4, pitch: parry ? -500 : -250, spread: 120, minGapMs: 40 }); // the knock of it up his arms
+    if (e.rebound !== 'jolt') this.time.delayedCall(parry ? 170 : 110, () => playSfx(this, 'kick', { volume: parry ? 0.35 : 0.2, pitch: -1500, spread: 150, minGapMs: 60 })); // his heel going back
+    this.fx.shake(parry ? 4 : 2.5, parry ? 10 : 6);
+    // the camera shoved a few pixels the way he went (the follow eases it there and back)
+    const cam = this.cameras.main;
+    if (!this.camNudge) {
+      const ox = cam.followOffset.x;
+      this.camNudge = true;
+      cam.setFollowOffset(ox - back * (parry ? 14 : 8), cam.followOffset.y);
+      this.time.delayedCall(parry ? 110 : 70, () => { cam.setFollowOffset(ox, cam.followOffset.y); this.camNudge = false; });
+    }
+    if (parry) {
+      cam.zoomTo(this.baseZoom * 1.03, 45, 'Quad.easeOut', true);
+      this.time.delayedCall(140, () => cam.zoomTo(this.baseZoom, 240, 'Quad.easeOut', true));
+    }
+    const A = e.attacker;
+    if (A && (parry || Math.random() < 0.45)) voicePain(this, A, { big: parry });
   }
 
   kickImpact(x, z, h, dir) {

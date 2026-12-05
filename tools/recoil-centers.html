@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>Recoil strip centres</title>
+<pre id="out"></pre>
+<script type="module">
+// Where each pose of a recoil strip stands (data/enemyStrips.js RECOIL_CENTERS): the hips,
+// not the chest. The importer's own figure finding, with its torso band moved down to the
+// belt-to-knee band (arms and weapons fly every way in these poses). ?ids=grunt,stalker
+const base = new URL('../src/view/', location.href).href;
+let src = await (await fetch(base + 'stripImporter.js')).text();
+src = src.replace("from './woundPaint.js'", `from '${base}woundPaint.js'`)
+  .replace('y < y0 + Math.round(hh * 0.6); y++) {', 'y < y0 + Math.round(hh * 0.75); y++) {')
+  .replace('y = y0 + Math.round(hh * 0.25);', 'y = y0 + Math.round(hh * 0.5);')
+  .replace('figs.push({ i, x0, x1, y0, y1, cx });', 'figs.push({ i, x0, x1, y0, y1, cx }); (globalThis.CX ??= []).push(+(cx / W).toFixed(4));');
+const mod = await import(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+const ids = (new URLSearchParams(location.search).get('ids') ?? 'grunt').split(',');
+const out = {};
+for (const id of ids) {
+  const img = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = `../assets/enemies/strips/${id}_recoil.png`; });
+  globalThis.CX = [];
+  mod.importCharacterStrip(img, { frames: 6, target: 120, res: 2, ref: 0, ground: 'drawn' }, null);
+  out[id] = globalThis.CX;
+}
+document.getElementById('out').textContent = JSON.stringify(out);
+window.result = out;
+</script>

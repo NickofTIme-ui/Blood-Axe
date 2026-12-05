@@ -6,7 +6,7 @@
 
 import { SETTINGS } from '../config/settings.js';
 import { toWorldBox, overlaps, contactPoint } from './Boxes.js';
-import { movePhase } from './MoveRunner.js';
+import { movePhase, totalFrames } from './MoveRunner.js';
 import { chooseFatality, chooseMaim } from './Fatality.js';
 
 const BLADES_CUT = new Set(['slash', 'chop', 'cleave']); // (as in Fatality.js: a blade's kill stays a kill)
@@ -39,6 +39,24 @@ function hasSuperArmor(f) {
   if (f.stats.machine) return true; // (a war machine: iron doesn't flinch; the Ore Crusher)
   return !!f.move?.superArmor && ATTACK_STATES.includes(f.state) &&
     movePhase(f.move, f.fsm.frame) !== 'recovery';
+}
+
+// REBOUND (Nick, 2026-12-05: "when you block guys they just shake frozen"): an enemy's
+// blade turned on a hero's guard jars back off it. He is thrown out of his swing (a
+// combo is cut short), rocks back a step and only then recovers: never sooner than his
+// own swing would have let him (so blocking doesn't make him faster), and a few frames
+// later than that, the opening to answer him. No counter bonus: that's the parry's. A
+// boss, or a man in a super-armoured swing, only jolts (the view) and carries on.
+export const REBOUND = { extra: 8, min: 16, max: 40 };
+function rebound(a, dir, frame) {
+  if (a.team === 'player' || !a.alive || !a.move || !ATTACK_STATES.includes(a.state)) return null;
+  const recoil = { kind: 'block', dir: -dir, at: frame };
+  if (a.stats.boss || hasSuperArmor(a) || a.stats.machine) { a.jolt = recoil; return 'jolt'; }
+  const left = Math.max(0, totalFrames(a.move) - a.fsm.frame);
+  const frames = Math.max(REBOUND.min, Math.min(REBOUND.max, left + REBOUND.extra));
+  a.fsm.change('stagger', { frames, recoil });
+  a.vx = -dir * 90;
+  return 'rebound';
 }
 
 export class CombatSystem {
@@ -156,7 +174,8 @@ export class CombatSystem {
       def.hitstop = FEEL.parryHitstop;
       if (melee) {
         attacker.hitstop = FEEL.parryHitstop;
-        attacker.fsm.change('stagger', { frames: attacker.stats.staggerFrames });
+        // (knocked wide and stumbling back, then stood there open: view/SpriteEnemyView.js)
+        attacker.fsm.change('stagger', { frames: attacker.stats.staggerFrames, recoil: { kind: 'parry', dir: -dir, at: this.world.frame } });
         attacker.vx = -dir * 150;
       } else if (ctx.projectile) {
         ctx.projectile.alive = false;
@@ -197,6 +216,7 @@ export class CombatSystem {
       def.vx = dir * (move.knockback?.x ?? 60) * 0.5;
       def.hitstop = Math.round((move.hitstop ?? 4) * 0.6);
       if (melee) attacker.hitstop = def.hitstop;
+      if (melee) event.rebound = rebound(attacker, dir, this.world.frame);
       bus.emit('block', event);
       return;
     }
@@ -205,7 +225,7 @@ export class CombatSystem {
     // answering a perfect dodge (the Rogue's shadow window): a counter, and it EXPOSES him
     const shadow = attacker?.shadowTarget === def && this.world.frame <= (attacker.shadowUntil ?? -1);
     if (shadow) attacker.shadowTarget = null;
-    const counter = def.state === 'stagger' || def.state === 'guardBreak' || shadow;
+    const counter = (def.state === 'stagger' && def.recoil?.kind !== 'block') || def.state === 'guardBreak' || shadow;
     const mult = (melee ? attacker.stats.meleeMult : attacker.stats.magicMult) * armMult(attacker);
     // the Rogue's mark: her own hits +bonus; ANOTHER player's hit is a SUPER CRITICAL
     const marked = def.exposed > 0 && attacker?.team === 'player';

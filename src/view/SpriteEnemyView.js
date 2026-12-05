@@ -10,6 +10,7 @@
 //
 // Frames are imported at res 2 (twice the detail) and drawn at half scale.
 
+import { recoilBeat, recoilCell, recoilBody, joltBody } from './Recoil.js';
 import { EnemyView } from './EnemyView.js';
 import { movePhase } from '../combat/MoveRunner.js';
 import { P as ART_PX } from './enemyArt.js';
@@ -157,7 +158,12 @@ export class SpriteEnemyView {
       case 'block':
       case 'parry': return A.block.frames[0];
       case 'hitstun': return fr < 10 ? A.hit.frames[0] : A.idle.frames[0];
-      case 'stagger':
+      case 'stagger': {
+        // knocked back off a guard or a parry: jolt, stumble, daze, guard up (view/Recoil.js)
+        const b = recoilBeat(f);
+        if (b) return recoilCell(b, A);
+        return A.hit.frames[0];
+      }
       case 'burning':
       case 'guardBreak': return A.hit.frames[0];
       case 'knockdown':
@@ -379,6 +385,10 @@ export class SpriteEnemyView {
       s.setTint(0xdde6ff); // a blow glanced off his plate (combat/GatesArmor.js)
     } else if (winding) {
       // (the red edge, set above)
+    } else if (st === 'stagger' && f.recoil) {
+      // off a parry, stood there open: a slow warm pulse says HIT HIM NOW (none off a plain block)
+      const b = recoilBeat(f);
+      if (b?.kind === 'parry' && (b.phase === 'dazed' || b.phase === 'stumble') && Math.floor(fr / 7) % 2 === 0) s.setTint(0xffe6a8);
     } else if ((st === 'stagger' || st === 'guardBreak') && Math.floor(fr / 4) % 2 === 0) {
       s.setTint(0xffe080);
     }
@@ -503,7 +513,14 @@ export class SpriteEnemyView {
       } else if (f.health <= 0 && kind === 'throat') angle = -9 - Math.sin(fr * 0.9) * 2.5;
       else if (f.health <= 0 && kind === 'impale') angle = -5 - Math.sin(fr * 0.7) * 2;
     }
-    if (st === 'stagger' || st === 'guardBreak') angle = Math.sin(fr * 0.35) * 4;
+    const rb = st === 'stagger' ? recoilBeat(f) : null;
+    if (rb) {
+      const o = recoilBody(rb, !!A.recoil);
+      angle = o.lean; dx = o.shove; dy = o.bob;
+    } else if (st === 'stagger' || st === 'guardBreak') angle = Math.sin(fr * 0.35) * 4;
+    // a boss's blow turned on a guard: he jolts and carries on
+    const jb = !rb && ATTACKS.includes(st) ? joltBody(f, tick) : null;
+    if (jb) { angle += jb.lean; dx += jb.shove; }
     // knocked flying: the whole painted body tips back on the way up, over on the way down
     if (st === 'knockdown' && f.lyingSince === null && f.hitstop === 0) angle = Math.max(-14, Math.min(8, -f.vh / 30));
     // struck dead on his feet: rocked back by the blow, then tipping over as he goes down

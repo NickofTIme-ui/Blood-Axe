@@ -312,6 +312,44 @@ test('parry staggers the attacker', () => {
   assert(t.d.state === 'stagger', `grunt should be staggered, is ${t.d.state}`);
 });
 
+test('a blocked enemy blow rebounds: thrown back out of his swing, no sooner than it ended, no counter bonus', () => {
+  const t = setup({ dummyScript: { 1: ['attack'] }, hold: { block: true } });
+  t.p.facing = 1;
+  const blocks = [];
+  t.world.events.on('block', (e) => blocks.push(e));
+  t.run(40);
+  assert(blocks.length === 1 && blocks[0].rebound === 'rebound', `blocked and rebounded (${blocks.map((b) => b.rebound)})`);
+  assert(t.d.state === 'stagger' && t.d.recoil?.kind === 'block', `grunt thrown back (${t.d.state}, ${t.d.recoil?.kind})`);
+  assert(t.d.vx * t.d.facing < 0 || t.d.x > 460, 'pushed back away from the hero');
+  const m = t.d.stats.moves.light1;
+  const blockedAt = t.world.frame;
+  let freed = null;
+  for (let i = 0; i < 80 && freed === null; i++) { t.world.tick(); if (t.d.state !== 'stagger') freed = t.world.frame; }
+  assert(freed !== null && freed - blockedAt >= m.recovery, `he recovers no sooner than his swing would have (${freed - blockedAt} vs ${m.recovery})`);
+});
+
+test('a blocked boss blow only jolts him: he carries on with it', () => {
+  const t = setup({ dummyScript: { 1: ['attack'] }, hold: { block: true } });
+  t.d.stats = { ...t.d.stats, boss: true };
+  t.p.facing = 1;
+  const blocks = [];
+  t.world.events.on('block', (e) => blocks.push(e));
+  t.run(40);
+  assert(blocks[0]?.rebound === 'jolt', `jolt (${blocks[0]?.rebound})`);
+  assert(t.d.state !== 'stagger', `not stopped (${t.d.state})`);
+});
+
+test('parried: the attacker stumbles back into an open stagger (the counter bonus stands)', () => {
+  const t = setup({ dummyScript: { 1: ['attack'] } });
+  t.p.facing = 1;
+  t.p.controller.script = { 28: ['block'] };
+  t.run(40);
+  assert(t.d.state === 'stagger' && t.d.recoil?.kind === 'parry', `parried stagger (${t.d.recoil?.kind})`);
+  const x0 = t.d.x;
+  t.run(12);
+  assert(t.d.x > x0 + 8, `stumbles back (${(t.d.x - x0).toFixed(1)})`);
+});
+
 test('riposte: the first hit after a parry is a sure, heavier critical; later hits are plain', () => {
   const t = setup({ dummyScript: { 1: ['attack'] } });
   t.d.stats = { ...t.d.stats, maxHealth: 1e4 }; t.d.health = 1e4;

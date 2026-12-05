@@ -1,0 +1,70 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Recoil preview</title>
+<style>body{background:#1b1714;color:#ddd;font:13px sans-serif;margin:0}canvas{display:block}</style></head>
+<body>
+<!-- Plays an enemy's blocked / parried recoil the way the game does (view/Recoil.js on top of
+     his cut strips; the sim's stagger slide from entities/fighterStates.js), for checking the
+     art and the motion without starting a level.
+     ?id=grunt&kind=parry|block&film=1 (film: a strip of frames instead of playing) -->
+<canvas id="c"></canvas>
+<script type="module">
+import { importCharacterStrip, FRAME } from '../src/view/stripImporter.js';
+import { RECOIL_CENTERS } from '../src/data/enemyStrips.js';
+import { recoilBeat, recoilCell, recoilBody, RECOIL } from '../src/view/Recoil.js';
+const q = new URLSearchParams(location.search);
+const id = q.get('id') ?? 'grunt', kind = q.get('kind') ?? 'parry', film = q.get('film');
+const useArt = q.get('art') !== '0';
+const load = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `../assets/enemies/strips/${id}_${n}.png`; });
+const R = 2, target = 120;
+const cut = async (n, frames, extra = {}) => { const im = await load(n); return im ? importCharacterStrip(im, { frames, target, res: R, ref: 0, ...extra }, null) : null; };
+const strips = { react: await cut('react', 6), walk: await cut('walk', 8, { align: 'median', ground: 'drawn' }), atk1: await cut('atk1', 5, { ground: 'drawn' }), recoil: useArt ? await cut('recoil', 6, { centers: RECOIL_CENTERS[id], ground: 'drawn' }) : null };
+const ref = (s, i) => ({ s, i });
+const A = { idle: { frames: [ref('react', 0)] }, block: { frames: [ref('react', 2)] }, hit: { frames: [ref('react', 3)] },
+  walk: { frames: [0, 1, 1, 2, 3, 4, 5, 5, 6, 7].map((i) => ref('walk', i)) } };
+if (strips.recoil) A.recoil = { frames: [0, 1, 2, 3, 4, 5].map((i) => ref('recoil', i)) };
+// the timeline: his swing (atk1: 0 1 wind-up, 2 strike), the freeze, then the stagger
+const stun = kind === 'parry' ? 50 : 22, freeze = kind === 'parry' ? 12 : 3;
+const T = [];
+for (let t = 0; t < 14; t++) T.push({ pose: ref('atk1', t < 7 ? 0 : t < 12 ? 1 : 2), lean: 0, shove: 0, bob: 0, x: 0 });
+for (let t = 0; t < freeze; t++) T.push({ ...T.at(-1), freeze: true });
+let x = 0, vx = (kind === 'parry' ? 150 : 90);
+const f = { state: 'stagger', recoil: { kind }, stunFrames: stun, fsm: { frame: 0 } };
+for (let fr = 1; fr <= stun; fr++) {
+  f.fsm.frame = fr;
+  const steps = kind === 'parry' ? 22 : 10;
+  vx = fr <= steps ? (kind === 'parry' ? 150 : 90) * (1 - fr / steps) ** 1.5 : vx * 0.85;
+  x += vx / 60;
+  const b = recoilBeat(f); const o = recoilBody(b, !!A.recoil);
+  T.push({ pose: recoilCell(b, A), ...o, x, beat: b.phase });
+}
+for (let t = 0; t < 10; t++) T.push({ pose: ref('react', 0), lean: 0, shove: 0, bob: 0, x });
+const FW = strips.react.fw, FH = strips.react.fh, AX = FRAME.AX * R, AY = FRAME.AY * R;
+const c = document.getElementById('c'), g = c.getContext('2d');
+const S = 0.5; // drawn at half (the game draws res 2 at k = 1/res)
+const draw = (t, ox, oy) => {
+  const e = T[t]; const st = strips[e.pose.s]; if (!st) return;
+  const fw = st.fw;
+  // he faces LEFT at the hero (facing -1): back = +x
+  const py = oy + (e.bob ?? 0);
+  g.save(); g.translate(ox + (e.x - (e.shove ?? 0)), py); g.rotate(-(e.lean ?? 0) * Math.PI / 180); g.scale(-S, S);
+  g.drawImage(st.canvas, e.pose.i * fw, 0, fw, st.fh, -AX - (fw - FW) / 2, -AY, fw, st.fh);
+  g.restore();
+  // the hero's guard (a marker): a steel bar where the blade lands
+  g.fillStyle = '#9aa4b0'; g.fillRect(ox - 70, oy - 70, 6, 50);
+  g.fillStyle = '#ccc'; g.fillText(`${t} ${e.freeze ? 'FREEZE' : e.beat ?? ''}`, ox - 60, oy + 24);
+};
+if (film) {
+  const every = +(q.get('every') ?? 3), cols = 10; const picks = T.map((_, i) => i).filter((i) => i % every === 0);
+  const cw = 150, ch = 160; c.width = cols * cw; c.height = Math.ceil(picks.length / cols) * ch;
+  g.fillStyle = '#1b1714'; g.fillRect(0, 0, c.width, c.height);
+  picks.forEach((t, k) => { const ox = (k % cols) * cw + 95, oy = Math.floor(k / cols) * ch + 135; g.fillStyle = '#2a241f'; g.fillRect(ox - 95, oy + 2, cw - 2, 2); draw(t, ox, oy); });
+  window.done = true;
+} else {
+  c.width = 420; c.height = 220; let t = 0;
+  window.drawAt = (k) => { g.fillStyle = '#1b1714'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#2a241f'; g.fillRect(0, 196, 420, 3); draw(k, 200, 195); return c.toDataURL('image/png'); };
+  window.frames = T.length;
+  if (!q.get('still')) setInterval(() => { window.drawAt(t); t = (t + 1) % T.length; }, 1000 / 60);
+  window.done = true;
+}
+window.T = T;
+</script></body></html>

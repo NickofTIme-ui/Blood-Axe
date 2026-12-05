@@ -317,9 +317,14 @@ function makeStunState() {
   return {
     enter(f, p) {
       f.stunFrames = p.frames ?? 20;
+      f.recoil = p.recoil ?? null; // (stagger: knocked back off a guard or a parry, combat/CombatSystem.js)
     },
     update(f, frame) {
-      friction(f, 0.85);
+      // thrown back off the guard: a stumbling step or two (more off a parry), then he stands
+      const r = f.recoil;
+      const steps = r ? (r.kind === 'parry' ? 22 : 10) : 0;
+      if (r && frame <= steps) f.vx = r.dir * (r.kind === 'parry' ? 150 : 90) * (1 - frame / steps) ** 1.5;
+      else friction(f, 0.85);
       if (frame >= f.stunFrames) f.fsm.change('idle');
     },
   };
