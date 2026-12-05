@@ -342,7 +342,7 @@ export const STAGE_GATES = {
       "props": [
         {
           "kind": "crate",
-          "x": 5100,
+          "x": 5780,
           "z": 300,
           "drop": "health"
         },
@@ -379,7 +379,7 @@ export const STAGE_GATES = {
           "type": "ballista",
           "crew": "vincent",
           "if": "saved:vincent",
-          "x": 4960,
+          "x": 5300,
           "z": 400,
           "first": 170
         },
@@ -526,6 +526,8 @@ export const STAGE_GATES = {
           "if": "saved:vincent",
           "x": 8060,
           "z": 400,
+          "cartShift": 170,
+          "noIntro": true,
           "when": "phase:walls",
           "bossShot": "iron"
         }

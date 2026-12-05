@@ -141,7 +141,7 @@ export function drawScorpion(sv, hz) {
     if (a) {
       const f = Math.max(0, Math.min(1, (hz.t - a.from) / Math.max(1, a.fire - a.from)));
       const col = f < 0.6 ? 0xffd070 : 0xff4a2a;
-      const x0 = hz.x + (SPRITES['scorpion-cart'] ? CART.w * k * 0.5 : 60 * BIG); const x1 = Math.max(x0 + 200, cam.right + 40);
+      const x0 = hz.x + (SPRITES['scorpion-cart'] ? ((hz.cartShift ?? 0) + CART.w * 0.5) * k : 60 * BIG); const x1 = Math.max(x0 + 200, cam.right + 40);
       const ly = a.z - ground(x0, a.z);
       lane.fillStyle(col, 0.08 + 0.18 * f).fillRect(x0, ly - 10, x1 - x0, 20);
       lane.lineStyle(2, col, 0.35 + 0.5 * f).lineBetween(x0, ly - 10, x1, ly - 10).lineBetween(x0, ly + 10, x1, ly + 10);
@@ -175,7 +175,7 @@ export function drawScorpion(sv, hz) {
   let boltIndex=0;
   // the bolts in flight
   for (const b of hz.bolts ?? []) {
-    if (hz.cartDrawn && b.x < hz.x + CART.w * k * 0.45) continue; // (still in the groove: the cart's own art shows it)
+    if (hz.cartDrawn && b.x < hz.x + ((hz.cartShift ?? 0) + CART.w * 0.45) * k) continue; // (still in the groove: the cart's own art shows it)
     const by = b.z - ground(b.x, b.z) - b.h;
     bolts.setDepth(b.z + 1);
     bolts.fillStyle(0xffffff, 0.18).fillRect(b.x - 220, by - 2, 200, 4); // (its streak)
@@ -216,6 +216,8 @@ function pushedCart(s, hz, g, ex, y, z, k, t) {
   const W = CART.w * k; const H = (W * C.fh) / C.fw;
   // the turn, then the push into place (view time; a fight already under way skips it)
   let f = t - (hz.vIntroT0 ??= t);
+  if (hz.noIntro) f = CART.turn + CART.push; // (Malgor's yard: it's already turned, he just waits at it)
+  ex += (hz.cartShift ?? 0) * k; // (drawn forward of its firing point where the yard's left edge would hide him)
   if (hz.aim || hz.recoil > 0 || hz.bolts?.length) { f = Math.max(f, CART.turn + CART.push); hz.vIntroT0 = t - f; }
   const turnP = clamp01(f / CART.turn);
   const pushP = clamp01((f - CART.turn) / CART.push);
