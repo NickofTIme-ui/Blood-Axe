@@ -6,6 +6,12 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 5 December 2026 (cloud, thread "Fix straight lines in gore effects"; Nick "go"). ON MAIN. Flying blood read as
+  ruler-straight rods: Gore.spawn squashed the painted jet frame (blood-ink-sheet ink-1) into a sliver. Drops now use
+  new tight frames `ink-drop` (whole painted teardrop) and `ink-bead` (its round head), head leading, re-shaped every
+  frame by Gore.shapeDrop (turns with the arc, stretches a little with speed), varied sizes. SpriteCut's attached
+  halfV seam is a sagging, tapered flesh strand instead of a straight 4 px bar. Code only.
+
 - 5 December 2026 (cloud, thread "Soften straight tree edge"; Nick "GO GO GO"). ON MAIN. Gallows Wood's felled
   notched pine: the standing stump ended on a dead straight line (one painting cropped at the notch).
   `tools/split-pine-stump.py` now splits trap_pine.png into trap_pine_stump.png (torn splinters up out of the stump)
