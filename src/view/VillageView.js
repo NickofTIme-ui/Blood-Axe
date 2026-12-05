@@ -20,6 +20,7 @@ import { PaintedFire } from './PaintedFire.js';
 import { torchFlame } from './TorchFlame.js';
 import { TownChurchView } from './TownChurchView.js';
 import { LonghallFire } from './LonghallFire.js';
+import { smokeColumn } from './SmokeColumn.js';
 import { VillageBlaze } from './VillageBlaze.js';
 import { GateBarFire } from './GateBarFire.js';
 
@@ -55,8 +56,10 @@ export class VillageBackdrop {
     const art = this.art = new PaintedLevel(scene, 'village', this.width);
     if (art.has('sky')) art.layer('sky', DEPTH.sky); else this.drawSky();
     if (art.has('far')) art.layer('far', DEPTH.far - 1); else this.drawCastle();
-    this.drawSmoke();
-    if (art.has('mid')) art.layer('mid', DEPTH.far + 2); else this.drawFarRoofs();
+    // (the drawn columns of blobs only stand in for the painted valley: its houses' smoke is
+    // the real thing, alive, rising off each of their fires: drawMidSmoke)
+    if (!art.has('mid')) this.drawSmoke();
+    if (art.has('mid')) this.drawMidSmoke(art.layer('mid', DEPTH.far + 2)); else this.drawFarRoofs();
     this.drawStreetFronts();
     this.church=new TownChurchView(scene,stage);
     this.drawStreet();
@@ -137,6 +140,29 @@ export class VillageBackdrop {
       }
       c.add(s.add.image(0, 6, 'glow').setScale(2.6, 1.4).setTint(COL.fire).setAlpha(0.35).setBlendMode(Phaser.BlendModes.ADD));
       s.tweens.add({ targets: c, angle: { from: -2, to: 2 }, duration: 3000 + i * 400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+  }
+
+  // The burning houses across the valley (mid.png): live smoke columns (view/SmokeColumn.js,
+  // the Longhall's) rolling up off each of their six fires, over the plumes painted there, on
+  // the layer's own parallax, so the whole valley smokes (Nick, 2026-12-05: "I want more of it
+  // through the areas with fire"). Only the repeats of the strip the camera can ever show.
+  drawMidSmoke(layer) {
+    const L = this.art.A.layers.find((q) => q.name === 'mid');
+    if (!L || !layer) return;
+    // the fires' feet in the painting, as shares of its width and height (measured off its fire pixels)
+    const FIRES = [[0.075, 0.58, 1.15], [0.29, 0.63, 0.8], [0.41, 0.59, 1.2], [0.54, 0.64, 0.9], [0.77, 0.57, 1.05], [0.93, 0.63, 0.85]];
+    const span = layer.texture.getSourceImage().width * layer.tileScaleX;
+    const lo = -60; const hi = L.scroll * Math.max(0, this.width - SETTINGS.width) + SETTINGS.width + 60;
+    this.midSmoke = [];
+    for (let k = 0; layer.x + k * span < hi; k++) {
+      FIRES.forEach(([fx, fy, size], i) => {
+        const x = layer.x + (k + fx) * span;
+        if (x < lo || x > hi) return;
+        const col = smokeColumn(this.scene, x, layer.y + fy * layer.height, { height: L.height * 0.62 * size, depth: DEPTH.far + 2.01,
+          seed: 3 + k * 11 + i * 5, lean: 1, alpha: 0.62, scrollFactor: L.scroll });
+        if (col) { for (const p of col.parts) p.sp.setScrollFactor(L.scroll, 0.8); this.midSmoke.push(col); }
+      });
     }
   }
 

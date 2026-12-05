@@ -13,6 +13,7 @@
 // All of it goes when the bar breaks. View only: nothing here touches the fight.
 
 import { DEPTH } from './depths.js';
+import { smokeColumn } from './SmokeColumn.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const N_EMBERS = 26;
@@ -61,7 +62,10 @@ export class GateBarFire {
       this.smoke.push({ img: s, life: 0, max: 1 });
       this.spawnSmoke(this.smoke[i], i / N_SMOKE);
     }
-    this.all = [this.pool, this.back, this.ring, this.fire, ...this.coals.map((c) => c.img), ...this.embers.map((e) => e.img), ...this.smoke.map((s) => s.img)].filter(Boolean);
+    // and a column of thick smoke off its high end (view/SmokeColumn.js: Nick, 2026-12-05)
+    const flip = img?.flipX ? -1 : 1;
+    this.column = smokeColumn(scene, x + flip * 0.2 * this.w, z - this.h * 0.6, { height: 230, depth: z - 0.65, seed: Math.round(x), lean: flip, alpha: 0.75 });
+    this.all = [...(this.column?.parts.map((p) => p.sp) ?? []), this.pool, this.back, this.ring, this.fire, ...this.coals.map((c) => c.img), ...this.embers.map((e) => e.img), ...this.smoke.map((s) => s.img)].filter(Boolean);
   }
 
   // where the flames are: along the beam, which climbs from low left to high right

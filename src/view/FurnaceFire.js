@@ -21,6 +21,7 @@ import { DEPTH } from './depths.js';
 import { SETTINGS } from '../config/settings.js';
 import { FX } from './stripImporter.js';
 import { playSfx } from '../core/Sfx.js';
+import { smokeColumn } from './SmokeColumn.js';
 
 const ANIM = 'furnace-fire-loop';
 const HAZE = 'furnace-haze';
@@ -51,6 +52,9 @@ export class FurnaceFire {
     this.flames();
     this.particles();
     this.haze();
+    // a column of thick smoke rolling up out of the chimney, over its puffs (view/SmokeColumn.js,
+    // the Longhall's: Nick, 2026-12-05, "more of it through the areas with fire")
+    this.column = smokeColumn(scene, this.cx, this.cy + 6, { height: 240, depth: this.d + 0.005, seed: 17, lean: 1, alpha: 0.7 });
     // heard: the fire ambience swells as you come up to it
     if (!scene.roofFires) { scene.roofFires = []; scene.events?.once('shutdown', () => { scene.roofFires = null; }); }
     scene.roofFires.push({ x0: this.mx - 220, w: 440, y: this.my, visible: true });

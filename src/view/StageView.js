@@ -26,6 +26,7 @@ import { PropShatter, SHATTER, LAMP_ART } from './PropShatter.js';
 import { propLight, lightProp, rimGlow, groundUnder, moveGround } from './propGround.js';
 import { SPRITES } from './levelArt.js';
 import { SeamSmoke } from './SeamSmoke.js';
+import { smokeColumn } from './SmokeColumn.js';
 
 // the convoy's draught horses (horses() below): their size on the 'horse-pull' sheet, how
 // far ahead of the wagon's front they walk, how far up the road from its base the far one
@@ -1240,6 +1241,25 @@ export class StageView {
     }
   }
 
+  // A fire grate's smoke (view/SmokeColumn.js, the Longhall's: Nick, 2026-12-05, "more of it
+  // through the areas with fire"): a wisp off the coals while it smoulders, a thick column
+  // rolling up after each eruption that thins away before the next. Not in the Black Keep
+  // (no wind there, and the column drifts: Nick, 2026-11-29), nor off steam, breath or crushers.
+  fireSmoke(hz, phase, t) {
+    if (hz.smoke === undefined) {
+      const plain = !hz.look || hz.look === 'cart';
+      hz.smoke = plain && this.stage.data.theme !== 'keep'
+        ? smokeColumn(this.scene, hz.x, hz.z - hz.d * 0.2, { height: 150 + hz.w * 0.9, depth: hz.z - 1.5, seed: Math.round(hz.x), lean: Math.round(hz.x / 10) % 2 ? 1 : -1, alpha: 0.6, level: 0.15 })
+        : null;
+      hz.smokeLevel = 0.15;
+    }
+    if (!hz.smoke) return;
+    const goal = phase === 'burst' ? 0.85 : 0.15;
+    // (swells fast with the eruption, thins slowly after it)
+    hz.smokeLevel += (goal - hz.smokeLevel) * (goal > hz.smokeLevel ? 0.08 : 0.012);
+    hz.smoke.setLevel(hz.smokeLevel);
+  }
+
   drawFire(hz) {
     if (hz.look === 'steam') { this.drawSteam(hz); return; }
     if (!hz.view) {
@@ -1280,6 +1300,7 @@ export class StageView {
     hz.view.setVisible(true);
     const phase = this.stage.firePhase(hz);
     const t = hz.t % 210;
+    this.fireSmoke?.(hz, phase, t);
     // warning: the opening glows hotter and embers rise before the eruption
     const warm = phase === 'warn' ? (t - 110) / 50 : phase === 'burst' ? 1 : 0.15;
     hz.hot?.setVisible(true).setAlpha(Math.max(0, Math.min(1, warm)));

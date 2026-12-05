@@ -31,6 +31,7 @@ import { LEVEL_ART } from '../data/levelArt.js';
 import { keyLayer } from './envArt.js';
 import { torchFlame } from './TorchFlame.js';
 import { roofFire, placeRoofFire } from './RoofFire.js';
+import { smokeColumn } from './SmokeColumn.js';
 import { applyAtmosphere, gradient } from './atmosphere.js';
 
 // The oath shrine's painted runes and candle-smoke are icy blue-white. For the burning
@@ -699,7 +700,7 @@ export class TerrainView {
     for (const t of Object.values(v.tiles ?? {})) t.setVisible(false); // (shown again below by whichever face is painted)
     v.gables?.forEach((g) => g.setVisible(false)); v.flank?.setVisible(false);
     if (!b.solid) {
-      v.top.setVisible(false); v.front.setVisible(false); v.art?.setVisible(false); v.arts?.forEach((a) => a.setVisible(false)); v.chains?.forEach((c) => c.setVisible(false)); v.post?.setVisible(false); v.postFade?.setVisible(false); v.lip?.setVisible(false); placeRoofFire(v.fire, b.x0, 0, false); // (gone: broken through, or fallen)
+      v.top.setVisible(false); v.front.setVisible(false); v.art?.setVisible(false); v.arts?.forEach((a) => a.setVisible(false)); v.chains?.forEach((c) => c.setVisible(false)); v.post?.setVisible(false); v.postFade?.setVisible(false); v.lip?.setVisible(false); placeRoofFire(v.fire, b.x0, 0, false); v.smoke?.setLevel(0); // (gone: broken through, or fallen)
       return;
     }
     // (a painted set piece stands in for it: the wood's rockslide, view/WoodView.js)
@@ -1280,6 +1281,14 @@ export class TerrainView {
     if (bigRoof && this.village) {
       if (v.fire === undefined) v.fire = roofFire(this.scene, x0 + 4, x1 - 4, yTop0 + 3, { height: 72, depth: b.z0 - 0.38, seed: Math.round(b.x0) });
       placeRoofFire(v.fire, x0 + 4, yTop0 + 3, true);
+      // and its smoke rolling up off it (view/SmokeColumn.js, the Longhall's: Nick, 2026-12-05,
+      // "more of it through the areas with fire"), a little off the middle, wider roofs taller
+      if (v.smoke === undefined) {
+        const lean = Math.round(b.x0) % 2 ? 1 : -1;
+        v.smoke = smokeColumn(this.scene, 0, 0, { height: Math.min(300, 150 + w * 0.35), depth: b.z0 - 0.385, seed: Math.round(b.x0) + 5, lean, alpha: 0.72 });
+        v.smokeAt = 0.35 + ((Math.round(b.x0) * 7) % 30) / 100;
+      }
+      v.smoke?.place(x0 + w * v.smokeAt, yTop0 + 2).setLevel(1);
     }
     if (!base && mat !== 'board' && !ridged) fade(top, x0 - 4, yTop0 - 22, w + 8, 22, 0x000000, 0, 0.7);
     top.fillStyle(0xff9a50, 0.14).fillRect(x0, yTop0, w, depth);
