@@ -17,6 +17,12 @@ branch, or ChatGPT's work gets lost.
   `tools/split-pine-stump.py` now splits trap_pine.png into trap_pine_stump.png (torn splinters up out of the stump)
   and trap_pine_top.png (matching sockets in the butt), clears the magenta fringe; WoodTrapsView uses them (falls back
   to the old crop without them). Re-run the tool if trap_pine.png is repainted.
+- 5 December 2026 (cloud, thread "Make background soldiers stand strict, then scared"; ON MAIN, Nick "push all").
+  The king's guard in the Black Keep throne-room cutaways now has its own painted front-view poses (ChatGPT,
+  `assets/enemies/strips/<id>_guard.png` for gladiator, butcher, berserker, stalker, penitent, grunt; 3 poses each,
+  cut off magenta to clean RGBA, so no dark dotted fringe). Pose 0 strict attention (scene I, after level 1), 1 the
+  discipline cracking (scene II), 2 terrified (scene III on). TENSION.guardMood in scenes/CutawayScene.js; the
+  strips load as optional `guard` in data/enemyStrips.js (walkD still the fallback).
 
 - 4 December 2026 (cloud, thread "Soften the ground seam in Stables and North Gate"; branch claude/project-thread-cf9lid,
   NOT on main until Nick says push). STABLE GATE BAR ("please make this better"): new `view/GateBarFire.js` brings the

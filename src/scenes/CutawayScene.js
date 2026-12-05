@@ -152,6 +152,9 @@ const ROADS = ['FOUR ROADS TO THE BLACK KEEP', 'THREE ROADS TO THE BLACK KEEP', 
 // what the tension sets, scene by scene (index: the chapter, 0-4)
 const TENSION = {
   guards: [6, 4, 3, 2, 0], // the king's guard along the hall (they desert)
+  // and how the ones left stand (their guard strip's pose): rigid at attention after the
+  // village, the discipline cracking after the wood, afraid from the mountain on (Nick)
+  guardMood: [0, 1, 2, 2, 2],
   fires: [0, 3, 6, 9, 14], // fires on the horizon outside
   dark: [0, 0.06, 0.12, 0.18, 0.26], // the hall's light going
   red: [0, 0.015, 0.03, 0.05, 0.08], // and going red
@@ -410,15 +413,27 @@ export class CutawayScene extends Phaser.Scene {
     // (a mixed guard in a line, facing out of the hall, ranked: GUARD_POSTS)
     for (let i = 0; i < TENSION.guards[t]; i++) {
       const g = GUARD_POSTS[i];
-      const gd = this.figure(g.id, g.strip, g.frame, g.x, g.y, g.scale, g.flip)
+      const mood = TENSION.guardMood[t];
+      const gd = this.figure(g.id, 'guard', mood, g.x, g.y, g.scale, g.flip)
+        || this.figure(g.id, g.strip, g.frame, g.x, g.y, g.scale, g.flip) // (no guard poses loaded)
         || this.figure(g.id, 'walk', 0, g.x, g.y, g.scale, g.flip) // (no front view loaded: side on)
         || this.figure('grunt', 'walk', 0, g.x, g.y, 0.78, g.flip);
       if (!gd) break;
-      gd.setTint(g.tint);
+      // (the guard poses are painted brighter than the walk strips: a shade more of the hall's dusk on them)
+      gd.setTint(gd.texture.key.endsWith('-guard') ? 0x7c7096 : g.tint);
       this.guards.push(gd);
       this.root.add(gd);
-      // they shift on their feet, each in his own time
-      this.tweens.add({ targets: gd, y: gd.y - 1.5, duration: 1400 + i * 230, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: i * 170 });
+      if (mood === 0) {
+        // at attention: not a twitch, only the whole line breathing together, slow
+        this.tweens.add({ targets: gd, scaleY: gd.scaleY * 1.006, duration: 2400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      } else if (mood === 1) {
+        // uneasy: shifting on their feet, each in his own time
+        this.tweens.add({ targets: gd, y: gd.y - 1.5, duration: 1400 + i * 230, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: i * 170 });
+      } else {
+        // afraid: they shake where they stand, and now and then one shrinks back a step
+        this.tweens.add({ targets: gd, x: gd.x + 0.9, duration: 70 + i * 9, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.tweens.add({ targets: gd, y: gd.y + 2, duration: 260, yoyo: true, repeat: -1, repeatDelay: 1800 + i * 700, delay: 600 + i * 450, ease: 'Quad.easeOut' });
+      }
     }
     // the war table at the foot of the dais, the map on it (until he throws it)
     if (t <= 2) this.drawTable();

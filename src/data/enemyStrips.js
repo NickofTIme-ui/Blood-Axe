@@ -297,6 +297,12 @@ for (const id of ['forgemaster', 'crownguard', 'headsman']) ENEMY_STRIPS[id] = O
 // it his standing pose is sunk to the knee
 for (const id of ['forgemaster', 'crownguard', 'headsman']) ENEMY_STRIPS[id].kneel = { ...set(id).kneel };
 
+// the king's guard in the Black Keep's throne room between levels (scenes/CutawayScene.js):
+// three front-view poses (ChatGPT, 2026-12-05): 0 at strict attention, 1 the discipline
+// cracking (eyes sliding sideways), 2 terrified where he stands. Nick: rigid in the first
+// scene, scared by the third. Optional: without it the guard stands in his walkD pose.
+for (const id of ['gladiator', 'butcher', 'berserker', 'stalker', 'penitent', 'grunt']) ENEMY_STRIPS[id].guard = { file: `${DIR}/${id}_guard.png`, frames: 3, ref: 0, ground: 'drawn', optional: true };
+
 // Orsk: dedicated armoured siege commander, no flag; six gameplay strips.
 ENEMY_STRIPS.orsk = Object.fromEntries(Object.entries({ walk: 8, react: 6, atk1: 5, atk2: 5, heavy: 6, special: 6 }).map(([name, frames]) => [name, { file: `${DIR}/orsk_${name}.png`, frames, ref: 0, ground: 'drawn' }]));
 // (his kneel, repainted 2026-11-29 in his armoured look: the old orsk_kneel.png was the red-haired Orsk)
