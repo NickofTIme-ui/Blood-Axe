@@ -34,25 +34,145 @@ import { roofFire, placeRoofFire } from './RoofFire.js';
 import { smokeColumn } from './SmokeColumn.js';
 import { applyAtmosphere, gradient } from './atmosphere.js';
 
-// The oath shrine's painted runes and candle-smoke are icy blue-white. For the burning
-// village, repaint every cold (blue/cyan) pixel as ember orange at the same brightness;
-// the warm and grey stone is left as painted. Returns a new canvas.
-function emberRunes(img) {
+// The oath shrine's painted runes and candle-smoke are icy blue-white, and its stone is lit
+// like a clear day. Nick (2026-12-05): "the shrines in each level need to reflect the
+// lighting of the level". Each level re-lights the one painting (SHRINE_LOOK):
+//   runes   the rune light's colour, as a multiple of brightness ([r, g, b]; null: the
+//           painted icy blue kept: the cold-lit levels)
+//   k       how far the level's prop light (PROP_LIGHT) darkens the stone
+//   glow    the halo's colour and strength
+//   rim     the colour of the fire that lights its side, and a steady part (0-1) for a
+//           level lit by fires all about that the stage lists nowhere
+//   light   its own top/foot light in place of the level's prop light (PROP_LIGHT)
+//   wet     a wet sheen down its face (rain)
+//   frost   snow on its shoulders and plinth (pale cold light gathered on the tops)
+const EMBER = [1, 0.55, 0.22];
+export const SHRINE_LOOK = {
+  // the burning village: ember runes, stone in the firelight
+  village: { runes: EMBER, k: 1.1, glow: 0xff8a3a, glowA: 0.42, rim: 0xff8a3a, rimBase: 0.35 },
+  // Gallows Wood: night rain, lanterns the only warm light. Cold runes kept, the stone dark
+  // and wet in the hanging tree's own light (0.72)
+  gallowsWood: { runes: [0.62, 0.86, 1], k: 0.72, glow: 0x7ab0d8, glowA: 0.26, rim: 0xffb060, rimBase: 0, wet: true },
+  // the Hollow Mountain: a dark cave lit by amber mine lamps and the furnace
+  hollowMountain: { runes: [1, 0.72, 0.34], k: 0.66, glow: 0xffb050, glowA: 0.3, rim: 0xffa040, rimBase: 0.12 },
+  // the Shattered Ascent: snow and grey-blue mountain light; cold runes kept
+  shatteredAscent: { light: { top: 0xc8c2ba, low: 0x6e665c }, runes: null, k: 1.0, runeA: 0.5, glow: 0xb8d4ff, glowA: 0.2, rim: 0xffa060, rimBase: 0, frost: true },
+  // the Iron Gates: a town under siege, fire on every side
+  ironGates: { runes: EMBER, k: 1.0, glow: 0xff7a34, glowA: 0.38, rim: 0xff7030, rimBase: 0.3 },
+  // the Black Keep: violet braziers in a cold black stone keep
+  blackKeep: { runes: [0.7, 0.56, 1], k: 0.8, glow: 0xa88aff, glowA: 0.34, rim: 0xa88aff, rimBase: 0.1 },
+};
+// a section lit unlike the rest of its level ('<stage>:<section id>': what changes)
+const SHRINE_SECTION_LOOK = {
+  // the Crucible Line: molten iron all down the hall, the stone lit orange from below
+  'blackKeep:crucible': { runes: EMBER, k: 0.9, glow: 0xff8a40, glowA: 0.36, rim: 0xff7a30, rimBase: 0.5 },
+  // the Falling Span: red firelight up from the fires under the bridge
+  'blackKeep:span': { rim: 0xff6a34, rimBase: 0.28 },
+};
+
+// Re-light the cut-out painting for one look. Returns a new canvas:
+//  - every cold (blue/cyan) pixel takes the rune colour at its brightness (look.runes)
+//  - the magenta fringe left in the candle-smoke and rags is pulled to grey (it read as pink
+//    smoke in the cave)
+//  - wet: a slick sheen, darker low down, the face's highlights kept
+//  - frost: snow settled on the upward-facing tops (pixels brighter than the one above)
+function relightShrine(img, look) {
   const c = document.createElement('canvas');
   c.width = img.width; c.height = img.height;
   const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(img, 0, 0);
-  const d = ctx.getImageData(0, 0, c.width, c.height);
+  const W = c.width, H = c.height;
+  const d = ctx.getImageData(0, 0, W, H);
   const p = d.data;
+  const R = look.runes;
+  // the runes' own light, apart: drawn added over the stone after the stone takes the
+  // level's (darker) light, so they still burn
+  const rc = document.createElement('canvas');
+  rc.width = W; rc.height = H;
+  const rctx = rc.getContext('2d');
+  const rd = rctx.createImageData(W, H);
+  const q = rd.data;
   for (let i = 0; i < p.length; i += 4) {
     if (!p[i + 3]) continue;
-    const r = p[i]; const g = p[i + 1]; const b = p[i + 2];
+    let r = p[i], g = p[i + 1], b = p[i + 2];
+    // magenta spill: red and blue both over green
+    const m = Math.min(r, b) - g;
+    if (m > 6) { r -= m * 0.9; b -= m * 0.9; }
     const cold = b - Math.max(r, (r + g) / 2);
-    if (cold <= 6) continue;
-    const t = Math.min(1, cold / 40); // how blue: grey-blue stone shifts a little, the runes fully
-    const v = Math.max(r, g, b);
-    const er = v; const eg = v * 0.55; const eb = v * 0.22; // ember at the same brightness
-    p[i] = r + (er - r) * t; p[i + 1] = g + (eg - g) * t; p[i + 2] = b + (eb - b) * t;
+    if (cold > 6) {
+      const t = Math.min(1, cold / 40); // how blue: grey-blue stone shifts a little, the runes fully
+      if (R) {
+        const v = Math.max(r, g, b);
+        r += (v * R[0] - r) * t; g += (v * R[1] - g) * t; b += (v * R[2] - b) * t;
+      }
+      // (only the bright cut lines glow: the blue-grey stone and moss stay out)
+      const lit = t * Math.max(0, Math.min(1, (Math.max(r, g, b) - 120) / 90)) * (p[i + 3] / 255);
+      if (lit > 0) { q[i] = r; q[i + 1] = g; q[i + 2] = b; q[i + 3] = 255 * lit; }
+    }
+    p[i] = r; p[i + 1] = g; p[i + 2] = b;
+  }
+  if (look.frost) {
+    // a pixel whose one above is clear (or much darker) is a top: snow settles there,
+    // thinning over a few pixels down
+    const snow = new Float32Array(W * H);
+    for (let x = 0; x < W; x++) {
+      let depth = 0;
+      for (let y = 0; y < H; y++) {
+        const i = (y * W + x) * 4;
+        if (p[i + 3] < 120) { depth = 0; continue; }
+        const above = y ? ((y - 1) * W + x) * 4 : -1;
+        const top = above < 0 || p[above + 3] < 120;
+        if (top) depth = 12; // (the snow's thickness, in source pixels)
+        if (depth > 0) { snow[y * W + x] = Math.min(1, depth / 8); depth -= 1; }
+      }
+    }
+    for (let j = 0; j < W * H; j++) {
+      const s = snow[j];
+      if (!s) continue;
+      const i = j * 4;
+      const n = ((j * 2654435761) >>> 0) % 17; // a little grain
+      const a = s * 0.95;
+      p[i] += (232 + n - p[i]) * a; p[i + 1] += (238 + n - p[i + 1]) * a; p[i + 2] += (248 + n - p[i + 2]) * a;
+    }
+  }
+  ctx.putImageData(d, 0, 0);
+  if (look.wet) {
+    // the rain on it: a cool darkening that deepens toward the foot (wet stone soaks dark),
+    // multiplied in where the stone is
+    ctx.globalCompositeOperation = 'source-atop';
+    const gr = ctx.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, 'rgba(20,34,40,0.06)'); gr.addColorStop(1, 'rgba(10,18,22,0.28)');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  rctx.putImageData(rd, 0, 0);
+  return { stone: c, runes: rc };
+}
+
+// The fire's light on one side of the shrine: its own shading (brightness) fading from that
+// edge across about half of it, on its silhouette. Tinted with the fire and added on top.
+// side -1: the light comes from the left. Returns a new canvas.
+function shrineRimMap(img, side) {
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  const W = c.width;
+  const d = ctx.getImageData(0, 0, W, c.height);
+  const p = d.data;
+  // each row's own left and right edge, so the light wraps the stone's shape, not the box
+  for (let y = 0; y < c.height; y++) {
+    let x0 = -1, x1 = -1;
+    for (let x = 0; x < W; x++) if (p[(y * W + x) * 4 + 3] > 100) { if (x0 < 0) x0 = x; x1 = x; }
+    if (x0 < 0) continue;
+    const span = Math.max(1, x1 - x0);
+    for (let x = x0; x <= x1; x++) {
+      const i = (y * W + x) * 4;
+      const u = side < 0 ? (x - x0) / span : (x1 - x) / span; // 0 at the lit edge
+      const f = Math.max(0, 1 - u / 0.55) ** 1.6;
+      const v = Math.max(p[i], p[i + 1], p[i + 2]) * f;
+      p[i] = p[i + 1] = p[i + 2] = v;
+    }
   }
   ctx.putImageData(d, 0, 0);
   return c;
@@ -60,6 +180,7 @@ function emberRunes(img) {
 
 // the painted oath shrine is drawn this tall (about twice a man)
 const SHRINE_H = 170;
+const mixCol = (a, b, t) => [16, 8, 0].reduce((c, sh) => c | (Math.round(((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t) << sh), 0);
 // the painted lantern post: drawn this tall; its lantern at this point of the 300x400 picture
 const LANTERN_H = 150;
 // the village's painted torch post (assets/env/village/torch.png): its height on screen (world px)
@@ -1543,29 +1664,55 @@ export class TerrainView {
   drawRests() {
     const s = this.scene;
     this.restGlows = [];
+    this.shrines = [];
     for (const sec of this.stage.sections) {
       const r = sec.rest;
       if (!r) continue;
       // (a solid shrine stands on its own footprint: the ground it stands on is just in front)
       const y0 = r.z - Math.max(0, this.terrain?.groundAt(r.x, r.solid ? r.z + 20 : r.z) ?? 0);
       if (r.kind === 'oath' && s.textures.exists('shrine-oath-src')) {
-        // the painted OATH SHRINE (assets/env/shrine_oath.png, on magenta: cut out once)
+        // the painted OATH SHRINE (assets/env/shrine_oath.png, on magenta: cut out once),
+        // re-lit for the level (SHRINE_LOOK; a level not listed keeps the painting's own light)
         if (!s.textures.exists('shrine-oath')) s.textures.addCanvas('shrine-oath', keyLayer(s.textures.get('shrine-oath-src').getSourceImage(), 'magenta'));
-        // (in the burning village the icy blue-white runes clashed with the ember night: Nick's
-        // level 1 note, 2026-12-02. There the stone's cold light is repainted as embers)
-        const ember = s.stageId === 'village';
-        if (ember && !s.textures.exists('shrine-oath-ember')) s.textures.addCanvas('shrine-oath-ember', emberRunes(s.textures.get('shrine-oath').getSourceImage()));
-        const stone = s.add.image(r.x, y0 + 4, ember ? 'shrine-oath-ember' : 'shrine-oath').setOrigin(0.5, 0.985).setScale(SHRINE_H / 512).setDepth(r.z - 0.3);
-        // (in Gallows Wood the pale daylight stone stood out like a cut-out against the wet dark:
-        // Nick's review 2026-11-27. There it takes the wood's cold light, its own blue glow kept;
-        // at 0.82 it still read pale grey: now the hanging tree's own 0.72, Nick 2026-12-02)
-        const L = PROP_LIGHT[s.stageId];
-        if (s.stageId === 'gallowsWood' && L) lightProp(stone, L, 0.72);
-        if (ember && L) lightProp(stone, L, 1.25);
-        const glow = s.add.image(r.x + 2, y0 - SHRINE_H * 0.6, 'glow').setScale(2.6).setTint(ember ? VIL.oathEmber : VIL.oath).setAlpha(0.4)
+        const secLook = SHRINE_SECTION_LOOK[`${s.stageId}:${sec.id}`];
+        const look = SHRINE_LOOK[s.stageId] && { ...SHRINE_LOOK[s.stageId], ...secLook };
+        const key = !look ? 'shrine-oath' : `shrine-oath-${s.stageId}${secLook?.runes ? `-${sec.id}` : ''}`;
+        if (look && !s.textures.exists(key)) {
+          const lit = relightShrine(s.textures.get('shrine-oath').getSourceImage(), look);
+          s.textures.addCanvas(key, lit.stone);
+          s.textures.addCanvas(`${key}-runes`, lit.runes);
+        }
+        const scale = SHRINE_H / 512;
+        const stone = s.add.image(r.x, y0 + 4, key).setOrigin(0.5, 0.985).setScale(scale).setDepth(r.z - 0.3);
+        if (look) {
+          // the runes burning in their own light, breathing with the halo
+          const runes = s.add.image(r.x, y0 + 4, `${key}-runes`).setOrigin(0.5, 0.985).setScale(scale).setDepth(r.z - 0.295)
+            .setBlendMode(Phaser.BlendModes.ADD).setAlpha(look.runeA ?? 0.7);
+          s.tweens.add({ targets: runes, alpha: { from: (look.runeA ?? 0.7) * 0.75, to: look.runeA ?? 0.7 }, duration: 1300, yoyo: true, repeat: -1 });
+        }
+        // the stone in the level's light, top to foot (a section's own light tints it a touch)
+        const L = look?.light ?? PROP_LIGHT[s.stageId];
+        if (look && L) lightProp(stone, sec.light != null ? { top: mixCol(L.top, sec.light, 0.25), low: L.low } : L, look.k);
+        // it stands ON the ground: a soft contact shadow at its plinth
+        if (look) groundUnder(s, r.x + 2, y0 + 2, 64, r.z - 0.3, { grit: false, deep: 0.9 });
+        const glowCol = look ? (sec.light != null ? mixCol(look.glow, sec.light, 0.35) : look.glow) : VIL.oath;
+        const glowA = look?.glowA ?? 0.4;
+        const glow = s.add.image(r.x + 2, y0 - SHRINE_H * 0.6, 'glow').setScale(2.6).setTint(glowCol).setAlpha(glowA)
           .setBlendMode(Phaser.BlendModes.ADD).setDepth(r.z - 0.2);
         this.restGlows.push(glow);
-        s.tweens.add({ targets: glow, alpha: { from: 0.2, to: 0.5 }, duration: 1300, yoyo: true, repeat: -1 });
+        s.tweens.add({ targets: glow, alpha: { from: glowA * 0.5, to: glowA * 1.25 }, duration: 1300, yoyo: true, repeat: -1 });
+        // the fire about it lighting one side (set each frame in update(): lightShrines)
+        if (look?.rim) {
+          for (const side of [-1, 1]) {
+            const rk = `shrine-oath-rim${side}`;
+            if (!s.textures.exists(rk)) s.textures.addCanvas(rk, shrineRimMap(s.textures.get('shrine-oath').getSourceImage(), side));
+          }
+          const rim = s.add.image(r.x, y0 + 4, 'shrine-oath-rim-1').setOrigin(0.5, 0.985).setScale(scale).setDepth(r.z - 0.29)
+            .setTint(look.rim).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setVisible(false);
+          const pool = s.add.image(r.x, y0 - 4, 'glow').setTint(look.rim).setDisplaySize(240, 46).setAlpha(0)
+            .setBlendMode(Phaser.BlendModes.ADD).setDepth(r.z - 0.31).setVisible(false);
+          this.shrines.push({ x: r.x, z: r.z, y0, rim, pool, look, side: 0, seed: r.x * 0.013 });
+        }
         continue;
       }
       const g = s.add.graphics().setDepth(r.z - 0.3);
@@ -1648,8 +1795,38 @@ export class TerrainView {
     }
   }
 
+  // The oath shrines' firelit side: the strongest fire near each (the stage's fires and lamps
+  // as the fighters see them, view/FireLight.js, and the big painted fires: roofs, the
+  // furnace), plus the level's steady firelight (look.rimBase) from the left. It flickers
+  // like the fire, and a warm pool of it lies on the ground at its foot.
+  lightShrines() {
+    const s = this.scene;
+    const cam = s.cameras.main.worldView;
+    this.shrineT = (this.shrineT ?? 0) + 1;
+    const t = this.shrineT;
+    for (const sh of this.shrines) {
+      if (sh.x + 200 < cam.left || sh.x - 200 > cam.right) { sh.rim.setVisible(false); sh.pool.setVisible(false); continue; }
+      let v = sh.look.rimBase, dir = -1;
+      const near = s.fireLight?.lightAt(sh.x, sh.z, 0);
+      if (near && near.v * 1.4 > v) { v = Math.min(1, near.v * 1.4); dir = near.dir; }
+      for (const run of s.roofFires ?? []) {
+        if (run.visible === false) continue;
+        const cx = Math.max(run.x0, Math.min(run.x0 + run.w, sh.x));
+        const dx = sh.x - cx;
+        const k = 0.85 * Math.max(0, 1 - Math.abs(dx) / 700) ** 1.5;
+        if (k > v) { v = k; dir = Math.sign(dx) || (sh.x < run.x0 + run.w / 2 ? 1 : -1); }
+      }
+      if (v < 0.03) { sh.rim.setVisible(false); sh.pool.setVisible(false); continue; }
+      if (dir !== sh.side) { sh.side = dir; sh.rim.setTexture(`shrine-oath-rim${dir}`); }
+      const flicker = 0.82 + 0.18 * Math.sin(t * 0.21 + sh.seed) * Math.sin(t * 0.097 + sh.seed * 2);
+      sh.rim.setVisible(true).setAlpha(Math.min(0.75, v * 0.8) * flicker);
+      sh.pool.setVisible(true).setX(sh.x - dir * 50).setAlpha(Math.min(0.3, v * 0.3) * flicker);
+    }
+  }
+
   update() {
     this.backdrop?.update();
+    if (this.shrines?.length) this.lightShrines();
     for (const v of this.blockGfx.values()) if (v.b.kind !== 'block' || v.b.tag) this.drawBlock(v);
   }
 }

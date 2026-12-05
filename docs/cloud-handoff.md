@@ -66,6 +66,16 @@ copy them into a cloud clone's `.git/objects`, then cherry-pick the commits list
   floors). Bridge/gorge untouched (another thread owns it). Raw ChatGPT files: art-incoming/vincent-push,
   scorpion-kit, ascent-dec04.
 
+- 5 December 2026 (cloud, thread "Match shrine lighting to each level"; code only, NOT on main until Nick
+  says push). Nick: "the shrines in each level need to reflect the lighting of the level". Every oath shrine
+  (14, all six levels) is re-lit per level from the one painting: SHRINE_LOOK (+ SHRINE_SECTION_LOOK for the
+  Keep's Crucible Line and Falling Span) in view/TerrainView.js. relightShrine bakes per level: rune colour
+  (ember village/gates/crucible, amber mine, violet keep, cold wood/ascent), the magenta fringe in its smoke and
+  rags despilled (read as pink smoke), rain-darkened stone in Gallows Wood, snow on its tops in the Ascent. The
+  stone takes the level's prop light (darker), the runes are a separate ADD layer so they still burn, a contact
+  shadow (groundUnder), and lightShrines() lights its fire side each frame from FireLight.lightAt + roofFires
+  (furnace, roofs), flickering, with a warm pool at its foot. emberRunes/'shrine-oath-ember' replaced.
+  Shots: /mnt/project-files/shrine-lighting/.
 - 4 December 2026 (cloud, thread "Bring in ChatGPT's latest build and push all"). ALL ON MAIN, one push each,
   npm test green before every push: ChatGPT's Mine/Keep fighter lighting (amber mine lamps, violet Keep
   braziers, FireLight `lanternLight`) and Gallows Wood cage rescues (painted carts cage_tanners/cage_wenna.webp,
