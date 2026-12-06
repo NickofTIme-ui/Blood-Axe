@@ -5,7 +5,7 @@
 // Props and pickups are painted here as small canvas textures (pixel art at 2x), so the
 // stage works with no extra image files.
 
-import {siegeFlight} from './SiegeFlight.js';
+import {siegeFlight, stoneDrop} from './SiegeFlight.js';
 import { SETTINGS } from '../config/settings.js';
 import { PHYSICS } from '../effects/Physics.js';
 import { drawStampedeTrail } from './StampedeTrail.js';
@@ -1576,10 +1576,9 @@ export class StageView {
       }
       // the stone: the last half of its flight, falling steeply onto the mark
       const f = hz.destructive?(k-.38)/.62:(k-.45)/.55;
-      const sy0 = gy - 720 * (1 - f) * (1 - f) - 12;
       const side = s.flightSide ??= this.siege.sideOf(hz, s.x); // (it comes in from the catapult's side)
-      const path=hz.destructive?siegeFlight(s.x,gy,f,side):null;
-      const sx = path?.x ?? s.x + side * 140 * (1 - f),sy=path?.y??sy0;
+      const path=hz.destructive?siegeFlight(s.x,gy,f,side):stoneDrop(s.x,gy,f,side); // (a straight line onto the mark: no bend at the bottom)
+      const sx = path.x,sy=path.y;
       st.setDepth(s.z + 1);
       if (this.drawStone(hz, s, sx, sy, f, side)) continue;
       // (a pitch-soaked stone, burning: it reads against the sky and the Keep alike)
@@ -1655,8 +1654,8 @@ export class StageView {
     g.setDepth(s.z + 1.1).setVisible(true);
     const t = this.scene.time.now / 60;
     // back along its path (up, and toward the catapult)
-    const flight=hz.destructive?siegeFlight(s.x,0,f,side):null;
-    const vx=flight?.vx??-side*140,vy=flight?.vy??1440*(1-f)+40,m=Math.hypot(vx,vy);
+    const flight=hz.destructive?siegeFlight(s.x,0,f,side):stoneDrop(s.x,0,f,side);
+    const vx=flight.vx,vy=flight.vy,m=Math.hypot(vx,vy);
     const back = (n) => ({ x: sx - (vx / m) * n * 11, y: sy - (vy / m) * n * 11 });
     for (let n = 9; n >= 1; n--) {
       const p = back(n);
