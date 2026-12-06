@@ -13,6 +13,14 @@ branch, or ChatGPT's work gets lost.
   heroes below him. Only when his head is too near the top (HUD: TOP_CLEAR / TOP_LEFT) does it drop under his feet as
   before. The key hint moved to the name's row (it ran over long lines' last words). Applies to every speaker.
 
+- 6 December 2026 (cloud, thread "Fix blurry Rurik art"; ON MAIN (Nick "push")). RURIK LOOKED BLURRY
+  (Nick: "again"). Cause: his HD sheets (assets/sprites/heroes-hd/rurik-*.png, both swords + base) were scaled UP from
+  small ChatGPT figures by tools/compile-hero-hd.mjs, so they hold about half the fine detail of Vexa's/Oryn's (measured:
+  2x round-trip detail 7-14 vs Vexa/Oryn 15-21), and the base/idle sheet had a pink-purple fringe from the magenta key.
+  Rendering code is the same for all three heroes (no filter/zoom change). Fix: tools/sharpen-rurik-hd.py (fringe
+  recoloured from the paint inside it, then an alpha-weighted unsharp mask, amount 0.8, radius 1.4; alpha untouched) run
+  ONCE over all 85 rurik-*.png. Do NOT run it again on the sharpened files. If tools/compile-hero-hd.mjs ever rebuilds
+  the sheets, run the sharpen script after it. Before/after: /mnt/project-files/rurik-sharpen/before-after.jpg.
 - 6 December 2026 (cloud, thread "Make Mira a hostage with new art"; ON MAIN (Nick "push all")). Level 1 well: MIRA REPAINTED and HELD HOSTAGE. New ChatGPT art (one chat, so she's
   the same woman throughout; prompts + originals docs/well/well-art.md, docs/well/painted/): assets/sprites/npc/mira.png
   (7 poses, young mother in green dress + red shawl), mira_held.png (6 poses: the STALKER behind her, arm across her,
