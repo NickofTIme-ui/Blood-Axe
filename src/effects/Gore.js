@@ -232,6 +232,12 @@ export class Gore {
     // never as the old paper doll underneath it
     if (e.fatality && e.fatality !== 'none' && this.cutSprite(e.fatality, view, e)) return true;
 
+    // a war hound cut down by a heavy blade is torn to chunks too (it has no fatalities of
+    // its own: CombatSystem only picks them for men with painted art)
+    if (view?.painted && view.img && victim?.stats?.view === 'hound' && !view.cutAway && this.level >= 1
+      && ['slash', 'chop', 'cleave', 'crush', 'explosive'].includes(e.move?.cut) && Math.random() < 0.6
+      && this.chunkKill('hound', view, e, e.dir || victim.facing)) return true;
+
     if (view?.snapshot && e.fatality && e.fatality !== 'none') {
       const snap = view.snapshot();
       view.hideAll();
@@ -275,6 +281,9 @@ export class Gore {
     // into fewer, bigger pieces, thrown the way the blow was going
     if (type === 'explode') return this.blowApart(view, e, { pieces: 9, power: 0.95, push: dir * 140 });
     if (e.sentence && cut === 'neck' && e.body) return this.sentenceCut(view, e, type, dir);
+    // a body cut through (waist, head to groin, the legs) comes apart in torn CHUNKS that
+    // tumble and settle, not two long clean slices (Nick 2026-12-06; SpriteCut.chunk)
+    if (['halfH', 'halfV', 'limbs'].includes(type) && this.chunkKill(type, view, e, dir)) return true;
     const { upper, lower } = cuts.split(view, cut, dir, {
       impact:Number.isFinite(e.h)?Math.max(0,Math.min(1,(e.h-f.h)/f.stats.body.h)):null,
       impactSide:Number.isFinite(e.x)?(e.x-f.x)/f.stats.body.w*(Math.sign(view.sprite.scaleX)||1):0,
@@ -302,6 +311,31 @@ export class Gore {
     else if (type === 'limbs') cuts.launch(upper, dir * rand(20, 70), rand(120, 180), dir * rand(1, 2.5));
     view.ragdollCut?.(type, upper, lower); // (what's left of him flops: view/Ragdoll.js)
     this.burst(f.x, f.z, mid, dir, Math.round(60 * this.amount), 1.6);
+    return true;
+  }
+
+  // Torn to chunks (cutSprite, and the war hounds: onKill): the pieces fly, the inside of
+  // him spills (organs and gut, one short rope off the biggest middle chunk), blood bursts.
+  chunkKill(type, view, e, dir) {
+    const f = view.f;
+    const parts = this.scene.cuts?.chunk?.(view, type, dir);
+    if (!parts?.length) return false;
+    view.cutAway = true;
+    view.hideAll?.();
+    const mid = f.h + f.stats.body.h * 0.5;
+    const D = this.dismemberer;
+    if (type !== 'limbs') {
+      const skin = f.stats.look?.skin;
+      D.skin = typeof skin === 'number' ? `#${skin.toString(16).padStart(6, '0')}` : (skin ?? '#b06a48');
+      const belly = f.z - f.h - f.stats.body.h * 0.42;
+      D.bits(f.x, belly, f.z, type === 'halfV' ? ['organ', 'gut'] : ['gut', 'meat1'], type === 'halfH' ? 1 : 2, 0.5, dir);
+      // (the rope hangs off the chunk that flew from nearest his belly)
+      let core = parts[0], best = Infinity;
+      for (const p of parts) { const d = Math.abs(p.z - p.h - belly) + Math.abs(p.x - f.x) * 0.5; if (d < best) { best = d; core = p; } }
+      if (type !== 'hound') D.rope({ x: f.x, y: belly }, f.z, { chunk: core, lenU: 36, dir: -dir, power: 0.3, copies: 1 });
+    }
+    this.burst(f.x, f.z, mid, dir, Math.round(60 * this.amount), 1.6);
+    this.mist(f.x, f.z, mid, 8);
     return true;
   }
 

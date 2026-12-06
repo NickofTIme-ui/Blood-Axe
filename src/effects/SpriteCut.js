@@ -30,7 +30,7 @@ const GRAVITY = 1700;
 // how long the remains lie (frames at 60/s) before they fade, and how many at most
 // (the oldest go first past that)
 const PIECE_LIFE = { part: 1440, gib: 900, corpse: 1440 };
-const MAX_REMAINS = 64, MAX_GIBS = 120;
+const MAX_REMAINS = 110, MAX_GIBS = 120; // (a body torn to chunks is several remains)
 
 // the head, crown to the cut under the jaw, as a share of his standing height
 const HEAD = 0.19;
@@ -417,7 +417,10 @@ export class SpriteCuts {
   // paint each one as its own texture. Returns [{ key, w, h, ox, oy, cx, cy, meat }]:
   // texture key and size, the cell's centre in the texture (ox, oy) and in the frame
   // (cx, cy), and how much of it is torn edge (0..1, for how long it bleeds).
-  tear(frame, n) {
+  // opts (torn body chunks, chunk()): seeds = where the pieces centre (frame px, instead of
+  // random), rough = how ragged the borders are (x the default), torn = px of open meat
+  // along a torn edge, soot = scorch them (a blast; default true).
+  tear(frame, n, opts = {}) {
     try {
       const W = frame.cutWidth;
       const H = frame.cutHeight;
@@ -430,14 +433,14 @@ export class SpriteCuts {
       if (solid.length < 60) return null;
       // seeds: random body pixels, kept apart so the pieces come out of a similar size
       const gap = Math.sqrt(solid.length / n) * 0.75;
-      const seeds = [];
+      const seeds = opts.seeds ? opts.seeds.map((q) => ({ w: 1, ...q })) : [];
       for (let t = 0; t < n * 40 && seeds.length < n; t++) {
         const i = solid[Math.floor(Math.random() * solid.length)];
         const sx = i % W; const sy = (i / W) | 0;
         if (seeds.every((q) => Math.hypot(q.x - sx, q.y - sy) > gap)) seeds.push({ x: sx, y: sy, w: rand(0.85, 1.15) });
       }
       const ph = [rand(0, 6), rand(0, 6), rand(0, 6)];
-      const rough = gap * 0.13;
+      const rough = gap * 0.13 * (opts.rough ?? 1);
       const owner = new Int16Array(W * H).fill(-1);
       for (const i of solid) {
         const x = i % W; const y = (i / W) | 0;
@@ -452,7 +455,7 @@ export class SpriteCuts {
         owner[i] = best;
       }
       const meat = [[0x4a, 0x02, 0x08], [0x7a, 0x0a, 0x12], [0xa0, 0x16, 0x1c], [0xc4, 0x3a, 0x34]];
-      const TORN = 2.2; // px of open meat along a torn edge
+      const TORN = opts.torn ?? 2.2; // px of open meat along a torn edge
       const SOAK = 6;   // and blood soaking in past it
       const out = [];
       seeds.forEach((_, j) => {
@@ -508,15 +511,18 @@ export class SpriteCuts {
               // open meat, darkest at the very rim, with a pale fleck of bone here and there
               const m = meat[Math.max(0, Math.min(3, Math.round((d < 0.8 ? 1 : 2) + nz * 0.7)))];
               [r, g, b] = Math.random() < 0.008 ? [0xe6, 0xd8, 0xbc] : m;
+              if (opts.dim) { r *= opts.dim; g *= opts.dim; b *= opts.dim; } // (deeper, wetter meat: not a bright outline)
             } else if (d < SOAK) {
               const t = 1 - (d - TORN) / (SOAK - TORN);
               const k = 0.6 * t * (0.7 + 0.3 * Math.sin(x * 1.3 + y * 0.4));
               r = r * (1 - k) + 0x6a * k; g = g * (1 - k) + 0x04 * k; b = b * (1 - k) + 0x08 * k;
             }
             // scorched by the blast: soot in blotches, heaviest away from the torn edges
-            const sc = Math.max(0, Math.sin(x * 0.12 + soot[0]) * Math.sin(y * 0.15 + soot[1]) + nz * 0.15) * 0.45 * Math.min(1, d / SOAK);
+            const sc = opts.soot === false ? 0 : Math.max(0, Math.sin(x * 0.12 + soot[0]) * Math.sin(y * 0.15 + soot[1]) + nz * 0.15) * 0.45 * Math.min(1, d / SOAK);
             r *= 1 - sc; g *= 1 - sc * 1.05; b *= 1 - sc * 1.1;
-            img.data[q * 4] = r; img.data[q * 4 + 1] = Math.max(0, g); img.data[q * 4 + 2] = Math.max(0, b); img.data[q * 4 + 3] = 255;
+            // (a torn chunk: its very rim crumbles away in places, so no edge is a clean line)
+            const crumb = opts.crumble && d < 1 && Math.random() < opts.crumble;
+            img.data[q * 4] = r; img.data[q * 4 + 1] = Math.max(0, g); img.data[q * 4 + 2] = Math.max(0, b); img.data[q * 4 + 3] = crumb ? 0 : 255;
           }
         }
         ctx.putImageData(img, 0, 0);
@@ -527,6 +533,87 @@ export class SpriteCuts {
       });
       return out;
     } catch { return null; }
+  }
+
+  // A killing blow that would have cut him in two (effects/Gore.js cutSprite: halfH,
+  // halfV, limbs) tears him into CHUNKS instead (Nick 2026-12-06: "not clean bad looking
+  // slices... more like chunks that have physics"): the frame on screen is broken into a
+  // handful of ragged pieces of his own pixels, laid out by how the blow went (head, chest,
+  // gut, hips, legs; split down the middle for halfV), each with raw meat crumbling along
+  // its torn edges, thrown the way the blade was going, then tumbling, bouncing and
+  // settling wherever they land (stepRigid). No long strips: every piece is roughly as
+  // wide as it is long. Also the war hounds (src/view/HoundView.js has no sheet: `img`).
+  // Returns the pieces (already flying), or null if the picture can't be read.
+  chunk(view, type, dir) {
+    const f = view.f;
+    const s = view.sprite ?? view.img;
+    if (!s?.frame) return null;
+    const sh = view.sheet;
+    const ax = sh?.ax ?? s.displayOriginX, ay = sh?.ay ?? s.displayOriginY;
+    // (a hound is mirrored with flipX, an enemy with a negative scale: both the same here)
+    const sx = s.scaleX * (s.flipX ? -1 : 1);
+    const at = (pt) => spritePoint({ x: s.x, y: s.y, rotation: s.rotation, scaleX: sx, scaleY: s.scaleY }, { ax, ay }, pt);
+    const k = Math.abs(s.scaleY) || 1;
+    const face = Math.sign(sx) || f.facing || 1;
+    const m = measure(this.scene, s.texture.key, s.frame.name);
+    if (!m.rows || m.y0 == null) return null;
+    const bw = m.x1 - m.x0, bh = m.y1 - m.y0;
+    // lying on the floor (cut where he lay, or a hound, long and low): the layout turns on
+    // its side, head end first
+    const side = bw > bh * 1.3;
+    const headRight = !!RAGDOLL_GEAR[sh?.key?.replace(/^enemy-/, '')]?.headRight;
+    const j = (a) => a + rand(-0.05, 0.05);
+    // (u across him, v crown to feet; on his side v runs along the floor)
+    const L = {
+      halfV: [[0.5, 0.08], [0.3, 0.3], [0.7, 0.3], [0.3, 0.55], [0.7, 0.55], [0.32, 0.84], [0.68, 0.84]],
+      halfH: [[0.5, 0.1], [0.45, 0.32], [0.55, 0.5], [0.5, 0.64], [0.33, 0.86], [0.67, 0.86]],
+      limbs: [[0.5, 0.15], [0.5, 0.4], [0.5, 0.62], [0.33, 0.88], [0.67, 0.88]],
+      hound: [[0.5, 0.15], [0.5, 0.4], [0.5, 0.65], [0.5, 0.88]],
+    }[type] ?? [[0.5, 0.12], [0.5, 0.4], [0.5, 0.65], [0.4, 0.88], [0.6, 0.88]];
+    const seeds = L.map(([u, v]) => {
+      u = j(u); v = j(v);
+      if (!side) return { x: m.x0 + u * bw, y: m.y0 + v * bh };
+      if (type === 'hound') v = face > 0 ? 1 - v : v; // (a hound's head leads, the way it faces)
+      else if (!headRight) v = 1 - v;
+      return { x: m.x0 + (1 - v) * bw, y: m.y0 + u * bh };
+    });
+    const cells = this.tear(s.frame, seeds.length, { seeds, rough: 1.5, torn: 2.2, soot: false, crumble: 0.15, dim: 0.72 });
+    if (!cells?.length) return null;
+    const mid = { x: m.x0 + bw / 2, y: m.y0 + bh / 2 };
+    const out = [];
+    for (const c of cells) {
+      const p0 = at({ x: c.cx, y: c.cy });
+      const img = this.scene.add.image(p0.x, p0.y, c.key)
+        .setOrigin(c.ox / c.w, c.oy / c.h).setScale(sx, s.scaleY).setRotation(s.rotation).setDepth(f.z);
+      dyeImage(this.scene, img, f.dye);
+      const thick = Math.min(c.w, c.h) * k;
+      const p = this.add({
+        img, tex: c.key, x: p0.x, z: f.z + rand(-10, 8), h: Math.max(thick * 0.5, f.z - p0.y), mode: 'fly', rot: s.rotation, spin: 0, face, k, dir,
+        edge: thick * 0.75, rest: thick * 0.45, bleed: Math.floor(rand(70, 150) * Math.max(0.4, c.meat)), bleedDir: 1, pump: 0.45, age: 0,
+        bandOff: { x: 0, y: 0 }, chunk: true, life: PIECE_LIFE.part,
+      });
+      // where this piece was on him: across (-1 his back .. 1 his front, as the frame faces)
+      // and down (0 crown .. 1 feet); lying, "down" runs along him
+      const ax0 = (c.cx - mid.x) / Math.max(1, bw / 2), down = side ? 0.5 : (c.cy - m.y0) / Math.max(1, bh);
+      let vx, vh;
+      if (type === 'halfV') { // the two sides fall away from the middle
+        vx = Math.sign(ax0 || rand(-1, 1)) * face * rand(70, 170) + dir * rand(20, 90);
+        vh = rand(130, 290) * (1.2 - down * 0.5);
+      } else if (type === 'halfH') { // above the waist thrown on with the blade; the legs fold where they stood
+        vx = down < 0.6 ? dir * rand(130, 290) : dir * rand(-30, 70);
+        vh = down < 0.6 ? rand(220, 380) : rand(40, 130);
+      } else if (type === 'limbs') { // the shins swept out from under him; the rest drops
+        vx = down > 0.75 ? dir * rand(90, 210) : dir * rand(-20, 50);
+        vh = down > 0.75 ? rand(110, 210) : rand(30, 120);
+      } else { // a hound: torn apart and thrown on
+        vx = dir * rand(90, 240) + ax0 * rand(30, 90);
+        vh = rand(160, 320);
+      }
+      this.launch(p, vx, vh, rand(-9, 9));
+      p.rest = thick * 0.45;
+      out.push(p);
+    }
+    return out;
   }
 
   add(p) {

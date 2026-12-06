@@ -141,7 +141,18 @@ export class HoundView {
     hangSprite(this, this.img, f, this.img.displayHeight * 0.8); // (snared: strung up by a hind leg)
   }
 
+  // torn to chunks (effects/Gore.js chunkKill): the pieces are all that's left of it
+  hideAll() {
+    this.cutAway = true;
+    this.g.clear();
+    this.img?.setVisible(false);
+    this.shadow?.setVisible(false);
+    this.hpBg?.setVisible(false);
+    this.hpFill?.setVisible(false);
+  }
+
   update() {
+    if (this.cutAway) return;
     const f = this.f;
     const st = f.state;
     const fr = f.fsm.frame;

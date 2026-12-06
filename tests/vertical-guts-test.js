@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {Gore} from '../src/effects/Gore.js';
 for(const type of ['halfV','halfH']){
 const bits=[],ropes=[],bursts=[],upper={},lower={};
-const gore={scene:{cuts:{split:()=>({upper,lower}),launch(){},attachSplit(){}}},dismemberer:{bits(...x){bits.push(x)},rope(...x){ropes.push(x)}},amount:2.7,burst(...x){bursts.push(x)}};
+const gore={scene:{cuts:{split:()=>({upper,lower}),launch(){},attachSplit(){}}},dismemberer:{bits(...x){bits.push(x)},rope(...x){ropes.push(x)}},amount:2.7,burst(...x){bursts.push(x)},chunkKill:()=>false}; // (the halves: only if the picture can't be torn to chunks)
 const view={sheet:{},sprite:{visible:true,scaleX:1},f:{x:100,z:350,h:0,facing:1,stats:{body:{h:90,w:40},look:{skin:0x998877}}},hideAll(){}};
 assert(Gore.prototype.cutSprite.call(gore,type,view,{dir:1,move:{cut:'chop'}}));
 assert.equal(bits.length,type==='halfV'?1:0);assert.equal(ropes.length,type==='halfV'?1:0);
@@ -16,3 +16,17 @@ Dismember.prototype.shards.call({bits(x,y,z,kinds){shardKinds=kinds;}},0,0,300,[
 assert.deepEqual(shardKinds,['skullBit','bone','meat2'],'Skull debris uses painted shapes instead of square pixels');
 const goreSource=(await import('node:fs')).readFileSync('src/effects/Gore.js','utf8');
 assert(!goreSource.includes("texture: 'px'"),'Kill and maim debris no longer emits solid squares');
+
+// Cut through (2026-12-06, Nick: "chunks that have physics", not long clean slices):
+// halfV / halfH / limbs tear into chunks when the cutter can; the rope hangs off a chunk.
+for(const type of ['halfV','halfH','limbs']){
+const bits=[],ropes=[],chunked=[];let split=0,hidden=0;
+const parts=[{x:100,z:350,h:40},{x:110,z:350,h:60},{x:90,z:350,h:10}];
+const gore={scene:{cuts:{split:()=>{split++;return{upper:{},lower:{}};},chunk:(v,t,d)=>{chunked.push([t,d]);return parts;},launch(){},attachSplit(){}}},
+  dismemberer:{bits(...x){bits.push(x)},rope(...x){ropes.push(x)}},amount:1,burst(){},mist(){},chunkKill:Gore.prototype.chunkKill};
+const view={sheet:{},sprite:{visible:true,scaleX:1},f:{x:100,z:350,h:0,facing:1,stats:{body:{h:90,w:40},look:{skin:0x998877}}},hideAll(){hidden++;}};
+assert(Gore.prototype.cutSprite.call(gore,type,view,{dir:-1,move:{cut:'slash'}}));
+assert.equal(split,0,`${type}: no two-half slice`);assert.deepEqual(chunked,[[type,-1]]);assert.equal(hidden,1);assert(view.cutAway);
+assert.equal(ropes.length,type==='limbs'?0:1);if(ropes.length)assert(parts.includes(ropes[0][2].chunk),'rope hangs off a chunk');
+}
+console.log('Cut-through kills tear into chunks with physics (no two-half slices).');
