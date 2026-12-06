@@ -223,6 +223,9 @@ export function installSkills(world) {
     const move = {
       cut: 'slash', damage: W.damage, hitstun: 34, hitstop: 8, shake: 5,
       knockback: { x: 180, y: 0 }, guardDamage: 999, breaksGuard: true, unblockable: true,
+      // a parry never kills or maims (Nick, 2026-12-06: "I blocked a guy's attack and he blew
+      // up ... blocks shouldn't kill anyone"): the hit back leaves him standing, for you to finish
+      nonLethal: true,
     };
     // (after the parry has finished with him: he's staggered, then the riposte lands)
     world.combat.resolve(me, them, move, { kind: 'magic', fromX: me.x, dir: Math.sign(them.x - me.x) || me.facing, contact: { x: them.x, h: them.h + 50 } });

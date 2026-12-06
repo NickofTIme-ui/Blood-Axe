@@ -55,7 +55,7 @@ function rebound(a, dir, frame) {
   const left = Math.max(0, totalFrames(a.move) - a.fsm.frame);
   const frames = Math.max(REBOUND.min, Math.min(REBOUND.max, left + REBOUND.extra));
   a.fsm.change('stagger', { frames, recoil });
-  a.vx = -dir * 90;
+  a.vx = 0; // (his stagger slides him back: entities/fighterStates.js)
   return 'rebound';
 }
 
@@ -176,7 +176,8 @@ export class CombatSystem {
         attacker.hitstop = FEEL.parryHitstop;
         // (knocked wide and stumbling back, then stood there open: view/SpriteEnemyView.js)
         attacker.fsm.change('stagger', { frames: attacker.stats.staggerFrames, recoil: { kind: 'parry', dir: -dir, at: this.world.frame } });
-        attacker.vx = -dir * 150;
+        const T = this.world.terrain; // (not over an edge: see the stagger's own slide)
+        attacker.vx = T && (T.inPit(attacker.x - dir * 40, attacker.z) || T.groundAt(attacker.x - dir * 40, attacker.z) < T.groundAt(attacker.x, attacker.z) - 2) ? 0 : -dir * 150;
       } else if (ctx.projectile) {
         ctx.projectile.alive = false;
       }
@@ -267,7 +268,7 @@ export class CombatSystem {
     const blasted = !!move.maims && !BLADES_CUT.has(move.cut) && def.stats.art && !def.stats.boss && !def.spare &&
       !(def.maimed?.armF && def.maimed?.armB) && def.health - damage <= 0 && healthBefore >= def.stats.maxHealth * 0.3 &&
       this.world.rngFor(def.id, 24)() < (typeof move.maims === 'number' ? move.maims : 0.35);
-    def.health = Math.max(def.spare || def.immortal || blasted ? 1 : 0, def.health - damage); // (spare: a boss beaten to his knees, not killed: stage/Sequence.js; immortal: config/testMode.js)
+    def.health = Math.max(def.spare || def.immortal || blasted || move.nonLethal ? 1 : 0, def.health - damage); // (spare: a boss beaten to his knees, not killed: stage/Sequence.js; immortal: config/testMode.js)
     // (a blow glancing off plate doesn't flash him solid white: the Iron Guard soaks a run of
     // them without flinching, and the strobe read as him blinking off the screen. A quick
     // cold glint on the steel instead: view/SpriteEnemyView.js)
@@ -339,7 +340,8 @@ export class CombatSystem {
     // Hard blade hits can take an arm clean off.
     // (not the boss: he doesn't lose an arm, lose his nerve and get executed like fodder —
     // he's fought to the end)
-    if (def.stats.art && !def.stats.boss && !(def.plates > 0)) { // (no arm comes off through plate)
+    // (nor off a blow that answers a block or parry: move.nonLethal, Nick 2026-12-06 "blocks shouldn't kill anyone")
+    if (def.stats.art && !def.stats.boss && !(def.plates > 0) && !move.nonLethal) { // (no arm comes off through plate)
       const limb = chooseMaim({
         cut: move.cut, damage, counter, maxHealth: def.stats.maxHealth, maimed: def.maimed, maims: move.maims ?? false, overhead: !!move.overhead,
       }, blasted ? () => 0 : this.world.rngFor(def.id, 22));

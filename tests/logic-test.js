@@ -2710,6 +2710,35 @@ test('rurik: Iron Wall turns a parry into a riposte; Oath of Fury holds him up w
   assert(f.log.includes('hit') && !['hitstun', 'stagger', 'knockdown'].includes(f.p.state), `took the blow and kept his feet (${f.p.state})`);
 });
 
+test('a block or parry never kills (Nick, 2026-12-06): Iron Wall\'s hit back leaves a wounded man standing, whole', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const t = setup({ dummyScript: { 1: ['attack'] } });
+    t.world.seed = seed;
+    t.p.stats = { ...rurikWith('bloodrush', 'ironWall'), critChance: 1 };
+    t.d.health = 5; // (one blow from death)
+    t.p.facing = 1;
+    t.p.controller.script = { 28: ['block'] };
+    const kills = [], maims = [];
+    t.world.events.on('kill', (e) => kills.push(e)); t.world.events.on('maim', (e) => maims.push(e));
+    t.run(40);
+    assert(t.log.includes('parry'), `parried (seed ${seed})`);
+    assert(t.d.alive && t.d.health >= 1 && !kills.length && !maims.length, `still standing and whole (seed ${seed}: health ${t.d.health}, kills ${kills.length}, maims ${maims.length})`);
+  }
+});
+
+test('thrown back off a guard, a man never stumbles over an edge', () => {
+  const t = setup({ dummyScript: { 1: ['attack'] }, hold: { block: true } });
+  t.p.facing = 1;
+  // a drop right behind him
+  const edgeX = t.d.x + 10;
+  t.world.terrain = new Terrain(t.world, [{ kind: 'pit', x0: edgeX, x1: edgeX + 400, z0: 300, z1: 540 }]);
+  const x0 = t.d.x;
+  t.run(40);
+  assert(t.d.state === 'stagger' && t.d.recoil, `thrown back (${t.d.state})`);
+  t.run(20);
+  assert(t.d.x < x0 + 12, `stopped short of the drop (moved ${(t.d.x - x0).toFixed(1)})`);
+});
+
 // ---------------------------------------------------------------- THE GALLOWS ASCENT
 
 test('gallows: a rest shrine heals you, and standing still at it opens the skill tree', () => {

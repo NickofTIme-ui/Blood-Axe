@@ -323,7 +323,12 @@ function makeStunState() {
       // thrown back off the guard: a stumbling step or two (more off a parry), then he stands
       const r = f.recoil;
       const steps = r ? (r.kind === 'parry' ? 22 : 10) : 0;
-      if (r && frame <= steps) f.vx = r.dir * (r.kind === 'parry' ? 150 : 90) * (1 - frame / steps) ** 1.5;
+      // (never stumbling him off an edge or into a pit: a blow turned on a guard mustn't kill
+      // anyone. Nick, 2026-12-06: "i blocked a guys attack and he blew up")
+      const T = f.world?.terrain;
+      const edge = r && T && (T.inPit(f.x + r.dir * 40, f.z) || T.groundAt(f.x + r.dir * 40, f.z) < T.groundAt(f.x, f.z) - 2);
+      if (r && frame <= steps && !edge) f.vx = r.dir * (r.kind === 'parry' ? 150 : 90) * (1 - frame / steps) ** 1.5;
+      else if (edge) f.vx = 0;
       else friction(f, 0.85);
       if (frame >= f.stunFrames) f.fsm.change('idle');
     },
