@@ -44,6 +44,14 @@ export class SelectScene extends Phaser.Scene {
     super('Select');
   }
 
+  // the painted box, busts and logo (ChatGPT, 2026-12-06; tools/cut-select-art.py). Each is
+  // optional: without it the screen falls back to the drawn box / type.
+  static preloadArt(load) {
+    load.image('select-panel', 'assets/ui/select/panel.png');
+    load.image('select-logo', 'assets/ui/select/logo.png');
+    for (const id of Object.keys(CHARACTERS)) load.image(`select-portrait-${id}`, `assets/ui/select/portrait-${id}.jpg`);
+  }
+
   // data.mode: 'solo' | 'local' (two players here: they pick one after the other) |
   // 'net' (online: each picks on his own screen; data.net = { link, index })
   init(data) {
@@ -75,12 +83,17 @@ export class SelectScene extends Phaser.Scene {
       this.add.rectangle(0, 0, W, H, 0x120808).setOrigin(0);
     }
 
-    // title
-    const title = this.add.text(W / 2, 38, 'BLOOD AXE', { fontFamily: FONT.display, fontSize: '54px' })
-      .setOrigin(0.5).setStroke('#0a0000', 8);
-    title.setLetterSpacing?.(5);
-    epicFill(title, ['#ff7a5a', '#d0101a', '#6a0008', '#200002']);
-    this.sub = this.add.text(W / 2, 76, '', { fontFamily: FONT.ui, fontSize: '16px' })
+    // title: the painted THE OATHKEEPERS logo (assets/ui/select/logo.png), or set in type without it
+    if (this.textures.exists('select-logo')) {
+      const lg = this.textures.get('select-logo').getSourceImage();
+      this.add.image(W / 2, 46, 'select-logo').setScale(Math.min(470 / lg.width, 84 / lg.height)).setOrigin(0.5);
+    } else {
+      const title = this.add.text(W / 2, 38, 'THE OATHKEEPERS', { fontFamily: FONT.display, fontSize: '50px' })
+        .setOrigin(0.5).setStroke('#0a0000', 8);
+      title.setLetterSpacing?.(4);
+      epicFill(title, ['#ff7a5a', '#d0101a', '#6a0008', '#200002']);
+    }
+    this.sub = this.add.text(W / 2, 95, '', { fontFamily: FONT.ui, fontSize: '16px' })
       .setOrigin(0.5).setStroke('#000000', 4);
     this.sub.setLetterSpacing?.(8);
     this.setSub(this.mode === 'local' ? 'PLAYER 1  —  CHOOSE YOUR CHAMPION' : 'CHOOSE YOUR CHAMPION');
@@ -95,8 +108,8 @@ export class SelectScene extends Phaser.Scene {
     this.heroes = this.ids.map((id, i) => this.makeHero(CHARACTERS[id], id, i));
     this.makePanel(W / 2, H - 70);
 
-    this.add.text(W / 2, H - 6, '←/→  choose      J / Enter / (A)  fight      Esc  back      M  music', {
-      fontFamily: FONT.ui, fontSize: '12px', color: '#b8a890',
+    this.add.text(W / 2, H - 2, '←/→  choose      J / Enter / (A)  fight      Esc  back      M  music', {
+      fontFamily: FONT.ui, fontSize: '11px', color: '#b8a890',
     }).setOrigin(0.5, 1).setStroke('#000000', 3).setLetterSpacing?.(1);
 
     this.select(this.registry.get('lastCharacterIndex') ?? 0, true);
@@ -306,6 +319,7 @@ export class SelectScene extends Phaser.Scene {
   // ------------------------------------------------------------ the info panel
 
   makePanel(cx, cy) {
+    if (this.textures.exists('select-panel')) { this.makePaintedPanel(cx); return; }
     const w = 560;
     const h = 120;
     const x0 = cx - w / 2;
@@ -330,23 +344,50 @@ export class SelectScene extends Phaser.Scene {
     this.portrait = this.add.image(pX + pw / 2, pY + h - 20, '__WHITE').setOrigin(0.5, 0.92).setDepth(9)
       .setMask(maskG.createGeometryMask());
     this.portraitGlow = this.add.ellipse(pX + pw / 2, pY + 30, 120, 90, 0xffc070, 0.18).setDepth(8.5).setBlendMode(Phaser.BlendModes.ADD);
+    this.makePanelText(pX + pw + 18, y0 + 8, y0 + 42, y0 + h - 24, 200, x0 + w - 218, y0 + 16);
+  }
 
-    const tx = pX + pw + 18;
-    this.pName = this.add.text(tx, y0 + 8, '', { fontFamily: FONT.display, fontSize: '28px' }).setDepth(9).setStroke('#000000', 5);
-    this.pDesc = this.add.text(tx, y0 + 42, '', {
-      fontFamily: FONT.body, fontSize: '14px', color: '#cdb898', fontStyle: '600', wordWrap: { width: 200 },
-    }).setDepth(9);
-    this.pSpell = this.add.text(tx, y0 + h - 24, '', { fontFamily: FONT.ui, fontSize: '12px', color: '#8fb0e8' }).setDepth(9).setStroke('#000000', 3);
+  // The painted box (ChatGPT, 2026-12-06: assets/ui/select/, cut by tools/cut-select-art.py):
+  // an iron-and-gold plaque with a square recess on the left for the hero's painted bust.
+  // Numbers are in the plaque's own on-screen pixels (690 wide, crest on top).
+  makePaintedPanel(cx) {
+    const H = SETTINGS.height;
+    const src = this.textures.get('select-panel').getSourceImage();
+    const s = 690 / src.width;            // (the file is twice its on-screen size)
+    const pw = 690;
+    const ph = src.height * s;
+    const x0 = cx - pw / 2;
+    const y0 = H - 14 - ph;
+    this.add.image(x0 + 5, y0 + 8, 'select-panel').setOrigin(0).setScale(s).setTintFill(0x000000).setAlpha(0.5).setDepth(7.9); // shadow
+    this.add.image(x0, y0, 'select-panel').setOrigin(0).setScale(s).setDepth(8);
+    // the recess (inner edge of its gold line)
+    const R = { x: x0 + 19.5, y: y0 + 41, w: 111, h: 115.5 };
+    this.recess = R;
+    this.portrait = this.add.image(R.x + R.w / 2, R.y + R.h / 2, '__WHITE').setDepth(8.5);
+    const maskG = this.make.graphics({ add: false }).fillRect(R.x, R.y, R.w, R.h);
+    this.portrait.setMask(maskG.createGeometryMask());
+    // a soft inner shade round the recess edge so the bust sits inside the frame
+    const shade = this.add.graphics().setDepth(8.6);
+    for (let i = 0; i < 6; i++) shade.lineStyle(1, 0x000000, 0.42 - i * 0.07).strokeRect(R.x + i + 0.5, R.y + i + 0.5, R.w - 2 * i - 1, R.h - 2 * i - 1);
+    this.makePanelText(x0 + 150, y0 + 42, y0 + 76, y0 + 140, 262, x0 + 432, y0 + 52, true);
+  }
+
+  makePanelText(tx, nameY, descY, spellY, descW, bx, barY, painted = false) {
+    this.pName = this.add.text(tx, nameY, '', { fontFamily: FONT.display, fontSize: '28px' }).setDepth(9).setStroke('#000000', 5);
+    this.pDesc = this.add.text(tx, descY, '', {
+      fontFamily: FONT.body, fontSize: painted ? '13px' : '14px', color: '#d8c4a2', fontStyle: '600', wordWrap: { width: descW },
+      lineSpacing: painted ? -2 : 0,
+    }).setDepth(9).setShadow(1, 1, '#000000', 2, false, true);
+    this.pSpell = this.add.text(tx, spellY, '', { fontFamily: FONT.ui, fontSize: '12px', color: '#9cc0f0' }).setDepth(9).setStroke('#000000', 3);
 
     // stat bars (segmented, like the cover's HUD)
-    const bx = x0 + w - 218;
     this.bars = STATS.map(([label, , color], k) => {
-      const by = y0 + 16 + k * 25;
-      this.add.text(bx, by, label, { fontFamily: FONT.ui, fontSize: '13px', color: '#e8d4b0' }).setDepth(9).setStroke('#000000', 3);
+      const by = barY + k * 25;
+      this.add.text(bx, by, label, { fontFamily: FONT.ui, fontSize: '13px', color: '#ecd8b0' }).setDepth(9).setStroke('#000000', 3);
       const segs = [];
       for (let s = 0; s < 10; s++) {
         const sx = bx + 84 + s * 12;
-        this.add.rectangle(sx, by + 3, 10, 11, 0x000000).setOrigin(0).setStrokeStyle(1, 0x4a3420).setDepth(9);
+        this.add.rectangle(sx, by + 3, 10, 11, 0x000000, painted ? 0.75 : 1).setOrigin(0).setStrokeStyle(1, painted ? 0x8a6a34 : 0x4a3420).setDepth(9);
         segs.push(this.add.rectangle(sx + 1, by + 4, 8, 9, color).setOrigin(0).setDepth(9.5).setAlpha(0));
       }
       return { segs, color };
@@ -362,12 +403,23 @@ export class SelectScene extends Phaser.Scene {
     if (this.mode !== 'net' && this.stageId !== 'practice') { const P = sharedProgress(this.registry); P.play(this.stageId); this.shown = P.statsFor(h.id, c); } else this.shown = c; // (the practice yard: the base kit)
     const k = this.mode !== 'net' ? this.shown : c;
     this.pSpell.setText(`SPELL: ${(k.spell?.name ?? '—').toUpperCase()}   ·   BLADE: ${(k.blade ?? (c.birthright ? 'his old sword' : '')).toUpperCase()}`.replace(/   ·   BLADE: $/, ''));
-    const t = this.heroTexture(c, h.id);
-    const src = this.textures.get(t.key).getSourceImage();
-    this.portrait.setTexture(t.key, t.frame);
-    // head and shoulders: scale so the figure is ~2.2x the window's height
-    const ps = (100 * 2.2) / (t.frame ? this.textures.getFrame(t.key, t.frame).height : src.height);
-    this.portrait.setScale(ps).setOrigin(0.5, t.frame ? 0.55 : 0.36).setAlpha(0);
+    if (this.recess && this.textures.exists(`select-portrait-${h.id}`)) {
+      // the painted bust fills the recess, face in the upper middle
+      const R = this.recess;
+      const key = `select-portrait-${h.id}`;
+      const img = this.textures.get(key).getSourceImage();
+      this.portrait.setTexture(key).setOrigin(0.5).setScale(Math.max(R.w / img.width, R.h / img.height) * 1.04).setAlpha(0);
+      this.portrait.setPosition(R.x + R.w / 2 + 3, R.y + R.h / 2);
+      this.tweens.killTweensOf(this.portrait);
+      this.tweens.add({ targets: this.portrait, x: R.x + R.w / 2, duration: 320, ease: 'Cubic.easeOut' });
+    } else {
+      const t = this.heroTexture(c, h.id);
+      const src = this.textures.get(t.key).getSourceImage();
+      this.portrait.setTexture(t.key, t.frame);
+      // head and shoulders: scale so the figure is ~2.2x the window's height
+      const ps = (100 * 2.2) / (t.frame ? this.textures.getFrame(t.key, t.frame).height : src.height);
+      this.portrait.setScale(ps).setOrigin(0.5, t.frame ? 0.55 : 0.36).setAlpha(0);
+    }
     this.tweens.add({ targets: this.portrait, alpha: 1, duration: 250 });
     // bars fill segment by segment
     STATS.forEach(([, fn], k) => {

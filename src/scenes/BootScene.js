@@ -24,6 +24,7 @@ import { introFinished } from '../core/StartupIntro.js';
 import {HERO_HD} from '../data/heroHdAssets.js';
 import {preloadHeroHd,installHeroHd} from '../view/heroHd.js';
 import { preloadSkillTreeArt } from '../data/skillTreeArt.js';
+import { SelectScene } from './SelectScene.js';
 
 // Textures read only by Boot itself, to cut the game's sheets from (released once it has).
 const BOOT_ONLY_SOURCE = /^(props2src-|estrip-|hstrip-|lvlsrc-|sprsrc-|plxsrc-|plxcut-|groundsrc-|fxsrc-|hero-src-)|^(skysrc|pillarsrc)$/;
@@ -112,6 +113,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('cover', 'assets/ui/title-oathkeepers.jpg'); // title screen: painting, frame and logo in one (scenes/TitleScene.js, art/title/)
     // character select (scenes/SelectScene.js): the cathedral, and each hero's full-body art
     this.load.image('select-bg', 'assets/ui/select-bg.jpg');
+    SelectScene.preloadArt(this.load); // (the info box, busts and logo)
     for (const id of Object.keys(CHARACTERS)) this.load.image(`hero-src-${id}`, `assets/ui/hero-${id}-hd.png`);
     this.load.image('oathkeeper-art', 'assets/ui/oathkeeper.png'); // Rurik's blade, painted (the skill screen's lore page)
     preloadSkillTreeArt(this); // (the skill tree, painted: data/skillTreeArt.js)

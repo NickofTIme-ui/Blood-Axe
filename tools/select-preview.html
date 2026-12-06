@@ -1,0 +1,44 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Character select preview</title>
+<style>
+@font-face { font-family: 'Cinzel'; src: url('../assets/fonts/Cinzel.ttf') format('truetype'); font-weight: 400 900; }
+@font-face { font-family: 'Source Sans 3'; src: url('../assets/fonts/SourceSans3.ttf') format('truetype'); font-weight: 200 900; }
+html,body{margin:0;background:#000}</style></head>
+<body>
+<!-- Opens the character select screen alone (no intro, no full boot), for checking its art.
+     ?i=0|1|2 picks the hero shown. Muted. -->
+<div id="game"></div>
+<script src="../lib/phaser.min.js"></script>
+<script type="module">
+import { SETTINGS } from '../src/config/settings.js';
+import { SelectScene } from '../src/scenes/SelectScene.js';
+import { CHARACTERS } from '../src/data/characters.js';
+import { importFxStrip } from '../src/view/stripImporter.js';
+import { loadFonts } from '../src/view/fonts.js';
+const RS = SETTINGS.renderScale ?? 1;
+const addText = Phaser.GameObjects.GameObjectFactory.prototype.text;
+Phaser.GameObjects.GameObjectFactory.prototype.text = function text(x, y, t, style) { return addText.call(this, x, y, t, { resolution: RS, ...style }); };
+const pick = Number(new URLSearchParams(location.search).get('i') ?? 0);
+class MiniBoot extends Phaser.Scene {
+  constructor() { super('MiniBoot'); }
+  preload() {
+    this.load.setPath('../');
+    this.load.image('select-bg', 'assets/ui/select-bg.jpg');
+    for (const id of Object.keys(CHARACTERS)) this.load.image(`hero-src-${id}`, `assets/ui/hero-${id}-hd.png`);
+    SelectScene.preloadArt(this.load);
+  }
+  create() {
+    for (const id of Object.keys(CHARACTERS)) {
+      const { canvas } = importFxStrip(this.textures.get(`hero-src-${id}`).getSourceImage(), { frames: 1, height: 400 });
+      this.textures.addCanvas(`hero-${id}`, canvas);
+    }
+    this.registry.set('lastCharacterIndex', pick);
+    this.scene.start('Select', { mode: 'solo', stage: 'practice' });
+    setTimeout(() => { window.READY = true; }, 2500);
+  }
+}
+await loadFonts();
+window.game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: SETTINGS.width * RS, height: SETTINGS.height * RS,
+  backgroundColor: '#0b0606', scene: [MiniBoot, SelectScene], audio: { noAudio: true } });
+</script>
+</body></html>

@@ -6,6 +6,13 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 6 December 2026 (cloud, thread "Redo character select box art"). NOT PUSHED until Nick says go. Character select
+  is fully painted (ChatGPT, one chat in the desktop app): new head-and-shoulders busts for Rurik, Vexa and Oryn with
+  the whole face in the frame, an iron-and-gold info plaque (ruby corners, skull crest, portrait recess on the
+  left), and a painted THE OATHKEEPERS logo replacing the "BLOOD AXE" type. Files assets/ui/select/ (panel.png,
+  logo.png, portrait-<hero>.jpg), cut by `tools/cut-select-art.py <originals>` (originals in project files
+  select-box-art/originals/). SelectScene.preloadArt loads them; makePaintedPanel lays out the box (falls back to the
+  old drawn box without the art). `tools/select-preview.html?i=0|1|2` opens the screen alone for checking.
 - 5 December 2026 (cloud, thread "Fix straight lines in gore effects"; Nick "go"). ON MAIN. Flying blood read as
   ruler-straight rods: Gore.spawn squashed the painted jet frame (blood-ink-sheet ink-1) into a sliver. Drops now use
   new tight frames `ink-drop` (whole painted teardrop) and `ink-bead` (its round head), head leading, re-shaped every
