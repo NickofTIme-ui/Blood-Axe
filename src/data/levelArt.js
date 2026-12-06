@@ -240,7 +240,18 @@ export const SPRITE_SHEETS = {
   // own (stand, sobbing crouch, straining for her boy, screaming with both arms out, the shove),
   // the boy hoisted by his collar (kicking, reaching down, hanging), and the butcher's arm-out
   // hold (up, shaking, lowered). Baked to equal cells by tools/bake-pose-row.py
-  mira: { file: 'assets/sprites/npc/mira.png', frames: 5, height: 235, grade: NPC_GRADE },
+  // Mira repainted 2026-12-06 (Nick: "Mira needs better art"): a young mother in a green dress,
+  // red shawl, auburn braid; 7 poses (stand, sobbing crouch, straining, screaming, the shove,
+  // two running strides), cut by tools/bake-pose-blobs.py on her feet
+  mira: { file: 'assets/sprites/npc/mira.png', frames: 7, height: 235, grade: NPC_GRADE },
+  // ...and Mira held hostage by the stalker, the two of them one picture (view/NpcView.js
+  // drawHostage; ChatGPT 2026-12-06, docs/well/well-art.md): held, straining, twisting, his knife
+  // up, wrenched back, her elbow. Cut by tools/bake-pose-blobs.py on his back heel; sized so
+  // she stands as tall as on her own sheet
+  'mira-held': { file: 'assets/sprites/npc/mira_held.png', frames: 6, height: 267, grade: NPC_GRADE },
+  // ...and Mira with her boy again (the mother sheet's poses: stand, hug, reach, three running
+  // strides hand in hand), so she's the same woman after the well (data/stageVillage.js familyArt)
+  'mira-family': { file: 'assets/sprites/npc/mira_family.png', frames: 6, height: 220, grade: NPC_GRADE },
   'boy-held': { file: 'assets/sprites/npc/boy_held.png', frames: 3, height: 150, grade: NPC_GRADE },
   'butcher-hold': { file: 'assets/sprites/npc/butcher_hold.png', frames: 3, height: 300 },
   // Tam, the boy trapped up on the burning roofs (view/NpcView.js drawStranded): cling, wave

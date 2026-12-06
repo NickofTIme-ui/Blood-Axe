@@ -28,6 +28,21 @@ export const WELL_RESCUE = {
   haul: 150,               // frames to haul him up the bucket rope
   hug: 170,                // frames she clutches him before they run
   shove: 40,               // frames from the boy free to Mira turning on the man holding her
+  // MIRA HELD HOSTAGE (Nick, 2026-12-06: "Mira needs to be held hostage by a bad guy with
+  // custom art and animations"): the stalker has her from behind, a dagger at her, the two of
+  // them one painted picture (data/levelArt.js 'mira-held', drawn by view/NpcView.js
+  // drawHostage). She fights his grip the whole time; come near and he raises the blade and
+  // warns you off; each time the boy slips he yanks her back. Hit him and she tears loose;
+  // once the boy's free she drives her elbow into him and he staggers off into the fight.
+  hostage: {
+    behind: 46,   // px he stands behind her (her back to him, both facing the well)
+    near: 300,    // a hero this close (x) and he threatens
+    threat: 70,   // frames he holds the blade up, shouting
+    calm: 150,    // ...and frames before he'll do it again
+    yank: 22,     // frames he wrenches her back (at each slip)
+    elbow: 24,    // frames her elbow takes before he lets go
+    beat: 34,     // frames each struggle pose is held, about
+  },
 };
 // the butcher's taunts and Mira's cries (shouts over their heads, the fight goes on)
 export const WELL_LINES = {
@@ -37,6 +52,11 @@ export const WELL_LINES = {
   miraHeld: 'LET HIM GO! PLEASE!',
   miraThrown: 'NO! MY BOY!',
   boy: 'MAMA!',
+  // the man with the knife at Mira (his shouts over his head: view/WellRescueView.js)
+  threat: ['STAY BACK OR SHE BLEEDS!', 'ONE MORE STEP, OATHKEEPER!', 'I\u2019LL OPEN HER UP!'],
+  yank: 'STAND STILL, WOMAN!',
+  elbow: 'ARGH! THE WITCH!',
+  miraLoose: 'GET OFF ME!',
 };
 
 export class WellRescue {
@@ -51,7 +71,7 @@ export class WellRescue {
     const n = this.npc;
     this.phase = 'held'; // held -> falling | thrown -> back | hauling -> hug -> done
     this.clock = 0; this.age = 0; this.slips = 0; this.bark = null;
-    this.butcher = this.grip = null; this.butcherBrain = this.gripBrain = null; this.shoved = false; this.freeAt = null; this.jolt = 0; this.shoveAt = null;
+    this.butcher = this.grip = null; this.butcherBrain = this.gripBrain = null; this.shoved = false; this.freeAt = null; this.jolt = 0; this.shoveAt = null; this.hostage = null; this.gripBark = null; this.shoveT = 0;
     if (!n) return;
     if (!first && this.stage.story.isRescued(n.id)) { this.phase = 'done'; n.split = false; return; }
     n.split = true; n.freeFor = 1e9;
@@ -79,10 +99,18 @@ export class WellRescue {
     const butcher = men.find((f) => f.stats.id === 'butcher');
     if (!butcher) return false;
     const n = this.npc;
-    const grip = men.filter((f) => f !== butcher).sort((a, b) => Math.hypot(a.x - n.x, a.z - n.z) - Math.hypot(b.x - n.x, b.z - n.z))[0] ?? null;
+    // (the stalker has her, knife and all; else the man nearest her)
+    const grip = men.find((f) => f.stats.id === 'stalker')
+      ?? men.filter((f) => f !== butcher).sort((a, b) => Math.hypot(a.x - n.x, a.z - n.z) - Math.hypot(b.x - n.x, b.z - n.z))[0] ?? null;
     this.butcher = butcher; this.butcherBrain = butcher.controller; butcher.controller = new Controller();
     butcher.wellHolder = true;
-    if (grip) { this.grip = grip; this.gripBrain = grip.controller; grip.controller = new Controller(); grip.wellGrip = true; }
+    if (grip) {
+      this.grip = grip; this.gripBrain = grip.controller; grip.controller = new Controller(); grip.wellGrip = true;
+      // right behind her, her back to him
+      const face = Math.sign(this.D.mouth.x - n.x) || 1;
+      grip.x = n.x - face * this.D.hostage.behind; grip.z = n.z - 1;
+      this.hostage = { frame: 0, t: 0, threat: 0, calm: 0, yank: 0, elbow: 0, face };
+    }
     return true;
   }
 
@@ -138,7 +166,7 @@ export class WellRescue {
       this.clock++;
       if (this.clock === 1) { this.say(WELL_LINES.start, 180); st.world.events.emit('wellRescueStart'); st.world.events.emit('millWarning', { text: 'SAVE THE BOY!' }); }
       const k = D.slip.indexOf(this.clock);
-      if (k >= 0) { this.slips = k + 1; this.jolt = 24; this.say(WELL_LINES.slip[k] ?? WELL_LINES.slip.at(-1), 160); this.cry(k % 2 ? WELL_LINES.miraHeld : WELL_LINES.boy, 120); st.world.events.emit('wellSlip', { slips: this.slips }); }
+      if (k >= 0) { this.slips = k + 1; this.jolt = 24; this.say(WELL_LINES.slip[k] ?? WELL_LINES.slip.at(-1), 160); this.cry(k % 2 ? WELL_LINES.miraHeld : WELL_LINES.boy, 120); st.world.events.emit('wellSlip', { slips: this.slips }); if (this.hostage) this.hostage.yank = this.D.hostage.yank; }
       if (this.clock >= D.throw) { this.throwBoy(); return; }
     }
     // kicking at the end of his arm, swinging a little; lower each time he slips
@@ -227,7 +255,7 @@ export class WellRescue {
   reunite() {
     const n = this.npc;
     this.phase = 'hug'; this.t = 0;
-    n.split = false; this.boy.shown = false;
+    n.split = false; n.hostage = null; this.boy.shown = false;
     this.stage.world.events.emit('wellReunited');
   }
 
@@ -244,20 +272,53 @@ export class WellRescue {
   npcLoose() { return this.shoved || !this.grip || this.hurt(this.grip); }
 
   updateGrip() {
-    const g = this.grip, n = this.npc;
-    if (!g || !g.wellGrip) return;
-    if (this.hurt(g)) { this.release(g, this.gripBrain); return; }
-    // he holds her by the hood, behind her, facing her way
-    this.posed(g, Math.sign(n.x - g.x) || 1);
-    // the boy loose: she turns on him (a shove with everything she has), and he's in the fight
+    const g = this.grip, n = this.npc, H = this.hostage, D = this.D.hostage;
+    if (this.gripBark && ++this.gripBark.age >= this.gripBark.life) this.gripBark = null;
+    if (!g || !g.wellGrip) { if (H) this.hostage = null; return; }
+    // struck: she tears loose of him (and he's in the fight)
+    if (this.hurt(g)) { this.letGo(false); return; }
+    // he holds her from behind, facing her way (the well's)
+    this.posed(g, H?.face ?? (Math.sign(n.x - g.x) || 1));
+    // the boy loose: she drives her elbow into him, then he staggers off into the fight
     const free = this.phase !== 'held' && this.phase !== 'thrown';
     if (free && ++this.shoveT >= this.D.shove) {
-      this.shoved = true; this.shoveAt = this.age;
+      if (!H) { this.letGo(true); return; }
+      if (!H.elbow) { H.elbow = 1; this.cry(WELL_LINES.miraLoose, 90); }
+      if (++H.elbow >= D.elbow) { this.letGo(true); return; }
+      H.frame = 5;
+      return;
+    }
+    if (!H) return;
+    H.t++;
+    if (H.lock != null) { H.frame = H.lock; return; } // (a test pins a pose: tools, screenshots)
+    if (H.calm > 0) H.calm--;
+    // a hero coming near: the blade goes up, and he warns you off
+    const near = this.stage.world.fighters.some((f) => f.team === 'player' && f.alive && Math.abs(f.x - g.x) < D.near && Math.abs(f.z - g.z) < 160);
+    if (near && !H.threat && !H.calm && this.phase === 'held') {
+      H.threat = D.threat; H.calm = D.calm;
+      const k = (H.n = (H.n ?? -1) + 1) % WELL_LINES.threat.length;
+      this.gripBark = { text: WELL_LINES.threat[k], age: 0, life: 120 };
+      this.stage.world.events.emit('wellThreat');
+    }
+    if (H.yank > 0) { H.yank--; H.frame = 4; if (H.yank === this.D.hostage.yank - 1 && !this.gripBark) this.gripBark = { text: WELL_LINES.yank, age: 0, life: 90 }; return; }
+    if (H.threat > 0) { H.threat--; H.frame = 3; return; }
+    // otherwise she fights his grip: straining for her boy, twisting, held (each beat its own length)
+    const loop = [1, 0, 2, 0, 1, 1, 0, 2];
+    const beat = Math.floor(H.t / D.beat);
+    H.frame = this.phase === 'thrown' ? 0 : loop[(beat + (beat >> 2)) % loop.length];
+  }
+
+  // he lets her go: struck (she tears loose) or elbowed (he staggers back off her)
+  letGo(elbowed) {
+    const g = this.grip, n = this.npc;
+    this.shoved = true; this.shoveAt = this.age; this.hostage = null;
+    if (elbowed) {
       g.vx = 260 * Math.sign(g.x - n.x || -1);
       if (g.fsm.states?.stagger || g.fsm.has?.('stagger')) g.fsm.change('stagger');
-      this.release(g, this.gripBrain);
-      this.stage.world.events.emit('wellShove', { foe: g });
-    }
+      this.gripBark = { text: WELL_LINES.elbow, age: 0, life: 90 };
+    } else this.cry(WELL_LINES.miraLoose, 90);
+    this.release(g, this.gripBrain);
+    this.stage.world.events.emit('wellShove', { foe: g });
   }
 
   // how she's drawn while they're apart: reaching for him, struggling in the man's grip
@@ -267,6 +328,8 @@ export class WellRescue {
     if (this.phase === 'hug' || this.phase === 'done') return;
     if (!n.split) return;
     const b = this.boy;
+    // in the stalker's grip: the two of them are one painted picture (view/NpcView.js drawHostage)
+    n.hostage = this.hostage && this.grip?.alive ? { holder: this.grip, frame: this.hostage.frame, face: this.hostage.face, t: this.hostage.t } : null;
     n.dir = Math.sign(b.x - n.x) || 1;
     if (this.phase === 'held' || this.phase === 'thrown') {
       // straining for him while held; on the ground sobbing once he's down the well
@@ -282,7 +345,7 @@ export class WellRescue {
   finish() {
     const n = this.npc;
     this.release(this.butcher, this.butcherBrain); this.release(this.grip, this.gripBrain);
-    n.split = false; n.act = null; n.tilt = 0; if (this.boy) this.boy.shown = false;
+    n.split = false; n.act = null; n.tilt = 0; n.hostage = null; this.hostage = null; if (this.boy) this.boy.shown = false;
     if (n.freeFor > 1e8) n.freeFor = undefined;
     this.phase = 'done'; this.bark = null;
   }

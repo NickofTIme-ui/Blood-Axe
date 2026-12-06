@@ -14,6 +14,10 @@ export class WellRescueView {
     this.shout = scene.add.text(0, 0, '', { fontFamily: FONT.display, fontSize: '17px', color: '#ffb08a', align: 'center', wordWrap: { width: 240 } })
       .setOrigin(0.5, 1).setDepth(DEPTH.popups).setVisible(false);
     this.plate = new ShoutPlate(scene, this.shout, INK.red);
+    // ...and the stalker's, the man with the knife at Mira
+    this.shout2 = scene.add.text(0, 0, '', { fontFamily: FONT.display, fontSize: '17px', color: '#ffb08a', align: 'center', wordWrap: { width: 240 } })
+      .setOrigin(0.5, 1).setDepth(DEPTH.popups).setVisible(false);
+    this.plate2 = new ShoutPlate(scene, this.shout2, INK.red);
     this.rope = scene.add.graphics();
   }
 
@@ -23,6 +27,18 @@ export class WellRescueView {
     // own sprite stands down (his shadow stays)
     if (f?.alive && r.boy?.held && SPRITES['boy-held'] && SPRITES['butcher-hold']) {
       const v = this.scene.views.get(f.id); v?.sprite?.setVisible(false); v?.puppet?.root?.setVisible(false);
+    }
+    // holding Mira, painted with her (view/NpcView.js drawHostage): his own sprite stands down
+    const gr = r.grip;
+    if (gr?.alive && r.npc?.hostage && SPRITES['mira-held']) {
+      const v = this.scene.views.get(gr.id); v?.sprite?.setVisible(false); v?.puppet?.root?.setVisible(false);
+    }
+    const gb = r.gripBark, on2 = !!gb && !!gr?.alive && !this.stage.story.holding;
+    this.plate2.setVisible(on2);
+    if (on2) {
+      const pop = Math.min(1, gb.age / 8), fade = Math.min(1, (gb.life - gb.age) / 20);
+      this.shout2.setText(gb.text).setScale(0.8 + 0.2 * pop);
+      this.plate2.place(gr.x + Math.sin(gb.age * 1.3) * 1.5, gr.z - gr.h - 150, { alpha: fade });
     }
     const on = !!b && !!f?.alive && !this.stage.story.holding;
     this.plate.setVisible(on);

@@ -161,9 +161,9 @@ export const STAGE_VILLAGE = {
       // ...and then the HORDE: a pack of Ashen looters from both ends of the square (one against
       // many). Ashen men, not thralls: the thrall hordes are the Iron Gates' (level 5), and
       // berserkers the Ascent's (level 4), so each is new when you get there (Nick, 2026-11-27)
-      waves: [['grunt', 'butcher', 'grunt', 'grunt'], ['stalker', 'grunt', 'grunt'], [...Array(6).fill('grunt'), 'stalker', 'butcher']],
+      waves: [['stalker', 'butcher', 'grunt', 'grunt'], ['grunt', 'grunt', 'grunt'], [...Array(6).fill('grunt'), 'stalker', 'butcher']],
       spawns: [
-        // (the well's set piece, stage/WellRescue.js: the man with Mira by the hood, the butcher
+        // (the well's set piece, stage/WellRescue.js: the stalker holding Mira at knifepoint, the butcher
         // at the well's right with her boy held out over its mouth, two more looking on)
         [{ x: 2112, z: 326, inPlace: true }, { x: 2345, z: 300, inPlace: true }, { x: 2450, z: 362, inPlace: true }, { x: 2290, z: 456, inPlace: true }],
         [],
@@ -484,7 +484,7 @@ export const STAGE_VILLAGE = {
   npcs: [
     { id: 'hale', name: 'Hale the smith', x: 960, z: 296, talk: 'hale', art: 'hale', life: 'smith' }, // (on his feet, so he's seen: Nick, 2026-10-16; his own painted sheet and life, stage/SmithLife.js: Nick, 2026-11-02)
     {
-      id: 'mira', name: 'Mira and her son', x: 2178, z: 330, pose: 'family', rescue: 'defend', section: 'square', wave: 1,
+      id: 'mira', name: 'Mira and her son', x: 2178, z: 330, pose: 'family', rescue: 'defend', section: 'square', wave: 1, familyArt: 'mira-family',
       flee: { x: 1500, z: 300 }, gather: { x: 8740, z: 300 },
     },
     {

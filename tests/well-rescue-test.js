@@ -64,4 +64,32 @@ const killAll = (st) => { for (const f of st.livingFoes()) { f.health = 0; f.rem
   assert.equal(R.phase, 'done', 'Back with his mother, then away');
   assert.ok(st.story.isRescued('mira'));
 }
+// Mira held hostage: the stalker has her at knifepoint, painted as one; he warns off a hero who
+// comes near, wrenches her back each time the boy slips; hit him and she tears loose; once the
+// boy's free she elbows him off
+{
+  const { p, st, tick, R } = setup();
+  assert.equal(R.grip?.stats.id, 'stalker', 'The stalker has Mira');
+  assert.ok(R.hostage && R.npc.hostage, 'Held hostage, drawn as one picture');
+  assert.ok(Math.abs(R.grip.x - (R.npc.x - WELL_RESCUE.hostage.behind)) < 2, 'Right behind her');
+  p.x = R.grip.x - 200; p.z = R.grip.z;
+  for (let i = 0; i < 4; i++) tick();
+  assert.equal(R.hostage.frame, 3, 'A hero near: the knife goes up');
+  assert.ok(R.gripBark, 'and he warns him off');
+  p.x = 1460; p.z = 440;
+  for (let i = 0; i < WELL_RESCUE.slip[0] + 2 && R.slips === 0; i++) tick();
+  assert.equal(R.hostage.frame, 4, 'The boy slips: he wrenches her back');
+  R.grip.health -= 10; tick();
+  assert.ok(R.shoved && !R.hostage && !R.npc.hostage, 'Hit him: she tears loose');
+  assert.ok(!R.grip.wellGrip, 'and he is in the fight');
+}
+{
+  const { tick, R } = setup();
+  for (let i = 0; i < 5; i++) tick();
+  R.butcher.health -= 10; tick(); // (the boy dropped: free)
+  let elbow = false;
+  for (let i = 0; i < 200 && !R.shoved; i++) { tick(); if (R.hostage?.frame === 5) elbow = true; }
+  assert.ok(elbow, 'The boy free: her elbow goes into him');
+  assert.ok(R.shoved && !R.grip.wellGrip, 'and he lets go, staggering off');
+}
 console.log('Well rescue: the boy held over the well, dropped when the butcher is hit, thrown in when too slow and hauled up, reunited, then away.');

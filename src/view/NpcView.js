@@ -86,12 +86,16 @@ const RUN_BOB = [1.5, -1, 1.5, -1];
 const CELLS = {
   villager: { stand: 0, cower: 1, wave: 2, run: RUN, sit: 6, kneel: 7 },
   mother: { stand: 0, cower: 1, wave: 2, run: RUN },
+  'mira-family': { stand: 0, cower: 1, wave: 2, run: RUN }, // (Mira and her boy together again, the well: the mother's poses)
   boy: { stand: 0, cower: 1, wave: 2, run: RUN },
   // the well (stage/WellRescue.js): Mira apart from her boy, the boy at the end of the
   // butcher's arm, and the butcher's hold (h0 up, h1 shaking him, h2 lowered)
-  mira: { stand: 0, cower: 1, wave: 2, scream: 3, shove: 4, run: [2, 3], kneel: 1, sit: 1 },
+  mira: { stand: 0, cower: 1, wave: 2, scream: 3, shove: 4, run: [5, 6], kneel: 1, sit: 1 },
   'boy-held': { h0: 0, h1: 1, h2: 2, wave: 0, cower: 2, stand: 2 },
   'butcher-hold': { h0: 0, h1: 1, h2: 2, stand: 0 },
+  // ...and Mira in the stalker's grip, the two of them one picture (drawHostage): held, she
+  // strains forward, she twists, his blade up (the threat), he wrenches her back, her elbow
+  'mira-held': { h0: 0, h1: 1, h2: 2, h3: 3, h4: 4, h5: 5, stand: 0 },
   // ...and the boy trapped up on a roof (Tam; drawStranded): clinging, waving (two beats),
   // calling, flinching from the sparks, reaching down to a hero, relieved, climbing down
   'boy-roof': { cling: 0, wave: [1, 2], call: 3, flinch: 4, reach: 5, relief: 6, climb: 7, stand: 6 },
@@ -138,6 +142,10 @@ const WELL_ART = {
   collar: [[0.701, 0.085], [0.648, 0.056], [0.522, 0.067]],
   tint: 0xf2e6dc,
 };
+// ...and Mira in the stalker's grip (drawHostage): px (depth scale 1, toward the way they face)
+// the painted pair stands off the middle between him and her, and its tint (the stalker graded
+// down a little, like the butcher's hold, to sit with the enemy strips)
+const HOSTAGE_ART = { dx: 0, tint: 0xf4ece4 };
 const RUN_STEP = 26;  // px of ground a beat of a sprinter's run covers (stage/Story.js `sprint`)
 const STRANDED_RELIEF = 0.45; // the part of his time freed (stage/Story.js freeFor) he stands relieved, before he climbs down
 const STRANDED_REACH = 230; // a hero this near (x), the stranded child leans down to him
@@ -442,9 +450,12 @@ export class NpcView {
       // torn apart at the well (stage/WellRescue.js): Mira on her own, and her boy wherever
       // he is (at the end of the butcher's arm, on the stones, down the well). Her own sheet
       // without him once it's painted ('mira'), till then the village woman's
-      this.tilt = n.tilt;
-      this.figure(g, n.x, y, k, pose, t, tun(2), dir, SPRITES.mira ? 'mira' : 'villager-woman');
-      this.tilt = undefined;
+      // in the stalker's grip, painted together; else on her own
+      if (!(n.hostage && SPRITES['mira-held'] && this.drawHostage(g, n, t))) {
+        this.tilt = n.tilt;
+        this.figure(g, n.x, y, k, pose, t, tun(2), dir, SPRITES.mira ? 'mira' : 'villager-woman');
+        this.tilt = undefined;
+      }
       const b = n.boy;
       // held out by the butcher, both painted: him in his hold, the boy hanging from his fist
       if (b?.shown && b.held && b.holder?.alive && SPRITES['boy-held'] && SPRITES['butcher-hold']) {
@@ -464,7 +475,9 @@ export class NpcView {
     }
     if (n.pose === 'family') {
       // (the painted mother carries her child; the drawn one has him at her side)
-      if (!this.figure(g, n.x, y, k, pose, t, tun(2), dir, 'mother')) this.figure(g, n.x + 22 * dir * -1, y + 4, k * 0.68, pose, t + 7, tun(3), dir);
+      // (Mira has her own, once it's painted: data/stageVillage.js familyArt)
+      const fam = n.familyArt && SPRITES[n.familyArt] ? n.familyArt : 'mother';
+      if (!this.figure(g, n.x, y, k, pose, t, tun(2), dir, fam)) this.figure(g, n.x + 22 * dir * -1, y + 4, k * 0.68, pose, t + 7, tun(3), dir);
       return;
     }
     if (n.pose === 'chained') { this.drawChained(n, v, g, y, k, t, pose, dir); return; }
@@ -511,6 +524,25 @@ export class NpcView {
     this.tilt = b.tilt * 0.4;
     this.sprite(g, bx, by, fk, `h${fr}`, t, face, 'boy-held');
     this.tilt = undefined;
+  }
+
+  // MIRA HELD (stage/WellRescue.js hostage): the stalker behind her with his arm across her and
+  // his knife, one painted picture (data/levelArt.js 'mira-held'), stood between the two of
+  // them, on her feet. The struggle has a little life of its own: a shudder as she fights his
+  // grip, a jolt when he wrenches her back, a stagger forward as her elbow goes in
+  drawHostage(g, n, t) {
+    const H = n.hostage, f = H.holder, face = H.face || 1;
+    const k = depthScale(n.z);
+    const fr = H.frame ?? 0;
+    const cx = (f.x + n.x) / 2 + face * HOSTAGE_ART.dx * k;
+    // (a shiver of effort while she struggles; a snap back on the yank; a lurch on the elbow)
+    const shake = fr === 1 || fr === 2 ? Math.sin(H.t * 0.9) * 1.2 : fr === 4 ? -face * 3 * Math.max(0, Math.sin(H.t * 0.5)) : 0;
+    g.setDepth(n.z);
+    const tint = this.tint; this.tint = HOSTAGE_ART.tint;
+    this.tilt = fr === 4 ? -3 : fr === 5 ? 3 : 0;
+    const ok = this.sprite(g, cx + shake * k, n.z, k, `h${fr}`, t, face, 'mira-held');
+    this.tilt = undefined; this.tint = tint;
+    return ok;
   }
 
   // Who the i-th of a freed crowd is (data/folk.js): dealt from the pool the first time

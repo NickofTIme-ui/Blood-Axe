@@ -6,6 +6,17 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 6 December 2026 (cloud, thread "Make Mira a hostage with new art"; ON MAIN (Nick "push all")). Level 1 well: MIRA REPAINTED and HELD HOSTAGE. New ChatGPT art (one chat, so she's
+  the same woman throughout; prompts + originals docs/well/well-art.md, docs/well/painted/): assets/sprites/npc/mira.png
+  (7 poses, young mother in green dress + red shawl), mira_held.png (6 poses: the STALKER behind her, arm across her,
+  dagger: held, strain, twist, knife up, yank back, her elbow), mira_family.png (Mira + boy, the mother sheet's order;
+  data/stageVillage.js familyArt) and ui/portraits/mira.png. The square's first line-up now has a stalker in the
+  grip spot; stage/WellRescue.js hostage: she struggles, a hero within 300 px makes him raise the knife and shout,
+  each boy slip he wrenches her back, hit him and she tears loose, boy free = her elbow then he staggers off.
+  view/NpcView.js drawHostage draws the pair (stalker's own sprite hidden), view/WellRescueView.js his shouts.
+  New tool tools/bake-pose-blobs.py cuts poses by painted shape (arms reaching over a neighbour's column).
+  Cloud shots worked with the Canvas renderer (Phaser.CANVAS swapped in via a Playwright route, no http server).
+
 - 6 December 2026 (cloud, thread "Redo character select box art"). NOT PUSHED until Nick says go. Character select
   is fully painted (ChatGPT, one chat in the desktop app): new head-and-shoulders busts for Rurik, Vexa and Oryn with
   the whole face in the frame, an iron-and-gold info plaque (ruby corners, skull crest, portrait recess on the
