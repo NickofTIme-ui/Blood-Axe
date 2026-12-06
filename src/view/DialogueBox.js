@@ -8,9 +8,12 @@
 // tools/build-dialogue-frames.py into assets/ui/dialogue/<side>-<mode>.png (BootScene loads
 // them as `dialogue-<side>-<mode>`); without one the frame is drawn here in the side's colours.
 //
-// WHERE IT SITS: `place(at)` anchors the box just beneath the speaker (at: his feet on the
-// screen, view/SpeakerMarker.js screenAt), clamped inside the screen, with a small notch in
-// its top edge pointing up at him. No anchor (a voice nobody on screen owns, a cutaway): the
+// WHERE IT SITS: `place(at)` hangs the box ABOVE the speaker's head (at.head, the marker
+// over him: view/SpeakerMarker.js screenAt), up in the scenery where nobody fights, with a
+// notch in its foot pointing down at him. Nick, 2026-12-06: under the feet it sat right on
+// top of the heroes ("Nicholas talking box is covering the whole damn screen"). Only when
+// his head is too near the top for that (the HUD lives there) does it go just beneath his
+// feet, the notch in its top edge pointing up at him. No anchor (a voice nobody on screen owns, a cutaway): the
 // box sits centred along the bottom edge as before.
 //
 // Two sizes, so a fight is never covered:
@@ -29,10 +32,18 @@ import { speakerColor } from './SpeakerMarker.js';
 
 const M = 8; // the gap between the box and the screen's edge
 const GAP = 10; // between the speaker's feet and the box under him
+const OVER = 14; // between the marker over his head and the box above it
+// the box only goes above a head when its top stays below this line: clear of the
+// objective banner and title cards along the top, and further down in the left corner,
+// where the health bars and the tally are (view/ShoutPlate.js keeps the same corner)
+const TOP_CLEAR = 96;
+const TOP_LEFT = { x: 210, y: 136 };
 // (well short of the screen's width)
 export const BOX = {
-  full: { w: 420, h: 96, pic: 64, name: 16, text: 14 },
-  compact: { w: 340, h: 58, pic: 36, name: 12, text: 12 },
+  // (smaller since Nick's "Nicholas talking box is covering the whole damn screen", 2026-12-06:
+  // was 420 x 96)
+  full: { w: 360, h: 80, pic: 52, name: 14, text: 13 },
+  compact: { w: 320, h: 52, pic: 34, name: 11, text: 11 },
 };
 
 // each side's colours: the panel (top, foot, glow), the frame band (band, lit edge,
@@ -118,11 +129,11 @@ export class DialogueBox {
     this.text.setFontSize(B.text).setColor(C.text).setStroke(C.stroke, 3).setLineSpacing(mode === 'full' ? 2 : -1)
       .setFontStyle(sp ? '600' : 'italic 600').setWordWrapWidth(tw).setText(text);
     if (mode === 'full') {
-      this.name.setPosition(tx, 11);
-      this.text.setPosition(tx, sp ? 32 : 15);
+      this.name.setPosition(tx, 9);
+      this.text.setPosition(tx, sp ? 27 : 12);
     } else {
-      this.name.setPosition(tx, 6);
-      this.text.setPosition(tx, sp ? 21 : 10);
+      this.name.setPosition(tx, 5);
+      this.text.setPosition(tx, sp ? 19 : 9);
     }
     // (a long line in the slim box shrinks to fit rather than spilling out of it)
     const room = B.h - this.text.y - 5;
@@ -144,32 +155,37 @@ export class DialogueBox {
     const H = SETTINGS.height;
     let x;
     let y;
+    let above = false;
     if (at) {
       x = Phaser.Math.Clamp(at.x - B.w / 2, M, W - M - B.w);
-      y = Phaser.Math.Clamp(at.y + GAP, 34, H - M - B.h);
+      const up = (at.head ?? -1e9) - OVER - B.h;
+      above = up >= (x < TOP_LEFT.x ? TOP_LEFT.y : TOP_CLEAR);
+      y = above ? up : Phaser.Math.Clamp(at.y + GAP, 34, H - M - B.h);
     } else {
       x = (W - B.w) / 2;
       y = H - M - B.h;
     }
-    const jump = snap || this.snap || this.root.alpha < 0.05 || !!at !== this.anchored;
+    const jump = snap || this.snap || this.root.alpha < 0.05 || !!at !== this.anchored || above !== this.above;
     this.snap = false;
     this.anchored = !!at;
+    this.above = above;
     if (jump) this.root.setPosition(Math.round(x), Math.round(y));
     else this.root.setPosition(Math.round(this.root.x + (x - this.root.x) * 0.2), Math.round(this.root.y + (y - this.root.y) * 0.2));
     // the notch in the top edge, pointing up at the speaker (none on the bottom edge's own box)
     const nx = at ? Phaser.Math.Clamp(at.x - this.root.x, 22, B.w - 22) : null;
-    const show = at && at.y + GAP <= this.root.y + 2; // (the box is under his feet, not squeezed up over them)
-    if (nx !== this.notchX || show !== this.notchOn) { this.notchX = nx; this.notchOn = show; this.drawNotch(); }
+    // (the box clear of him: above his head, or under his feet, not squeezed up over them)
+    const show = !!at && (above || at.y + GAP <= this.root.y + 2);
+    if (nx !== this.notchX || show !== this.notchOn || above !== this.notchUp) { this.notchX = nx; this.notchOn = show; this.notchUp = above; this.drawNotch(); }
     this.placeHint();
     return this;
   }
 
-  // the hint sits small inside the box, along its foot left of the arrow: it used
-  // to ride over the box on the bottom edge, out among the fighters (Nick's level 1 review,
-  // 2026-11-03)
+  // the hint sits small inside the box, top right on the name's row: it used to ride over
+  // the box on the bottom edge, out among the fighters (Nick's level 1 review, 2026-11-03),
+  // then along its foot, where it ran over a long line's last words
   placeHint() {
     const B = BOX[this.mode ?? 'full'];
-    this.hint.setPosition(B.w - 30, B.h - 9);
+    this.hint.setOrigin(1, 0).setPosition(B.w - 14, 11);
   }
 
   update(time) {
@@ -184,6 +200,13 @@ export class DialogueBox {
     const C = SIDES[this.side ?? 'ally'];
     const x = this.notchX;
     const d = this.mode === 'full' ? 9 : 7;
+    if (this.notchUp) { // (the box above him: the notch hangs from its foot, pointing down)
+      const b = BOX[this.mode ?? 'full'].h;
+      g.fillStyle(0x000000, 0.9).fillTriangle(x - d - 3, b - 1, x + d + 3, b - 1, x, b + d + 4);
+      g.fillStyle(C.band[0], 1).fillTriangle(x - d, b - 1, x + d, b - 1, x, b + d);
+      g.fillStyle(C.band[2], 1).fillTriangle(x, b + d / 2 - 1, x, b + d, x + d / 2, b + d / 2 - 1);
+      return;
+    }
     g.fillStyle(0x000000, 0.9).fillTriangle(x - d - 3, 1, x + d + 3, 1, x, -d - 4);
     g.fillStyle(C.band[0], 1).fillTriangle(x - d, 1, x + d, 1, x, -d);
     g.fillStyle(C.band[1], 1).fillTriangle(x - d / 2, -d / 2 + 1, x, -d, x, -d / 2 + 1);

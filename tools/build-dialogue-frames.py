@@ -10,7 +10,7 @@ RECT = {'foe': (57, 120, 2114, 569), 'ally': (55, 115, 2117, 574)}  # the band's
 MARGIN = 70        # the corner spikes reach this far past it (art px)
 CORNER = 230       # corner piece width, from the band's edge (art px)
 GEM = 170          # half the gem piece's width (art px)
-SIZES = {'full': (420, 96), 'compact': (340, 58)}  # (view/DialogueBox.js BOX)
+SIZES = {'full': (360, 80), 'compact': (320, 52)}  # (view/DialogueBox.js BOX)
 SCALE = 2          # SETTINGS.renderScale
 
 def tile(seg, w):

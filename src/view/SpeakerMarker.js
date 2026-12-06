@@ -57,7 +57,8 @@ export class SpeakerMarker {
     const v = this.scene.cameras.main.worldView;
     const x = (at.x - v.x) / v.width * SETTINGS.width;
     const y = (at.feet - v.y) / v.height * SETTINGS.height;
-    return x < -20 || x > SETTINGS.width + 20 ? null : { x, y };
+    const head = (at.y - v.y) / v.height * SETTINGS.height; // (the marker over his head)
+    return x < -20 || x > SETTINGS.width + 20 ? null : { x, y, head };
   }
 
   update() {

@@ -6,6 +6,13 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 6 December 2026 (cloud, thread "Shrink Nicholas's dialogue box"). NOT PUSHED until Nick says go. Nick: "Nicholas
+  talking box is covering the whole damn screen". The story box (view/DialogueBox.js) is smaller (full 420x96 -> 360x80,
+  compact 340x58 -> 320x52; painted frames re-cut with tools/build-dialogue-frames.py) and now hangs ABOVE the
+  speaker's head (SpeakerMarker.screenAt gives `head`), notch pointing down, up in the scenery instead of on top of the
+  heroes below him. Only when his head is too near the top (HUD: TOP_CLEAR / TOP_LEFT) does it drop under his feet as
+  before. The key hint moved to the name's row (it ran over long lines' last words). Applies to every speaker.
+
 - 6 December 2026 (cloud, thread "Make Mira a hostage with new art"; ON MAIN (Nick "push all")). Level 1 well: MIRA REPAINTED and HELD HOSTAGE. New ChatGPT art (one chat, so she's
   the same woman throughout; prompts + originals docs/well/well-art.md, docs/well/painted/): assets/sprites/npc/mira.png
   (7 poses, young mother in green dress + red shawl), mira_held.png (6 poses: the STALKER behind her, arm across her,
