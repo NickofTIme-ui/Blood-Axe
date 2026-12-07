@@ -33,10 +33,14 @@ const hex = (c) => `${(c >> 16) & 255},${(c >> 8) & 255},${c & 255}`;
 // it's drawn: stops [[t, colour, alpha], ...]. Smooth, unlike stacked bands.
 export function gradient(scene, key, stops, across = false) {
   if (scene.textures.exists(key)) return key;
+  // (an odd size on purpose: a power-of-two texture is drawn wrapping round, so the gradient's
+  // first row blended in its last, a ruled line along the top of every veil: a dark one
+  // straight across the sky under the moon. Nick, 2026-12-07: "a line going through the sky")
   const cv = document.createElement('canvas');
-  cv.width = across ? 256 : 2; cv.height = across ? 2 : 256;
+  const N = 255;
+  cv.width = across ? N : 3; cv.height = across ? 3 : N;
   const c = cv.getContext('2d');
-  const g = across ? c.createLinearGradient(0, 0, 256, 0) : c.createLinearGradient(0, 0, 0, 256);
+  const g = across ? c.createLinearGradient(0, 0, N, 0) : c.createLinearGradient(0, 0, 0, N);
   for (const [t, col, a] of stops) g.addColorStop(t, `rgba(${hex(col)},${a})`);
   c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
   scene.textures.addCanvas(key, cv);
@@ -56,8 +60,12 @@ export function applyAtmosphere(scene, theme, width) {
   }
   // the back wall: a thin veil, then a contact shadow at its foot
   if (A.wall) {
-    const k = gradient(scene, `air-wall-${theme}`, [[0, A.haze, A.wall], [0.78, A.haze, A.wall], [1, 0x000000, A.wallFoot]]);
-    scene.add.image(-W, top - wallH - 40, k).setOrigin(0).setDisplaySize(width + W * 2, wallH + 48).setDepth(DEPTH.floor - 0.97);
+    // (its top fades in over the 60 px above the wall: it began at full strength, so whenever
+    // the camera climbed the veil's top edge ruled a dark line straight across the sky and the
+    // moon; Nick, 2026-12-07: "there's a line going through the sky")
+    const h = wallH + 108; const f = 60 / h;
+    const k = gradient(scene, `air-wall-${theme}-soft`, [[0, A.haze, 0], [f * 0.5, A.haze, A.wall * 0.4], [f, A.haze, A.wall], [1 - 0.22 * (wallH + 48) / h, A.haze, A.wall], [1, 0x000000, A.wallFoot]]);
+    scene.add.image(-W, top - wallH - 100, k).setOrigin(0).setDisplaySize(width + W * 2, h).setDepth(DEPTH.floor - 0.97);
   }
   // the street: occlusion at the back edge, the middle clear, a little shade at the front
   if (A.floorBack || A.floorFront) {

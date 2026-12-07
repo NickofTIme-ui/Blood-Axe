@@ -236,12 +236,19 @@ export class PaintedLevel {
   // a far layer: a strip repeating sideways, moving `scroll` x the camera
   layer(name, depth) {
     const L = this.A.layers.find((q) => q.name === name);
-    const key = artKey(this.theme, name);
+    let key = artKey(this.theme, name);
     const img = this.scene.textures.get(key).getSourceImage();
     const top = SETTINGS.world.floorTop - 50;
     const w = SETTINGS.width + this.pad * 2 + this.width * L.scroll;
     const s = L.height / img.height;
-    return this.scene.add.tileSprite(-this.pad, top - L.bottom - L.height, w, L.height, key).setOrigin(0)
+    // A strip that repeats sideways also wraps top to bottom, and drawn smooth its top edge
+    // picks up a hairline of its own bottom row: the far hills' and pines' dark foot ruled a
+    // line straight across the sky over them (Nick, 2026-12-07: "there's a line going through
+    // the sky"). A cut-out layer gets a few clear rows above and below, so what wraps round
+    // to its top edge is nothing (its foot is behind the wall and the road anyway)
+    let pad = 0;
+    if (L.key !== 'opaque') { pad = PAD_ROWS; key = paddedKey(this.scene, key, pad); }
+    return this.scene.add.tileSprite(-this.pad, top - L.bottom - L.height - pad * s, w, L.height + pad * 2 * s, key).setOrigin(0)
       .setTileScale(s, s).setScrollFactor(L.scroll, 0.8).setDepth(depth);
   }
 
@@ -252,7 +259,8 @@ export class PaintedLevel {
     const h = this.A.wall.height;
     const top = SETTINGS.world.floorTop - 50;
     const s = h / img.height;
-    return this.scene.add.tileSprite(0, top - h + 8, x1, h, key).setOrigin(0).setTileScale(s, s).setDepth(DEPTH.floor - 1);
+    // (clear rows over its rooftops and treetops, as layer(): no hairline of its foot over them)
+    return this.scene.add.tileSprite(0, top - h + 8 - PAD_ROWS * s, x1, h + PAD_ROWS * s, paddedKey(this.scene, key, PAD_ROWS)).setOrigin(0).setTileScale(s, s).setDepth(DEPTH.floor - 1);
   }
 
   // a stretch of back wall of its own (data/levelArt.js `tiles`): repeating from x0 to x1,
@@ -264,7 +272,7 @@ export class PaintedLevel {
     const { height: h, lift = 0 } = this.A.tiles[name]; // (lift: stood up on a raised floor)
     const top = SETTINGS.world.floorTop - 50;
     const s = h / img.height;
-    return this.scene.add.tileSprite(x0, top - h + 8 - lift, x1 - x0, h, key).setOrigin(0).setTileScale(s, s).setDepth(depth);
+    return this.scene.add.tileSprite(x0, top - h + 8 - lift - PAD_ROWS * s, x1 - x0, h + PAD_ROWS * s, paddedKey(this.scene, key, PAD_ROWS)).setOrigin(0).setTileScale(s, s).setDepth(depth);
   }
 
   // the street itself, from the back wall down past the bottom of the screen
@@ -292,6 +300,22 @@ export class PaintedLevel {
 }
 
 // A copy of a texture with its left / right edges faded to nothing (made once per look).
+// A copy of a picture with `pad` clear rows above and below it, for a strip drawn repeating
+// (PaintedLevel.layer, wall, tile): drawn from the clear rows above, its top edge can't pick
+// up a hairline of its own foot, which the repeat wraps round to meet it
+const PAD_ROWS = 4;
+function paddedKey(scene, key, pad) {
+  const out = `${key}-vpad${pad}`;
+  const T = scene.textures;
+  if (T.exists(out)) return out;
+  const img = T.get(key).getSourceImage();
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height + pad * 2;
+  c.getContext('2d').drawImage(img, 0, pad);
+  T.addCanvas(out, c);
+  return out;
+}
+
 export function featheredKey(scene, key, { left = 0, right = 0, top = 0, bottom = 0 } = {}) {
   const out = `${key}-fade-${left}-${right}-${top}-${bottom}`;
   const T = scene.textures;

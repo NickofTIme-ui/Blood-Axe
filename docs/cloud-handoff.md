@@ -2583,3 +2583,10 @@ with python tools/build-release.py and re-upload.
 
 ## 2026-12-07 — Vexa and Oryn sharpened (cloud)
 Nick: "vexa and oryn ... dont seem as sharp". Their files never degraded (no change since Nov 26, render code unchanged). Cause: the poses painted in Nov (Vexa's breathing idle, rush, cuts, finishers...; Oryn's finishers, bolt, hoverU/D...) were softer than their October sheets, and Rurik's sharpen (a0e96b0) made the gap obvious. tools/sharpen-vexa-oryn-hd.py raises each soft vexa-*/oryn-* sheet to the October sheets' edge detail (score 90); sheets already >= 80 are skipped, so re-running is harmless. Re-run after re-baking any Vexa/Oryn strip.
+
+## 2026-12-07 — Straight lines: felled pine, sky line, edge stripes (cloud)
+Nick: "fix the straight lines on both sides of tree" + "there's a line going through the sky".
+- Felled pine (Gallows Wood): tools/split-pine-stump.py now also paints out the smeared pale blaze (it lay across the stream as a pale box) and tears the painting's top edge into a snapped, splintered trunk end with the bough's needles thinning out raggedly (it was the log's far end, cut on a ruled line). Re-run it after editing trap_pine.png.
+- Sky line: atmosphere.js veils were 2x256 gradients; power-of-two textures draw wrapping round, so each veil's top row picked up its dark foot: a ruled dark line across the sky/moon whenever the camera climbed. Gradients are now 3x255, and the wall veil's top fades in over 60 px.
+- levelArt.js layer()/wall()/tile(): strips drawn repeating get 4 clear rows above and below (paddedKey) so their top edge can't pick up their own foot.
+- tools/clear-edge-stripes.py --write: cleared the faint lavender 1-3 px stripe left round 26 scenery paintings in assets/env (far hills, well, stables, carts, kennels, hanging tree, catapult...). Run it on any new cut-out scenery.
