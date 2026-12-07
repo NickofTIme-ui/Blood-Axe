@@ -42,6 +42,8 @@ export class BootScene extends Phaser.Scene {
     this.load.image('executioner-banner','assets/ui/executioner-banner.png'); // the hangman's clock plaque (scenes/HUDScene.js)
     this.load.image('blood-ink-sheet','assets/fx/blood-ink-sheet.png');
     this.load.image('impale-puncture-rim', 'assets/fx/impale-puncture-rim.png');
+    this.load.image('smear-gold', 'assets/fx/smear/smear-gold.png');   // Rurik's painted sword smears (view/PaintedSmear.js)
+    this.load.image('smear-steel', 'assets/fx/smear/smear-steel.png');
     this.load.image('volley-mark', 'assets/fx/volley-mark.png'); // where an arrow volley will land (view/StageView.js drawBombard)
     this.load.image('catapult-mark', 'assets/fx/catapult-mark.png'); // where a catapult stone will land: cracked, scorched ground (view/StageView.js drawCatapultMark)
     this.load.image('kingswrath-mark', 'assets/fx/kingswrath-mark.png'); // the brand Oathkeeper burns into the floor (effects/WrathFX.js cracks)

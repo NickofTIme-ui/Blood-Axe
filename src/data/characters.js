@@ -97,51 +97,51 @@ export const CHARACTERS = {
       //   r = radius, cx/cy = pivot relative to his feet, w = thickness
       light1: { // 1st tap: clean cross slash, high-front down and across to the back hip
         cut: 'slash',
-        startup: 5, active: 3, recovery: 12,
-        damage: 9, hitstun: 22, hitstop: 5, shake: 1,
+        startup: 8, active: 3, recovery: 14,
+        damage: 11, hitstun: 22, hitstop: 7, shake: 2,
         knockback: { x: 90, y: 0 }, guardDamage: 10, lunge: 70,
         hitbox: { x: 4, y: 24, w: 80, h: 64 },
         smear: { arc: [-80, 150], r: 72, cx: 6, cy: 70, w: 30 },
         chains: [
-          { button: 'attack', next: 'light2', from: 6, to: 20 },
-          { button: 'heavy', next: 'heavy', from: 9, to: 20 },
+          { button: 'attack', next: 'light2', from: 9, to: 25 },
+          { button: 'heavy', next: 'heavy', from: 12, to: 25 },
         ],
-        cancels: [{ from: 9, to: 20, into: ['dodge', 'block', 'kick'] }],
+        cancels: [{ from: 12, to: 25, into: ['dodge', 'block', 'kick'] }],
       },
-      light2: { // 2nd tap: the return — back up and across to the right
+      light2: { // 2nd tap: the RISING CLEAVE — dragged low behind him, then ripped up through the man and over his head
         cut: 'slash',
-        startup: 5, active: 3, recovery: 13,
-        damage: 10, hitstun: 22, hitstop: 6, shake: 2,
+        startup: 8, active: 3, recovery: 15,
+        damage: 12, hitstun: 22, hitstop: 8, shake: 3,
         knockback: { x: 110, y: 0 }, guardDamage: 10, lunge: 70,
         hitbox: { x: 4, y: 30, w: 84, h: 60 },
         smear: { arc: [155, -40], r: 74, cx: 6, cy: 70, w: 30 },
         chains: [
-          { button: 'attack', next: 'light3', from: 6, to: 21 },
-          { button: 'heavy', next: 'launcher', from: 9, to: 21 }, // J, J, K: the RISING CLEAVE
+          { button: 'attack', next: 'light3', from: 9, to: 26 },
+          { button: 'heavy', next: 'launcher', from: 12, to: 26 }, // J, J, K: the RISING CLEAVE
         ],
-        cancels: [{ from: 9, to: 21, into: ['dodge', 'block', 'kick'] }],
+        cancels: [{ from: 12, to: 26, into: ['dodge', 'block', 'kick'] }],
       },
       light3: { // 3rd tap: overhand — over the top and down, knocks them flat
         cut: 'chop',
-        startup: 8, active: 4, recovery: 22,
-        damage: 18, hitstun: 26, hitstop: 10, shake: 6,
+        startup: 12, active: 4, recovery: 24,
+        damage: 21, hitstun: 26, hitstop: 13, shake: 8,
         knockback: { x: 300, y: 320 }, knockdown: true, guardDamage: 22, lunge: 110,
         hitbox: { x: 6, y: 10, w: 82, h: 84 },
         smear: { arc: [-155, 75], r: 80, cx: 6, cy: 70, w: 36 },
-        cancels: [{ from: 15, to: 38, into: ['dodge', 'kick'] }],
+        cancels: [{ from: 20, to: 40, into: ['dodge', 'kick'] }],
       },
       heavy: { // brutal downward cleave
         cut: 'chop', overhead: true,
-        startup: 17, active: 4, recovery: 26,
-        damage: 30, hitstun: 30, hitstop: 14, shake: 10,
+        startup: 22, active: 4, recovery: 28,
+        damage: 34, hitstun: 30, hitstop: 18, shake: 12,
         knockback: { x: 360, y: 380 }, knockdown: true, breaksGuard: true,
         guardDamage: 40, staminaCost: 12, lunge: 130,
         hitbox: { x: 4, y: 0, w: 92, h: 100 },
         smear: { arc: [-120, 100], r: 88, cx: 10, cy: 70, w: 40, heavy: true },
         fx: 'quake',
         cancels: [
-          { from: 1, to: 9, into: ['dodge', 'block'] },   // feint out of the wind-up
-          { from: 27, to: 48, into: ['dodge'] },
+          { from: 1, to: 12, into: ['dodge', 'block'] },   // feint out of the wind-up
+          { from: 32, to: 54, into: ['dodge'] },
         ],
       },
       kick: { ...SPARTA_KICK },
@@ -163,14 +163,14 @@ export const CHARACTERS = {
       // Jump out of it and keep him up there (combat/Juggle.js).
       launcher: {
         cut: 'slash', launch: true,
-        startup: 7, active: 4, recovery: 18,
-        damage: 14, hitstun: 30, hitstop: 9, shake: 4,
+        startup: 9, active: 4, recovery: 19,
+        damage: 14, hitstun: 30, hitstop: 11, shake: 5,
         knockback: { x: 24, y: 660 }, knockdown: true, guardDamage: 24, staminaCost: 8, lunge: 60,
         hitbox: { x: 4, y: 8, w: 80, h: 104 },
         smear: { arc: [120, -110], r: 82, cx: 6, cy: 70, w: 36, heavy: true },
         // J, J, K, K (pad X, X, Y, Y): once it has connected, the SUNDER
-        chains: [{ button: 'heavy', next: 'sunder', from: 10, to: 29, onHit: true }],
-        cancels: [{ from: 12, to: 29, into: ['jump', 'dodge'] }],
+        chains: [{ button: 'heavy', next: 'sunder', from: 12, to: 32, onHit: true }],
+        cancels: [{ from: 14, to: 32, into: ['jump', 'dodge'] }],
       },
       // the SUNDER: feet planted, he splits the man he launched in half with one overhead
       // cut as he drops (combat/Juggle.js SUNDER; timings there, not startup/active/
@@ -185,11 +185,11 @@ export const CHARACTERS = {
       },
       air: {
         cut: 'chop',
-        startup: 4, active: 14, recovery: 0,
-        damage: 12, hitstun: 20, hitstop: 5, shake: 1,
+        startup: 6, active: 14, recovery: 0,
+        damage: 12, hitstun: 20, hitstop: 7, shake: 2,
         knockback: { x: 140, y: 0 }, guardDamage: 10,
         hitbox: { x: 0, y: 0, w: 64, h: 50 },
-        smear: { arc: [-120, 110], r: 76, cx: 8, cy: 60, w: 34, heavy: true },
+        smear: { arc: [-120, 110], r: 76, cx: 8, cy: 60, w: 34, heavy: true, sweep: 5 },
       },
       // HOLD attack: two-handed charge, then release into the impaling power thrust.
       // Numbers are for a FULL charge; a partial charge scales damage/reach down (see

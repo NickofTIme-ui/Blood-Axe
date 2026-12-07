@@ -8,19 +8,32 @@ export function bladeWorldPoint(sprite,point){
 const mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
 
 export class BladeTrail {
-  constructor(){this.history=[];}
-  draw(g,sprite,blade,f,frame){
+  constructor(){this.history=[];this.path=[];}
+  // Keep the blade's path for this swing: `history` the last few frames (the drawn trail),
+  // `path` every distinct pose from the last wind-up frame on (view/PaintedSmear.js bladePath).
+  record(sprite,blade,f,frame){
     const token=`${f.state}:${f.fsm.enterCount}:${f.facing}`;
-    if(this.token!==token){this.history=[];this.token=token;}
+    if(this.token!==token){this.history=[];this.path=[];this.token=token;}
     const m=f.move;
-    if(!m||!blade){this.history=[];return;}
+    if(!m||!blade){this.history=[];this.path=[];return false;}
     const hilt=bladeWorldPoint(sprite,blade.hilt),tip=bladeWorldPoint(sprite,blade.tip);
     const sample={frame,hilt,tip};
     if(frame<=m.startup+m.active){
       if(this.history.at(-1)?.frame===frame)this.history[this.history.length-1]=sample;
       else this.history.push(sample);
+      if(frame>=m.startup-1){
+        const last=this.path.at(-1);
+        if(last&&Math.hypot(last.tip.x-tip.x,last.tip.y-tip.y)<1.5&&Math.hypot(last.hilt.x-hilt.x,last.hilt.y-hilt.y)<1.5)this.path[this.path.length-1]=sample;
+        else this.path.push(sample);
+      }
     }
     this.history=this.history.filter(p=>frame-p.frame<=5);
+    return true;
+  }
+  draw(g,sprite,blade,f,frame){
+    if(!this.record(sprite,blade,f,frame))return;
+    const m=f.move;
+    const hilt=bladeWorldPoint(sprite,blade.hilt),tip=bladeWorldPoint(sprite,blade.tip);
     if(frame<=m.startup||frame>m.startup+m.active+4)return;
     const fade=frame<=m.startup+m.active?1:1-(frame-m.startup-m.active)/5;
     const gold=!!f.stats.blade;

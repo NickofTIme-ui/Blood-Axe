@@ -6,6 +6,22 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 7 December 2026 (cloud, thread "Redo Rurik's heavy broadsword swings"). NOT PUSHED until Nick says go (built on top of
+  the idle-size commit). Nick: still not happy with Rurik's swings; he swings a HEAVY BROADSWORD, and the smear art must be
+  redone at a higher quality. (1) PAINTED SMEARS: ChatGPT painted two smear bands (assets/fx/smear/smear-gold.png for
+  Oathkeeper, smear-steel.png for his old sword; raws in /mnt/project-files/rurik-heavy-swings/chatgpt-raw/, cut by
+  tools/cut-smear-art.py). view/PaintedSmear.js bends the band along the blade's real path (a Phaser Rope whose vertices
+  are written directly): combo cuts follow the blade landmarks pose to pose (BladeTrail.record keeps the path), every other
+  swing (heavy, launcher, sunder, air, spin) follows its `smear` arc. Drawn twice: a dark mass (normal blend) under the
+  additive painting. Rurik only (sprite key ulric*); enemies and Oryn keep the code-drawn Smear.js. WebGL only; the canvas
+  renderer falls back to the old drawn smear. (2) WEIGHT: longer wind-ups (light1/2 5->8, light3 8->12, heavy 17->22,
+  launcher 7->9, air 4->6 frames), more hit-stop and shake, recoveries a touch longer, chain/cancel windows shifted to
+  match; damage raised (11/12/21/34) so his kill speed holds (the keep ally test needs it). (3) 2ND COMBO SWING REPAINTED:
+  the old "return" cut swung the blade back behind him. New ChatGPT strip: the RISING CLEAVE (blade dragged low behind,
+  held through the wind-up, ripped up through the man and over his head into the overhead chop), both swords. Baked by
+  tools/bake-rurik-swing.py into assets/sprites/strips/rurik-combo-v2/<key>-2.png and heroes-hd/rurik-<key>-swingReturnV2.png
+  (+ landmarks in data/rurikComboArt.js and data/heroHdAssets.js; phases in rurikComboArt.js PHASES). Not sharpened (painted
+  at full size). Tests: rurik-combo-test timings + painted-path checks; riposte/blade/style tests re-timed for the slower cuts.
 - 7 December 2026 (cloud, thread "Enlarge Rurik's idle to match swing"). NOT PUSHED until Nick says go. Nick: Rurik "shrinks a little" in his idle stance next to his swing art. His idle (combo1 pose 0) is now drawn 8% bigger, grown from the feet, eased in/out so stepping into a walk doesn't pop (ANIM_OVERRIDES.ulric.idle.grow in src/data/spriteStrips.js, applied in SpriteFighterView). No art files changed. Note: his walk (walk2) is the same size as the old idle.
 - 6 December 2026 (cloud, thread "Shrink Nicholas's dialogue box"). NOT PUSHED until Nick says go. Nick: "Nicholas
   talking box is covering the whole damn screen". The story box (view/DialogueBox.js) is smaller (full 420x96 -> 360x80,

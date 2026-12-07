@@ -15,7 +15,8 @@ import {HERO_VISUAL_SCALE} from './depths.js';
 import { DEPTH, depthScale } from './depths.js';
 import { hangSprite } from './SnareHang.js';
 import { movePhase } from '../combat/MoveRunner.js';
-import { drawSmear, smearSparks } from './Smear.js';
+import { drawSmear, smearSparks, smearState } from './Smear.js';
+import { PaintedSmear, SMEAR_TEX, arcPath, bladePath } from './PaintedSmear.js';
 import { IMPALE, CHAIN, THROAT } from '../combat/Finisher.js';
 import { Heading, headingAnim } from './Heading.js';
 import { BodyFeel, easedSpread } from './animFeel.js';
@@ -90,6 +91,8 @@ export class SpriteFighterView {
     this.dyeOver = scene.add.image(fighter.x, fighter.z, spriteKey, 'f0').setVisible(false);
     this.lastFrameRef = null;
     this.bladeTrail=new BladeTrail();
+    // Rurik's swings: the painted smear (view/PaintedSmear.js); other heroes keep the drawn one
+    this.painted = String(spriteKey).startsWith('ulric') ? new PaintedSmear(scene) : null;
     this.heading = new Heading();
     this.march = new MarchCycle();
     this.feel = new BodyFeel(fighter, { mass: fighter.stats.body.h / 108 }); // squash, stretch, state blends (view/animFeel.js)
@@ -316,6 +319,41 @@ export class SpriteFighterView {
     this.smearSeed = seed;
     this.smearMove = { ...m, base: m, smear: { ...m.smear, arc: [mid - len / 2, mid + len / 2], w: m.smear.w * feel.w, r: m.smear.r * (0.97 + ((seed * 17) % 5) / 5 * 0.06) } };
     return this.smearMove;
+  }
+
+  // ---- the painted smear (view/PaintedSmear.js) ----
+  smearTex(f) {
+    return f.stats?.blade || this.key === 'ulricOath' ? SMEAR_TEX.gold : SMEAR_TEX.steel;
+  }
+
+  // a swing about a pivot (the move's smear block): the painted band along the arc. The
+  // band is about twice the old drawn smear's depth: it is a broadsword's whole cut.
+  paintArc(f, move, frame) {
+    if (!this.painted?.ok) return false;
+    const st = smearState(f, move, frame);
+    if (!st) return true;
+    const { sm } = st;
+    if (Math.abs(st.head - st.tail) < 2) return true;
+    const T = sm.w * 2.1 * (sm.heavy ? 1.15 : 1);
+    this.painted.draw(this.smearTex(f), arcPath({ px: st.px, py: st.py, r: sm.r, tail: st.tail, head: st.head, facing: f.facing, T }),
+      { alpha: (1 - st.fade) ** 0.8, depth: f.z + 0.5, shadeA: sm.heavy ? 0.5 : 0.4 });
+    return true;
+  }
+
+  // the painted combo poses: the band follows the blade itself, pose to pose, and hangs on a
+  // beat after the cut (the tail chasing the head) so the weight of it stays on screen
+  paintBlade(sprite, blade, f, fr) {
+    if (!this.painted?.ok) return false;
+    const m = f.move;
+    if (!this.bladeTrail.record(sprite, blade, f, fr)) return true;
+    const path = this.bladeTrail.path;
+    const end = m.startup + m.active, FADE = 9;
+    if (fr <= m.startup || fr > end + FADE || path.length < 2) return true;
+    const fade = fr <= end ? 0 : (fr - end) / FADE;
+    const from = Math.min(0.92, fade ** 0.7);
+    this.painted.draw(this.smearTex(f), bladePath(path, { from, thick: 0.95 }),
+      { alpha: 1 - fade ** 1.6, depth: f.z + 0.5, shadeA: 0.45 });
+    return true;
   }
 
   finisherFrame(fr) {
@@ -722,11 +760,12 @@ export class SpriteFighterView {
         this.smear.lineStyle(i % 2 ? 2 : 3, 0xe8f0ff, 0.35 + (i % 3) * 0.12).lineBetween(x, top - 6 - len, x, top + 20);
       }
     }
+    this.painted?.hide();
     if (sundering && f.sunderCut && f.move?.smear) {
       // the cut: one huge downward arc of Oathkeeper, from the cut to a beat after the floor
       const sm = { ...f.move, startup: 1, active: 5, recovery: 12 };
       const t = fr - f.sunderCut + 1;
-      drawSmear(this.smear, f, sm, t);
+      if (!this.paintArc(f, sm, t)) drawSmear(this.smear, f, sm, t);
       if (fr !== this.sparkFrame || st !== this.sparkState) {
         this.sparkFrame = fr;
         this.sparkState = st;
@@ -738,8 +777,8 @@ export class SpriteFighterView {
       const [strip,index]=String(this.lastFrameRef).split(':');
       const blade=this.meta.stripSwords?.[strip]?.[Number(index)];
       const tracked=['light1','light2','light3'].includes(st)&&!!blade;
-      if(tracked)this.bladeTrail.draw(this.smear,s,blade,f,fr);
-      else drawSmear(this.smear, f, sm, fr);
+      if(tracked){if(!this.paintBlade(s,blade,f,fr))this.bladeTrail.draw(this.smear,s,blade,f,fr);}
+      else if(!this.paintArc(f, sm, fr))drawSmear(this.smear, f, sm, fr);
       // sparks once per game frame (the view can redraw several times per frame)
       if (fr !== this.sparkFrame || st !== this.sparkState) {
         this.sparkFrame = fr;
@@ -766,6 +805,7 @@ export class SpriteFighterView {
     this.dyeOver.destroy();
     this.ghost.destroy();
     this.smear.destroy();
+    this.painted?.destroy();
     this.shadow.destroy();
     this.hpBg?.destroy();
     this.hpFill?.destroy();

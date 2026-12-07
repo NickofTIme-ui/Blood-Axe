@@ -71,14 +71,14 @@ const layersFor = (f, sm) => (PALETTES[sm.palette]?.[0] ?? (sm.enemy ? ENEMY_LAY
 const embersFor = (f, sm) => (PALETTES[sm.palette]?.[1] ?? (sm.enemy ? ENEMY_EMBERS : f.stats?.blade ? OATH_EMBERS : EMBERS));
 
 // Where the smear is this frame (null = not showing).
-function smearState(f, move, frame) {
+export function smearState(f, move, frame) {
   const sm = move?.smear;
   if (!sm) return null;
   const start = move.startup - 1;
   const activeEnd = move.startup + move.active;
   const fadeFrames = sm.heavy ? 10 : 7;
   if (frame < start || frame > activeEnd + fadeFrames) return null;
-  const sweep = easeOut(clamp01((frame - start) / (move.active + 1)));
+  const sweep = easeOut(clamp01((frame - start) / (sm.sweep ?? move.active + 1))); // (sweep: frames to cross the arc, when the active window is longer than the cut)
   const fade = frame <= activeEnd ? 0 : (frame - activeEnd) / fadeFrames;
   const [a0, a1] = sm.arc;
   return {

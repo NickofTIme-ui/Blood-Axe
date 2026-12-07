@@ -354,10 +354,10 @@ test('riposte: the first hit after a parry is a sure, heavier critical; later hi
   const t = setup({ dummyScript: { 1: ['attack'] } });
   t.d.stats = { ...t.d.stats, maxHealth: 1e4 }; t.d.health = 1e4;
   t.p.facing = 1;
-  t.p.controller.script = { 28: ['block'], 44: ['attack'], 80: ['attack'] };
+  t.p.controller.script = { 28: ['block'], 44: ['attack'], 90: ['attack'] }; // (the second after the riposte's recovery: his swings are heavier, 2026-12-07)
   const hits = [];
   t.world.events.on('hit', (e) => { if (e.attacker === t.p) hits.push(e); });
-  t.run(120);
+  t.run(140);
   assert(t.log.includes('parry'), 'parried');
   assert(hits.length >= 2, `two answers land (${hits.length})`);
   assert(hits[0].riposte && hits[0].crit, 'the first is a riposte');
@@ -2154,7 +2154,7 @@ test('blade: a struck blade reverses where it is (no jump); its chain snaps and 
   let last = t.stage.bladeState(blade).a;
   let jump = 0; let calm = 0; let whip = 0; let swing = 0;
   for (let i = 0; i < 700; i++) {
-    if (i === 30) t.p.controller.registerPress('attack');
+    if (i === 24) t.p.controller.registerPress('attack'); // (his cut lands 8 frames after the press: struck as the blade passes)
     t.run(1);
     const s = t.stage.bladeState(blade);
     jump = Math.max(jump, Math.abs(s.a - last));
@@ -5533,7 +5533,7 @@ test('sunder: only out of a launcher that connected; a boss just takes the chop'
 
 test('style: hits build a combo and a rank; a blow taken costs most of it; rank pays more blood', () => {
   const t = juggleRun();
-  t.run(135);
+  t.run(150); // (his heavier swings take a little longer to string: 2026-12-07)
   const s = t.p.style;
   assert(s.best >= 5, `combo counted (${s.best})`);
   assert(s.rank >= 2, `rank climbs to B or better (${STYLE.ranks[s.rank].letter}, ${s.score.toFixed(0)})`);
