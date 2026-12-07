@@ -159,6 +159,18 @@ const PRISONER = { kneel: 0, wave: 1, cower: 2, run: RUN, stand: 6, bound: 0 };
 // with the legs swapping, sinking as a foot strikes and lifting in flight (FOLK_BOB)
 const FOLK_RUN = FOLK_CELLS.run;
 const FOLK_BOB = [1.6, 0, -2.2, 1.6, 0, -2.2];
+// How much bigger a sheet's run poses are drawn than they're painted, from the feet. ChatGPT
+// painted these runs smaller than the same person standing (Nick, 2026-12-07, "small": Joren
+// leaping away from the hanging tree looked a head shorter than the men round him). Measured
+// per sheet off the painting (head, bundle and boot sizes; for the folk, the run row against
+// the look-back run in the top row), so the runner matches his own standing pose.
+const RUN_GROW = {
+  joren: 1.15,
+  'folk-apprentice': 1.18, 'folk-boy': 1.06, 'folk-farmer': 1.18, 'folk-girl': 1.13,
+  'folk-goodwife': 1.25, 'folk-granny': 1.18, 'folk-greybeard': 1.21, 'folk-lad': 1.17,
+  'folk-lass': 1.2, 'folk-maid': 1.21, 'folk-miller': 1.2, 'folk-mother': 1.23,
+  'folk-oneeye': 1.14, 'folk-redhead': 1.18, 'folk-shepherd': 1.18, 'folk-weaver': 1.21,
+};
 const FOLK_BY_ID = Object.fromEntries(FOLK.map((F) => [F.id, F]));
 for (const F of FOLK) CELLS[F.id] = FOLK_CELLS;
 const FOLK_STEP = 30;   // (measured off the painted farmer: a planted foot travels ~110 of 407 art px a pose) px of ground a pose of a folk runner's cycle covers (at depth scale and size 1)
@@ -267,7 +279,8 @@ export class NpcView {
     const sway = walk ? 0 : c === HOBBLE ? 4 + 2 * (beat % 2) : pose === 'hang' ? 3.5 * Math.sin(now * 0.0017 + ph) : pose === 'cower' || pose === 'cling' ? 0.9 * Math.sin(now * 0.021 + ph) : 1.1 * Math.sin(now * 0.0011 + ph);
     // (tilt, squash: a lean and a give at the knees the stage asks for, stage/MillRescue.js)
     const sq = this.squash ?? 0; const lean = sway + (this.tilt ?? 0);
-    img.setTexture(S.key, `f${Math.min(i, S.count - 1)}`).setPosition(x, y).setScale(k * 0.5 * (1 - 0.008 * br) * (1 + sq * 0.5), k * 0.5 * (1 + 0.018 * br) * (1 - sq))
+    const kk = Array.isArray(CELLS[who].run) && CELLS[who].run.includes(i) && i !== CELLS[who].stand ? k * (RUN_GROW[who] ?? 1) : k;
+    img.setTexture(S.key, `f${Math.min(i, S.count - 1)}`).setPosition(x, y).setScale(kk * 0.5 * (1 - 0.008 * br) * (1 + sq * 0.5), kk * 0.5 * (1 + 0.018 * br) * (1 - sq))
       .setAngle(dir < 0 ? -lean : lean)
       .setFlipX(dir < 0).setDepth(g.depth + 0.01 * this.curN).setAlpha(g.alpha).setTint(this.tint ?? 0xffffff).setVisible(true);
     return true;
