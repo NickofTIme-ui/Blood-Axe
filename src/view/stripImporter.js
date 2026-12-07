@@ -480,8 +480,10 @@ export function importFxStrip(img, spec) {
   const s = spec.height / bh;
   const fw = Math.round(bw * s);
   const fh = Math.round(bh * s);
+  // (laid out `outCols` to a row: a long strip of big frames stays under 4096 px wide)
+  const oc = Math.min(n, spec.outCols ?? n);
   const sheet = document.createElement('canvas');
-  sheet.width = fw * n; sheet.height = fh;
+  sheet.width = fw * oc; sheet.height = fh * Math.ceil(n / oc);
   const sctx = sheet.getContext('2d');
   const d = px.data.data;
   for (let p = 0; p < W * H; p++) if (!fg[p]) d[p * 4 + 3] = 0;
@@ -497,9 +499,9 @@ export function importFxStrip(img, spec) {
       const cellX = (k % cols) * cw;
       crop.getContext('2d').drawImage(px.c, cellX, cy, cw, bh, cellX - cx, 0, cw, bh);
     } else crop.getContext('2d').drawImage(px.c, cx, cy, bw, bh, 0, 0, bw, bh);
-    sctx.drawImage(downscale(crop, fw, fh), k * fw, 0);
+    sctx.drawImage(downscale(crop, fw, fh), (k % oc) * fw, Math.floor(k / oc) * fh);
   }
-  return { canvas: sheet, count: n, fw, fh };
+  return { canvas: sheet, count: n, fw, fh, outCols: oc };
 }
 
 export const FRAME = { FW: FRAME_W, FH: FRAME_H, AX: ANCHOR_X, AY: ANCHOR_Y };

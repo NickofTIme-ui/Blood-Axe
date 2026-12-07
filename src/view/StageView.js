@@ -14,7 +14,7 @@ import { hookLine } from '../stage/WardenHook.js';
 import { DEPTH } from './depths.js';
 import { PICKUPS, PROPS, PROP_LOOKS } from '../data/stage.js';
 import { playSfx, REC, startLoop } from '../core/Sfx.js';
-import { buildPropSheet, PROP_HD, PICKUP_HD, PICKUP_PAINTED, PICKUP_SCALE } from './propSheet.js';
+import { buildPropSheet, PROP_HD, PICKUP_HD, PICKUP_PAINTED, PICKUP_SCALE, GRATE_HD } from './propSheet.js';
 import { FX } from './stripImporter.js';
 import { BladeChain } from './BladeChain.js';
 import { DANGER } from './dangerCue.js';
@@ -32,8 +32,9 @@ import { smokeColumn } from './SmokeColumn.js';
 // far ahead of the wagon's front they walk, how far up the road from its base the far one
 // is, and how much nearer the near one stands
 // (Nick, 2026-11-23: "the horses look too small on the wagon": scale 0.42 stood them about
-// as tall as a wheel; 0.72 brings a heavy draught horse's back to Rurik's shoulder, head above him)
-const HORSE = { scale: 0.72, ahead: 84, lift: 0, dz: 16, step: 36, gallop: 0.62 };
+// as tall as a wheel; 0.72 brings a heavy draught horse's back to Rurik's shoulder, head above him;
+// 0.36 since 2026-12-07: the same size, the strip cut twice as big for detail, data/levelArt.js)
+const HORSE = { scale: 0.36, ahead: 84, lift: 0, dz: 16, step: 36, gallop: 0.62 };
 // Painted props whose picture has empty canvas under their feet: how far down the picture
 // they stand (origin y). The convoy wagon's painting has its wheels 18% up from the bottom
 // edge, so drawn from the bottom it floated ~70 px above where it really is and blows only
@@ -152,6 +153,7 @@ export class StageView {
     this.painted = buildPropSheet(this.scene);
     this.art2 = this.scene.registry.get('propArt') ?? new Set(); // (the second repaint: view/propArt.js)
     this.hd = buildPropSheet(this.scene, 'props-hd-src', PROP_HD, 3, 2, true); // (replaces the old breakables)
+    for (const k of buildPropSheet(this.scene, 'props-src', GRATE_HD, 4, 4, true)) this.painted.add(k); // (the fire grates, smooth and full size)
     // the pickups at full detail (drawn at 1 / PICKUP_SCALE): the repainted sheet where it exists
     this.pickupHd = buildPropSheet(this.scene, 'props-src', PICKUP_HD, 4, 4, true);
     for (const k of buildPropSheet(this.scene, 'pickups-hd-src', PICKUP_PAINTED, 3, 2, true)) this.pickupHd.add(k);

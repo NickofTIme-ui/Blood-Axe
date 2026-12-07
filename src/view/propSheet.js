@@ -96,6 +96,10 @@ export const PROP_HD = [
 export const PICKUP_SCALE = 4;
 export const PICKUP_HD = PROP_SHEET.map(([key, height]) => (key.startsWith('pk-') && key !== 'pk-shrine' ? [key, height * PICKUP_SCALE] : null));
 
+// The fire grates (drawn with setDisplaySize, ~78 px tall in the world, ~155 on screen): cut
+// smooth at the sheet's own size, not at 60 px pixel-art (blocky when blown up 2.6x, 2026-12-07)
+export const GRATE_HD = PROP_SHEET.map(([key]) => (key === 'grate' || key === 'grate-hot' ? [key, 170] : null));
+
 // ...and their repainting (made in ChatGPT, docs/level1-art-prompts.md): assets/env/pickups-hd.png,
 // a 3 x 2 grid on black. Top: the green health jar, the blue mana jar, the boss trophy; below:
 // the three secret treasures. It replaces the cut above; whatever isn't painted keeps it.

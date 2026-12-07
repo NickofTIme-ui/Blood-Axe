@@ -10,15 +10,15 @@ import { keyLayer } from './envArt.js';
 
 export const PROPS2_DIR = 'assets/env/props2/';
 export const PROP_SHEETS2 = {
-  barrels: { cols: 4, rows: 2, bg: 'magenta', cells: [
+  barrels: { cols: 4, rows: 2, bg: 'magenta', res: 2, cells: [
     ['prop-barrel-v0', 232], ['prop-barrel-v1', 200], ['prop-barrel-v2', 232], ['prop-keg', 150],
     ['prop-barrel-v0-broken', 150], ['prop-barrel-v1-broken', 140], ['prop-barrel-v2-broken', 150], ['prop-keg-broken', 110],
   ] },
-  crates: { cols: 4, rows: 2, bg: 'magenta', cells: [
+  crates: { res: 2, cols: 4, rows: 2, bg: 'magenta', cells: [
     ['prop-crate-v0', 190], ['prop-crate-long', 170], ['prop-crate-v1', 200], ['prop-sack', 180],
     ['prop-crate-v0-broken', 130], ['prop-crate-long-broken', 120], ['prop-crate-v1-broken', 130], ['prop-sack-broken', 120],
   ] },
-  street: { cols: 4, rows: 2, bg: 'magenta', cells: [
+  street: { res: 2, cols: 4, rows: 2, bg: 'magenta', cells: [
     ['prop-fence', 200], ['prop-fence-broken', 170], ['lamp-fallen', 150], ['lamp-stump', 120],
     ['haycart-smashed', 300], ['haycart-burnt', 320], ['prop-barrel-tipped', 150], ['crate-stack', 300],
   ] },
@@ -30,29 +30,29 @@ export const PROP_SHEETS2 = {
     ['deb-straw-0', 60], ['deb-straw-1', 50], ['deb-apple-0', 44], ['deb-apple-1', 50], ['deb-glass-0', 40], ['deb-glass-1', 40],
   ] },
   // (round 2) eight more barrels and eight more crates, none alike
-  barrels2: { cols: 4, rows: 2, bg: 'magenta', cells: [
+  barrels2: { res: 2, cols: 4, rows: 2, bg: 'magenta', cells: [
     null, ['prop-barrel-v3', 232], null, ['prop-barrel-v4', 232],
     ['prop-barrel-v5', 232], ['prop-tub', 130], ['prop-barrel-v6', 240], ['prop-keg2', 170],
   ] },
-  crates2: { cols: 4, rows: 2, bg: 'magenta', cells: [
+  crates2: { res: 2, cols: 4, rows: 2, bg: 'magenta', cells: [
     null, null, ['prop-crate-tall', 270], ['prop-crate-v2', 180],
     ['prop-crate-v3', 190], ['prop-crate-v4', 200], ['prop-crate-v5', 200], ['prop-crate-v6', 190],
   ] },
   // a crate and a barrel or two worn down a blow at a time: whole, cracked, smashed (the same
   // size and pose, so one swaps for the next): StageView.propHit
-  stages: { cols: 4, rows: 3, bg: 'magenta', cells: [
+  stages: { res: 2, cols: 4, rows: 3, bg: 'magenta', cells: [
     ['prop-crate-blue', 200], ['prop-crate-fish', 150], ['prop-barrel-grey', 232], ['prop-barrel-tar', 232],
     ['prop-crate-blue-cracked', 200], ['prop-crate-fish-cracked', 150], ['prop-barrel-grey-cracked', 232], ['prop-barrel-tar-cracked', 232],
     ['prop-crate-blue-broken', 170], ['prop-crate-fish-broken', 140], ['prop-barrel-grey-broken', 200], ['prop-barrel-tar-broken', 200],
   ] },
   // things to stand crates on (and knock them off), and props caught moving
-  furniture: { cols: 4, rows: 2, bg: 'magenta', cells: [
+  furniture: { cols: 4, rows: 2, bg: 'magenta', res: 2, hd: { 'prop-stall': 2, 'prop-rack': 2, 'prop-trestle': 2, 'prop-handcart': 2 }, cells: [
     ['prop-stall', 420], ['prop-rack', 200], ['prop-trestle', 230], ['prop-handcart', 270],
     ['crate-tipping', 220], ['crate-falling', 280], ['barrel-rolling', 190], ['barrel-tarspill', 190],
   ] },
   // the lamp going over onto the hay cart and setting it alight, eight frames, each cut as its
   // whole cell so they stay lined up (StageView: the square's lamp and cart)
-  lampcart: { cols: 4, rows: 2, bg: 'magenta', frames: true, height: 340, cells: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [`lampcart-${i}`, 340]) },
+  lampcart: { cols: 4, rows: 2, bg: 'magenta', frames: true, res: 2, hd: 2, height: 340, cells: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [`lampcart-${i}`, 340]) },
   // big pieces flung off a break
   chunks: { cols: 6, rows: 4, bg: 'magenta', perRow: [6, 6, 6, 6], cells: [
     ['chk-panel-blue', 110], ['chk-panel-grey', 110], ['chk-lid-pine', 110], ['chk-lid-moss', 110], ['chk-panel-bone', 110], ['chk-panel-tar', 110],
@@ -104,7 +104,11 @@ export function buildPropArt(scene) {
         if (!cell || !b) return;
         const [key, height] = cell;
         const w = b.x1 - b.x0 + 1; const h = b.y1 - b.y0 + 1;
-        const s = S.frames ? height / h : Math.min(1, height / h);
+        // (`res`: the sheet is AI-upscaled that many times its first painting, so each cut keeps the
+        // size it always had, only sharper; a cell listed in `hd` (drawn at a size fitted to the
+        // prop, never at a fixed scale) is cut up to that many times larger, for detail on screen)
+        const res = S.res ?? 1; const hd = (typeof S.hd === 'number' ? S.hd : S.hd?.[key]) ?? 1;
+        const s = S.frames ? (height * hd) / h : Math.min(h, Math.min(h / res, height) * hd) / h;
         const out = document.createElement('canvas');
         out.width = Math.max(1, Math.round(w * s)); out.height = Math.max(1, Math.round(h * s));
         const octx = out.getContext('2d');

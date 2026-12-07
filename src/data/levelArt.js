@@ -376,7 +376,10 @@ export const SPRITE_SHEETS = {
   'hound-drag': { file: 'assets/enemies/strips/hound_drag.png', frames: 5, height: 120 },
   // the convoy's draught horses (view/StageView.js syncRolling): 0-5 the plodding haul,
   // 6 standing, 7 rearing (ChatGPT, 2026-11-18). Tallest pose (rearing) ~1.27x the walk
-  'horse-pull': { file: 'assets/fx/horse_pull.png', frames: 8, height: 300 },
+  // (2026-12-07: the horses were painted ~160 px tall and shown nearly twice that, so blurry:
+  // the strip is AI-upscaled 3x (tools/esrgan-upscale.py), its frames laid 4 x 2 to stay under
+  // 4096 px wide, and cut at 600 tall; view/StageView.js HORSE.scale halved to match)
+  'horse-pull': { file: 'assets/fx/horse_pull.png', frames: 8, columns: 4, rows: 2, height: 600 },
   // the Crusher's strips: each is scaled to its tallest pose (the hammer hauled up, the
   // sparks, the dust), and the machine is painted at a different size in each, so each
   // strip has its own height that keeps the hull and wheels the walk's size. Measured

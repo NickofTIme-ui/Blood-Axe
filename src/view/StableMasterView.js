@@ -2,6 +2,9 @@ import { depthScale } from './depths.js';
 import { stableMasterFrame } from '../stage/StableMaster.js';
 import { ShoutPlate } from './ShoutPlate.js';
 
+// the sheet is painted twice the size it is drawn (AI-upscaled 2026-12-07: it was blown up 2x on screen)
+const SHEET_RES = 0.5;
+
 export class StableMasterView {
   constructor(scene,v) {
     this.scene=scene;this.v=v;
@@ -17,7 +20,7 @@ export class StableMasterView {
   draw(n) {
     const show=n.state!=='gone',k=depthScale(n.z);
     const frame=stableMasterFrame(n,this.run);
-    this.sprite?.setVisible(show).setFrame(frame).setPosition(n.x,n.z-n.h).setScale(k).setDepth(n.z+.03);
+    this.sprite?.setVisible(show).setFrame(frame).setPosition(n.x,n.z-n.h).setScale(k*SHEET_RES).setDepth(n.z+.03);
     this.v.shadow.setVisible(show).setPosition(n.x,n.z).setDepth(n.z-.1);
     // (his shout waits for the section's title card to clear: it went up right over it, the
     // two lines on top of each other, Nick's polish pass 2026-11-03; it carries on into his

@@ -6,6 +6,17 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 7 December 2026 (cloud, thread "Sharpen blurry props across the game"). NOT PUSHED until Nick says go. Nick: lamp
+  post, hay cart, stall and the convoy horses blurry; "scan the whole game". Full write-up docs/art-sharpness-audit.md.
+  Things were blown up past their pixels (props2 sheets only 1024x683, horses ~160 px tall shown 2x, Black Keep halls
+  1.5-1.8x, etc.). Fixed with Real-ESRGAN upscales (tools/esrgan-upscale.py; ONNX model made by tools/esrgan-pth2onnx.py,
+  not in git): props2 sheets 2x (propArt `res`/`hd`), horse strip 3x in a 4x2 layout (HORSE.scale 0.36), stable master
+  2x (frames 676x480), keep tiles + throne hall, gates inner wall, mine tunnel mouth, ford stream, roof gap, longhall,
+  floor decals. Fire grates cut smooth at full size (GRATE_HD). All painted NPC/animal sprite sheets get an unsharp mask
+  when cut (levelArt.js sharpenSheet). Still soft: big enemies (fixed 416x480 enemy frames). tools/sharpness-audit.mjs
+  re-measures every level. If ChatGPT/Codex re-exports any of these PNGs at the old size, things shrink back to blurry
+  (sizes are relative, so nothing breaks).
+
 - 7 December 2026 (cloud, thread "Redo Rurik's heavy broadsword swings"). NOT PUSHED until Nick says go (built on top of
   the idle-size commit). Nick: still not happy with Rurik's swings; he swings a HEAVY BROADSWORD, and the smear art must be
   redone at a higher quality. (1) PAINTED SMEARS: ChatGPT painted two smear bands (assets/fx/smear/smear-gold.png for

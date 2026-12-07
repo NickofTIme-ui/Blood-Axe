@@ -99,7 +99,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('wood-raft', 'assets/env/wood/bridge_raft.png'); // Gallows Wood's ford footbridge, four lashed logs (ChatGPT, 2026-11-27; view/TerrainView.js drawLogRaft)
     this.load.image('bodies-src', 'assets/env/bodies.png'); // the painted fallen villagers (view/NpcView.js drawBodies)
     this.load.image('bodies2-src', 'assets/env/bodies2.png'); // three more of them (Nick's level 1 review, 2026-11-03)
-    this.load.spritesheet('stable-master', 'assets/npcs/stable-master-frames.png',{frameWidth:338,frameHeight:240});
+    this.load.spritesheet('stable-master', 'assets/npcs/stable-master-frames.png',{frameWidth:676,frameHeight:480}); // (AI-upscaled 2x, 4 x 2 frames, 2026-12-07: view/StableMasterView.js draws it at half)
     this.load.image('gore-painted-atlas','assets/fx/gore-painted-atlas.png');
     this.load.image('gore-organs-atlas','assets/fx/gore-organs-atlas.png'); // high-detail organs and gut (effects/goreArt.js ORGAN_CELLS)
     this.load.image('rubble-wall-src', 'assets/env/mine/rubble_wall.png'); // the cave's boulder wall (view/TerrainView.js drawRubble)

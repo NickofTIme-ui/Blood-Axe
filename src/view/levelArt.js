@@ -107,12 +107,13 @@ export function buildLevelArt(scene) {
   for (const [name, S] of Object.entries(SPRITE_SHEETS)) {
     if (!T.exists(`sprsrc-${name}`)) continue;
     try {
-      const { canvas, count, fw, fh } = importFxStrip(T.get(`sprsrc-${name}`).getSourceImage(), { frames: S.frames, height: S.height, bg: S.bg ?? 'black', centre: S.centre });
+      const { canvas, count, fw, fh, outCols } = importFxStrip(T.get(`sprsrc-${name}`).getSourceImage(), { frames: S.frames, columns: S.columns, rows: S.rows, outCols: S.columns, height: S.height, bg: S.bg ?? 'black', centre: S.centre });
       if (S.grade) gradeSheet(canvas, S.grade);
+      if (S.sharpen !== 0 && !NO_SHARPEN.test(name)) sharpenSheet(canvas, S.sharpen ?? 0.9);
       const key = `spr-${name}`;
       if (T.exists(key)) T.remove(key);
       const tex = T.addCanvas(key, canvas);
-      for (let i = 0; i < count; i++) tex.add(`f${i}`, 0, i * fw, 0, fw, fh);
+      for (let i = 0; i < count; i++) tex.add(`f${i}`, 0, (i % outCols) * fw, Math.floor(i / outCols) * fh, fw, fh);
       SPRITES[name] = { key, count, fw, fh };
       made.push(key);
     } catch (err) {
@@ -139,6 +140,35 @@ function usedRows(canvas) {
 // contrast and colour, a dark ink line round the figure (the heroes' strips have one), and
 // a pale rim of light along the edges that face the sky.
 //   grade: { contrast, saturation, outline (px, at the sheet's size), rim (0..1) }
+// The painted people and animals (villagers, prisoners, Nicholas, hounds, horses...) came out
+// of ChatGPT softer than the heroes, whose sheets measure ~85-95 on the edge-detail score in
+// tools/sharpen-vexa-oryn-hd.py; most of these were 20-55 (Nick, 2026-12-07: "anything
+// blurry or less detailed needs to be brought up to the same quality as the main characters").
+// An alpha-weighted unsharp mask at cut time, the same as the heroes' sheets were given
+// (tools/sharpen-rurik-hd.py): `amount` of the detail the blur takes away is added back.
+// Effects (bolts, the shock wave) are left soft. A sheet can opt out with `sharpen: 0`.
+const NO_SHARPEN = /^(scorpion-bolt|earthbreaker-wave)$/;
+export function sharpenSheet(canvas, amount = 0.9, radius = 1.2) {
+  const W = canvas.width; const H = canvas.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!W || !H || !('filter' in ctx)) return;
+  // (premultiplied blur: draw blurred, so see-through edges don't bleed dark into the figure)
+  const b = document.createElement('canvas'); b.width = W; b.height = H;
+  const bctx = b.getContext('2d', { willReadFrequently: true });
+  bctx.filter = `blur(${radius}px)`; bctx.drawImage(canvas, 0, 0); bctx.filter = 'none';
+  const img = ctx.getImageData(0, 0, W, H); const d = img.data;
+  const bl = bctx.getImageData(0, 0, W, H).data;
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3]; const ba = bl[i + 3];
+    if (a < 8 || ba < 8) continue;
+    for (let c = 0; c < 3; c++) {
+      const v = d[i + c] + amount * (d[i + c] - bl[i + c]);
+      d[i + c] = v < 0 ? 0 : v > 255 ? 255 : v;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 export function gradeSheet(canvas, { contrast = 1, saturation = 1, outline = 0, rim = 0 }) {
   const W = canvas.width; const H = canvas.height;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
