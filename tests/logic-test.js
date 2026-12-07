@@ -4050,20 +4050,16 @@ test("wood: a hound's bite can lock on and drag a hero; mashing shakes it off", 
   } finally { TRAPS.latch.chance = 0.3; }
 });
 
-test('wood: men keep coming out of the mist while the signal lantern burns; smash it and they stop', () => {
+test('wood: the red lantern by the cage carts is scenery: nothing to smash, nobody called out of the mist', () => {
   const sec = WOOD_SEC('carts');
   const { world, p, st, run } = woodSetup(sec, { x: 3600, z: 440 });
-  const M = st.woodTraps.mists[0];
-  assert(M && st.props.some((q) => q.kind === 'signal'), 'a mist and its lantern');
+  assert(!st.props.some((q) => q.kind === 'signal'), 'no smashable lantern');
+  assert(STAGE_WOOD.lanternPosts.some((l) => l.look === 'signal' && l.x === 3880), 'the lantern still stands there');
+  assert(st.solidAt(3880, 488, 0), 'and you go round its pole');
   st.fightOn = true;
   let calls = 0; world.events.on('mistCall', () => calls++);
-  run(TRAPS.mist.first + TRAPS.mist.every + 20, () => { p.health = p.stats.maxHealth; p.x = 3600; killFoes(world); });
-  assert(calls >= 2, `more come (${calls})`);
-  const lamp = st.props.find((q) => q.kind === 'signal');
-  st.breakProp(lamp, 1);
-  const n = calls;
-  run(TRAPS.mist.every * 2, () => { p.health = p.stats.maxHealth; p.x = 3600; killFoes(world); st.fightOn = true; });
-  assert(M.out && calls === n, 'smashed: no more');
+  run(900, () => { p.health = p.stats.maxHealth; p.x = 3600; killFoes(world); });
+  assert(calls === 0, 'nobody comes out of the mist for it');
 });
 
 test('boss phases: a boss without phases still rages at half health and calls his dogs (the village captain)', () => {

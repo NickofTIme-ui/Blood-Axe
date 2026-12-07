@@ -98,9 +98,6 @@ export const TRAPS = {
   // at a time, ears up first (the tell); a bite can lock on and drag him (mash to shake it off)
   pack: { ring: 175, spin: 0.012, turn: 150, tell: 26 },
   latch: { chance: 0.3, hold: 110, mash: 5, drag: 1.6, every: 30, damage: 2 },
-  // the mist bank over the cage carts: while their signal lantern burns, men keep coming out of
-  // it (one every `every`, `cap` in all); smash the lantern and no more come
-  mist: { every: 300, first: 150, cap: 3, foes: 4 },
 };
 
 export class WoodTraps {
@@ -143,12 +140,12 @@ export class WoodTraps {
     this.pens = [];
     stage.sections.forEach((sec, i) => (sec.pens ?? []).forEach((pen, k) => this.pens.push({ id: k, section: i, ...pen, hounds: [], placed: false, open: false })));
     this.world.events.on('bossPhase', ({ phase }) => { for (const k of phase.pens ?? []) this.openPen(this.pens.find((q) => q.id === k && q.section === this.stage.index)); });
-    // the mist banks and their signal lanterns (a section's `mist`)
+    // the mist banks (a section's `mist`: drawn by view/WoodTrapsView.js; nobody comes out of
+    // them any more, Nick 2026-12-07)
     this.mists = [];
-    stage.sections.forEach((sec, i) => { if (sec.mist) this.mists.push({ section: i, ...sec.mist, sent: 0, t: 0, out: false }); });
+    stage.sections.forEach((sec, i) => { if (sec.mist) this.mists.push({ section: i, ...sec.mist }); });
     this.world.events.on('hit', (e) => this.onHit(e));
     this.world.events.on('propBreak', ({ prop, dir }) => {
-      if (prop.kind === 'signal') for (const M of this.mists) if (M.tag === prop.tag && !M.out) { M.out = true; this.world.events.emit('signalOut', { prop, mist: M }); }
       if (prop.kind === 'pine') this.fell(prop, dir);
       if (prop.kind === 'logpile') this.rolls.push({ pile: prop, t: 0, logs: [] });
     });
@@ -179,7 +176,6 @@ export class WoodTraps {
     for (const C of this.carts) this.updateCart(C);
     this.updatePens();
     this.updatePack();
-    for (const M of this.mists) this.updateMist(M);
   }
 
   // ------------------------------------------------------------ the notched pine
@@ -1038,30 +1034,11 @@ export class WoodTraps {
     }
   }
 
-  // ------------------------------------------------------------ the mist and its signal
-
-  // While the Ashen's signal lantern burns in the mist, men keep coming out of it to the
-  // fight (from out of sight, on the far side). Smash it and no more come.
-  updateMist(M) {
-    const st = this.stage; const T = TRAPS.mist;
-    if (M.out || st.index !== M.section || !st.fightOn || M.sent >= T.cap) return;
-    M.t++;
-    if (M.t < (M.sent ? T.every : T.first)) return;
-    if (st.livingFoes().length >= T.foes) return;
-    M.t = 0; M.sent++;
-    const type = (M.calls ?? ['grunt', 'stalker'])[(M.sent - 1) % (M.calls?.length ?? 2)];
-    const B = this.world.bounds;
-    const e = createEnemy(this.world, type, offscreenX(this.world, this.heroes, 1, M.sent), B.minZ + 30 + ((M.sent * 97) % Math.max(1, B.maxZ - B.minZ - 60)), { entering: true });
-    st.setOnGround(e);
-    this.world.events.emit('mistCall', { mist: M, fighter: e });
-  }
-
   // Died: back at the checkpoint, the traps in its stretch are set again (a pine stays down)
   reset(section) {
     for (const t of this.traps) if (t.section >= section) { t.sprung = false; t.open = false; t.cool.clear(); }
     this.nets = [];
     for (const f of this.world.fighters) { f.snare = null; f.chained = null; f.latch = null; f.latchOn = null; }
-    for (const M of this.mists) if (M.section >= section) { M.sent = 0; M.t = 0; }
     this.packTurn = null;
     for (const pen of this.pens) if (pen.section >= section) { pen.placed = false; pen.open = false; pen.shut = 0; pen.hounds = []; }
     for (const C of this.carts) if (C.pr.section >= section && !C.pr.broken) { C.pr.halted = false; C.driver = null; C.mounted = false; C.fresh = true; }

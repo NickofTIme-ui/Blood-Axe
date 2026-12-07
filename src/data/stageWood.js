@@ -146,17 +146,18 @@ export const STAGE_WOOD = {
       groundTopFade: { depth: 110, hold: 0.42, x0: 2900, x1: 4400, feather: 120 },
       spawn: { x: 2960, z: 440 },
       objective: 'Open the cages',
-      hint: 'Smash the red lantern: while it burns, more come out of the mist',
+      hint: 'Break the cages open before the mist gives them up',
       fightAt: 3560,
       // (the first drops out of the branches over the carts: the crows go up first)
       spawns: [[{ x: 3660, z: 360, drop: 430, tell: 84 }, { x: 3820, z: 470, drop: 430, tell: 100 }, { x: 3560, z: 300, drop: 430, tell: 116 }], []],
       // (the second: hangmen and a hound off the carts; berserkers are the Ascent's, Orsk's men)
       waves: [['grunt', 'stalker', 'grunt'], ['butcher', 'grunt', 'hound']],
-      // THE MIST over the camp: men show only close to you; while the Ashen's signal lantern
-      // burns on its pole, more of them come out of it (stage/WoodTraps.js updateMist)
-      mist: { x0: 3420, x1: 4400, tag: 'signal', calls: ['grunt', 'stalker', 'grunt'] },
+      // THE MIST over the camp: men show only close to you (view/WoodTrapsView.js drawMist).
+      // The Ashen's red lantern on its pole stands in it as scenery now, calling nobody (Nick,
+      // 2026-12-07: "remove the concept of smashing the lantern... keep the lantern"): the
+      // stage's `lanterns`, view/LanternView.js
+      mist: { x0: 3420, x1: 4400 },
       props: [
-        { kind: 'signal', tag: 'signal', x: 3880, z: 492, drop: null },
         { kind: 'crate', look: 'crate-v2', x: 4300, z: 300, drop: 'mana' },
         // the broken carts' loads spilled along the near edge of the road
         ...group([['crate-v6', 3560, 500], ['crate-v0', 3612, 502], ['sack', 3660, 504]]),
@@ -361,6 +362,12 @@ export const STAGE_WOOD = {
   ],
 
   lanterns: WOOD_LANTERNS,
+  // the Ashen's red lanterns on their poles, scenery (data/lanternPosts.js, view/LanternView.js):
+  // the one by the cage carts used to call men out of the mist till it was smashed (Nick,
+  // 2026-12-07: "remove the concept of smashing the lantern... keep the lantern")
+  lanternPosts: [
+    { look: 'signal', x: 3880, z: 492 },
+  ],
   // the lanterns' warm light falls on the men who pass them (view/FireLight.js); drizzle, fog
   // along the front, pools of light on the mud, ferns at the edge (view/WoodWeather.js)
   firelight: WOOD_LANTERNS.map((l) => ({ x: l.x, z: l.z + 140, r: 250, k: 0.32 })),
@@ -477,7 +484,7 @@ export const STAGE_WOOD = {
     { id: 'broken', on: 'broken:kennels', lines: [['HOUNDMASTER', 'No... not the last of them. Not my dogs...']] },
     { id: 'hmHorn', on: 'horn:kennels', lines: [['HOUNDMASTER', 'To me! Every blade in the wood, to me!']] },
     { id: 'penned', on: 'penSlam:kennels', lines: [['RURIK', 'Back in your cage, cur.']] },
-    { id: 'mist', at: 3460, lines: [['RURIK', 'That red lantern on the pole: it\'s calling them out of the mist. Smash it and no more come.']] },
+    { id: 'mist', at: 3460, lines: [['RURIK', 'Ashen lanterns in the mist. Stay close, and watch the dark between them.']] },
     // at the blocked road only Nicholas talks (Nick, 2026-11-05: the saved wait there quietly).
     // Asked, it's a held conversation, not a one-liner (Nick, 2026-11-24: "give nicholas better
     // dialogue"): who he is, who hurt him, where the carts went, and the promise he keeps on the

@@ -64,6 +64,7 @@ import { BattlefieldAudio } from '../core/BattlefieldAudio.js';
 import {MillRescueView} from '../view/MillRescueView.js';
 import {WellRescueView} from '../view/WellRescueView.js';
 import {WoodTrapsView} from '../view/WoodTrapsView.js';
+import {LanternView} from '../view/LanternView.js';
 import { WoodWeather } from '../view/WoodWeather.js';
 import { runTickJobs } from '../core/TickJobs.js';
 import { styleMult } from '../combat/Style.js';
@@ -520,12 +521,14 @@ export class ArenaScene extends Phaser.Scene {
     this.woodTrapsView=this.stage.woodTraps?new WoodTrapsView(this,this.stage):null;
     // (after the StageView: it makes the 'glow' texture the terrain's lanterns use)
     this.terrainView = this.stage.terrain || this.stageData.theme ? new TerrainView(this, this.stage) : null;
+    // the painted lantern posts standing about the level as scenery (view/LanternView.js)
+    this.lanternView = this.stageData.lanternPosts?.length ? new LanternView(this, this.stage) : null;
     // a campaign level's villagers, its dead and the other Oath Keepers (view/NpcView.js)
     this.ascentDestruction=this.stage.ascentSiege?new AscentDestruction(this,this.stage):null;
     this.npcView = this.stage.story ? new NpcView(this, this.stage) : null;
     if (this.stageData.king) this.setupKing(this.world.events); // (King Hakon in the square: stage/KingHakon.js)
     // Stage-authored firelight and lantern reflections on painted fighters.
-    this.fireLight = this.stageData.firelight || this.stageData.lanternLight ? new FireLight(this, this.stage) : null;
+    this.fireLight = this.stageData.firelight || this.stageData.lanternLight || this.stageData.lanternPosts?.length ? new FireLight(this, this.stage) : null;
     // the wood's drizzle, ground fog, lantern pools and foreground ferns (view/WoodWeather.js)
     this.woodWeather = this.stageData.weather === 'drizzle' ? new WoodWeather(this, this.stage) : null;
     this.speakerMarker = this.stage.story ? new SpeakerMarker(this) : null; // over whoever is talking
@@ -2065,6 +2068,7 @@ export class ArenaScene extends Phaser.Scene {
     this.millRescueView?.update();
     this.wellRescueView?.update();
     this.woodTrapsView?.update();
+    this.lanternView?.update();
     this.woodWeather?.update();
     this.updateStageCamera();
     this.syncProjectileViews();

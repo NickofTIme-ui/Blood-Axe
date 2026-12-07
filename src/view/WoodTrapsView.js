@@ -25,16 +25,10 @@ const BARK = artKey('wood', 'surf-log');
 // the painted traps (ChatGPT, 2026-11-14; tools/cut-wood-art.py): each falls back to code
 const ART = Object.fromEntries(['trap_pine', 'trap_pine_stump', 'trap_pine_top', 'trap_logpile', 'trap_logpile_loose', 'trap_log', 'trap_snare',
   'trap_snare_sprung', 'trap_stakes', 'trap_stakes_open', 'pen_gate', 'trap_deadfall', 'net_fly', 'net_down',
-  'signal_lantern', 'signal_lantern_down', 'war_horn', 'war_horn_blow'].map((n) => [n, artKey('wood', n)]));
-// the painted signal lantern (ChatGPT, 2026-11-20; Nick: "the signal lantern needs GOOD ART"):
-// its height in the world, the pole's middle and the fire in the lantern (fractions of the
-// picture), and the fallen one's height (its snapped foot at its left end, by the stump)
+  'war_horn', 'war_horn_blow'].map((n) => [n, artKey('wood', n)]));
 // the war horn (war_horn / war_horn_blow): its mouthpiece in each picture, its length in the
 // world on a man 120 tall
 const HORN = { mouth: { x: 0.006, y: 0.476 }, mouthBlow: 0.51, len: 54 };
-const SIGNAL = { h: 210, pole: 0.393, fire: { x: 0.709, y: 0.349 }, downH: 86 };
-// what it's for, over it (Nick, 2026-11-24: "smash the signal lantern... what even does that mean?")
-const SIGNAL_CALL = 'SMASH THE RED LANTERN!\nWHILE IT BURNS, MORE OF THEM COME';
 // where things are in the paintings (fractions of the cut-out): the sprung snare's noose,
 // the armed snare's ring of cord, the pine's foot
 const SPOT = { noose: { x: 0.718, y: 0.56 }, ground: 0.975, ring: { x: 0.45, y: 0.8 }, pine: { x: 0.47, y: 0.95 } };
@@ -90,11 +84,7 @@ export class WoodTrapsView {
     this.gates = this.rig.pens.map((pen) => ({ pen, g: scene.add.graphics().setDepth(pen.z + 8), drop: 0,
       img: scene.textures.exists(ART.pen_gate) ? woodLit(scene.add.image(pen.x, pen.z + 10, ART.pen_gate).setOrigin(0.5, 1).setDepth(pen.z + 8)) : null }));
     this.drawGates();
-    // the mist banks and the Ashen's signal lanterns in them (stage/WoodTraps.js updateMist)
-    this.mistG = scene.add.graphics().setDepth(1500);
-    this.signals = stage.props.filter((pr) => pr.kind === 'signal').map((pr) => ({ pr, g: scene.add.graphics().setDepth(pr.z), glow: scene.add.graphics().setDepth(pr.z + 0.5).setBlendMode('ADD'),
-      label: scene.add.text(pr.x, pr.z - 190, '', { fontFamily: FONT.display, fontSize: '15px', color: '#ffb080', stroke: '#140c06', strokeThickness: 4, align: 'center' }).setOrigin(0.5, 1).setDepth(1600),
-      flare: 0, shake: 0 }));
+    // the mist banks (stage/WoodTraps.js mists; the red lantern in them: view/LanternView.js)
     // the log pile's call to cut its rope (Nick, 2026-11-15: "trees cut down and tied up for no reason")
     this.pileLabels = stage.props.filter((pr) => pr.kind === 'logpile').map((pr) => ({ pr,
       label: scene.add.text(pr.x, pr.z - 150, '', { fontFamily: FONT.display, fontSize: '15px', color: '#ffd890', stroke: '#140c06', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(1600) }));
@@ -102,7 +92,7 @@ export class WoodTrapsView {
     this.listen();
   }
 
-  // ------------------------------------------------------------ the mist and its lantern
+  // ------------------------------------------------------------ the mist
 
   // The mist: soft drifting banks (the 'glow' puff, so no edges show), not a grid of flat
   // ellipses (Nick, 2026-11-19: it read as a heap of grey circles laid over the carts)
@@ -117,7 +107,7 @@ export class WoodTrapsView {
     let n = 0;
     for (const M of this.rig.mists) {
       if (M.x1 < cam.scrollX - 100 || M.x0 > cam.scrollX + cam.width / cam.zoom + 100) continue;
-      const base = M.out ? 0.3 : 0.58;
+      const base = 0.58;
       for (let x = M.x0, i = 0; x <= M.x1; x += 80, i++) {
         for (let z = B.minZ - 40, j = 0; z <= B.maxZ + 30; z += 50, j++) {
           const drift = Math.sin(now / 2300 + i * 1.7 + j * 0.9) * 34;
@@ -136,78 +126,6 @@ export class WoodTrapsView {
       }
     }
     for (let i = n; i < pool.length; i++) pool[i].setVisible(false);
-  }
-
-  drawSignals() {
-    const now = this.scene.time.now;
-    const fight = this.stage.fightOn;
-    for (const S of this.signals) {
-      const pr = S.pr; const g = S.g.clear(); const gl = S.glow.clear();
-      const M = this.rig.mists.find((m) => m.tag === pr.tag);
-      const x = pr.x; const z = pr.z;
-      g.fillStyle(0x000000, 0.4).fillEllipse(x, z + 2, 40, 10);
-      const painted = this.scene.textures.exists(ART.signal_lantern);
-      if (painted) {
-        const down = !!pr.broken && this.scene.textures.exists(ART.signal_lantern_down);
-        S.img ??= this.scene.add.image(0, 0, ART.signal_lantern).setOrigin(SIGNAL.pole, 1);
-        if (down !== S.down) {
-          // knocked down: the pole across the mud, the lantern smashed and its embers dying
-          S.down = down;
-          S.img.setTexture(down ? ART.signal_lantern_down : ART.signal_lantern).setOrigin(down ? 0.02 : SIGNAL.pole, 1);
-          S.img.setScale((down ? SIGNAL.downH : SIGNAL.h) * depthScale(z) / S.img.frame.height);
-          // (lit warm by its own fire: the wood's cold light only at the foot)
-          if (down) lightProp(S.img, WOOD_LIGHT, 0.9); else S.img.setTint(0xffe0d0, 0xffe0d0, WOOD_LIGHT.low, WOOD_LIGHT.low);
-        }
-        S.flare = Math.max(0, S.flare - 1); S.shake = Math.max(0, S.shake - 1);
-        S.img.setPosition(down ? x - 20 : x, z + 6).setDepth(z).setAngle(down ? 0 : Math.sin(S.shake * 0.9) * S.shake * 0.35);
-        if (pr.broken) {
-          for (const h of S.halo ?? []) h.setVisible(false);
-          // the last embers in the smashed lantern, going out
-          const k = Math.max(0, 1 - (pr.brokenT = (pr.brokenT ?? 0) + 1) / 400);
-          if (k > 0) gl.fillStyle(0xff4020, 0.14 * k * (0.7 + 0.3 * Math.sin(now / 90))).fillCircle(x + S.img.displayWidth * 0.82 - 20, z - 10, 26);
-          S.label.setVisible(false);
-          continue;
-        }
-        // the fire: a flicker of light round the lantern and down the pole and the mist, and
-        // now and then a spark going up
-        const fl = (0.75 + 0.25 * Math.sin(now / 70) * Math.sin(now / 113)) * (1 + 1.6 * S.flare / 40);
-        const w = S.img.displayWidth; const h = S.img.displayHeight;
-        const lx = x + (SIGNAL.fire.x - SIGNAL.pole) * w; const ly = z + 6 - (1 - SIGNAL.fire.y) * h;
-        // (soft light, not flat discs: Nick's review 2026-11-27, the glow read as a red circle
-        // pasted on. The 'glow' puff fades to nothing at its rim, added onto what's under it)
-        S.halo ??= [0, 1, 2, 3].map(() => this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD));
-        const [wide, mid, core, mud] = S.halo;
-        const d = z + 2;
-        wide.setVisible(true).setPosition(lx, ly).setDepth(d).setTint(0xff3a18).setDisplaySize(2 * (110 + S.flare * 2), 2 * (110 + S.flare * 2)).setAlpha(0.45 * fl);
-        mid.setVisible(true).setPosition(lx, ly).setDepth(d).setTint(0xff6a30).setDisplaySize(110, 110).setAlpha(0.42 * fl);
-        core.setVisible(true).setPosition(lx, ly).setDepth(d).setTint(0xffc080).setDisplaySize(40, 40).setAlpha(0.55 * fl);
-        mud.setVisible(true).setPosition(lx - 10, z + 4).setDepth(z - 1).setTint(0xff4020).setDisplaySize(220, 40).setAlpha(0.22 * fl); // (its red on the mud)
-        const sp = (now / 900 + x) % 1;
-        gl.fillStyle(0xffb060, 0.8 * (1 - sp)).fillCircle(lx + Math.sin(now / 300) * 6, ly - 20 - sp * 60, 1.6);
-        const show = fight && this.stage.index === M?.section;
-        S.label.setVisible(show).setText(show ? SIGNAL_CALL : '').setScale(1 + 0.12 * S.flare / 40).setY(z - SIGNAL.h - 16 - Math.abs(Math.sin(now / 300)) * 4);
-        continue;
-      }
-      if (pr.broken) {
-        // knocked down: the pole in the mud, the lantern smashed and dark beside it
-        g.fillStyle(0x1e1610, 1).fillRect(x - 70, z - 6, 110, 7);
-        g.fillStyle(0x2a2a2e, 1).fillRect(x + 42, z - 14, 16, 14);
-        g.fillStyle(0x0c0c0c, 1).fillRect(x + 45, z - 11, 10, 8);
-        S.label.setVisible(false);
-        continue;
-      }
-      const ly = z - 150;
-      // the pole and its arm, the lantern hung off it, burning the Ashen red
-      g.fillStyle(0x1e1610, 1).fillRect(x - 4, z - 170, 8, 172).fillRect(x - 4, z - 170, 30, 6);
-      g.lineStyle(2, 0x2a2a2e, 1).lineBetween(x + 22, z - 164, x + 22, ly - 14);
-      g.fillStyle(0x2a2a2e, 1).fillRect(x + 12, ly - 14, 20, 28);
-      const fl = 0.75 + 0.25 * Math.sin(now / 70) * Math.sin(now / 113);
-      g.fillStyle(0xff5a2a, fl).fillRect(x + 15, ly - 10, 14, 20);
-      g.fillStyle(0xffd0a0, fl).fillRect(x + 19, ly - 5, 6, 9);
-      gl.fillStyle(0xff4020, 0.16 * fl).fillCircle(x + 22, ly, 70).fillStyle(0xff6030, 0.2 * fl).fillCircle(x + 22, ly, 34);
-      const show = fight && this.stage.index === M?.section;
-      S.label.setVisible(show).setText(show ? SIGNAL_CALL : '').setScale(1 + 0.12 * S.flare / 40).setY(z - 200 - Math.abs(Math.sin(now / 300)) * 4);
-    }
   }
 
   drawPileLabels() {
@@ -1206,17 +1124,6 @@ export class WoodTrapsView {
     ev.on('houndSniff', () => playSfx(s, 'houndSniff', { volume: 0.4, minGapMs: 600 }));
     ev.on('houndShaken', () => { playSfx(s, 'kick', { volume: 0.7, minGapMs: 0 }); playSfx(s, REC.houndYelp, { volume: 0.75, minGapMs: 0 }); });
     ev.on('houndmasterBroken', () => playSfx(s, 'woodHowl', { volume: 0.6, pitch: -400, minGapMs: 0 }));
-    ev.on('propHit', ({ prop }) => {
-      if (prop.kind !== 'signal') return;
-      // struck: the pole rocks, the lantern's glass cracks and spits sparks (one more blow)
-      const S = this.signals.find((q) => q.pr === prop); if (S) { S.shake = 18; S.flare = Math.max(S.flare, 14); }
-      playSfx(s, 'doorClose2', { volume: 0.7, pitch: 500, minGapMs: 0 });
-      s.fx?.shake(2, 6);
-      for (let i = 0; i < 8; i++) s.gore?.spawn({ x: prop.x + 50, z: prop.z + 2, h: rand(110, 150), vx: rand(-110, 110), vz: 0, vh: rand(60, 180), tint: 0xffa040, scale: rand(0.2, 0.4), decal: false, life: rand(18, 32) });
-    });
-    // a man called out of the mist by it: it flares up, so you see what's bringing them
-    ev.on('mistCall', ({ mist }) => { for (const S of this.signals) if (S.pr.tag === mist.tag) S.flare = 40; });
-    ev.on('signalOut', () => { playSfx(s, 'doorClose2', { volume: 0.8, pitch: 300, minGapMs: 0 }); s.fx?.shake(3, 10); });
     ev.on('storyCue', ({ cue }) => {
       if (cue?.sfx) playSfx(s, cue.sfx, { volume: cue.volume ?? 0.8, pitch: cue.pitch ?? 0, minGapMs: 0 });
       if (cue?.crows != null) this.crowBurst(cue.crows, top() + 30, 10);
@@ -1247,7 +1154,7 @@ export class WoodTrapsView {
     if (this.gates.length) this.drawGates();
     this.drawMarks();
     this.drawChains();
-    if (this.rig.mists.length) { this.drawMist(); this.drawSignals(); }
+    if (this.rig.mists.length) this.drawMist();
     if (this.pileLabels.length) this.drawPileLabels();
     this.syncCrows(dt);
     this.creakSnares();

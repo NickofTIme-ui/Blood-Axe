@@ -9,7 +9,10 @@
 // Light sources: the stage's fire hazards (brighter while they burst), its lanterns, and
 // the big fires painted on its backdrop (`firelight` in the stage data).
 
+import { LANTERN_LOOKS } from '../data/lanternPosts.js';
+
 const WARM = 0xff8a3a;
+const lanternPostLights = (list) => (list ?? []).filter((l) => LANTERN_LOOKS[l.look]).map((l) => ({ x: l.x, z: l.z, r: 200, k: 0.4 }));
 
 export class FireLight {
   constructor(scene, stage) {
@@ -26,6 +29,8 @@ export class FireLight {
         // Match the ground sampled when TerrainView places the painted brazier.
         height: lamp ? Math.max(0, stage.terrain?.groundAt(x, z) ?? 0) : undefined,
       })),
+      // the painted lantern posts (data/lanternPosts.js): a man walking by one is lit by it
+      ...lanternPostLights(d.lanternPosts),
     ];
     this.glows = new Map(); // view -> its glow copy
     this.t = 0;
