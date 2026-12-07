@@ -2563,3 +2563,6 @@ with python tools/build-release.py and re-upload.
 - view/Recoil.js holds the beats and the body motion; ArenaScene.guardClash adds hot-steel sparks, a white ring and zoom punch on a parry, a knock and a heel-back thud, a camera shove, his grunt.
 - Painted recoil strips (ChatGPT, 6 poses, `<id>_recoil.png`): grunt, stalker, butcher, ghoul, penitent, berserker. Still to paint: gladiator and the ten newer foes and the boss looks (prompt in docs/enemy-recoil-art-prompts.md; after adding one, list it in RECOIL_DRAWN and measure its RECOIL_CENTERS with tools/recoil-centers.html). Without a strip a man uses his hit pose, his walk backwards and his stance.
 - tools/recoil-preview.html?id=grunt&kind=parry plays it outside a level.
+
+## 2026-12-07 — Vexa and Oryn sharpened (cloud)
+Nick: "vexa and oryn ... dont seem as sharp". Their files never degraded (no change since Nov 26, render code unchanged). Cause: the poses painted in Nov (Vexa's breathing idle, rush, cuts, finishers...; Oryn's finishers, bolt, hoverU/D...) were softer than their October sheets, and Rurik's sharpen (a0e96b0) made the gap obvious. tools/sharpen-vexa-oryn-hd.py raises each soft vexa-*/oryn-* sheet to the October sheets' edge detail (score 90); sheets already >= 80 are skipped, so re-running is harmless. Re-run after re-baking any Vexa/Oryn strip.
