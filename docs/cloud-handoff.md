@@ -6,7 +6,7 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 7 December 2026 (cloud, thread "Sharpen blurry props across the game"). NOT PUSHED until Nick says go. Nick: lamp
+- 7 December 2026 (cloud, thread "Sharpen blurry props across the game"). ON MAIN 5d3f29e. Nick: lamp
   post, hay cart, stall and the convoy horses blurry; "scan the whole game". Full write-up docs/art-sharpness-audit.md.
   Things were blown up past their pixels (props2 sheets only 1024x683, horses ~160 px tall shown 2x, Black Keep halls
   1.5-1.8x, etc.). Fixed with Real-ESRGAN upscales (tools/esrgan-upscale.py; ONNX model made by tools/esrgan-pth2onnx.py,
@@ -17,7 +17,13 @@ branch, or ChatGPT's work gets lost.
   re-measures every level. If ChatGPT/Codex re-exports any of these PNGs at the old size, things shrink back to blurry
   (sizes are relative, so nothing breaks).
 
-- 7 December 2026 (cloud, thread "Redo Rurik's heavy broadsword swings"). NOT PUSHED until Nick says go (built on top of
+- 7 December 2026 (cloud, thread "Redo Rurik's heavy broadsword swings", follow-up). ON MAIN (Nick "push all"). Nick: the smear "does not coincide with
+  the sword ... supposed to follow the sword but be attached to it". Every Rurik swing (combo, heavy, launcher, air, sunder)
+  now drives the painted smear from blade landmarks (hilt/tip per pose in heroHdAssets swords: cleave, launcher, air added).
+  After the cut, once the pose changes, the band folds into the blade in 3 frames (BladeTrail.leftAt). Light 1/2 and the
+  launcher hold the strike pose into recovery. The faded afterimage sword is off for Rurik's painted swings. Steel-sword air
+  slash (old main sheet, no landmarks) still uses the arc.
+- 7 December 2026 (cloud, thread "Redo Rurik's heavy broadsword swings"). ON MAIN 85b7159 (Nick "push all") (built on top of
   the idle-size commit). Nick: still not happy with Rurik's swings; he swings a HEAVY BROADSWORD, and the smear art must be
   redone at a higher quality. (1) PAINTED SMEARS: ChatGPT painted two smear bands (assets/fx/smear/smear-gold.png for
   Oathkeeper, smear-steel.png for his old sword; raws in /mnt/project-files/rurik-heavy-swings/chatgpt-raw/, cut by
@@ -33,7 +39,7 @@ branch, or ChatGPT's work gets lost.
   tools/bake-rurik-swing.py into assets/sprites/strips/rurik-combo-v2/<key>-2.png and heroes-hd/rurik-<key>-swingReturnV2.png
   (+ landmarks in data/rurikComboArt.js and data/heroHdAssets.js; phases in rurikComboArt.js PHASES). Not sharpened (painted
   at full size). Tests: rurik-combo-test timings + painted-path checks; riposte/blade/style tests re-timed for the slower cuts.
-- 7 December 2026 (cloud, thread "Enlarge Rurik's idle to match swing"). NOT PUSHED until Nick says go. Nick: Rurik "shrinks a little" in his idle stance next to his swing art. His idle (combo1 pose 0) is now drawn 8% bigger, grown from the feet, eased in/out so stepping into a walk doesn't pop (ANIM_OVERRIDES.ulric.idle.grow in src/data/spriteStrips.js, applied in SpriteFighterView). No art files changed. Note: his walk (walk2) is the same size as the old idle.
+- 7 December 2026 (cloud, thread "Enlarge Rurik's idle to match swing"). ON MAIN 177292e. Nick: Rurik "shrinks a little" in his idle stance next to his swing art. His idle (combo1 pose 0) is now drawn 8% bigger, grown from the feet, eased in/out so stepping into a walk doesn't pop (ANIM_OVERRIDES.ulric.idle.grow in src/data/spriteStrips.js, applied in SpriteFighterView). No art files changed. Note: his walk (walk2) is the same size as the old idle.
 - 6 December 2026 (cloud, thread "Shrink Nicholas's dialogue box"). NOT PUSHED until Nick says go. Nick: "Nicholas
   talking box is covering the whole damn screen". The story box (view/DialogueBox.js) is smaller (full 420x96 -> 360x80,
   compact 340x58 -> 320x52; painted frames re-cut with tools/build-dialogue-frames.py) and now hangs ABOVE the

@@ -19,8 +19,8 @@ export const RURIK_COMBO_ART={
 // through the wind-up (the weight of it), then up under him, through the man and over his
 // head, where it stays for the overhead chop that follows.
 const PHASES=[
-  seq=>({startup:seq([0,1]),active:seq([2,3]),recovery:seq([4])}),
-  seq=>({startup:seq([0]),active:seq([1,2,3]),recovery:seq([4])}),
+  seq=>({startup:seq([0,1]),active:seq([2,3]),recovery:seq([3,4])}),
+  seq=>({startup:seq([0]),active:seq([1,2,3]),recovery:seq([3,4])}),
   seq=>({startup:seq([0,1,2]),active:seq([3]),recovery:seq([3,4])}),
 ];
 

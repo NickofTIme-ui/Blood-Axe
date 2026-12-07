@@ -144,7 +144,7 @@ export const ANIM_OVERRIDES = {
     // 3 RIPPED across (full twist), 4 holding him as he bucks, 5 the shove, 6 the blood
     // flicked off the blade, 7 standing over him
     fin_throatCut: { needs: ['finCut'], keys: [[0, 'finCut:0'], [9, 'finCut:4'], [17, 'finCut:2'], [26, 'finCut:4'], [44, 'finCut:5'], [52, 'finCut:6'], [74, 'finCut:7']] },
-    launcher: { needs: ['launcher'], phases: { startup: seq('launcher', [0, 1]), active: seq('launcher', [2, 3]), recovery: seq('launcher', [4]) } },
+    launcher: { needs: ['launcher'], phases: { startup: seq('launcher', [0, 1]), active: seq('launcher', [2, 3]), recovery: seq('launcher', [3, 4]) } },
     // Kingsfire (SpriteFighterView): the startup poses spread over the gathering, the
     // drive and the buried blade on the release, wrenched free at the end
     kingsfire: { needs: ['wrath'], phases: { startup: seq('wrath', [0, 1, 2]), active: seq('wrath', [3, 4]), recovery: seq('wrath', [5]) } },

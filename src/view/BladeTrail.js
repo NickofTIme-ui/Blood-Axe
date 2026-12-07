@@ -11,13 +11,17 @@ export class BladeTrail {
   constructor(){this.history=[];this.path=[];}
   // Keep the blade's path for this swing: `history` the last few frames (the drawn trail),
   // `path` every distinct pose from the last wind-up frame on (view/PaintedSmear.js bladePath).
-  record(sprite,blade,f,frame){
-    const token=`${f.state}:${f.fsm.enterCount}:${f.facing}`;
-    if(this.token!==token){this.history=[];this.path=[];this.token=token;}
-    const m=f.move;
+  // `leftAt`: the first frame after the cut on which the blade has moved off the end of the
+  // path (the recovery pose): the painted band then folds into the blade instead of hanging
+  // where the sword used to be.
+  record(sprite,blade,f,frame,m=f.move,token=`${f.state}:${f.fsm.enterCount}:${f.facing}`){
+    if(this.token!==token){this.history=[];this.path=[];this.token=token;this.leftAt=null;}
     if(!m||!blade){this.history=[];this.path=[];return false;}
     const hilt=bladeWorldPoint(sprite,blade.hilt),tip=bladeWorldPoint(sprite,blade.tip);
-    const sample={frame,hilt,tip};
+    const sample={frame,hilt,tip,blade};
+    this.hilt=hilt;this.tip=tip;
+    const last=this.path.at(-1);
+    if(frame>m.startup+m.active&&last&&this.leftAt==null&&last.blade!==blade)this.leftAt=frame;
     if(frame<=m.startup+m.active){
       if(this.history.at(-1)?.frame===frame)this.history[this.history.length-1]=sample;
       else this.history.push(sample);

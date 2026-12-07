@@ -342,18 +342,29 @@ export class SpriteFighterView {
 
   // the painted combo poses: the band follows the blade itself, pose to pose, and hangs on a
   // beat after the cut (the tail chasing the head) so the weight of it stays on screen
-  paintBlade(sprite, blade, f, fr) {
+  paintBlade(sprite, blade, f, fr, m = f.move, token) {
     if (!this.painted?.ok) return false;
-    const m = f.move;
-    if (!this.bladeTrail.record(sprite, blade, f, fr)) return true;
-    const path = this.bladeTrail.path;
-    const end = m.startup + m.active, FADE = 9;
+    const bt = this.bladeTrail;
+    if (!bt.record(sprite, blade, f, fr, m, token)) return true;
+    const path = bt.path;
+    const end = m.startup + m.active, FADE = 9, FOLD = 3;
     if (fr <= m.startup || fr > end + FADE || path.length < 2) return true;
-    const fade = fr <= end ? 0 : (fr - end) / FADE;
+    let fade = fr <= end ? 0 : (fr - end) / FADE;
+    // the sword has moved on into its recovery pose: the band folds into the blade fast
+    if (bt.leftAt != null) {
+      fade = Math.max(fade, (fr - bt.leftAt + 1) / FOLD);
+      if (fade >= 1) return true;
+    }
     const from = Math.min(0.92, fade ** 0.7);
     this.painted.draw(this.smearTex(f), bladePath(path, { from, thick: 0.95 }),
       { alpha: 1 - fade ** 1.6, depth: f.z + 0.5, shadeA: 0.45 });
     return true;
+  }
+
+  // the blade landmarks of the pose on screen (data/heroHdAssets.js swords)
+  bladeNow() {
+    const [strip, index] = String(this.lastFrameRef).split(':');
+    return this.meta.stripSwords?.[strip]?.[Number(index)] ?? null;
   }
 
   finisherFrame(fr) {
@@ -713,7 +724,9 @@ export class SpriteFighterView {
     hangSprite(this, s, f); // (snared: upside down by the ankle)
 
     // afterimage: when a swing changes pose through the strike, the last pose lingers a
-    // few frames behind him (fills the gap between hand-drawn poses, sells the speed)
+    // few frames behind him (fills the gap between hand-drawn poses, sells the speed). Not on
+    // Rurik's painted swings: the smear on the blade fills that gap, and a second faded sword
+    // beside it read as a smear cut loose from his blade (Nick, 7 Dec).
     const g = this.ghost;
     const dropping = (plunging && !f.landedAt && fr > (f.stats.kit?.plunge?.hang ?? 0));
     if (dropping && this.prevPose) {
@@ -723,7 +736,7 @@ export class SpriteFighterView {
         g.setTexture(p.key, p.frame).setOrigin(p.ox,p.oy).setPosition(p.x, p.y - 26).setScale(p.sx, p.sy * 1.1).setAngle(p.angle)
           .setDepth(f.z - 0.05).setAlpha(0.45).setVisible(true).setTint(0xb8d0ff);
       } else g.setAlpha(g.alpha - 0.05);
-    } else if (this.poseChanged && sw && f.move && fr >= f.move.startup - 1 && fr <= f.move.startup + f.move.active + 2 && this.prevPose) {
+    } else if (this.poseChanged && sw && f.move && !this.painted?.ok && fr >= f.move.startup - 1 && fr <= f.move.startup + f.move.active + 2 && this.prevPose) {
       const p = this.prevPose;
       g.setTexture(p.key, p.frame).setOrigin(p.ox,p.oy).setPosition(p.x, p.y).setScale(p.sx, p.sy).setAngle(p.angle)
         .setDepth(f.z - 0.05).setAlpha(0.38).setVisible(true).setTint(0xffc8a0);
@@ -765,7 +778,10 @@ export class SpriteFighterView {
       // the cut: one huge downward arc of Oathkeeper, from the cut to a beat after the floor
       const sm = { ...f.move, startup: 1, active: 5, recovery: 12 };
       const t = fr - f.sunderCut + 1;
-      if (!this.paintArc(f, sm, t)) drawSmear(this.smear, f, sm, t);
+      const blade = this.bladeNow();
+      // the painted band rides the blade itself, from the overhead pose down into the floor
+      const onBlade = blade && this.painted?.ok && this.paintBlade(s, blade, f, t + 1, { startup: 1, active: 2 }, `sunder:${f.fsm.enterCount}:${f.sunderCut}:${f.facing}`);
+      if (!onBlade && !this.paintArc(f, sm, t)) drawSmear(this.smear, f, sm, t);
       if (fr !== this.sparkFrame || st !== this.sparkState) {
         this.sparkFrame = fr;
         this.sparkState = st;
@@ -774,9 +790,9 @@ export class SpriteFighterView {
     }
     if (ATTACKS.includes(st) && f.move) {
       const sm = this.swingSmear(st);
-      const [strip,index]=String(this.lastFrameRef).split(':');
-      const blade=this.meta.stripSwords?.[strip]?.[Number(index)];
-      const tracked=['light1','light2','light3'].includes(st)&&!!blade;
+      // every sword swing whose pose has blade landmarks: the smear rides the blade itself
+      const blade=this.bladeNow();
+      const tracked=!!blade&&(['light1','light2','light3'].includes(st)||(!!this.painted?.ok&&['heavy','launcher','airAttack'].includes(st)));
       if(tracked){if(!this.paintBlade(s,blade,f,fr))this.bladeTrail.draw(this.smear,s,blade,f,fr);}
       else if(!this.paintArc(f, sm, fr))drawSmear(this.smear, f, sm, fr);
       // sparks once per game frame (the view can redraw several times per frame)
