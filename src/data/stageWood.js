@@ -366,7 +366,11 @@ export const STAGE_WOOD = {
   // the one by the cage carts used to call men out of the mist till it was smashed (Nick,
   // 2026-12-07: "remove the concept of smashing the lantern... keep the lantern")
   lanternPosts: [
-    { look: 'signal', x: 3880, z: 492 },
+    { look: 'signal', x: 560, z: 300 },            // where the road goes in under the pines
+    { look: 'signal', x: 2540, z: 300, flip: true }, // past the hanging tree, short of the shrine
+    { look: 'signal', x: 3880, z: 492 },            // the cage carts (the one Nick picked out)
+    { look: 'signal', x: 7050, z: 495 },            // the convoy's road, near edge
+    { look: 'signal', x: 8280, z: 300, flip: true }, // the kennels, past the pens
   ],
   // the lanterns' warm light falls on the men who pass them (view/FireLight.js); drizzle, fog
   // along the front, pools of light on the mud, ferns at the edge (view/WoodWeather.js)
