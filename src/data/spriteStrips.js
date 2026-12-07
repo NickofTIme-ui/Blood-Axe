@@ -90,7 +90,9 @@ export const ANIM_OVERRIDES = {
     // heavy, lumbering, determined: slower cadence + a planted bob (SpriteFighterView)
     // idle: his ready stance (the pose every attack strip starts and ends on, so no pop
     // going in or out of a swing) with smooth eased breathing on top (SpriteFighterView)
-    idle: { needs: ['combo1'], frames: seq('combo1', [0]), fps: 1, loop: true, breathe: true },
+    // grow: his ready-stance drawing came out a touch smaller than the painted swings
+    // (combo-v2) he goes into, so it is drawn 8% bigger, from the feet (Nick 2026-12-07)
+    idle: { needs: ['combo1'], frames: seq('combo1', [0]), fps: 1, loop: true, breathe: true, grow: 1.08 },
     // Continuous, distance-driven march; use every drawing without duplicate holds.
     // THE HERO STRUT (ChatGPT 2026-11-10, round 3: a true walk, feet low; docs/rurik-strut/).
     // Two steps of six poses: heel strike, weight down, the back foot lifting, passing, knee

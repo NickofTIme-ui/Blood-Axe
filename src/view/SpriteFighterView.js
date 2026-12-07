@@ -612,6 +612,11 @@ export class SpriteFighterView {
     if (sw) { lean += sw.lean; push += sw.push; sx *= sw.sx; sy *= sw.sy; bob += sw.bob; }
 
     // idle breathing: slow eased rise and fall from the feet up, weight shifting a touch
+    // a pose drawn a touch small next to the rest of his art is grown from the feet
+    // (eased in and out over a few frames, so stepping off into a walk doesn't pop)
+    const growTo = st === 'idle' ? (this.meta.anims.idle?.grow ?? 1) : 1;
+    this.grow = (this.grow ?? growTo) + (growTo - (this.grow ?? growTo)) * 0.3;
+    sx *= this.grow; sy *= this.grow;
     if (st === 'idle' && this.meta.anims.idle?.breathe) {
       const t = f.world?.frame ?? 0;
       const b = Math.sin(t * 0.05);

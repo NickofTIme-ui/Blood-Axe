@@ -6,6 +6,7 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 7 December 2026 (cloud, thread "Enlarge Rurik's idle to match swing"). NOT PUSHED until Nick says go. Nick: Rurik "shrinks a little" in his idle stance next to his swing art. His idle (combo1 pose 0) is now drawn 8% bigger, grown from the feet, eased in/out so stepping into a walk doesn't pop (ANIM_OVERRIDES.ulric.idle.grow in src/data/spriteStrips.js, applied in SpriteFighterView). No art files changed. Note: his walk (walk2) is the same size as the old idle.
 - 6 December 2026 (cloud, thread "Shrink Nicholas's dialogue box"). NOT PUSHED until Nick says go. Nick: "Nicholas
   talking box is covering the whole damn screen". The story box (view/DialogueBox.js) is smaller (full 420x96 -> 360x80,
   compact 340x58 -> 320x52; painted frames re-cut with tools/build-dialogue-frames.py) and now hangs ABOVE the
