@@ -357,7 +357,37 @@ export class EnemyBrain extends Controller {
     if (this.hopCool > 0) return;
     const wall = T.wallAt(f.x + dir * 14, f.z, f.h);
     const wantsUp = target.floor > f.floor + 12 || (wall && Math.abs(target.x - f.x) > 40);
-    if (wall && wantsUp && wall.top - f.h < apex * 0.92 && !risky(f.x + dir * 50, f.z)) hop(dir, 'jump', 7);
+    if (wall && wantsUp && wall.top - f.h < apex * 0.92 && !risky(f.x + dir * 50, f.z)) return hop(dir, 'jump', 7);
+    this.goRound(target);
+  }
+
+  // A big thing he can't get over standing in his road (a `soft` block: the convoy's wagon,
+  // its horses): he goes round it by one end and keeps to that end till he's past it,
+  // instead of shoving into it, or stepping out and back in again (Nick, 2026-12-07).
+  goRound(target) {
+    const T = this.world.terrain;
+    const f = this.fighter;
+    const D = this.detour;
+    if (D) {
+      const B = D.b;
+      const past = D.side > 0 ? f.x > B.x1 + 8 : f.x < B.x0 - 8;
+      if (!B.solid || past || Math.sign(target.x - f.x) !== D.side || ++D.t > 420) { this.detour = null; return; }
+      if (f.z > B.z0 - 14 && f.z < B.z1 + 14) {
+        this.moveZ = D.dir;
+        if (this.moveX && T.wallAt(f.x + this.moveX * 6, f.z, f.h)) this.moveX = 0; // (along its end, not into it)
+      } else if (Math.sign(this.moveZ) === -D.dir) this.moveZ = 0; // (round the end: no cutting back in)
+      return;
+    }
+    if (!this.moveX) return;
+    const B = T.wallAt(f.x + this.moveX * 6, f.z, f.h);
+    if (!B?.soft) return;
+    const b = this.world.bounds;
+    const upRoom = B.z0 - 20 > b.minZ; const downRoom = B.z1 + 20 < b.maxZ;
+    // (toward the end the man he wants is nearer, else the nearer end, if there's room past it)
+    const want = target.z < B.z0 ? -1 : target.z > B.z1 ? 1 : (f.z - B.z0 < B.z1 - f.z ? -1 : 1);
+    const dir = want < 0 ? (upRoom ? -1 : 1) : (downRoom ? 1 : -1);
+    this.detour = { b: B, dir, side: this.moveX > 0 ? 1 : -1, t: 0 };
+    this.moveZ = dir; this.moveX = 0;
   }
 
 

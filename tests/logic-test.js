@@ -4366,6 +4366,70 @@ test('wood: the convoy set piece: the pine felled across the road ahead stops th
   assert(wagon.halted === 'pine' && !wagon.escaped && !wagon.broken && wagon.x + wagon.w / 2 + wagon.harness[1] <= pine.x - (pine.len ?? 250), `blocked, the horses short of the log too (${Math.round(wagon.x)})`);
 });
 
+test('wood: the convoy\'s horses and wagon are solid: nobody walks through them, whole or wrecked, and nobody is stuck behind them', () => {
+  const k = WOOD_SEC('convoy');
+  const inside = (b, f) => b.solid && f.h < b.top - STEP && f.x > b.x0 && f.x < b.x1 && f.z > b.z0 && f.z < b.z1;
+  // a hero walking straight up the road into the back of the wagon: round it and its team, never through
+  {
+    const { world, p, st, run } = woodSetup(k, { x: 5760, z: 348, hold: { right: true } });
+    p.invincible = true;
+    const wagon = st.props.find((pr) => pr.tag === 'convoy');
+    wagon.halted = 'test'; // (standing in the road)
+    const blocks = st.terrain.blocks.filter((b) => b.kind === 'cart');
+    const team = blocks.find((b) => b.horses);
+    assert(blocks.length === 2 && team?.solid, 'the wagon and its horses are solid');
+    p.z = wagon.z; st.placeOnGround(p);
+    let through = 0;
+    run(60 * 12, () => { killGuards(world); if (blocks.some((b) => inside(b, p))) through++; });
+    assert(through === 0 && p.x > team.x1, `round them, not through (x ${Math.round(p.x)}, z ${Math.round(p.z)}, ${through} frames inside)`);
+  }
+  // men and hounds on the far side of them come round to the hero
+  for (const kind of ['grunt', 'hound']) {
+    const { world, p, st, run } = woodSetup(k, { x: 5900, z: 440 });
+    p.invincible = true;
+    const wagon = st.props.find((pr) => pr.tag === 'convoy');
+    wagon.halted = 'test';
+    run(2, () => killGuards(world));
+    const team = st.terrain.blocks.find((b) => b.horses);
+    const e = createEnemy(world, kind, team.x1 + 30, wagon.z);
+    st.placeOnGround(e);
+    p.x = wagon.x - wagon.w / 2 - 60; p.z = wagon.z; st.placeOnGround(p);
+    const blocks = st.terrain.blocks.filter((b) => b.kind === 'cart');
+    let through = 0; let reached = -1;
+    run(60 * 14, (i) => {
+      for (const f of world.fighters) if (f.team === 'enemy' && f !== e && f.role !== 'driver') { f.health = 0; f.removeMe = true; }
+      if (blocks.some((b) => inside(b, e))) through++;
+      if (reached < 0 && Math.hypot(e.x - p.x, e.z - p.z) < 110) reached = i;
+      p.health = p.stats.maxHealth;
+    });
+    assert(through === 0 && reached >= 0, `${kind}: round, not through (${through} frames inside), reached the hero ${reached >= 0 ? `in ${(reached / 60).toFixed(1)} s` : `never (x ${Math.round(e.x)}, z ${Math.round(e.z)})`}`);
+  }
+  // smashed: the wreck still stands in the road, lower, and the horses have bolted
+  {
+    const { world, st, run } = woodSetup(k, { x: 5900, z: 440 });
+    const wagon = st.props.find((pr) => pr.tag === 'convoy');
+    st.breakProp(wagon, 1);
+    run(2, () => killGuards(world));
+    const cart = st.terrain.blocks.find((b) => b.kind === 'cart' && !b.horses);
+    const team = st.terrain.blocks.find((b) => b.horses);
+    assert(st.terrain.wallAt(wagon.x, wagon.z, 0) === cart && cart.top === TRAPS.wreck.top && !team.solid, 'the wreck is solid; the horses are gone');
+  }
+  // a man thrown into the wagon comes back off it
+  {
+    const { world, st, run } = woodSetup(k, { x: 5900, z: 440 });
+    const wagon = st.props.find((pr) => pr.tag === 'convoy');
+    wagon.halted = 'test';
+    run(2, () => killGuards(world));
+    const cart = st.terrain.blocks.find((b) => b.kind === 'cart' && !b.horses);
+    const e = createEnemy(world, 'grunt', cart.x0 - 20, wagon.z);
+    st.placeOnGround(e);
+    e.thrown = true; e.h = 30; e.vh = 0; e.vx = 400;
+    let back = false;
+    run(10, () => { if (e.vx < 0) back = true; e.thrown = true; });
+    assert(back && e.x < cart.x0, `bounced back off it (x ${Math.round(e.x)}, wagon from ${Math.round(cart.x0)})`);
+  }
+});
+
 test('wood: the convoy set piece: the pine dropped on the wagon smashes it open and frees them', () => {
   const k = WOOD_SEC('convoy');
   const { world, p, st, run } = woodSetup(k, { x: 5900, z: 440 });

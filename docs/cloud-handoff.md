@@ -11,6 +11,13 @@ branch, or ChatGPT's work gets lost.
   Joren's run ~10-15%, the 16 folk sheets' run row (cells 4-9) ~6-25%. view/NpcView.js RUN_GROW grows a sheet's run cells
   from the feet when drawn (no art touched). Villagers, prisoners, Ansel, Nicholas measured fine. If a run sheet is
   repainted at the right size, drop its RUN_GROW entry.
+- 7 December 2026 (cloud, thread "Make convoy horses solid for enemies"). ON MAIN (Nick "push all", 8 Dec).
+  Nick: "add hit detection to the horses so enemies dont walk through it". Gallows Wood convoy: the wagon's team of horses
+  is now its own solid block (WoodTraps team block from the wagon's harness, too tall to climb, gone when they bolt), and the
+  smashed wreck stays solid (roof caved to TRAPS.wreck.top 112) instead of going see-through. Both blocks are `soft`:
+  walkers edge round them; Enemy.goRound sends men and hounds round one end instead of shoving into them; a body thrown or
+  knocked into them bounces back off (Fighter integrate `bounce`). Logic test "the convoy's horses and wagon are solid".
+  Before/after: /mnt/project-files/convoy-horses-solid/before-after.jpg.
 
 - 7 December 2026 (cloud, thread "Sharpen blurry props across the game"). ON MAIN 5d3f29e. Nick: lamp
   post, hay cart, stall and the convoy horses blurry; "scan the whole game". Full write-up docs/art-sharpness-audit.md.

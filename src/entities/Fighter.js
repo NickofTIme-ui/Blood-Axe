@@ -202,6 +202,7 @@ export class Fighter {
       if (!hitX && brink(nx, this.z)) this.vx = 0;
       else if (!hitX) this.x = nx;
       else if (this.bump(hitX, this.vx)) { this.x = nx; this.vx *= this.thrown ? 0.86 : 0.72; } // (through it, the pieces flying)
+      else if (hitX.bounce && (this.thrown || (air && this.state === 'knockdown'))) { this.vx *= -0.35; this.walled = true; } // (a body thrown into the convoy's wagon or its horses: back off it, not stuck to it)
       else { this.slideRound(hitX, dt); if (!air) this.vx = 0; this.walled = true; }
       const nz = this.z + this.vz * dt;
       const hitZ = wall(this.x, nz);

@@ -75,6 +75,12 @@ export const TRAPS = {
   // the Houndmaster's kennels: his whistle sends every loose hound in, two pounces each
   kennel: { whistle: [360, 520], tell: 34, lunges: 2, lungeAt: 220, give: 300, net: [260, 380] },
   driver: { reach: 230, depth: 64, windup: 34, every: [80, 140], damage: 9, health: 1.7, seat: 0.32 },
+  // the convoy's bulk, solid to everyone (Nick, 2026-12-07: "add hit detection to the horses
+  // so enemies don't walk through it"): the wreck, once smashed, stands this high (its
+  // caved-in roof, still a floor), and its team of horses, while they're in their traces,
+  // this deep each side of the near horse's hooves (back, front) and too tall to climb
+  wreck: { top: 112 },
+  team: { back: 22, front: 30, top: 400 },
   // a hound knocked down in the mouth of an open pen: the gate slams on it (out of the fight,
   // till the Houndmaster whistles that pen open again: once a pen)
   slam: { reach: 44, depth: 70 },
@@ -119,9 +125,19 @@ export class WoodTraps {
     for (const pr of stage.props) {
       if (!pr.roll || !pr.roof || !stage.terrain) continue;
       const half = (pr.hitW ?? pr.w) * 0.48; // (the painted body, end to end)
-      const b = { id: 9000 + pr.id, kind: 'cart', x0: pr.x - half, x1: pr.x + half, z0: pr.z - pr.roof.d, z1: pr.z + pr.roof.d, top: pr.roof.top, solid: true, dx: 0, dtop: 0, hideArt: true, base: {} };
+      // (soft: a man walking into it edges round it, like a crate, instead of standing stuck
+      // against it; bounce: a body thrown into it comes back off it)
+      const b = { id: 9000 + pr.id, kind: 'cart', x0: pr.x - half, x1: pr.x + half, z0: pr.z - pr.roof.d, z1: pr.z + pr.roof.d, top: pr.roof.top, solid: true, soft: true, bounce: true, dx: 0, dtop: 0, hideArt: true, base: {} };
       stage.terrain.blocks.push(b);
-      this.carts.push({ pr, b, driver: null, fresh: true }); // (fresh: the level is only now coming up)
+      // its horses: a block of their own ahead of it, where they're painted (harness, from its
+      // front: view/StageView.js horses), gone when they bolt or it gets away
+      let team = null;
+      if (pr.harness) {
+        const T = TRAPS.team;
+        team = { id: 9500 + pr.id, kind: 'cart', x0: 0, x1: 0, z0: pr.z - T.back, z1: pr.z + T.front, top: T.top, solid: true, soft: true, bounce: true, dx: 0, dtop: 0, hideArt: true, base: {}, horses: true };
+        stage.terrain.blocks.push(team);
+      }
+      this.carts.push({ pr, b, team, driver: null, fresh: true }); // (fresh: the level is only now coming up)
     }
     // the kennels' pens: hounds behind their gates, let out as the Houndmaster's fight turns
     this.pens = [];
@@ -587,7 +603,18 @@ export class WoodTraps {
     const half = (pr.hitW ?? pr.w) * 0.48; // (the painted body, end to end)
     b.dx = (pr.x - half) - b.x0;
     b.x0 = pr.x - half; b.x1 = pr.x + half;
-    b.solid = !pr.broken && !pr.escaped;
+    // smashed, it's still there: a wreck nobody walks through, its roof caved in lower (whoever
+    // stood up there comes down with it: Terrain's riders); gone up the road, it's gone
+    const top = pr.broken ? Math.min(pr.roof.top, TRAPS.wreck.top) : pr.roof.top;
+    b.dtop = top - b.top; b.top = top;
+    b.solid = !pr.escaped;
+    const H = C.team;
+    if (H) {
+      const front = pr.x + pr.w / 2;
+      H.dx = (front + pr.harness[0]) - H.x0;
+      H.x0 = front + pr.harness[0]; H.x1 = front + pr.harness[1];
+      H.solid = !pr.broken && !pr.escaped; // (wrecked, they snap their traces and bolt)
+    }
     // gone up the road: its driver with it
     if (pr.escaped && C.driver?.alive) { C.driver.health = 0; C.driver.removeMe = true; C.driver = null; }
   }
