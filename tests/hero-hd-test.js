@@ -8,12 +8,13 @@ import {GRAB_SHEETS} from '../src/data/grabArt.js';
 import {VEXA_SHEETS} from '../src/data/vexaArt.js';
 import {THROAT_SHEETS} from '../src/data/throatArt.js';
 import {ORYN_SHEETS} from '../src/data/orynArt.js';
+import {RURIK_COMBO_V3_SHEETS} from '../src/data/rurikComboV3.js';
 
 // Validate the actual shipping PNGs and loader registrations, rather than source proofs.
-const runtime=[...HERO_HD.sheets,...GRAB_SHEETS,...VEXA_SHEETS,...THROAT_SHEETS,...ORYN_SHEETS].filter(s=>s.baseFirst==null); // (the grab and throw: data/grabArt.js)
+const runtime=[...HERO_HD.sheets,...GRAB_SHEETS,...VEXA_SHEETS,...THROAT_SHEETS,...ORYN_SHEETS,...RURIK_COMBO_V3_SHEETS].filter(s=>s.baseFirst==null); // (the grab and throw: data/grabArt.js)
 const textures=new Map(),loaded=new Map();
 function size(file){const b=fs.readFileSync(file);assert.equal(b.toString('hex',0,8),'89504e470d0a1a0a',file);return [b.readUInt32BE(16),b.readUInt32BE(20)];}
-for(const s of [...HERO_HD.sheets,...GRAB_SHEETS,...VEXA_SHEETS,...THROAT_SHEETS,...ORYN_SHEETS,HERO_HD.base]){
+for(const s of [...HERO_HD.sheets,...GRAB_SHEETS,...VEXA_SHEETS,...THROAT_SHEETS,...ORYN_SHEETS,...RURIK_COMBO_V3_SHEETS,HERO_HD.base]){
  const [w,h]=size(s.file);
  assert.equal(w,s.fw*s.cols,`${s.file}: atlas width`);
  assert.equal(h,s.fh*Math.ceil(s.frames/s.cols),`${s.file}: atlas height`);
@@ -33,7 +34,7 @@ function refs(value,key,label){
 for(const key of ['ulric','ulricOath']){
  const meta=metadata[`${key}-data`];assert.equal(meta.visualRes,2);
  for(const [name,a]of Object.entries(ANIM_OVERRIDES[key])){assert.equal(meta.anims[name],a,`${key}/${name}: override silently skipped`);refs(a,key,name);}
- for(const name of ['swingCrossV2','swingReturnV2','swingChopV2']){
+ for(const name of ['swingCrossV2','swingReturnV2','swingChopV2','swingSweepV3','swingBackV3','swingFinishV3']){
   const sheet=runtime.find(s=>s.key===key&&s.name===name);assert.equal(sheet.swords.length,sheet.frames,`${key}/${name}: blade landmarks incomplete`);
   for(const blade of sheet.swords)for(const p of [blade.hilt,blade.tip])assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<sheet.fw&&p.y>=0&&p.y<sheet.fh,`${key}/${name}: blade outside pose`);
   assert.ok(Math.abs(sheet.originY*sheet.fh-460)<1e-6,'Wide/downward blades must preserve the foot anchor');

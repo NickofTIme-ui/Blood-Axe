@@ -24,14 +24,19 @@ W, H = src.size
 key, n, name, s = spec['key'], spec['n'], spec['name'], spec['scale']
 FW, FH, FX, FY = 696, 600, 348, 462
 
-strip_path = f'assets/sprites/strips/rurik-combo-v2/{key}-{n}.png'
-src.resize((2172, 724), Image.LANCZOS).save(strip_path, optimize=True)
+# (spec "strip": false = an HD-only sheet, any number of poses: the V3 combo, 8 Dec)
+strip_path = f'assets/sprites/strips/rurik-combo-v2/{key}-{n}.png' if spec.get('strip', True) else None
+if strip_path: src.resize((2172, 724), Image.LANCZOS).save(strip_path, optimize=True)
 
 # each figure = the painted pieces whose centre is nearest its feet (a blade tip or cape
 # that reaches into the next figure's columns stays with its own man)
 from scipy import ndimage
 px = np.asarray(src)
 lab, count = ndimage.label(px[..., 3] > 8)
+# specks (a stray fleck of the cut-out white edge) belong to no one
+sizes = ndimage.sum(np.ones(lab.shape), lab, range(1, count + 1))
+for c, sz in enumerate(sizes, 1):
+    if sz < 120: lab[lab == c] = 0
 cents = ndimage.center_of_mass(np.ones(lab.shape), lab, range(1, count + 1))
 owner = np.zeros(count + 1, int) - 1
 feet_x = [p['feet'][0] for p in spec['poses']]
@@ -48,7 +53,7 @@ for k, cut in enumerate(spec.get('cuts', [])):
     own[both & (xs < cut)] = k
     own[both & (xs >= cut)] = k + 1
     own[both & blade & (xs >= cut)] = k
-sheet = Image.new('RGBA', (FW * 5, FH), (0, 0, 0, 0))
+sheet = Image.new('RGBA', (FW * len(spec['poses']), FH), (0, 0, 0, 0))
 swords, norm = [], []
 for i, p in enumerate(spec['poses']):
     cell = np.where(((own == i) & (lab > 0))[..., None], px, 0).astype(np.uint8)

@@ -12,6 +12,7 @@
 // Attack animations use { phases: { startup: [...], active: [...], recovery: [...] } }.
 
 import { installRurikCombo } from './rurikComboArt.js';
+import { installRurikComboV3 } from './rurikComboV3.js';
 
 export const CHARACTER_STRIPS = {
   ulric: {
@@ -177,6 +178,7 @@ ANIM_OVERRIDES.ulricOath = {
 };
 
 installRurikCombo(CHARACTER_STRIPS,ANIM_OVERRIDES);
+installRurikComboV3(ANIM_OVERRIDES); // (the third set replaces it where painted: data/rurikComboV3.js)
 
 // Effects strips: equal cells, trimmed and scaled to `height` px.
 export const FX_STRIPS = {

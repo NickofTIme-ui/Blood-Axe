@@ -347,14 +347,12 @@ export class SpriteFighterView {
     const bt = this.bladeTrail;
     if (!bt.record(sprite, blade, f, fr, m, token)) return true;
     const path = bt.path;
-    const end = m.startup + m.active, FADE = 9, FOLD = 3;
+    const end = m.startup + m.active, FADE = 9;
     if (fr <= m.startup || fr > end + FADE || path.length < 2) return true;
     let fade = fr <= end ? 0 : (fr - end) / FADE;
-    // the sword has moved on into its recovery pose: the band folds into the blade fast
-    if (bt.leftAt != null) {
-      fade = Math.max(fade, (fr - bt.leftAt + 1) / FOLD);
-      if (fade >= 1) return true;
-    }
+    // the sword has moved on into its recovery pose: the band goes with it at once (a band
+    // left hanging where the blade was reads as a second, loose sword: Nick, 8 Dec)
+    if (bt.leftAt != null) return true;
     const from = Math.min(0.92, fade ** 0.7);
     this.painted.draw(this.smearTex(f), bladePath(path, { from, thick: 0.95 }),
       { alpha: 1 - fade ** 1.6, depth: f.z + 0.5, shadeA: 0.45 });

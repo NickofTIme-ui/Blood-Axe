@@ -6,6 +6,13 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 8 December 2026 (cloud, thread "Redo Rurik's heavy broadsword swings", combo v3). NOT PUSHED until Nick says go. Nick: the
+  swings "don't look real to physics" and are "out of sequence" (wind-up on one side, the next frame swinging from the
+  other). New ChatGPT strips, six poses each, both swords: hit 1 a forehand sweep around his body (blade toward the viewer
+  mid-swing), hit 2 the backhand sweep back, hit 3 a finisher down and across. Each strip ends on the next one's start;
+  hits 2 and 3 use the previous hit's follow-through as their wind-up (data/rurikComboV3.js), so a chained combo never
+  jumps the blade. HD-only sheets rurik-<key>-swingSweepV3/swingBackV3/swingFinishV3 (bake: tools/bake-rurik-swing.py with
+  "strip": false). The V2 strips stay as fallback. The painted smear now vanishes the moment the pose leaves the cut.
 - 8 December 2026 (cloud, thread "Fix undersized running villagers"). ON MAIN 7d0f5f3 (Nick "push all"). Nick: "small"
   (Joren leaping away from the hanging tree looked tiny). ChatGPT painted run poses smaller than the same person standing:
   Joren's run ~10-15%, the 16 folk sheets' run row (cells 4-9) ~6-25%. view/NpcView.js RUN_GROW grows a sheet's run cells
