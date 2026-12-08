@@ -714,6 +714,17 @@ export const STAGE_GATES = {
       "look": "cart"
     }
   ],
+  // lantern posts standing about as scenery (data/lanternPosts.js, view/LanternView.js; ChatGPT
+  // 2026-12-08, Nick: "add a few more ... for each map"): the garrison's iron lantern standards
+  // and gibbet lamps
+  "lanternPosts": [
+    { "look": "gatesStandard", "x": 800, "z": 300 },
+    { "look": "gatesGibbet", "x": 2560, "z": 300 },
+    { "look": "gatesStandard", "x": 5500, "z": 300, "flip": true },
+    { "look": "gatesGibbet", "x": 6800, "z": 490 },
+    { "look": "gatesStandard", "x": 8600, "z": 300 },
+    { "look": "gatesGibbet", "x": 10100, "z": 300, "flip": true }
+  ],
   "lanterns": [
     {
       "x": 400,

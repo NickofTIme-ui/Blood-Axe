@@ -2633,4 +2633,6 @@ Nick: "remove the concept of smashing the lantern to reduce attacks but keep the
 - Gone: the `signal` prop kind, the mist's men-calling (WoodTraps updateMist), SMASH THE RED LANTERN text, the hint and Rurik's line. The mist banks stay (visual only).
 - New: a stage's `lanternPosts: [{ look, x, z, flip }]` (looks in src/data/lanternPosts.js, drawn by view/LanternView.js with the signal lantern's halos; solid post via Stage.solidDecor; lights passers-by via FireLight). Separate from the older `lanterns` (torch/brazier route markers).
 - Gallows Wood: 5 red lanterns (x 560, 2540, 3880, 7050, 8280).
-- PC TODO (art): looks for levels 1, 3, 4, 5, 6 are defined but not painted. Prompts: project files lantern-scenery/prompts.md; save as assets/env/<theme>/lantern_<name>.png (magenta keyed) and add to levelArt.js pieces, then place in each stage's lanternPosts.
+- 2026-12-08: all 12 painted (ChatGPT, one chat, raws in project files lantern-scenery/raw/), cut by tools/cut-lantern-art.py
+  into assets/env/<theme>/lantern_*.png, placed in every level's `lanternPosts` (village 5, wood 7, mine 5, ascent 5, gates 6, keep 6).
+  Each look's `foot` and `fires` were measured off its cut-out. Sharpness at drawn size is at or above the original red lantern's.

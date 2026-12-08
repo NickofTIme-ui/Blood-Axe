@@ -12,7 +12,7 @@
 import { LANTERN_LOOKS } from '../data/lanternPosts.js';
 
 const WARM = 0xff8a3a;
-const lanternPostLights = (list) => (list ?? []).filter((l) => LANTERN_LOOKS[l.look]).map((l) => ({ x: l.x, z: l.z, r: 200, k: 0.4 }));
+const lanternPostLights = (list, stage) => (list ?? []).filter((l) => LANTERN_LOOKS[l.look]).map((l) => ({ x: l.x, z: l.z, r: 200, k: 0.4, height: Math.max(0, stage.terrain?.groundAt?.(l.x, l.z) ?? 0) }));
 
 export class FireLight {
   constructor(scene, stage) {
@@ -30,7 +30,7 @@ export class FireLight {
         height: lamp ? Math.max(0, stage.terrain?.groundAt(x, z) ?? 0) : undefined,
       })),
       // the painted lantern posts (data/lanternPosts.js): a man walking by one is lit by it
-      ...lanternPostLights(d.lanternPosts),
+      ...lanternPostLights(d.lanternPosts, stage),
     ];
     this.glows = new Map(); // view -> its glow copy
     this.t = 0;

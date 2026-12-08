@@ -289,6 +289,17 @@ export const STAGE_MINE = {
     { x: 9700, z: 290 }, { x: 10360, z: 290 }, { x: 10780, z: 290 },
   ],
 
+  // lantern posts standing about as scenery (data/lanternPosts.js, view/LanternView.js; ChatGPT
+  // 2026-12-08, Nick: "add a few more ... for each map"): the slavers' ember lanterns off the
+  // pit-props, and on chains from iron tripods
+  lanternPosts: [
+    { look: 'minePitprop', x: 900, z: 300 },              // the mine's mouth
+    { look: 'mineTripod', x: 1150, z: 300 },              // the mouth, before the workings
+    { look: 'minePitprop', x: 6330, z: 300, flip: true }, // the crusher hall
+    { look: 'mineTripod', x: 6950, z: 300 },              // the crusher hall, past the steam main
+    { look: 'minePitprop', x: 9580, z: 300 },             // the gallery, on the far side of the pit
+  ],
+
   // the dead (view only): worked to death and left where they fell
   bodies: [{ x: 1100, z: 480, pose: 1 }, { x: 2000, z: 500, pose: 0 }, { x: 3900, z: 330, pose: 2 }, { x: 5500, z: 480, pose: 1 }],
 

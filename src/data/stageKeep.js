@@ -513,6 +513,18 @@ export const STAGE_KEEP = {
     { kind: 'block', x0: 16980, x1: 17100, z0: 282, z1: 340, top: 60, look: 'arm' },
   ],
 
+  // lantern posts standing about as scenery (data/lanternPosts.js, view/LanternView.js; ChatGPT
+  // 2026-12-08, Nick: "add a few more ... for each map"): the King's black iron lanterns,
+  // crowned, burning his cold violet fire
+  lanternPosts: [
+    { look: 'keepCrown', x: 700, z: 300 },               // the causeway in
+    { look: 'keepChain', x: 2920, z: 300 },              // the muster yard, between the archer posts
+    { look: 'keepCrown', x: 6100, z: 300, flip: true },  // the scaffold
+    { look: 'keepChain', x: 8690, z: 300 },              // past the crucible, into the mill
+    { look: 'keepCrown', x: 9800, z: 300 },              // the ash mill
+    { look: 'keepChain', x: 12400, z: 300, flip: true }, // the spire
+  ],
+
   // violet torches all the way; the forge needs none
   lanternLight: { color: 0xa88aff, r: 290, k: 0.9 },
   lanterns: [

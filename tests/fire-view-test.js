@@ -43,7 +43,8 @@ for (const [data, color] of [[STAGE_MINE, 0xffb050], [STAGE_KEEP, 0xa88aff]]) {
   const terrain = new Terrain({ bounds: { minZ: 282, maxZ: 520 } }, data.terrain);
   const lamp = data.lanterns[0];
   const height = Math.max(0, terrain.groundAt(lamp.x, lamp.z));
-  const light = new FireLight({}, { data, terrain });
+  // (the torches alone: the painted lantern posts, data/lanternPosts.js, light their own spots)
+  const light = new FireLight({}, { data: { ...data, lanternPosts: [] }, terrain });
   assert.equal(light.color, color);
   const near = light.lightAt(lamp.x + 12, lamp.z, height);
   const far = light.lightAt(lamp.x + 120, lamp.z, height);

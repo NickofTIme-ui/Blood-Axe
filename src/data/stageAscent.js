@@ -782,6 +782,16 @@ export const STAGE_ASCENT = {
       "tag": "causeway"
     }
   ],
+  // lantern posts standing about as scenery (data/lanternPosts.js, view/LanternView.js; ChatGPT
+  // 2026-12-08, Nick: "add a few more ... for each map"): the army's war lanterns on cairns and
+  // pikes, their pennants out in the wind
+  "lanternPosts": [
+    { "look": "ascentCairn", "x": 300, "z": 322 },
+    { "look": "ascentPike", "x": 3650, "z": 322 },
+    { "look": "ascentCairn", "x": 4720, "z": 322, "flip": true },
+    { "look": "ascentPike", "x": 7950, "z": 322 },
+    { "look": "ascentCairn", "x": 9400, "z": 322 }
+  ],
   "lanterns": [
     {
       "x": 700,

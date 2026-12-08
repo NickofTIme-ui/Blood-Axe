@@ -25,23 +25,23 @@ export const LANTERN_LOOKS = {
   // under its arm (ChatGPT 2026-11-20); the one by the cage carts that Nick picked out
   signal: { theme: 'wood', art: 'signal_lantern', h: 210, foot: 0.393, fires: [{ x: 0.709, y: 0.349 }], glow: RED, top: 0xffe0d0, post: { hw: 10, hd: 8, h: 160 } },
   // ...and the new ones, the same red: one hung off a hunter's crook, one on a spear in a cairn
-  woodCrook: { theme: 'wood', art: 'lantern_crook', h: 220, foot: 0.3, fires: [{ x: 0.72, y: 0.36 }], glow: RED, top: 0xffe0d0, post: { hw: 10, hd: 8, h: 160 } },
-  woodSpear: { theme: 'wood', art: 'lantern_spear', h: 200, foot: 0.5, fires: [{ x: 0.5, y: 0.2 }], glow: RED, top: 0xffe0d0, post: { hw: 14, hd: 10, h: 150 } },
+  woodCrook: { theme: 'wood', art: 'lantern_crook', h: 220, foot: 0.29, fires: [{ x: 0.749, y: 0.404 }], glow: RED, top: 0xffe0d0, post: { hw: 10, hd: 8, h: 160 } },
+  woodSpear: { theme: 'wood', art: 'lantern_spear', h: 215, foot: 0.46, fires: [{ x: 0.707, y: 0.467 }], glow: RED, top: 0xffe0d0, post: { hw: 14, hd: 10, h: 150 } },
   // the Burning Village: the Ashen's claim posts staked in the street, their crown banners up
-  villageClaim: { theme: 'village', art: 'lantern_claim', h: 210, foot: 0.4, fires: [{ x: 0.7, y: 0.35 }], glow: RED, top: 0xffd8c0, post: { hw: 10, hd: 8, h: 160 } },
-  villageBracket: { theme: 'village', art: 'lantern_bracket', h: 200, foot: 0.35, fires: [{ x: 0.7, y: 0.35 }], glow: AMBER, top: 0xffd8c0, post: { hw: 10, hd: 8, h: 150 } },
+  villageClaim: { theme: 'village', art: 'lantern_claim', h: 215, foot: 0.34, fires: [{ x: 0.81, y: 0.445 }], glow: RED, top: 0xffd8c0, post: { hw: 10, hd: 8, h: 160 } },
+  villageBracket: { theme: 'village', art: 'lantern_bracket', h: 215, foot: 0.26, fires: [{ x: 0.71, y: 0.41 }], glow: AMBER, top: 0xffd8c0, post: { hw: 10, hd: 8, h: 150 } },
   // Hollow Mountain: slavers' ember lanterns off the pit-props and on a chain from a tripod
-  minePitprop: { theme: 'mine', art: 'lantern_pitprop', h: 230, foot: 0.4, fires: [{ x: 0.72, y: 0.4 }], glow: AMBER, top: 0xffe0b8, post: { hw: 12, hd: 8, h: 170 } },
-  mineTripod: { theme: 'mine', art: 'lantern_tripod', h: 200, foot: 0.5, fires: [{ x: 0.5, y: 0.45 }], glow: AMBER, top: 0xffe0b8, post: { hw: 22, hd: 10, h: 150 } },
+  minePitprop: { theme: 'mine', art: 'lantern_pitprop', h: 225, foot: 0.34, fires: [{ x: 0.826, y: 0.417 }], glow: AMBER, top: 0xffe0b8, post: { hw: 12, hd: 8, h: 170 } },
+  mineTripod: { theme: 'mine', art: 'lantern_tripod', h: 200, foot: 0.487, fires: [{ x: 0.487, y: 0.458 }], glow: AMBER, top: 0xffe0b8, post: { hw: 40, hd: 12, h: 150 } },
   // the Shattered Ascent: the army's war lanterns on cairns and pikes, banners in the wind
-  ascentCairn: { theme: 'ascent', art: 'lantern_cairn', h: 220, foot: 0.45, fires: [{ x: 0.7, y: 0.35 }], glow: RED, top: 0xfff0e8, post: { hw: 18, hd: 10, h: 160 } },
-  ascentPike: { theme: 'ascent', art: 'lantern_pike', h: 240, foot: 0.4, fires: [{ x: 0.6, y: 0.25 }], glow: RED, top: 0xfff0e8, post: { hw: 10, hd: 8, h: 180 } },
+  ascentCairn: { theme: 'ascent', art: 'lantern_cairn', h: 230, foot: 0.3, fires: [{ x: 0.479, y: 0.52 }], glow: RED, top: 0xfff0e8, post: { hw: 34, hd: 12, h: 90 } },
+  ascentPike: { theme: 'ascent', art: 'lantern_pike', h: 240, foot: 0.339, fires: [{ x: 0.44, y: 0.486 }], glow: RED, top: 0xfff0e8, post: { hw: 10, hd: 8, h: 180 } },
   // the Iron Gates: the garrison's wrought-iron lantern standards and gibbet lamps
-  gatesStandard: { theme: 'gates', art: 'lantern_standard', h: 240, foot: 0.4, fires: [{ x: 0.7, y: 0.33 }], glow: RED, top: 0xffd8c0, post: { hw: 12, hd: 8, h: 180 } },
-  gatesGibbet: { theme: 'gates', art: 'lantern_gibbet', h: 230, foot: 0.3, fires: [{ x: 0.72, y: 0.4 }], glow: RED, top: 0xffd8c0, post: { hw: 12, hd: 8, h: 170 } },
+  gatesStandard: { theme: 'gates', art: 'lantern_standard', h: 240, foot: 0.265, fires: [{ x: 0.724, y: 0.285 }], glow: RED, top: 0xffd8c0, post: { hw: 12, hd: 8, h: 180 } },
+  gatesGibbet: { theme: 'gates', art: 'lantern_gibbet', h: 235, foot: 0.279, fires: [{ x: 0.698, y: 0.333 }], glow: RED, top: 0xffd8c0, post: { hw: 12, hd: 8, h: 170 } },
   // the Black Keep: the King's black iron lanterns burning his cold violet fire
-  keepCrown: { theme: 'keep', art: 'lantern_crown', h: 230, foot: 0.5, fires: [{ x: 0.5, y: 0.25 }], glow: VIOLET, top: 0xe8e0ff, post: { hw: 16, hd: 10, h: 170 } },
-  keepChain: { theme: 'keep', art: 'lantern_chain', h: 240, foot: 0.35, fires: [{ x: 0.72, y: 0.38 }], glow: VIOLET, top: 0xe8e0ff, post: { hw: 12, hd: 8, h: 180 } },
+  keepCrown: { theme: 'keep', art: 'lantern_crown', h: 220, foot: 0.5, fires: [{ x: 0.5, y: 0.32 }], glow: VIOLET, top: 0xe8e0ff, post: { hw: 26, hd: 12, h: 170 } },
+  keepChain: { theme: 'keep', art: 'lantern_chain', h: 240, foot: 0.24, fires: [{ x: 0.73, y: 0.47 }], glow: VIOLET, top: 0xe8e0ff, post: { hw: 18, hd: 10, h: 180 } },
 };
 
 // the solid footprints of a level's lantern posts (for stage/Stage.js solidDecor). `has`: which

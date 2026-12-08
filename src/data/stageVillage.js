@@ -452,6 +452,17 @@ export const STAGE_VILLAGE = {
     { x: 2800, z: 290 }, { x: 4080, z: 290 }, { x: 4310, z: 290 }, { x: 4720, z: 290 }, { x: 8400, z: 290 },
   ],
 
+  // lantern posts standing about as scenery (data/lanternPosts.js, view/LanternView.js; ChatGPT
+  // 2026-12-08, Nick: "add a few more ... for each map"): the Ashen's red claim posts staked in
+  // the street, and the village's own shop lamps still burning
+  lanternPosts: [
+    { look: 'villageClaim', x: 700, z: 300 },              // the road in, by their heads on pikes: they've claimed it
+    { look: 'villageBracket', x: 1900, z: 500, flip: true }, // the square, near edge
+    { look: 'villageClaim', x: 6500, z: 500 },             // the stables, near edge
+    { look: 'villageBracket', x: 7720, z: 500 },           // before the longhall, near edge
+    { look: 'villageClaim', x: 9370, z: 300, flip: true }, // the road out, past the church
+  ],
+
   // the dead (view only): some were beyond saving before the Oath Keepers came home
   bodies: [
     { x: 380, z: 470, pose: 0 }, { x: 990, z: 500, pose: 3 }, { x: 1520, z: 330, pose: 4 },

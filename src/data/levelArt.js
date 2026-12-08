@@ -39,6 +39,8 @@ export const LEVEL_ART = {
     pieces: ['well', 'mill', 'barn', 'stables', 'stables_open', 'longhall', 'gate', 'pikes',
       // street clutter (data/stageVillage.js `decor`: view/VillageView.js drawDecor)
       'decor_signpost', 'decor_lantern', 'decor_debris', 'decor_debris2',
+      // lantern posts standing about as scenery (data/lanternPosts.js; ChatGPT 2026-12-08)
+      'lantern_claim', 'lantern_bracket',
       // a roof's end (view/TerrainView.js drawVillageBlock): painted as the right end, mirrored for the left
       'roof_gable',
       // the burning alley seen down between two houses, under the roofs' gaps (view/TerrainView.js
@@ -86,6 +88,8 @@ export const LEVEL_ART = {
       // cage carts' boulder and shelf (view/TerrainView.js), the war horn (view/WoodTrapsView.js)
       'hanged_1', 'hanged_2', 'hanged_3', 'signal_lantern', 'signal_lantern_down', 'boulder_shelf',
       'war_horn', 'war_horn_blow',
+      // more of the Ashen's red lanterns, scenery (data/lanternPosts.js; ChatGPT 2026-12-08)
+      'lantern_crook', 'lantern_spear',
       // the treetops along the top of the back wall (view/WoodView.js canopy)
       'canopy',
       // the road's litter lying flat on the mud (view/WoodView.js drawFloorBits; ChatGPT
@@ -113,7 +117,8 @@ export const LEVEL_ART = {
     wallMore: ['wall_b', 'wall_c'], wallFade: 0.16, // (a wide cross-fade: at 0.06 the change from bare rock to timber framing showed as a hard line, level 3 polish)
     // (the back wall: heavier framing and a ladder, then a blue ore seam: ChatGPT 2026-11-26)
     ground: true,
-    pieces: ['furnace', 'water_river', // (the underground river's crossings: view/TerrainView.js paintedWater)
+    pieces: ['lantern_pitprop', 'lantern_tripod', // (lantern posts: data/lanternPosts.js)
+      'furnace', 'water_river', // (the underground river's crossings: view/TerrainView.js paintedWater)
       'stone_0', 'stone_1', 'stone_2', 'timber_bridge', 'ore_cart', 'ore_cart_broken', 'lift', 'lift_chain', 'planks_rotten', 'portcullis', 'pillar', 'chasm', 'chasm_wide', 'keep_far',
       'chain', // (the prisoners' chain: one long straight run of links, laid post to ankle by view/NpcView.js paintedChain: ChatGPT 2026-11-28)
       'tunnel_mouth'], // (the last leap's back wall breaking open on the daylight, ONE painting: view/MineView.js paintedMouth) // (its stepping stones and the pit-prop bridge, cut out: ChatGPT 2026-11-26)
@@ -136,7 +141,8 @@ export const LEVEL_ART = {
     ],
     wall: { height: 140 }, // (low: the Keep across the gorge shows over it)
     ground: true,
-    pieces: ['overhang', 'palisade', 'camp', 'gates_view', 'causeway', 'gorge', 'crater', 'scene_road', 'scene_refuge', 'scene_battery', 'scene_camp', 'scene_road_b', 'scene_road_c', 'scene_causeway', 'scene_camp_b', 'scene_pass', 'boulder',
+    pieces: ['lantern_cairn', 'lantern_pike', // (lantern posts: data/lanternPosts.js)
+      'overhang', 'palisade', 'camp', 'gates_view', 'causeway', 'gorge', 'crater', 'scene_road', 'scene_refuge', 'scene_battery', 'scene_camp', 'scene_road_b', 'scene_road_c', 'scene_causeway', 'scene_camp_b', 'scene_pass', 'boulder',
       // the road's floor broken up (ChatGPT 2026-12-04, cut by tools/cut-floor-decals.py; StageView.groundDecals)
       ...[1, 2, 3, 4].flatMap((i) => [`floor_snow_${i}`, `floor_scree_${i}`, `floor_crack_${i}`])],
       tiles: { refuge_floor: {height: 348}, siege_floor: {height: 348} },
@@ -152,7 +158,7 @@ export const LEVEL_ART = {
     ],
     wall: { height: 200 },
     ground: true,
-    pieces: ['gatehouse', 'winch_room', 'town', 'inner_wall', 'keep_road'],
+    pieces: ['gatehouse', 'winch_room', 'town', 'inner_wall', 'keep_road', 'lantern_standard', 'lantern_gibbet'], // (lantern posts: data/lanternPosts.js)
     // (ram: the burned-out ram on the road, a block's `look`, view/TerrainView.js drawPaintedBlock)
     props: { winch: { file: 'prop_winch.png', pair: true }, ram: { file: 'prop_ram.png' },
       // the garrison's and the traps' pieces (data/gatesEnemies.js, stage/GatesTraps.js; ChatGPT
@@ -181,7 +187,7 @@ export const LEVEL_ART = {
       causeway: { height: 330, key: 'magenta' }, battlements: { height: 280, key: 'magenta' }, scaffold: { height: 250, lift: 185, key: 'magenta' }, // (up on the roof: the scaffold's raised floor)
       hall: { height: 760 }, cells: { height: 760 }, forge: { height: 760 }, root: { height: 760 }, spire: { height: 760 },
     },
-    pieces: ['throne_hall', 'colossus', 'fist', 'plinth', 'tomb', 'sarcophagus'], // (the Ashen Throne's hall, and the colossus that wakes behind it: view/KeepView.js drawThrone)
+    pieces: ['throne_hall', 'colossus', 'fist', 'plinth', 'tomb', 'sarcophagus', 'lantern_crown', 'lantern_chain'], // (+ lantern posts: data/lanternPosts.js) // (the Ashen Throne's hall, and the colossus that wakes behind it: view/KeepView.js drawThrone)
     props: { archers: { file: 'prop_archers.png', pair: true, texture: 'prop-keep-archers' }, pin: { file: 'prop_pin.png', pair: true }, conduit: { file: 'prop_conduit.png', pair: true }, spire: { file: 'prop_spire.png', pair: true } },
     surfaces: { rock_top: { fit: true }, rock_front: { px: 160 } },
   },
