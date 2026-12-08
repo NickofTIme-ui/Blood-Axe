@@ -86,14 +86,34 @@ Object.assign(CHARACTER_STRIPS.ulricOath, {
 
 const seq = (strip, ids) => ids.map((i) => `${strip}:${i}`);
 
+// RURIK'S SIZE, POSE TO POSE (Nick 2026-12-07 "shrinks a little" standing, 2026-12-08
+// "shrinks when he runs too ... check all his potential shrinking moments"). His painted
+// swings (swingCrossV2/ReturnV2/ChopV2, and the V3 combo drawn at their size) came out bigger than every older sheet, which were
+// all compiled at one scale (tools/compile-hero-hd.mjs): so each older sheet is drawn 8%
+// bigger, from the feet (view/SpriteFighterView.js, eased across pose changes). The sprint
+// is folded forward and read smaller still beside his stance, so it gets a bit more.
+// 'base' = the old main sheet (numbered frames) the old sword still uses for jumps, hits.
+// Left at 1: the painted swings (the size the rest is matched to), the grab and neck grip,
+// the throat cut and the hold painted with the man in it (already drawn at the swings' size,
+// and lined up with the man), the impale (lined up with the man on the blade). A sheet not
+// listed (a new one) is drawn as it is: measure it against swingCrossV2 before adding it.
+const OLD_SCALE = 1.08;
+export const RURIK_SHEET_GROW = {
+  base: OLD_SCALE,
+  combo1: OLD_SCALE, combo2: OLD_SCALE, combo3: OLD_SCALE, slash: OLD_SCALE, cleave: OLD_SCALE,
+  walk2: OLD_SCALE, walkU: OLD_SCALE, walkD: OLD_SCALE, walkUD: OLD_SCALE, walkDD: OLD_SCALE,
+  sprint: 1.12, chargeWalk: OLD_SCALE, charge: OLD_SCALE, thrust: OLD_SCALE, launcher: OLD_SCALE,
+  rollUp: OLD_SCALE, rollDown: OLD_SCALE, kick: OLD_SCALE, shoulder: OLD_SCALE, wrath: OLD_SCALE,
+  cast: OLD_SCALE, block: OLD_SCALE, hurt: OLD_SCALE, leapsmash: OLD_SCALE, air: OLD_SCALE,
+};
+
 export const ANIM_OVERRIDES = {
   ulric: {
     // heavy, lumbering, determined: slower cadence + a planted bob (SpriteFighterView)
     // idle: his ready stance (the pose every attack strip starts and ends on, so no pop
     // going in or out of a swing) with smooth eased breathing on top (SpriteFighterView)
-    // grow: his ready-stance drawing came out a touch smaller than the painted swings
-    // (combo-v2) he goes into, so it is drawn 8% bigger, from the feet (Nick 2026-12-07)
-    idle: { needs: ['combo1'], frames: seq('combo1', [0]), fps: 1, loop: true, breathe: true, grow: 1.08 },
+    // (drawn 8% bigger from the feet, like all his older sheets: RURIK_SHEET_GROW below)
+    idle: { needs: ['combo1'], frames: seq('combo1', [0]), fps: 1, loop: true, breathe: true },
     // Continuous, distance-driven march; use every drawing without duplicate holds.
     // THE HERO STRUT (ChatGPT 2026-11-10, round 3: a true walk, feet low; docs/rurik-strut/).
     // Two steps of six poses: heel strike, weight down, the back foot lifting, passing, knee

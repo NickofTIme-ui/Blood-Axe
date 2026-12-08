@@ -6,6 +6,14 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 8 December 2026 (cloud, thread "Fix Rurik shrinking when he runs"). NOT PUSHED yet (waits for Nick's "push"). Nick:
+  "rurik shrinks when he runs too ... check all his potential shrinking moments". His painted swings (swingCrossV2/ReturnV2/
+  ChopV2) are drawn bigger than every older HD sheet (all compiled at one scale), so stepping from a swing or his stance into
+  a walk/sprint/jump/hit he shrank. data/spriteStrips.js RURIK_SHEET_GROW grows each older sheet from the feet by sheet
+  (8%; sprint 12%), view/SpriteFighterView.js sheetGrow(), eased across pose changes; replaces the old idle-only grow.
+  Grab/neck/throat cut/hold pairs/impale stay 1 (already swing-sized, and lined up with the man). The HD textures are 2x, so
+  the grown sprite is still drawn below 1:1: no softening. Combo V3 sheets measured: same size as V2, left at 1. A NEW Rurik sheet is drawn as-is: measure it
+  against swingCrossV2 and add it to the table. Before/after: /mnt/project-files/rurik-run-size/before-after.png.
 - 8 December 2026 (cloud, thread "Redo Rurik's heavy broadsword swings", combo v3). NOT PUSHED until Nick says go. Nick: the
   swings "don't look real to physics" and are "out of sequence" (wind-up on one side, the next frame swinging from the
   other). New ChatGPT strips, six poses each, both swords: hit 1 a forehand sweep around his body (blade toward the viewer

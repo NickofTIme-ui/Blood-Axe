@@ -28,6 +28,7 @@ import { SUNDER } from '../combat/Juggle.js';
 import { GRAB } from '../combat/Grab.js';
 import { dyeImage } from './dye.js';
 import { DYED } from '../data/throatArt.js';
+import { RURIK_SHEET_GROW } from '../data/spriteStrips.js';
 
 const ATTACKS = ['light1', 'light2', 'light3', 'launcher', 'heavy', 'airAttack', 'kick', 'thrust', 'spin', 'shoulder'];
 
@@ -359,6 +360,14 @@ export class SpriteFighterView {
     return true;
   }
 
+  // how much bigger the pose on screen is drawn (Rurik only: data/spriteStrips.js)
+  sheetGrow() {
+    if (this.key !== 'ulric' && this.key !== 'ulricOath') return 1;
+    const ref = this.lastFrameRef;
+    const strip = typeof ref === 'string' ? ref.split(':')[0] : 'base';
+    return RURIK_SHEET_GROW[strip] ?? 1;
+  }
+
   // the blade landmarks of the pose on screen (data/heroHdAssets.js swords)
   bladeNow() {
     const [strip, index] = String(this.lastFrameRef).split(':');
@@ -659,9 +668,10 @@ export class SpriteFighterView {
     if (sw) { lean += sw.lean; push += sw.push; sx *= sw.sx; sy *= sw.sy; bob += sw.bob; }
 
     // idle breathing: slow eased rise and fall from the feet up, weight shifting a touch
-    // a pose drawn a touch small next to the rest of his art is grown from the feet
-    // (eased in and out over a few frames, so stepping off into a walk doesn't pop)
-    const growTo = st === 'idle' ? (this.meta.anims.idle?.grow ?? 1) : 1;
+    // Rurik's older sheets are drawn a touch small next to his painted swings: grown from
+    // the feet, by sheet (RURIK_SHEET_GROW; eased over a few frames, so changing sheet
+    // doesn't pop)
+    const growTo = this.sheetGrow();
     this.grow = (this.grow ?? growTo) + (growTo - (this.grow ?? growTo)) * 0.3;
     sx *= this.grow; sy *= this.grow;
     if (st === 'idle' && this.meta.anims.idle?.breathe) {
