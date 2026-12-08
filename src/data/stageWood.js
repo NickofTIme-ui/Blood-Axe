@@ -372,7 +372,7 @@ export const STAGE_WOOD = {
     { look: 'signal', x: 7050, z: 495 },            // the convoy's road, near edge
     { look: 'signal', x: 8280, z: 300, flip: true }, // the kennels, past the pens
     // the same red, hung other ways (ChatGPT 2026-12-08): off a hunter's crook, off a spear in a cairn
-    { look: 'woodSpear', x: 1080, z: 300 },          // the road, before the first ambush
+    { look: 'woodSpear', x: 1250, z: 300 },          // the road, before the first ambush
     { look: 'woodCrook', x: 4640, z: 300, flip: true }, // the ford's near bank
   ],
   // the lanterns' warm light falls on the men who pass them (view/FireLight.js); drizzle, fog
