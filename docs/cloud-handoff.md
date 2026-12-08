@@ -2620,3 +2620,10 @@ Nick: "fix the straight lines on both sides of tree" + "there's a line going thr
 - Sky line: atmosphere.js veils were 2x256 gradients; power-of-two textures draw wrapping round, so each veil's top row picked up its dark foot: a ruled dark line across the sky/moon whenever the camera climbed. Gradients are now 3x255, and the wall veil's top fades in over 60 px.
 - levelArt.js layer()/wall()/tile(): strips drawn repeating get 4 clear rows above and below (paddedKey) so their top edge can't pick up their own foot.
 - tools/clear-edge-stripes.py --write: cleared the faint lavender 1-3 px stripe left round 26 scenery paintings in assets/env (far hills, well, stables, carts, kennels, hanging tree, catapult...). Run it on any new cut-out scenery.
+
+## 2026-12-07 — Red lantern is scenery; lantern posts per level (cloud)
+Nick: "remove the concept of smashing the lantern to reduce attacks but keep the lantern, the art and placement is sick ... add a few more throughout the map ... for each map".
+- Gone: the `signal` prop kind, the mist's men-calling (WoodTraps updateMist), SMASH THE RED LANTERN text, the hint and Rurik's line. The mist banks stay (visual only).
+- New: a stage's `lanternPosts: [{ look, x, z, flip }]` (looks in src/data/lanternPosts.js, drawn by view/LanternView.js with the signal lantern's halos; solid post via Stage.solidDecor; lights passers-by via FireLight). Separate from the older `lanterns` (torch/brazier route markers).
+- Gallows Wood: 5 red lanterns (x 560, 2540, 3880, 7050, 8280).
+- PC TODO (art): looks for levels 1, 3, 4, 5, 6 are defined but not painted. Prompts: project files lantern-scenery/prompts.md; save as assets/env/<theme>/lantern_<name>.png (magenta keyed) and add to levelArt.js pieces, then place in each stage's lanternPosts.
