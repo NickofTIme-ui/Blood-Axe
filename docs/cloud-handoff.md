@@ -6,6 +6,12 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 8 December 2026 (cloud, thread "Fix undersized running villagers"). ON MAIN 7d0f5f3 (Nick "push all"). Nick: "small"
+  (Joren leaping away from the hanging tree looked tiny). ChatGPT painted run poses smaller than the same person standing:
+  Joren's run ~10-15%, the 16 folk sheets' run row (cells 4-9) ~6-25%. view/NpcView.js RUN_GROW grows a sheet's run cells
+  from the feet when drawn (no art touched). Villagers, prisoners, Ansel, Nicholas measured fine. If a run sheet is
+  repainted at the right size, drop its RUN_GROW entry.
+
 - 7 December 2026 (cloud, thread "Sharpen blurry props across the game"). ON MAIN 5d3f29e. Nick: lamp
   post, hay cart, stall and the convoy horses blurry; "scan the whole game". Full write-up docs/art-sharpness-audit.md.
   Things were blown up past their pixels (props2 sheets only 1024x683, horses ~160 px tall shown 2x, Black Keep halls
