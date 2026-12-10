@@ -2645,7 +2645,7 @@ Nick: "remove the concept of smashing the lantern to reduce attacks but keep the
   into assets/env/<theme>/lantern_*.png, placed in every level's `lanternPosts` (village 5, wood 7, mine 5, ascent 5, gates 6, keep 6).
   Each look's `foot` and `fires` were measured off its cut-out. Sharpness at drawn size is at or above the original red lantern's.
 
-## 2026-12-10 — Rurik no longer changes look when his light combo starts (cloud, local commit, NOT pushed)
+## 2026-12-10 — Rurik no longer changes look when his light combo starts (cloud, ON MAIN 5954470 2026-12-10, Nick "push all", not on itch)
 Nick: ChatGPT made a fix on his PC for "Rurik changing appearance when his light combo starts" (on 4b40c8a, files rurikComboArt.js, heroHdAssets.js, SpriteFighterView.js). That fix never reached the PC's disk (the playtest launcher was never run; Downloads only holds the untouched GitHub ZIP of 4b40c8a), so it was redone on main instead.
 - Cause on main: the combo V3 sheets (rurik-*-swing{Sweep,Back,Finish}V3.png) were ~30% brighter, more contrasty and redder than his ready stance (combo1 = idle) and every other sheet, with a pale rim round hair and cape (25% of outline px near-white vs ~5%).
 - tools/match-rurik-combo-v3.py (run once on 072fdae's sheets): recolours the pale rim from the paint inside it, maps each channel's mean/spread to combo1-3 of the same sword set, then keeps edge detail at or above the ready stance (it stays above: 75 vs 65). Alpha untouched, so size, outline and blade landmarks are unchanged. Don't re-run on already-matched sheets.
