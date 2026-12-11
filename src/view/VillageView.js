@@ -209,7 +209,10 @@ export class VillageBackdrop {
       this.blaze = new VillageBlaze(s, wall);
     }
     // Architecture stays behind the lane; only the matching loading deck is solid.
-    this.art.piece('mill', 4500, 5200, { bottom: 8 });
+    // (down on the yard on its painted foot, PaintedLevel.piece: it floated a hand above the
+    // street on the picture's empty margin, the back wall's painted street, barrels and stool
+    // showing under it as a second floor; its foot faded into the mud. Nick 2026-12-11)
+    this.art.piece('mill', 4500, 5200, { feather: { bottom: 0.1 } });
     for (let x = 0; x < this.width;) {
       const id = special(x);
       const sec = this.data.sections.find((q) => q.id === id);

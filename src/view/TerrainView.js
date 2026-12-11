@@ -225,6 +225,9 @@ function paintedLog(scene) {
 }
 // a w×h rectangle with its outline chipped and wobbling, except along `straight` (the
 // edge where the top face meets the front: kept straight so the two never gap)
+// how far a rock block's painted outline is chipped in (raggedRect amp): 5 read as a ruled
+// edge at play size, the block a box pasted on the backdrop
+const ROCK_CHIP = 12;
 function raggedRect(x, y, w, h, seed, straight, amp = 5) {
   const a = Math.max(0, Math.min(amp, w * 0.08, h * 0.12));
   const j = (i, k) => (wob(i * 3 + k, seed) - 0.5) * 2 * a + (wob(i * 7 + k, seed + 3) > 0.9 ? a * 0.8 : 0); // (+ the odd chip)
@@ -882,7 +885,10 @@ export class TerrainView {
     if (this.theme === 'ascent') { if (mat === 'rock') C[1] = 0x93988f; else if (mat === 'plank') { C[0]=0x5e5950; C[1]=0x939081; C[2]=0x292b28; } }
     // top face (where you stand): the lightest surface around (painted, when its tile exists)
     const sceneDeck=false; // Deck remains under the proportionally sized scene.
-    const topArt = sceneDeck || mat !== 'iron' && this.surface(v, 'top', mat === 'plank' ? 'plank' : (b.mat === 'siegeGround' || (this.theme === 'ascent' && b.x0 >= 6200 && b.x1 <= 7600)) ? 'siege_top' : 'rock_top', x0, yTop0, w, yTop1 - yTop0, b.z0 - 0.6);
+    // (rock: its outline broken well in, ends and lip, not a ruled box cut square against the
+    // backdrop: Nick 2026-12-11, "overlapping art that doesn't seam", the Ascent's battery steps)
+    const chip = mat === 'rock' ? ROCK_CHIP : undefined;
+    const topArt = sceneDeck || mat !== 'iron' && this.surface(v, 'top', mat === 'plank' ? 'plank' : (b.mat === 'siegeGround' || (this.theme === 'ascent' && b.x0 >= 6200 && b.x1 <= 7600)) ? 'siege_top' : 'rock_top', x0, yTop0, w, yTop1 - yTop0, b.z0 - 0.6, chip);
     if (!topArt) top.fillStyle(C[0], 1).fillRect(x0, yTop0, w, yTop1 - yTop0);
     if (mat === 'plank' && !topArt) { top.fillStyle(COL.plankCrack, 0.8); for (let x = x0 + 16; x < x1; x += 18) top.fillRect(x, yTop0, 2, yTop1 - yTop0); }
     if (mat === 'rock' && !topArt) {
@@ -910,7 +916,9 @@ export class TerrainView {
       : Math.max(0, b.top) + (this.terrain.inPit((x0 + x1) / 2, b.z1 - 1) ? 120 : 0);
     // (the Ascent's battery: its raised gun terrace faces you as a timber-revetted earthwork, not bare rock)
     const siegeFront = this.theme === 'ascent' && (b.mat === 'siegeGround' || (b.x0 >= 6200 && b.x1 <= 7600)) && b.tag !== 'batteryGate';
-    const frontArt = mat === 'rock' && ((siegeFront && this.surface(v, 'front', 'siege_front', x0, yTop1 + 1, w, depthDown, b.z1 + 0.4)) || this.surface(v, 'front', 'rock_front', x0, yTop1 + 1, w, depthDown, b.z1 + 0.4));
+    const frontArt = mat === 'rock' && ((siegeFront && this.surface(v, 'front', 'siege_front', x0, yTop1 + 1, w, depthDown, b.z1 + 0.4, chip)) || this.surface(v, 'front', 'rock_front', x0, yTop1 + 1, w, depthDown, b.z1 + 0.4, chip));
+    // (and its ends in shade where the ground drops away beside it, as the village's roofs)
+    if (mat === 'rock' && topArt) this.shadeEnds(v, x0, x1, yTop0, yTop1);
     if (!frontArt) front.fillStyle(C[2], 1).fillRect(x0, yTop1 + 1, w, depthDown);
     if (mat === 'rock' && !frontArt) {
       front.fillStyle(COL.rockShade, 1);

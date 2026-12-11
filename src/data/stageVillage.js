@@ -252,8 +252,10 @@ export const STAGE_VILLAGE = {
         { kind: 'handcart', x: 5004, z: 496, drop: null },
         ...group([['sack', 5070, 500], ['sack', 5112, 506]]),
         // the archers shooting at you since the roofs: two posts either side of the mill (the
-        // right one stands clear of the gallows, the barn past it: Nick, 2026-10-23)
-        { kind: 'archers', tag: 'millArchers', x: 4560, z: 300, drop: null },
+        // right one stands clear of the gallows, the barn past it: Nick, 2026-10-23; the left one
+        // stood over the mill's waterwheel and read as pasted onto it, so it's out in the yard
+        // short of the mill now: Nick, 2026-12-11, "overlapping art that doesn't seam")
+        { kind: 'archers', tag: 'millArchers', x: 4390, z: 300, drop: null },
         { kind: 'archers', tag: 'millArchers', x: 5280, z: 300, drop: 'mana' },
       ],
       hazards: [
@@ -332,7 +334,8 @@ export const STAGE_VILLAGE = {
         ...group([['crate-v6', 7420, 300], ['crate-v1', 7476, 302], ['crate-v4', 7530, 304]]),
         ...group([['barrel-v2', 7600, 300, { drop: 'health' }], ['barrel-v4', 7650, 302]]),
         // his archers' post at the far end of the hall
-        { kind: 'archers', tag: 'hallArchers', x: 8250, z: 300, drop: null },
+        // (past the hall's end, not over its painted gable: Nick, 2026-12-11)
+        { kind: 'archers', tag: 'hallArchers', x: 8320, z: 300, drop: null },
       ],
       hazards: [
         // His archers join the fight immediately; wrecking their post stops them.

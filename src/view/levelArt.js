@@ -319,14 +319,46 @@ export class PaintedLevel {
   // follows its picture). Returns false if it isn't painted (draw the stand-in then).
   // `feather`: { left, right } shares of its width faded out at that edge, so a painting
   // with a hard edge melts into what's around it instead of ending on a straight line.
-  piece(name, x0, x1, { depth = DEPTH.floor - 0.98, bottom = 8, feather = null } = {}) {
+  // Without a `bottom` given, it stands with its painted foot (not the picture's empty margin
+  // under it) 8px down on the street: a margin left it floating a hand above the street, the
+  // back wall's own painted street showing under it as a second floor (Nick 2026-12-11,
+  // "overlapping art that doesn't seam": the mill, the stables, the kennels...).
+  piece(name, x0, x1, { depth = DEPTH.floor - 0.98, bottom, feather = null } = {}) {
     if (!this.has(name)) return false;
     const top = SETTINGS.world.floorTop - 50;
     const key = feather ? featheredKey(this.scene, artKey(this.theme, name), feather) : artKey(this.theme, name);
-    const img = this.scene.add.image((x0 + x1) / 2, top + bottom, key).setOrigin(0.5, 1).setDepth(depth);
-    img.setScale((x1 - x0) / img.width);
+    const img = this.scene.add.image((x0 + x1) / 2, 0, key).setOrigin(0.5, 1).setDepth(depth);
+    const sc = (x1 - x0) / img.width;
+    img.setScale(sc);
+    img.y = top + (bottom ?? 8 + footMargin(this.scene, artKey(this.theme, name)) * sc);
     return img;
   }
+}
+
+// How many clear rows a picture has under its painted foot (rows with almost nothing in
+// them count as clear: a stray wisp of grass isn't a foot). Measured once per texture.
+const FOOT = new Map();
+export function footMargin(scene, key) {
+  if (FOOT.has(key)) return FOOT.get(key);
+  let pad = 0;
+  try {
+    const src = scene.textures.get(key).getSourceImage();
+    const w = src.width; const h = src.height;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(src, 0, 0);
+    const px = ctx.getImageData(0, 0, w, h).data;
+    const need = Math.max(5, w * 0.02);
+    for (let y = h - 1; y > h * 0.6; y--) {
+      let n = 0;
+      for (let x = 0, i = y * w * 4 + 3; x < w; x++, i += 4) if (px[i] > 128) n++;
+      if (n > need) break;
+      pad++;
+    }
+  } catch { pad = 0; }
+  FOOT.set(key, pad);
+  return pad;
 }
 
 // A copy of a texture with its left / right edges faded to nothing (made once per look).

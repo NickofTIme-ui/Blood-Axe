@@ -179,6 +179,17 @@ export function buildGrounds(scene) {
 
 // A painted layer on a flat background colour: cut the colour away (soft edge) so only
 // the shapes remain. kind: 'black' | 'magenta'. Returns a canvas.
+//
+// Magenta (Nick 2026-12-11, "overlapping art that doesn't seam"): the pixels along a cut are
+// part painting, part magenta. The old cut only faded them by distance from magenta and
+// pulled what stayed pink toward grey, which left a dark purple rim round every prop
+// (bow strings drawn as purple lines, posts outlined in violet) and made the art read as
+// pasted on. Now, within EDGE_BAND px of the background, each pixel is un-mixed: its alpha
+// comes from how much magenta is in it, and the magenta share is taken back out of its
+// colour, so the rim is the painting's own colour, faded. Art whose palette is itself
+// purple (the Black Keep's colossus, plinth, conduits...) can't be told apart from the key
+// that way, so it keeps the old cut (purpleArt).
+const EDGE_BAND = 3;
 export function keyLayer(img, kind) {
   const w = img.width;
   const h = img.height;
@@ -188,8 +199,20 @@ export function keyLayer(img, kind) {
   ctx.drawImage(img, 0, 0);
   const data = ctx.getImageData(0, 0, w, h);
   const px = data.data;
-  for (let i = 0; i < px.length; i += 4) {
+  const near = kind === 'magenta' ? magentaEdge(px, w, h) : null;
+  for (let i = 0, p = 0; i < px.length; i += 4, p++) {
     const r = px[i]; const g = px[i + 1]; const b = px[i + 2];
+    if (near && near[p]) {
+      if (near[p] === 2) { px[i + 3] = 0; continue; }
+      const k = Math.max(0, Math.min(r, b) - g) / 255;
+      const A = 1 - k;
+      if (A < 0.06) { px[i + 3] = 0; continue; }
+      px[i] = Math.max(0, Math.min(255, Math.round((r - (1 - A) * 255) / A)));
+      px[i + 1] = Math.min(255, Math.round(g / A));
+      px[i + 2] = Math.max(0, Math.min(255, Math.round((b - (1 - A) * 255) / A)));
+      px[i + 3] = Math.round(px[i + 3] * A);
+      continue;
+    }
     let d;
     if (kind === 'magenta') d = Math.abs(r - 255) + g + Math.abs(b - 255);
     else d = r + g + b;
@@ -200,6 +223,42 @@ export function keyLayer(img, kind) {
   }
   ctx.putImageData(data, 0, 0);
   return c;
+}
+
+// The band along a magenta cut, for keyLayer: 2 = background (cut away), 1 = within
+// EDGE_BAND px of it (un-mixed), 0 = inside the painting (left to the plain cut). Null when
+// the painting's own colours are purple (see keyLayer), or there's no magenta in it.
+function magentaEdge(px, w, h) {
+  const n = w * h;
+  const bg = new Uint8Array(n);
+  let any = 0;
+  for (let p = 0, i = 0; p < n; p++, i += 4) {
+    const r = px[i]; const g = px[i + 1]; const b = px[i + 2];
+    const d = Math.abs(r - 255) + g + Math.abs(b - 255);
+    if (d < 70 || (Math.min(r, b) - g > 140 && Math.abs(r - b) < 70)) { bg[p] = 1; any++; }
+  }
+  if (!any) return null;
+  let near = bg;
+  for (let s = 0; s < EDGE_BAND; s++) {
+    const m = near.slice();
+    for (let p = 0; p < n; p++) {
+      if (near[p]) continue;
+      const x = p % w;
+      if ((x > 0 && near[p - 1]) || (x < w - 1 && near[p + 1]) || (p >= w && near[p - w]) || (p < n - w && near[p + w])) m[p] = 1;
+    }
+    near = m;
+  }
+  // purpleArt: how much of the painting's inside is itself purple-ish
+  let inside = 0; let purple = 0;
+  for (let p = 0, i = 0; p < n; p++, i += 4) {
+    if (near[p] || !px[i + 3]) continue;
+    inside++;
+    if (Math.min(px[i], px[i + 2]) - px[i + 1] > 25) purple++;
+  }
+  if (inside && purple / inside > 0.03) return null;
+  const out = new Uint8Array(n);
+  for (let p = 0; p < n; p++) out[p] = bg[p] ? 2 : near[p] ? 1 : 0;
+  return out;
 }
 
 // A painted figure on flat black (the stampede's horses): only the black reached from the
