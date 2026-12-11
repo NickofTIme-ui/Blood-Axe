@@ -10,7 +10,7 @@ frame's own pixels (HD frames, res 2). The blade is stretched or shortened along
 its exact shape in every pose. part='blade' pastes guard + blade only (put it OVER a painted pose so
 the hands keep their grip on the painted handle); part='hilt' is grip + pommel only.
 
-Master art: art/greatsword/master-sword-hd.png (249 x 114, point right; blade widened 1.5x to match the painted poses), anchors below.
+Master art: art/greatsword/master-sword-hd.png (249 x 77, point right; the design Nick approved), anchors below.
 CLI: python3 tools/place-greatsword.py in.png out.png gx gy tx ty [part] [scale]
 """
 import sys, math
@@ -18,8 +18,8 @@ from pathlib import Path
 from PIL import Image
 
 MASTER = Path(__file__).resolve().parent.parent / 'art/greatsword/master-sword-hd.png'
-GUARD = (71, 56)     # quillon block centre in the master
-TIP = (247, 56)      # point
+GUARD = (71, 38)     # quillon block centre in the master
+TIP = (247, 38)      # point
 BLADE_X0 = 76        # first column of blade (right of the guard block)
 GUARD_X = (64, 79)   # guard bars' columns
 
