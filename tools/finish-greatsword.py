@@ -1,0 +1,23 @@
+import sys, numpy as np
+from PIL import Image, ImageFilter, ImageEnhance
+src,L=sys.argv[1],int(sys.argv[2])
+a=np.array(Image.open(src).convert('RGB')).astype(np.float32)
+d=255-a.min(2); alpha=np.clip((d-10)/30,0,1)
+ys,xs=np.where(alpha>0.5); bb=(xs.min()-2,ys.min()-2,xs.max()+3,ys.max()+3)
+al=alpha[...,None]; rgb=np.where(al>0.05,(a-255*(1-al))/np.maximum(al,0.05),a).clip(0,255)
+im=Image.fromarray(np.dstack([rgb,alpha*255]).astype(np.uint8),'RGBA').crop(bb)
+im.save('/mnt/project-files/fathers-broadsword/master-sword-full.png')
+game=im.resize((L,round(im.height*L/im.width)),Image.LANCZOS)
+rgb=game.convert('RGB').filter(ImageFilter.UnsharpMask(radius=1.0,percent=60,threshold=1)); rgb=ImageEnhance.Contrast(rgb).enhance(1.08)
+A=game.getchannel('A').point(lambda v: 0 if v<60 else (255 if v>190 else v))
+pad=2; W,H=game.width+2*pad,game.height+2*pad
+out=Image.new('RGBA',(W,H),(0,0,0,0)); ol=Image.new('L',(W,H),0); ol.paste(A,(pad,pad)); ol=ol.filter(ImageFilter.MaxFilter(3))
+out.paste(Image.new('RGBA',(W,H),(30,18,12,255)),(0,0),ol); body=rgb.convert('RGBA'); body.putalpha(A); out.alpha_composite(body,(pad,pad))
+out.save('/mnt/project-files/fathers-broadsword/master-sword-hd.png')
+walk=Image.open('/home/user/Blood-Axe/assets/sprites/heroes-hd/rurik-ulricOath-walk2.png').crop((0,0,416,480))
+up=out.rotate(90,expand=True,resample=Image.NEAREST)
+sheet=Image.new('RGBA',(416+up.width+60,480),(58,52,48,255)); sheet.alpha_composite(walk,(0,0)); sheet.alpha_composite(up,(330,461-up.height))
+cr=sheet.crop((60,200,sheet.width,470)); cr=cr.resize((cr.width*2,cr.height*2),Image.NEAREST)
+cr.convert('RGB').save('/mnt/project-files/fathers-broadsword/master-sword-game-size.png')
+cl=Image.new('RGBA',im.size,(255,255,255,255)); cl.alpha_composite(im); cl.convert('RGB').save('/mnt/project-files/fathers-broadsword/master-sword-closeup.jpg',quality=93)
+print(im.size,out.size)
