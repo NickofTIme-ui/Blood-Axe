@@ -10,13 +10,29 @@
 // mashed from the fight kept skipping them (Nick, 2026-11-28).
 export const SKIP_LOCK_MS = 5000;
 
+// The canvas multiple for this screen: its real pixel height / 540, between 2 (1080p and
+// smaller) and 3 (2880 x 1620: all of a 1440p screen, most of 4K; 4K at a full 4x costs too
+// much frame rate). ?rs=2 (or 2.5, 3...) in the address forces one, for testing.
+function autoRenderScale() {
+  try {
+    const forced = parseFloat(new URLSearchParams(location.search).get('rs'));
+    if (forced >= 1 && forced <= 4) return forced;
+    const dpr = window.devicePixelRatio || 1;
+    const h = Math.min(window.screen?.height || 1080, (window.screen?.width || 1920) * 9 / 16) * dpr; // (16:9 fit: an ultrawide is limited by its height)
+    // (rounded down to quarters, never past the screen, so text and HUD art land on whole pixels more often)
+    return Math.min(3, Math.max(2, Math.floor((h / 540) * 4) / 4));
+  } catch { return 2; }
+}
+
 export const SETTINGS = {
   title: 'Blood Axe: Oath of Vengeance',
   width: 960,
   height: 540,
   // The game world is 960 x 540 "units", but it's DRAWN at this multiple (2 = 1920 x 1080),
   // so art, text and effects stay sharp on big screens. Gameplay is unaffected.
-  renderScale: 2,
+  // Picked from the screen (autoRenderScale below): 2 on 1080p, up to 3 on 1440p / 4K, so a
+  // big monitor gets real pixels instead of a stretched 1080p picture (Nick, 2026-12-11).
+  renderScale: autoRenderScale(),
   fps: 60,
 
   // The test arena. The "floor lane" is the band of ground you can walk up/down in.

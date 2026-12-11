@@ -8,6 +8,7 @@
 
 import { addAllies } from '../entities/Ally.js';
 import { ensureFloor, veteranStats } from '../progression/Veteran.js';
+import { applyGrade } from '../view/postGrade.js';
 import { SETTINGS } from '../config/settings.js';
 import { World } from '../core/World.js';
 import { InputManager, realPads } from '../core/InputManager.js';
@@ -155,6 +156,7 @@ export class ArenaScene extends Phaser.Scene {
     const W = SETTINGS.world;
     this.baseZoom = SETTINGS.renderScale ?? 1; // draw at full resolution (see main.js)
     this.cameras.main.setZoom(this.baseZoom);
+    applyGrade(this, this.stageData.theme ?? this.stageId); // glow, colour grade, vignette (view/postGrade.js)
     this.stageWidth = this.stageData.width ?? W.width;
     this.camTop = this.stageData.tall ? -CAM_CLIMB : 0; // (a tall stage: the camera climbs with you)
     this.cameras.main.setBounds(0, this.camTop, this.stageWidth, SETTINGS.height - this.camTop);

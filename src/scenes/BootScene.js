@@ -24,11 +24,22 @@ import { introFinished } from '../core/StartupIntro.js';
 import {HERO_HD} from '../data/heroHdAssets.js';
 import {preloadHeroHd,installHeroHd} from '../view/heroHd.js';
 import { preloadSkillTreeArt } from '../data/skillTreeArt.js';
+import { scaleGearCoords } from '../data/ragdollGear.js';
 import { SelectScene } from './SelectScene.js';
 
 // Enemy strips get the same crispness pass the heroes' sheets had (view/stripImporter.js
 // unsharp; Dec 2026 fidelity pass: the cut-down grunts measured ~25% less edge detail).
 const ENEMY_SHARPEN = 0.7;
+// Enemies drawn bigger than the rest (a kind's `tuned` size, a boss's size: the butcher
+// family 1.29+, Vorn and his kin 1.3+, Varek 1.75...) are cut this many times finer, so on
+// screen they get about one texture pixel per screen pixel instead of being blown up and
+// going soft (Nick, 2026-12-11: "cut big enemies at higher detail"). Their gore / gear /
+// head coordinates (data/ragdollGear.js) are scaled to match. Capped at 1.5: graphics memory.
+const ENEMY_HD = {
+  gladiator: 1.5, butcher: 1.25, wagonmaster: 1.25, overseer: 1.25, headsman: 1.5,
+  berserker: 1.25, orsk: 1.5, forgemaster: 1.5, warden: 1.25, houndmaster: 1.25,
+  stalker: 1.25, woodsman: 1.25, king: 1.25,
+};
 
 // Textures read only by Boot itself, to cut the game's sheets from (released once it has).
 const BOOT_ONLY_SOURCE = /^(props2src-|estrip-|hstrip-|lvlsrc-|sprsrc-|plxsrc-|plxcut-|groundsrc-|fxsrc-|hero-src-)|^(skysrc|pillarsrc)$/;
@@ -264,6 +275,8 @@ export class BootScene extends Phaser.Scene {
       const E = ENEMIES[id] ?? ENEMIES[LOOKS[id]]; // (a boss's own look: his kind's size)
       const target = Math.round((E?.body.h ?? 110) * 1.07); // Ulric: 108 body -> 116 art
       const cell = E?.cell ?? 1;
+      const hd = new URLSearchParams(location.search).has('nohd') ? 1 : (ENEMY_HD[id] ?? 1);
+      scaleGearCoords(id, hd);
       const have = new Set();
       let fw = 0; let fh = 0;
       for (const [name, s] of Object.entries(strips)) {
@@ -272,7 +285,7 @@ export class BootScene extends Phaser.Scene {
         try {
           // (cell: an outsize enemy's frames are cut that many times the usual size, at
           //  the same detail per pixel, so he fits his frame and stays as sharp as the rest)
-          const out = await this.cut(img, { target: target / cell, bgLevel: 'auto', sharpen: ENEMY_SHARPEN, ...s, res: RES * cell }, null); // (bgLevel: stripImporter blackLevel)
+          const out = await this.cut(img, { target: target / cell, bgLevel: 'auto', sharpen: ENEMY_SHARPEN, ...s, res: RES * cell * hd }, null); // (bgLevel: stripImporter blackLevel)
           const tk = `enemy-${id}-${name}`;
           if (this.textures.exists(tk)) this.textures.remove(tk);
           const tex = this.textures.addCanvas(tk, out.canvas);
@@ -294,7 +307,7 @@ export class BootScene extends Phaser.Scene {
       for (const side of ['B', 'F', 'N']) {
         if (have.has(`flee${side}`) && have.has(`cower${side}`)) scared[side] = scaredAnims(side);
       }
-      sheets[id] = { key: `enemy-${id}`, anims, scared, res: RES, fw, fh, ax: (FRAME.AX + (strips.walk?.wide ?? 0)) * RES * cell, ay: FRAME.AY * RES * cell };
+      sheets[id] = { key: `enemy-${id}`, anims, scared, res: RES * hd, hd, fw, fh, ax: (FRAME.AX + (strips.walk?.wide ?? 0)) * RES * cell * hd, ay: FRAME.AY * RES * cell * hd };
     }
     return sheets;
   }

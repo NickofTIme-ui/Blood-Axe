@@ -179,3 +179,17 @@ export const EXECUTION_HEAD = {
     'kneel:2': { head: [[194,252],[192,244],[206,246],[214,240],[222,252],[230,262],[236,276],[232,284],[222,288],[208,288],[198,282],[194,268]], neck: [[198,284],[230,288]] },
   },
 };
+
+// An enemy whose strips are cut finer (BootScene ENEMY_HD: k times the pixels) needs the
+// coordinates above k times bigger too. Every number inside an array here is a frame
+// coordinate (or a ball's radius); plain number fields (links) are counts and stay.
+const scaled = new Set();
+export function scaleGearCoords(id, k) {
+  if (k === 1 || scaled.has(id)) return;
+  scaled.add(id);
+  const walk = (v, inArr) => {
+    if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) { if (typeof v[i] === 'number') v[i] *= k; else walk(v[i], true); } return; }
+    if (v && typeof v === 'object') for (const key of Object.keys(v)) { const x = v[key]; if (typeof x !== 'number') walk(x, inArr); }
+  };
+  for (const table of [RAGDOLL_GEAR, EXECUTION_GEAR, EXECUTION_HEAD]) if (table[id]) walk(table[id], false);
+}
