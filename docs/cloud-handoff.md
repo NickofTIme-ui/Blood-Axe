@@ -2657,3 +2657,10 @@ Nick: "game needs better fidelity what can we do".
 - view/stripImporter.js: painted (non-palette) strips keep their soft anti-aliased alpha edge; the old 0/255 cut-off at alpha 128 made every enemy outline and blade a stair-step. Palette (pixel-art) sheets keep the hard edge.
 - New `sharpen` strip option (unsharp mask on the cut sheet, cached with it). BootScene.buildEnemyStrips passes ENEMY_SHARPEN 0.7 for all enemies (grunts measured ~25% less edge detail than Rurik).
 - IMPORT_SIG changes, so every player's strip cache re-cuts once on first load after this (a few seconds longer boot, once).
+
+## 2026-12-11 (later) — Fidelity options 1-4 (cloud, branch claude/project-thread-u37ve1, NOT on main yet)
+Nick picked all four follow-ups.
+1. **Real screen size**: config/settings.js autoRenderScale(): canvas = renderScale x 960x540, 2 on 1080p, up to 3 on 1440p/4K (rounded down to quarters, never past the screen). `?rs=2` forces one.
+2. **Big enemies cut finer**: BootScene ENEMY_HD (butcher family, Vorn's kin, Varek 1.5, houndmaster, warden, king...) multiplies the cut res; sheet.res/ax/ay follow, data/ragdollGear.js scaleGearCoords scales gear/head outlines. `?nohd` to compare. More graphics memory (~+0.5 GB): first thing to cap if a weak PC stutters.
+3. **view/postGrade.js**: one Arena camera pass: glow only on bright pixels (fire, lanterns, magic), subtle per-level grade (GRADES table), soft vignette. `?nofx` to compare. Keep it subtle (red palette filter was rejected before).
+4. **Villagers repainted** (ChatGPT, Nick's PC): folk apprentice, mother, weaver, oneeye. Raws in project files fidelity-dec11/folk-raw/*-v2.png; AI-upscaled 1.6x (tools/esrgan-upscale.py, anime6b) so the cells stay the old pixel size, then tools/bake-folk-sheet.py. Detail scores up 10-45%, brighter.

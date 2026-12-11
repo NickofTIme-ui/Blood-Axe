@@ -41,8 +41,8 @@ void main() {
   for (int i = 0; i < 12; i++) {
     float a = float(i) * 0.5235988;
     vec2 d = vec2(cos(a), sin(a));
-    g += bright(uv + d * uPx * 3.0) * 0.6;
-    g += bright(uv + d.yx * vec2(1.0, -1.0) * uPx * 8.0) * 0.4;
+    g += bright(uv + d * uPx * 5.0) * 0.6;
+    g += bright(uv + d.yx * vec2(1.0, -1.0) * uPx * 14.0) * 0.4;
   }
   c += uBloom * g / 12.0;
   // grade
@@ -59,14 +59,14 @@ void main() {
 
 // Per level. sat / contrast around 1; gain multiplies, lift raises the shadows (r, g, b).
 export const GRADES = {
-  default: { bloom: 0.55, thresh: 0.72, sat: 1.03, contrast: 1.04, gain: [1, 1, 1], lift: [0, 0, 0], vig: 0.28 },
-  village: { bloom: 0.6, thresh: 0.72, sat: 1.05, contrast: 1.06, gain: [1.02, 1.0, 0.97], lift: [0.004, 0.002, 0.0], vig: 0.3 },   // burning: warm smoke
-  wood: { bloom: 0.5, thresh: 0.74, sat: 0.95, contrast: 1.05, gain: [0.97, 1.0, 1.0], lift: [0.0, 0.008, 0.012], vig: 0.32 },     // rain, damp green-grey
-  gallows: { bloom: 0.5, thresh: 0.74, sat: 0.95, contrast: 1.05, gain: [0.97, 1.0, 1.0], lift: [0.0, 0.008, 0.012], vig: 0.32 },
-  mine: { bloom: 0.65, thresh: 0.7, sat: 1.0, contrast: 1.08, gain: [1.03, 1.0, 0.95], lift: [0.0, 0.0, 0.0], vig: 0.34 },         // torchlit dark, furnace glow
-  ascent: { bloom: 0.5, thresh: 0.74, sat: 0.92, contrast: 1.05, gain: [0.97, 1.0, 1.04], lift: [0.0, 0.004, 0.016], vig: 0.28 },  // cold mountain air
-  gates: { bloom: 0.55, thresh: 0.72, sat: 0.96, contrast: 1.07, gain: [1.0, 0.99, 0.99], lift: [0.004, 0.004, 0.008], vig: 0.3 },  // iron and stone
-  keep: { bloom: 0.65, thresh: 0.7, sat: 0.9, contrast: 1.08, gain: [0.99, 0.98, 1.02], lift: [0.006, 0.0, 0.012], vig: 0.34 },    // the black keep: drained, cold
+  default: { bloom: 0.88, thresh: 0.64, sat: 1.03, contrast: 1.04, gain: [1, 1, 1], lift: [0, 0, 0], vig: 0.2 },
+  village: { bloom: 0.96, thresh: 0.64, sat: 1.05, contrast: 1.06, gain: [1.02, 1.0, 0.97], lift: [0.004, 0.002, 0.0], vig: 0.21 },   // burning: warm smoke
+  wood: { bloom: 0.8, thresh: 0.66, sat: 0.95, contrast: 1.05, gain: [0.97, 1.0, 1.0], lift: [0.0, 0.008, 0.012], vig: 0.22 },     // rain, damp green-grey
+  gallows: { bloom: 0.8, thresh: 0.66, sat: 0.95, contrast: 1.05, gain: [0.97, 1.0, 1.0], lift: [0.0, 0.008, 0.012], vig: 0.22 },
+  mine: { bloom: 1.04, thresh: 0.62, sat: 1.0, contrast: 1.08, gain: [1.03, 1.0, 0.95], lift: [0.0, 0.0, 0.0], vig: 0.24 },         // torchlit dark, furnace glow
+  ascent: { bloom: 0.8, thresh: 0.66, sat: 0.92, contrast: 1.05, gain: [0.97, 1.0, 1.04], lift: [0.0, 0.004, 0.016], vig: 0.2 },  // cold mountain air
+  gates: { bloom: 0.88, thresh: 0.64, sat: 0.96, contrast: 1.07, gain: [1.0, 0.99, 0.99], lift: [0.004, 0.004, 0.008], vig: 0.21 },  // iron and stone
+  keep: { bloom: 1.04, thresh: 0.62, sat: 0.9, contrast: 1.08, gain: [0.99, 0.98, 1.02], lift: [0.006, 0.0, 0.012], vig: 0.24 },    // the black keep: drained, cold
 };
 
 let PipeClass = null;
