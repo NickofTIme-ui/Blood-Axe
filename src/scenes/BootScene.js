@@ -26,6 +26,10 @@ import {preloadHeroHd,installHeroHd} from '../view/heroHd.js';
 import { preloadSkillTreeArt } from '../data/skillTreeArt.js';
 import { SelectScene } from './SelectScene.js';
 
+// Enemy strips get the same crispness pass the heroes' sheets had (view/stripImporter.js
+// unsharp; Dec 2026 fidelity pass: the cut-down grunts measured ~25% less edge detail).
+const ENEMY_SHARPEN = 0.7;
+
 // Textures read only by Boot itself, to cut the game's sheets from (released once it has).
 const BOOT_ONLY_SOURCE = /^(props2src-|estrip-|hstrip-|lvlsrc-|sprsrc-|plxsrc-|plxcut-|groundsrc-|fxsrc-|hero-src-)|^(skysrc|pillarsrc)$/;
 
@@ -268,7 +272,7 @@ export class BootScene extends Phaser.Scene {
         try {
           // (cell: an outsize enemy's frames are cut that many times the usual size, at
           //  the same detail per pixel, so he fits his frame and stays as sharp as the rest)
-          const out = await this.cut(img, { target: target / cell, bgLevel: 'auto', ...s, res: RES * cell }, null); // (bgLevel: stripImporter blackLevel)
+          const out = await this.cut(img, { target: target / cell, bgLevel: 'auto', sharpen: ENEMY_SHARPEN, ...s, res: RES * cell }, null); // (bgLevel: stripImporter blackLevel)
           const tk = `enemy-${id}-${name}`;
           if (this.textures.exists(tk)) this.textures.remove(tk);
           const tex = this.textures.addCanvas(tk, out.canvas);

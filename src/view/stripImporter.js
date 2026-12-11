@@ -289,6 +289,28 @@ export function paletteFrom(img) {
   return [...seen.values()];
 }
 
+// Unsharp mask that leaves see-through pixels alone (the blur is drawn premultiplied, so
+// the clear surround can't bleed dark into the figure's edge).
+function unsharp(canvas, amount, radius) {
+  const W = canvas.width; const H = canvas.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!W || !H || !('filter' in ctx)) return;
+  const b = document.createElement('canvas'); b.width = W; b.height = H;
+  const bctx = b.getContext('2d', { willReadFrequently: true });
+  bctx.filter = `blur(${radius}px)`; bctx.drawImage(canvas, 0, 0); bctx.filter = 'none';
+  const img = ctx.getImageData(0, 0, W, H); const d = img.data;
+  const bl = bctx.getImageData(0, 0, W, H).data;
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3]; const ba = bl[i + 3];
+    if (a < 200 || ba < 200) continue;
+    for (let c = 0; c < 3; c++) {
+      const v = d[i + c] + amount * (d[i + c] - bl[i + c]);
+      d[i + c] = v < 0 ? 0 : v > 255 ? 255 : v;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 function downscale(src, tw, th) {
   let cur = src;
   while (cur.width / 2 > tw && cur.height / 2 > th) {
@@ -417,11 +439,13 @@ function importStrip(img, spec, palette) {
     const sd = sctx2.getImageData(0, 0, small.width, small.height);
     for (let i = 0; i < sd.data.length; i += 4) {
       const a = sd.data[i + 3];
-      if (a < 128) { sd.data[i + 3] = 0; continue; }
+      // (palette sheets are pixel art: hard edge. Painted sheets keep their soft, anti-aliased
+      //  outline: a hard 0/255 cut-off made every enemy's edge and blade a stair-step.)
+      if (a < (near ? 128 : 8)) { sd.data[i + 3] = 0; continue; }
       let r = sd.data[i]; let g = sd.data[i + 1]; let b = sd.data[i + 2];
       if (a < 255) { r = Math.min(255, r * 255 / a); g = Math.min(255, g * 255 / a); b = Math.min(255, b * 255 / a); }
       if (near) [r, g, b] = near(r, g, b);
-      sd.data[i] = r; sd.data[i + 1] = g; sd.data[i + 2] = b; sd.data[i + 3] = 255;
+      sd.data[i] = r; sd.data[i + 1] = g; sd.data[i + 2] = b; sd.data[i + 3] = near ? 255 : a;
     }
     sctx2.putImageData(sd, 0, 0);
     const air = spec.air || spec.ground === 'drawn' ? (ground - f.y1) * s : 0;
@@ -437,6 +461,9 @@ function importStrip(img, spec, palette) {
     if(blade)swords[k]={hilt:{x:dx+(blade[0]*W-f.x0)*s,y:dy+(blade[1]*H-f.y0)*s},tip:{x:dx+(blade[2]*W-f.x0)*s,y:dy+(blade[3]*H-f.y0)*s}};
     sctx.restore();
   });
+  // sharpen: an unsharp mask on the finished sheet (amount, e.g. 0.6), so painted figures
+  // cut down from big strips keep the crisp detail the heroes have
+  if (spec.sharpen) unsharp(sheet, spec.sharpen, spec.sharpenRadius ?? 1);
   return { canvas: sheet, count: n, scale: s, fw: FW, fh: FH, swords };
 }
 
@@ -509,7 +536,7 @@ export const FRAME = { FW: FRAME_W, FH: FRAME_H, AX: ANCHOR_X, AY: ANCHOR_Y };
 // A fingerprint of this importer's own code (view/stripCache.js keeps cut sheets between
 // visits and must throw them away when the way they're cut changes).
 export const IMPORT_SIG = (() => {
-  const src = [loadPixels, backgroundMask, components, splitFigures, nearestPaletteFn, downscale, importStrip, paintMarkerWounds]
+  const src = [loadPixels, backgroundMask, components, splitFigures, nearestPaletteFn, downscale, unsharp, importStrip, paintMarkerWounds]
     .map((f) => f.toString()).join('') + [FRAME_W, FRAME_H, ANCHOR_X, ANCHOR_Y].join();
   let h = 2166136261;
   for (let i = 0; i < src.length; i++) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619); }

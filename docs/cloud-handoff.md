@@ -2650,3 +2650,10 @@ Nick: ChatGPT made a fix on his PC for "Rurik changing appearance when his light
 - Cause on main: the combo V3 sheets (rurik-*-swing{Sweep,Back,Finish}V3.png) were ~30% brighter, more contrasty and redder than his ready stance (combo1 = idle) and every other sheet, with a pale rim round hair and cape (25% of outline px near-white vs ~5%).
 - tools/match-rurik-combo-v3.py (run once on 072fdae's sheets): recolours the pale rim from the paint inside it, maps each channel's mean/spread to combo1-3 of the same sword set, then keeps edge detail at or above the ready stance (it stays above: 75 vs 65). Alpha untouched, so size, outline and blade landmarks are unchanged. Don't re-run on already-matched sheets.
 - Size left as 072fdae baked it (Nick asked for them as big as the old swings). The blade still differs by art: the idle sword is bloodied, the V3 blade is clean gold.
+
+## 2026-12-11 — Fidelity pass: smooth enemy outlines + enemy sharpen (cloud, branch claude/project-thread-u37ve1, NOT on main yet)
+Nick: "game needs better fidelity what can we do".
+- Audit: canvas already renders 1920x1080 (renderScale 2), textures LINEAR, build WebP/JPEG at q93 (469 MB of itch's 500, no room to raise). Heroes/props/backdrops had their pass 12-07.
+- view/stripImporter.js: painted (non-palette) strips keep their soft anti-aliased alpha edge; the old 0/255 cut-off at alpha 128 made every enemy outline and blade a stair-step. Palette (pixel-art) sheets keep the hard edge.
+- New `sharpen` strip option (unsharp mask on the cut sheet, cached with it). BootScene.buildEnemyStrips passes ENEMY_SHARPEN 0.7 for all enemies (grunts measured ~25% less edge detail than Rurik).
+- IMPORT_SIG changes, so every player's strip cache re-cuts once on first load after this (a few seconds longer boot, once).
