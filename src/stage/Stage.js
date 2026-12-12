@@ -109,6 +109,7 @@
 // opts.flags (the campaign's one-time flags: a sequence's progress). start(players,
 // { section }) starts at a later section's checkpoint.
 
+import { BOWMAN } from '../data/bowmanEnemy.js';
 import { lanternPostFeet } from '../data/lanternPosts.js';
 import { KeepSetPieces } from './KeepSetPieces.js';
 import { BladeLock } from './BladeLock.js';
@@ -306,6 +307,12 @@ export class Stage {
     // (`upto`: a bombardment that keeps falling on the sections after its own, up to and
     // including that one: the archers ahead shoot at you all the way until you reach them)
     for (const hz of this.hazards) hz.last = hz.upto ? Math.max(hz.section, this.sections.findIndex((s) => s.id === hz.upto)) : hz.section;
+    // The Ashen Bowmen's high shots (data/bowmanEnemy.js, entities/Bowman.js): a quiet
+    // arrow volley that never looses by itself (no `shots`); each bowman's high shot puts one
+    // landing mark down (loftArrows), its three arrows flying from his bow, at heroes only.
+    this.bowShots = { id: 'bowShots', type: 'bombard', look: 'arrows', section: 0, last: this.sections.length, shots: 0, t: 0, cool: new Map(), shells: [], radius: 46, depth: 36, damage: 9, perVolley: 3, atHeroes: true };
+    this.hazards.push(this.bowShots);
+    world.events.on('bowmanLoft', (e) => this.loftArrows(e));
     // (a man flung or charging into a crate smashes it: entities/Fighter.js bump)
     world.events.on('solidSmashed', ({ prop, dir }) => { if (prop.kind !== 'bell') this.strikeProp(prop, dir, CHAIN.body); });
     this.chain = [];   // props about to be knocked by the one that just went (CHAIN)
@@ -1839,6 +1846,20 @@ export class Stage {
     return Math.min(n, standing);
   }
 
+  // A bowman's high shot (event 'bowmanLoft'): one landing mark where he aimed, kept off a
+  // drop's very edge and inside the lane; its arrows leave his bow now (the view flies them
+  // from `src`) and land after the warning.
+  loftArrows({ fighter: f, x, z }) {
+    const hz = this.bowShots;
+    if (!hz || this.story?.holding) return;
+    const b = this.world.bounds;
+    x = Math.max(b.minX + 20, Math.min(b.maxX - 20, x));
+    z = Math.max(b.minZ + 10, Math.min(b.maxZ - 10, z));
+    if (this.nearDrop(x, z, BOMBARD.arrowClear)) return;
+    hz.shells.push({ x, z, from: hz.t, land: hz.t + BOWMAN.loft.warn, post: null, src: { x: f.x + f.facing * 20, y: f.z - (f.floor ?? 0) - 120 } });
+    this.world.events.emit('shellLaunch', { hazard: hz, count: 1 });
+  }
+
   // The catapults on the heights (the Shattered Ascent): every `period` frames a volley,
   // a stone aimed near each hero in turn (where it will land is known at once: the view
   // shows its shadow); after `warn` frames it lands and hurts whoever is under it, Ashen
@@ -1897,6 +1918,7 @@ export class Stage {
       if (hz.visualOnly) continue;
       for (const f of this.world.fighters) {
         if (hz.friendly && (f.team !== 'enemy' || f.stats.boss)) continue;
+        if (hz.atHeroes && f.team !== 'player') continue; // (a bowman's high shot: he aims over his own men)
         if (hz.cover && f.x >= hz.cover.x0 && f.x <= hz.cover.x1 && f.z >= hz.cover.z0 && f.z <= hz.cover.z1) continue;
         if (Math.abs(f.x - s.x) > (hz.radius ?? B.radius) || Math.abs(f.z - s.z) > (hz.depth ?? B.depth) || Math.abs(f.h - y) > 70) continue;
         const direct=hz.destructive&&!arrows&&f.team==='enemy'&&!f.stats.boss&&Math.abs(f.x-s.x)<=48&&Math.abs(f.z-s.z)<=30;

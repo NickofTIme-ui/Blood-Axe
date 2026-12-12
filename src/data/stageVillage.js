@@ -161,7 +161,7 @@ export const STAGE_VILLAGE = {
       // ...and then the HORDE: a pack of Ashen looters from both ends of the square (one against
       // many). Ashen men, not thralls: the thrall hordes are the Iron Gates' (level 5), and
       // berserkers the Ascent's (level 4), so each is new when you get there (Nick, 2026-11-27)
-      waves: [['stalker', 'butcher', 'grunt', 'grunt'], ['grunt', 'grunt', 'grunt'], [...Array(6).fill('grunt'), 'stalker', 'butcher']],
+      waves: [['stalker', 'butcher', 'grunt', 'grunt'], ['grunt', 'grunt', 'grunt', 'bowman'], [...Array(6).fill('grunt'), 'stalker', 'butcher']],
       spawns: [
         // (the well's set piece, stage/WellRescue.js: the stalker holding Mira at knifepoint, the butcher
         // at the well's right with her boy held out over its mouth, two more looking on)
@@ -234,7 +234,7 @@ export const STAGE_VILLAGE = {
       // who's still shut in the barn: counted on screen till they're all out (scenes/HUDScene.js)
       tally: { label: 'VILLAGERS SAVED', npcs: ['mill-villagers', 'barn-west', 'barn-east'] },
       fightAt: 4520,
-      waves: [['grunt', 'grunt', 'ghoul', 'grunt'], ['stalker', 'grunt', 'butcher']],
+      waves: [['grunt', 'grunt', 'ghoul', 'grunt', 'bowman'], ['stalker', 'grunt', 'butcher']],
       props: [
         // the barn, nailed shut with the miller's people inside: one barricade across its doors,
         // and smashing it lets all nine out (Nick, 2026-10-23: one spot, not three; the tally below)
@@ -277,7 +277,7 @@ export const STAGE_VILLAGE = {
       objective: 'Free the horses',
       hint: 'Smash the bar off the stable gate. Then mind the stampede',
       fightAt: 5980,
-      waves: [['grunt', 'butcher', 'grunt'], ['butcher', 'grunt', 'stalker'], ['grunt', 'butcher', 'grunt', 'ghoul']],
+      waves: [['grunt', 'butcher', 'grunt'], ['butcher', 'grunt', 'stalker', 'arbalest'], ['grunt', 'butcher', 'grunt', 'ghoul', 'bowman']],
       props: [
         { kind: 'wreckage', tag: 'stables', x: 6380, z: 300, size: 1.7, drop: null }, // (sized up to the stable gate: Nick, 2026-10-17)
         // feed barrels and a hay cart by the stables (the crates at the far end stand in the

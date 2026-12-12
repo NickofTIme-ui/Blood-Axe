@@ -80,7 +80,7 @@ export const STAGE_WOOD = {
       howl: true,
       // (Nick, 2026-11-14: more of them come down out of the trees at once; the music kicks
       // in with a boom as the first one drops: core/WoodMusic.js)
-      waves: [['grunt', 'stalker', 'grunt', 'stalker', 'hound', 'hound'], ['grunt:horn', 'butcher', 'grunt']],
+      waves: [['grunt', 'stalker', 'grunt', 'stalker', 'hound', 'hound'], ['grunt:horn', 'butcher', 'grunt', 'bowman']],
       spawns: [
         [
           { x: 1180, z: 330, drop: 430, tell: 80 }, { x: 1290, z: 470, drop: 430, tell: 84 },
@@ -119,7 +119,7 @@ export const STAGE_WOOD = {
       fightAt: 1760,
       // the hangmen between you and the tree; their two hounds under Joren on the bough,
       // leaping at him (`worry`), till a hero comes near or hurts one (entities/Enemy.js)
-      waves: [['grunt', 'hound', 'butcher', 'hound', 'grunt'], ['butcher', 'grunt', 'grunt']],
+      waves: [['grunt', 'hound', 'butcher', 'hound', 'grunt'], ['butcher', 'grunt', 'grunt', 'arbalest']],
       spawns: [
         [
           { x: 2060, z: 360, inPlace: true },
@@ -151,7 +151,7 @@ export const STAGE_WOOD = {
       // (the first drops out of the branches over the carts: the crows go up first)
       spawns: [[{ x: 3660, z: 360, drop: 430, tell: 84 }, { x: 3820, z: 470, drop: 430, tell: 100 }, { x: 3560, z: 300, drop: 430, tell: 116 }], []],
       // (the second: hangmen and a hound off the carts; berserkers are the Ascent's, Orsk's men)
-      waves: [['grunt', 'stalker', 'grunt'], ['butcher', 'grunt', 'hound']],
+      waves: [['grunt', 'stalker', 'grunt', 'bowman'], ['butcher', 'grunt', 'hound']],
       // THE MIST over the camp: men show only close to you (view/WoodTrapsView.js drawMist).
       // The Ashen's red lantern on its pole stands in it as scenery now, calling nobody (Nick,
       // 2026-12-07: "remove the concept of smashing the lantern... keep the lantern"): the
@@ -179,7 +179,7 @@ export const STAGE_WOOD = {
       // come after Ansel from behind, wading the ford: right under the log pile's trunks.
       // From the far side they'd have stood up the bank of it, out of its way, and the logs
       // went by into the water hitting nobody: Nick, 2026-11-24)
-      waves: [['stalker', 'grunt'], ['stalker:net', 'grunt', 'grunt', 'stalker']],
+      waves: [['stalker', 'grunt', 'bowman'], ['stalker:net', 'grunt', 'grunt', 'stalker']],
       spawns: [[], [{ x: 5580, z: 380 }, { x: 4420, z: 330 }, { x: 4420, z: 500 }, { x: 4440, z: 420 }]],
       props: [
         // THE LOG PILE up the far bank: cut its stay rope and the trunks come down across the
@@ -208,7 +208,7 @@ export const STAGE_WOOD = {
       fightAt: 5860,
       // (the last: the kennel wagon's hounds let loose, with their handler. It was a horde of
       // thralls: the market square's, again; the wood's pack is its own)
-      waves: [['grunt', 'butcher', 'grunt'], ['stalker', 'grunt', 'butcher'], ['grunt', 'butcher', 'stalker'], ['hound', 'hound', 'hound', 'hound', 'grunt']],
+      waves: [['grunt', 'butcher', 'grunt'], ['stalker', 'grunt', 'butcher', 'arbalest'], ['grunt', 'butcher', 'stalker', 'bowman'], ['hound', 'hound', 'hound', 'hound', 'grunt']],
       props: [
         // its roof is a floor that rolls with it; the Wagonmaster drives it and whips at anyone
         // near; a notched pine up ahead can be dropped across the road to block it

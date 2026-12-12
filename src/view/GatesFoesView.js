@@ -88,6 +88,9 @@ export class GatesFoesView {
       playSfx(scene, 'rogueStarHit', { volume: 0.6, pitch: -300, minGapMs: 80 });
       scene.gore?.spark(f.x, f.z, 6, 0xffe0c0, 4);
     });
+    // the Ashen Bowman (data/bowmanEnemy.js): the string's snap, flat or up at the sky
+    ev.on('bowmanLoose', () => playSfx(scene, 'bowShot2', { volume: 0.7, pitch: 200, spread: 150, minGapMs: 40 }));
+    ev.on('bowmanLoft', () => playSfx(scene, 'bowShot2', { volume: 0.6, pitch: -200, spread: 150, minGapMs: 40 }));
     ev.on('arbalestLoose', () => {
       playSfx(scene, 'bowShot2', { volume: 0.9, pitch: -700, minGapMs: 0 });
       playSfx(scene, 'block', { volume: 0.4, pitch: -1600, minGapMs: 0 });
@@ -101,6 +104,19 @@ export class GatesFoesView {
     }
     const g = this.lines.clear();
     for (const f of this.world.fighters) {
+      // the bowman at full draw: a faint pale glint down his line (lighter than the red one:
+      // his arrow is lighter, and you can block it)
+      if (f.alive && f.stats.bowman && f.move?.shot && (f.state === 'special1')) {
+        const t = f.fsm.frame / f.move.startup;
+        if (t > 0.45 && t <= 1.05) {
+          const y0 = f.z - (f.floor ?? 0) - 64;
+          const x0 = f.x + f.facing * 44;
+          const a = 0.1 + 0.3 * Math.min(1, (t - 0.45) / 0.55);
+          g.lineStyle(2, 0xf0e2c0, a).lineBetween(x0, y0, x0 + f.facing * 420, y0);
+          g.setDepth(f.z + 0.5);
+        }
+        continue;
+      }
       if (!f.alive || !f.stats.shooter || !f.move?.shot) continue;
       if (f.state !== 'special1' && f.state !== 'special2') continue;
       const t = f.fsm.frame / f.move.startup;

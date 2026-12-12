@@ -6,6 +6,18 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 12 December 2026 (cloud, thread "Add crossbowmen and archers to every level"). NOT PUSHED yet (waits for Nick's "push").
+  Nick: "add crossbowmen and archers in each level to mix things up". Every level now has both on the ground: level 5's
+  Arbalester (`arbalest`, red line, piercing bolt, windlass) added to levels 1-4 and 6, and a NEW Ashen Bowman (`bowman`,
+  data/bowmanEnemy.js, entities/Bowman.js) in all six. The bowman keeps his distance and either draws flat down the lane
+  (pale glint while at full draw; blockable, parryable arrow, the painted 'arrow-fly') or, when you're off his line or
+  now and then, draws up at the sky: Stage.loftArrows puts the painted landing mark down and three arrows fly from his bow
+  and land on it (the hidden `bowShots` bombard hazard: no auto volleys, hurts heroes only). Up close he kicks. Art:
+  ChatGPT strips walk/react/atk1 (kick)/atk2 (aimed shot)/heavy (sky shot), chat "Sprite Strip Clarification", prompts
+  docs/bowman-art-prompts.md, raw copies in project files bowman-art/raw/ (game copies lightly sharpened to the
+  Arbalester's level). The kneeling shot strip was refused by ChatGPT's filter, so he has none. Both foes' strips had
+  black pockets between bow/crossbow and string; those pockets are now transparent (alpha) in the PNGs. Where they stand:
+  tests/bowman-test.js checks every level has both. No fear/kneel/recoil strips for the bowman yet (fallbacks used).
 - 8 December 2026 (cloud, thread "Fix Rurik shrinking when he runs"). NOT PUSHED yet (waits for Nick's "push"). Nick:
   "rurik shrinks when he runs too ... check all his potential shrinking moments". His painted swings (swingCrossV2/ReturnV2/
   ChopV2) are drawn bigger than every older HD sheet (all compiled at one scale), so stepping from a swing or his stance into

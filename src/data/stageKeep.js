@@ -69,7 +69,7 @@ export const STAGE_KEEP = {
       fightAt: 760,
       // a line of shields across the causeway, men behind it; then the men let out of the
       // gibbets and two coming up over the edge from the piers
-      waves: [['gladiator', 'gladiator', 'gladiator', 'grunt', 'grunt'], ['thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall'], ['stalker', 'stalker', 'butcher']],
+      waves: [['gladiator', 'gladiator', 'gladiator', 'grunt', 'grunt'], ['thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall'], ['stalker', 'stalker', 'butcher', 'bowman']],
       props: [
         { kind: 'barrel', x: 520, z: 300, drop: null },
         { kind: 'crate', x: 1260, z: 310, drop: 'health' },
@@ -96,7 +96,7 @@ export const STAGE_KEEP = {
       waves: [
         ['grunt:drummer', 'grunt:drummer', 'gladiator:line', 'gladiator:line', 'gladiator:line', 'gladiator:line'],
         ['gladiator', 'gladiator', 'penitent', 'penitent'],
-        ['berserker', 'berserker', 'grunt', 'stalker'],
+        ['berserker', 'berserker', 'grunt', 'stalker', 'arbalest'],
       ],
       props: [
         // the crossbows (and the drums behind them) on the balcony: wreck them and the bolts stop
@@ -134,7 +134,7 @@ export const STAGE_KEEP = {
         [{ x: 5000, z: 400 }, { x: 5060, z: 360 }],
         [{ x: 5380, z: 420 }, { x: 5420, z: 380 }],
       ],
-      waves: [['grunt', 'grunt'], ['hound', 'hound', 'stalker'], ['butcher', 'grunt'], ['grunt', 'penitent']],
+      waves: [['grunt', 'grunt'], ['hound', 'hound', 'stalker'], ['butcher', 'grunt', 'bowman'], ['grunt', 'penitent']],
       props: [
         { kind: 'barrel', x: 4500, z: 440, drop: 'health' },
         { kind: 'crate', x: 5250, z: 440, drop: 'mana' },
@@ -201,7 +201,7 @@ export const STAGE_KEEP = {
         [{ x: 7760, z: 420 }, { x: 7840, z: 380 }, { x: 7880, z: 460 }],
         [{ x: 8480, z: 420 }, { x: 8520, z: 380 }, { x: 8540, z: 460 }],
       ],
-      waves: [['grunt', 'stalker', 'grunt'], ['butcher', 'grunt', 'ghoul']],
+      waves: [['grunt', 'stalker', 'grunt', 'arbalest'], ['butcher', 'grunt', 'ghoul']],
       props: [
         { kind: 'crate', x: 7020, z: 320, drop: 'health' },
         { kind: 'shackle', tag: 'forge', x: 8460, z: 300, drop: null },
@@ -289,7 +289,7 @@ export const STAGE_KEEP = {
       ],
       waves: [
         ['gladiator', 'gladiator', 'grunt'],
-        ['grunt', 'grunt'],
+        ['grunt', 'grunt', 'bowman'],
         ['butcher', 'grunt', 'stalker', 'grunt'],
         ['hound', 'hound'],
         ['berserker'],
@@ -310,7 +310,7 @@ export const STAGE_KEEP = {
       objective: 'Cross the battlements. Kill the Crown Guard',
       hint: 'Two of them: when one falls, the other fights harder',
       fightAt: 13800,
-      waves: [['grunt', 'stalker', 'grunt']],
+      waves: [['grunt', 'stalker', 'grunt', 'arbalest']],
       props: [
         { kind: 'crate', x: 13400, z: 320, drop: 'health' },
         { kind: 'barrel', x: 14600, z: 330, drop: 'health' },

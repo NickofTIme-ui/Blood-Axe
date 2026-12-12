@@ -73,6 +73,14 @@ export class ProjectileView {
         g.fillStyle(0x5c3519, 1).fillRect(-9, -1.4, 6, 2.8);
         g.fillStyle(0xc9a24a, 1).fillRect(-3, -2.4, 1.4, 4.8);
       }
+    } else if (d.look === 'arrow') {
+      // the Ashen Bowman's arrow (data/bowmanEnemy.js): the painted war arrow (StageView
+      // 'arrow-fly', the archer posts' own), flat and fast down the lane
+      this.bolt = true;
+      this.glow = scene.add.graphics();
+      this.core = scene.add.image(0, 0, 'arrow-fly').setOrigin(0.5, 0.5);
+      this.baseScale = { x: 0.38, y: 0.38 };
+      this.core.setScale(this.baseScale.x * projectile.dir, this.baseScale.y);
     } else if (d.look === 'bolt5') {
       // the Arbalester's bolt (data/gatesEnemies.js): painted (gates_pieces.png), flat and fast
       this.bolt = true;

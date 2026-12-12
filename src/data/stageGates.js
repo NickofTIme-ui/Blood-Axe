@@ -129,7 +129,8 @@ export const STAGE_GATES = {
         ],
         [
           "butcher",
-          "penitent"
+          "penitent",
+          "bowman"
         ]
       ],
       "props": [
@@ -198,7 +199,8 @@ export const STAGE_GATES = {
         [
           "grunt",
           "grunt",
-          "stalker"
+          "stalker",
+          "bowman"
         ],
         [
           "butcher",
@@ -417,7 +419,8 @@ export const STAGE_GATES = {
         [
           "penitent",
           "ironclad",
-          "grunt"
+          "grunt",
+          "bowman"
         ]
       ],
       "props": [

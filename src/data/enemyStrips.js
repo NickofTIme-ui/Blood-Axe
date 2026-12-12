@@ -327,10 +327,21 @@ ENEMY_ANIMS.arbalest = {
   ...COMMON, light1: quick('atk1'),
   // the shot: 0 raise, 1 aim, 2 aim steady (held: the red line), 3 loose, 4 lower
   special1: { needs: ['atk2'], phases: { startup: seq('atk2', [0, 1, 2, 2, 2, 2, 2]), active: seq('atk2', [3]), recovery: seq('atk2', [3, 4]) } },
-  // kneeling: 0 down on a knee, 1 aim, 2 steady (held), 3 loose, 4 hold, 5 stand
-  special2: { needs: ['special'], phases: { startup: seq('special', [0, 1, 2, 2, 2, 2, 2]), active: seq('special', [3]), recovery: seq('special', [4, 5]) } },
   // the windlass: 0 nose down, foot in the stirrup, 1-3 cranking (twice round), 4 the bolt in, 5 up
   heavy: { needs: ['heavy'], phases: { startup: seq('heavy', [0, 1, 2, 3, 1, 2, 3, 4]), active: seq('heavy', [5]), recovery: seq('heavy', [5]) } },
+};
+// THE ASHEN BOWMAN (data/bowmanEnemy.js): the archers on the ground in every level. ChatGPT
+// 2026-12-12, chat "Sprite Strip Clarification" (after the Arbalester, same scale); prompts in
+// docs/bowman-art-prompts.md.
+ENEMY_STRIPS.bowman = Object.fromEntries(Object.entries({ walk: 8, react: 6, atk1: 5, atk2: 5, heavy: 6 }).map(([name, frames]) => [name, { file: `${DIR}/bowman_${name}.png`, frames, ref: 0, ground: 'drawn', wide: 36 }]));
+ENEMY_ANIMS.bowman = {
+  ...COMMON,
+  // the kick: 0 ready, 1 knee up, 2 kick out, 3 full extension, 4 recover
+  light1: quick('atk1'),
+  // the flat shot: 0 arrow to the string, 1 raising the bow, 2 full draw (held: the tell), 3 loose, 4 lowering
+  special1: { needs: ['atk2'], phases: { startup: seq('atk2', [0, 1, 2, 2, 2, 2]), active: seq('atk2', [3]), recovery: seq('atk2', [3, 4]) } },
+  // the high shot: 0 reaching to the quiver, 1 nocking, 2 drawing up at the sky, 3 full draw up (held), 4 loose, 5 lowering
+  heavy: { needs: ['heavy'], phases: { startup: seq('heavy', [0, 1, 2, 3, 3, 3]), active: seq('heavy', [4]), recovery: seq('heavy', [4, 5]) } },
 };
 // King Vaurath, the Ashen Crown (the Black Keep's last boss): his own painted body at last,
 // on magenta (black and ember armour). ChatGPT, 27 November 2026; prompts
@@ -361,7 +372,7 @@ ENEMY_ANIMS.king = {
 // view/SpriteEnemyView.js animSet). The Hangman's other strips live in assets/npcs/mill-rescue, his fear
 // ones here with the rest.
 const FEAR = ['fleeB', 'cowerB', 'fleeF', 'cowerF', 'fleeN', 'cowerN'];
-for (const id of ['siegeguard', 'stonebreaker', 'warden5', 'ironclad', 'arbalest', 'overseer', 'wagonmaster', 'hornblower', 'woodsman', 'executioner']) {
+for (const id of ['siegeguard', 'stonebreaker', 'warden5', 'ironclad', 'arbalest', 'bowman', 'overseer', 'wagonmaster', 'hornblower', 'woodsman', 'executioner']) {
   const wide = ENEMY_STRIPS[id].walk?.wide;
   for (const n of FEAR) ENEMY_STRIPS[id][n] = { ...set(id)[n], ...(wide ? { wide } : {}) };
 }

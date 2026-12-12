@@ -1566,7 +1566,7 @@ export class StageView {
       const stone = hz.look !== 'arrows' && !hz.friendly;
       if (stone && this.drawCatapultMark(hz, s, gy, R, k)) { /* (its own painted mark) */ }
       else if ((!stone || hz.t - s.from < CATAPULT_MARK.flash) && !this.drawLandingMark(hz, s, gy, R, k)) g.lineStyle(2, hz.friendly ? 0xd8e8ff : 0xff5a3a, 0.25 + 0.55 * k).strokeEllipse(s.x, gy, R * 2, R * 0.75);
-      if (hz.look === 'arrows') { if (k >= ARROWS.loose) this.drawArrows(st, s, gy, (k - ARROWS.loose) / (1 - ARROWS.loose), hz); continue; }
+      if (hz.look === 'arrows') { const L = s.src ? 0 : ARROWS.loose; if (k >= L) this.drawArrows(st, s, gy, (k - L) / (1 - L), hz); continue; }
       if (k < (hz.destructive ? .38 : .45)) continue;
       if (hz.friendly) {
         // (your own people's: plain sling stones, thrown from behind you, a flat arc)
@@ -1684,7 +1684,7 @@ export class StageView {
   // loosing to the landing. (Each arrow's spot and arc come from the mark: steady.)
   drawArrows(g, s, gy, f, hz) {
     const R = hz.radius ?? 64;
-    for (let i = 0; i < ARROWS.perVolley; i++) {
+    for (let i = 0; i < (hz.perVolley ?? ARROWS.perVolley); i++) {
       const A = this.arrowPath(s, gy, i, R, hz);
       const ff = Math.max(0, Math.min(1, (f - A.lag) / (1 - A.lag)));
       if (ff <= 0) continue;
@@ -1704,7 +1704,7 @@ export class StageView {
 
   // One arrow of a volley: where it lands round the mark, where it's loosed from, its arc.
   arrowPath(s, gy, i, R, hz) {
-    const n = ARROWS.perVolley;
+    const n = hz.perVolley ?? ARROWS.perVolley;
     const a = (i * 2.399 + s.x * 0.013) % (Math.PI * 2); // (golden-angle scatter)
     const r = R * 0.85 * Math.sqrt((i + 0.5) / n);
     const tx = s.x + Math.cos(a) * r; const ty = gy + Math.sin(a) * r * 0.36;
@@ -1716,15 +1716,16 @@ export class StageView {
     }
     const near = post && Math.abs(post.x - tx) < ARROWS.seen; // (a post off the screen: they drop in from high over its side instead, so the flight is seen)
     const side = post ? Math.sign(post.x - tx) || 1 : 1;
-    const sx = near ? post.x - side * 30 + (i - 3) * 8 : tx + side * (420 + (i % 3) * 50);
-    const sy = near ? post.z - (post.y ?? 0) - 150 - (i % 2) * 14 : ty - 560 - (i % 4) * 30;
+    // (a ground bowman's high shot: from his own bow, up steeply over the fight and down)
+    const sx = s.src ? s.src.x + (i - 1) * 4 : near ? post.x - side * 30 + (i - 3) * 8 : tx + side * (420 + (i % 3) * 50);
+    const sy = s.src ? s.src.y - (i % 2) * 6 : near ? post.z - (post.y ?? 0) - 150 - (i % 2) * 14 : ty - 560 - (i % 4) * 30;
     const dx = tx - sx; const dy = ty - sy;
     // how high it climbs over the straight line (kept low enough that the arc stays on the
     // screen: you see it come all the way in, not just its last few frames)
-    const H = Math.min(ARROWS.arc, 110 + Math.abs(dx) * 0.14) + (i % 3) * 26;
+    const H = s.src ? 260 + Math.abs(dx) * 0.12 + (i % 3) * 18 : Math.min(ARROWS.arc, 110 + Math.abs(dx) * 0.14) + (i % 3) * 26;
     const jit = ((i * 37) % 11 - 5) * 0.025; // (each lands a little crooked)
     return {
-      lag: (i % 4) * 0.07, scale: ARROWS.scale * (0.9 + (i % 3) * 0.08), z: s.z + Math.sin(a) * r * 0.36, tx, ty, jit,
+      lag: (i % 4) * (s.src ? 0.03 : 0.07), scale: ARROWS.scale * (0.9 + (i % 3) * 0.08), z: s.z + Math.sin(a) * r * 0.36, tx, ty, jit,
       at: (u) => ({
         x: sx + dx * u,
         y: sy + dy * u - H * 4 * u * (1 - u),
@@ -1746,7 +1747,7 @@ export class StageView {
     const y = s.y ?? 0;
     const gy = s.z - y;
     const now = this.scene.time.now;
-    for (let i = 0; i < ARROWS.perVolley; i++) {
+    for (let i = 0; i < (hz.perVolley ?? ARROWS.perVolley); i++) {
       const A = this.arrowPath(s, gy, i, hz.radius ?? 64, hz);
       const end = A.at(1);
       const img = this.scene.add.image(A.tx, A.ty, 'arrow-fly').setOrigin(0.76, 0.5).setScale(A.scale)
@@ -2445,6 +2446,7 @@ export class StageView {
       if (kind === 'trample' && hazard?.look === 'cart') oreCartImpact(this, hazard, fighter); // (the mine's runaway cart runs someone down)
     });
     ev.on('shellLaunch', ({ hazard: hz }) => {
+      if (hz.atHeroes) return; // (a ground bowman's high shot: his own loose sounds, GatesFoesView)
       if (hz.look === 'arrows') {
         // the bowmen loose: a hiss of arrows overhead, the posts' bowmen lean into it
         if (Math.abs(this.scene.player.x - (this.stage.section?.x0 ?? 0)) < 2400) playSfx(this.scene, 'whiff', { volume: 0.6, pitch: 700, minGapMs: 0 });

@@ -50,7 +50,8 @@ export const STAGE_ASCENT = {
           "grunt",
           "siegeguard",
           "siegeguard",
-          "grunt"
+          "grunt",
+          "bowman"
         ]
       ],
       "props": [
@@ -163,7 +164,8 @@ export const STAGE_ASCENT = {
         [
           "grunt",
           "stonebreaker",
-          "siegeguard"
+          "siegeguard",
+          "arbalest"
         ]
       ],
       "props": [
@@ -324,7 +326,8 @@ export const STAGE_ASCENT = {
         [
           "siegeguard",
           "grunt",
-          "stalker"
+          "stalker",
+          "bowman"
         ]
       ],
       "props": [
@@ -503,7 +506,8 @@ export const STAGE_ASCENT = {
         [
           "stalker",
           "siegeguard",
-          "stalker"
+          "stalker",
+          "arbalest"
         ]
       ],
       "props": [
@@ -594,7 +598,8 @@ export const STAGE_ASCENT = {
         [
           "siegeguard",
           "stonebreaker",
-          "siegeguard"
+          "siegeguard",
+          "bowman"
         ]
       ],
       "props": [
