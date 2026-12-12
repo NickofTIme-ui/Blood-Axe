@@ -34,6 +34,7 @@ const freshTrophies = () => ({ owned: {}, worn: [] });
 // flags a level gives in its story (Oathkeeper: level 1's end); finishing it stands in for
 // the flag in saves from before the flag existed
 const FLAG_BY_LEVEL = { oathkeeper: 'village' };
+const GREATSWORD_PREVIEW = (() => { try { return new URLSearchParams(globalThis.location?.search || '').has('greatsword'); } catch { return false; } })();
 const freshCampaign = () => ({ levels: {}, rescued: {}, lost: {}, at: null, flags: {} });
 
 // The one Progress the game shares (kept in the Phaser registry; saved in the browser).
@@ -135,6 +136,7 @@ export class Progress {
   // being played: Rurik always starts level 1 with his old sword, however often it's played.
   hasFlag(key) {
     if (this.campaign.flags[key]) return true;
+    if (key === 'oathkeeper' && GREATSWORD_PREVIEW) return true; // ?greatsword: try the father's sword without playing level 1 (not saved)
     const lv = FLAG_BY_LEVEL[key];
     return !!(lv && this.campaign.levels[lv] && this.playing !== lv);
   }
