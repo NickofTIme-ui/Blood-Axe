@@ -2664,3 +2664,10 @@ Nick picked all four follow-ups.
 2. **Big enemies cut finer**: BootScene ENEMY_HD (butcher family, Vorn's kin, Varek 1.5, houndmaster, warden, king...) multiplies the cut res; sheet.res/ax/ay follow, data/ragdollGear.js scaleGearCoords scales gear/head outlines. `?nohd` to compare. More graphics memory (~+0.5 GB): first thing to cap if a weak PC stutters.
 3. **view/postGrade.js**: one Arena camera pass: glow only on bright pixels (fire, lanterns, magic), subtle per-level grade (GRADES table), soft vignette. `?nofx` to compare. Keep it subtle (red palette filter was rejected before).
 4. **Villagers repainted** (ChatGPT, Nick's PC): folk apprentice, mother, weaver, oneeye. Raws in project files fidelity-dec11/folk-raw/*-v2.png; AI-upscaled 1.6x (tools/esrgan-upscale.py, anime6b) so the cells stay the old pixel size, then tools/bake-folk-sheet.py. Detail scores up 10-45%, brighter.
+
+## Overlapping art blended (2026-12-11, main c294f61, not on itch)
+Nick: "overlapping art that doesn't seam" (level 1 mill yard).
+- view/envArt.js keyLayer: the 3px band along every magenta cut is un-mixed (no violet rim round props); art whose own palette is purple (Black Keep colossus etc.) keeps the old cut.
+- view/levelArt.js piece(): with no `bottom` given, a set piece stands on its painted foot (footMargin), not on the picture's empty margin (mill, stables, barn, kennels, gates town no longer float over the back wall's painted street).
+- Mill archers 4560->4390, longhall archers 8250->8320; mill foot faded into the yard.
+- TerrainView generic rock blocks: chipped outline (ROCK_CHIP) + shaded ends. Levels 4/6 raised blocks still read boxy: needs painted edge art.
