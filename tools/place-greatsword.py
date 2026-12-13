@@ -20,8 +20,8 @@ from PIL import Image
 MASTER = Path(__file__).resolve().parent.parent / 'art/greatsword/master-sword-hd.png'
 GUARD = (71, 38)     # quillon block centre in the master
 TIP = (247, 38)      # point
-BLADE_X0 = 76        # first column of blade (right of the guard block)
-GUARD_X = (64, 79)   # guard bars' columns
+BLADE_X0 = 73        # first column of blade (right of the guard)
+GUARD_X = (66, 73)   # crossguard columns
 
 def _master(part):
     m = Image.open(MASTER).convert('RGBA')
