@@ -6,6 +6,17 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 13 December 2026 (cloud, thread "Lay out the full story as a storyboard"). NOT PUSHED to main yet (waits for Nick's "push").
+  Nick wrote 41 notes on the storyboard page (https://claude.ai/artifact/Xidh4PgzbJY28mG6FgvZY8, notes saved in its db).
+  Built: his rewritten lines in all six levels (data/stage*.js), the five king scenes (CutawayScene) and the epilogue;
+  extra lines he called "nothing else" were cut (silent VOICE line where a beat must still play). Mira waits for her
+  lines before running (WellRescue). Irvolino cries "AAGH! HELP!" and leaps/runs right toward the church (MillRescue).
+  Hale names his daughter Ilse; the elder charge names Graveoath; the Chain Warden hints the Keep's forge makes Ashen.
+  Bug fix: CutawayScene init() clears this.malgor (scene V crashed after an earlier king scene). Opening film
+  assets/video/opening-cinematic.mp4 recut: road-home card, ends on THE OATHKEEPERS logo pulling back to the title.
+  Still to do (art, PC/ChatGPT): forge stadium reveal with captives turned Ashen (level 6), village banners in the spire,
+  journey stills fading at the oath ending, rescued-return names + better NPCs, Graveoath church picture, more Ilse payoff.
+
 - 12 December 2026 (cloud, thread "Add crossbowmen and archers to every level"). NOT PUSHED yet (waits for Nick's "push").
   Nick: "add crossbowmen and archers in each level to mix things up". Every level now has both on the ground: level 5's
   Arbalester (`arbalest`, red line, piercing bolt, windlass) added to levels 1-4 and 6, and a NEW Ashen Bowman (`bowman`,
