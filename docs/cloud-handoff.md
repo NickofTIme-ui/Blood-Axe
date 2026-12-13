@@ -6,7 +6,7 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 13 December 2026 (cloud, thread "Lay out the full story as a storyboard"). NOT PUSHED to main yet (waits for Nick's "push").
+- 13 December 2026 (cloud, thread "Lay out the full story as a storyboard"). ON MAIN 36a715e (Nick "push"), not on itch.
   Nick wrote 41 notes on the storyboard page (https://claude.ai/artifact/Xidh4PgzbJY28mG6FgvZY8, notes saved in its db).
   Built: his rewritten lines in all six levels (data/stage*.js), the five king scenes (CutawayScene) and the epilogue;
   extra lines he called "nothing else" were cut (silent VOICE line where a beat must still play). Mira waits for her
