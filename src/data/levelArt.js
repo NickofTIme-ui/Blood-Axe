@@ -187,7 +187,7 @@ export const LEVEL_ART = {
       causeway: { height: 330, key: 'magenta' }, battlements: { height: 280, key: 'magenta' }, scaffold: { height: 250, lift: 185, key: 'magenta' }, // (up on the roof: the scaffold's raised floor)
       hall: { height: 760 }, cells: { height: 760 }, forge: { height: 760 }, root: { height: 760 }, spire: { height: 760 },
     },
-    pieces: ['throne_hall', 'colossus', 'fist', 'plinth', 'tomb', 'sarcophagus', 'lantern_crown', 'lantern_chain'], // (+ lantern posts: data/lanternPosts.js) // (the Ashen Throne's hall, and the colossus that wakes behind it: view/KeepView.js drawThrone)
+    pieces: ['throne_hall', 'colossus', 'fist', 'plinth', 'tomb', 'sarcophagus', 'lantern_crown', 'lantern_chain', 'banner_stag', 'banner_wheat', 'banner_anvil', 'banner_boat', 'banner_tower', 'banner_ram', 'banner_ours'], // (banners: Gemini 2026-12-13, view/KeepView.js drawBanners) // (+ lantern posts: data/lanternPosts.js) // (the Ashen Throne's hall, and the colossus that wakes behind it: view/KeepView.js drawThrone)
     props: { archers: { file: 'prop_archers.png', pair: true, texture: 'prop-keep-archers' }, pin: { file: 'prop_pin.png', pair: true }, conduit: { file: 'prop_conduit.png', pair: true }, spire: { file: 'prop_spire.png', pair: true } },
     surfaces: { rock_top: { fit: true }, rock_front: { px: 160 } },
   },

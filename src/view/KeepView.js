@@ -56,6 +56,7 @@ export class KeepBackdrop {
     this.drawForge();
     // (no Ash Mill stone any more: Nick 2026-12-04 couldn't tell what the spinning thing was)
     this.drawSpire();
+    this.drawBanners();
     this.drawThrone();
     this.drawAsh();
     this.listen();
@@ -256,6 +257,24 @@ export class KeepBackdrop {
     }
     this.spire = { g, y0: this.top - INSIDE + 120, span, off: 0 };
     g.y = this.spire.y0;
+  }
+
+  // the Burning Spire's trophy wall: the banners of every village the King burned, hung in a
+  // row, and last, on its own, ours (Rurik: "And there. That one's ours.", the 'banner'
+  // story beat at 12600). Painted in Gemini 2026-12-13 (art/banners, tools/cut-gemini-banners.py).
+  drawBanners() {
+    const sp = this.sec('spire');
+    if (!sp) return;
+    const top = this.top;
+    const row = [
+      ['stag', 12130], ['wheat', 12230], ['boat', 12470], ['anvil', 12570], // (either side of the lantern post, 12400)
+      ['tower', 12670], ['ram', 12770], ['ours', 12935, 1.1], // (all in view when Rurik speaks at 12600)
+    ];
+    for (const [name, x, big = 1] of row) {
+      const key = artKey('keep', `banner_${name}`);
+      if (!this.scene.textures.exists(key)) continue;
+      this.scene.add.image(x, top - 14, key).setOrigin(0.5, 1).setScale(0.46 * big).setDepth(DEPTH.floor - 0.9);
+    }
   }
 
   drawSpireFrame() {
