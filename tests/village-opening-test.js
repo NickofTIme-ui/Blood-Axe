@@ -41,7 +41,7 @@ function setup(section=0){
   w.events.on('openingKill',e=>kills.push(st.opening.varek.fsm.frame));
   w.events.on('openingSkid',e=>skids.push(e));
   const lines=st.story.beats.find(b=>b.id==='opening').lines.map(l=>l[1]);
-  assert.deepEqual([lines[0],lines[1],lines[3]],['Stand down! Your slaughter ends here!',"Oathkeepers... You're too late to save anyone.",'Cut them down!']);
+  assert.deepEqual([lines[0],lines[1],lines[3]],['Varek, you BASTARD! Your slaughter ENDS HERE!!',"OATHKEEPERS!? You're too late to save anyone!",'KILL THEM!!!']);
   const captive=st.story.npc('captive');
   assert.ok(captive&&captive.state==='idle'&&captive.x<st.opening.varek.x&&captive.x>Math.max(...st.opening.troops.map(f=>f.x)),'The villager kneels between the line and Varek');
   let maxX=-1e9,stopAt=null;
@@ -58,7 +58,7 @@ function setup(section=0){
   assert.equal(at(),3,'The blow plays out by itself, then the order');
   assert.equal(captive.state,'dead');assert.equal(kills.length,1);
   assert.ok(kills[0]>=st.opening.varek.stats.moves.heavy.startup,'He dies as the mace lands');
-  assert.equal(st.story.line.text,'Cut them down!');
+  assert.equal(st.story.line.text,'KILL THEM!!!');
   assert.ok(w.fighters.filter(f=>f.team==='player').every(f=>f.awe>0),'Controls still locked through the order');
   press();
   assert.equal(st.opening.phase,'withdraw');

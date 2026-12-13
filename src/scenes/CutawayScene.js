@@ -47,13 +47,13 @@ export const CUTAWAYS = {
       { who: 'MESSENGER', text: 'My king. The village stands. Varek is dead, and every man he led.' },
       { act: 'table' }, // what that means, on his war table: his flag on the village goes over
       { who: 'VAURATH', text: 'Who did this?', king: 'loom' },
-      { who: 'MESSENGER', text: 'Three of them, my king. Hakon\'s son, Rurik, and the two who ride with him.' },
+      { who: 'MESSENGER', text: 'Three of them, my king. King Hakon\'s son, Rurik, and the two who ride with him.' },
       { who: 'MESSENGER', text: 'Oath Keepers, my king. And now our men are saying the name.' },
       { who: 'MALGOR', text: 'Let me ride, my king. I\'ll bring you their heads.', malgor: 'eager' },
       { who: 'VAURATH', text: 'No. Varek was careless. I am not.', king: 'loom', malgor: 'attention' },
       { act: 'ember' }, // his power, shown: ember-fire gathered in one hand, then a wave of ash that puts out every torch
       { who: 'VAURATH', text: 'An oath is only words, Marshal. Words burn like everything else.', king: 'speak' },
-      { who: 'VAURATH', text: 'Close the wood road. Hang whoever they try to free, and make them watch.', king: 'point', malgor: 'salute' },
+      { who: 'VAURATH', text: 'They will be cutting through the Gallows Wood. Send the Houndmaster to hunt them down. They won\'t make it through those woods!', king: 'point', malgor: 'salute' }, // (Nick, 2026-12-13)
     ],
   },
   convoy: {
@@ -62,19 +62,19 @@ export const CUTAWAYS = {
       { act: 'enter', run: true },
       { who: 'MESSENGER', text: 'My king... the Houndmaster is dead. His hounds with him. The cages are empty.' },
       { act: 'table' },
-      { who: 'MESSENGER', text: 'They came out of the rain, and the wood went quiet. Every prisoner walked free.' },
+      { who: 'MESSENGER', text: 'My king, I\'m SORRY! They came out of the rain and the wood. They cut through our men. Every prisoner walked free.' },
       { who: 'VAURATH', text: 'Every prisoner? The Houndmaster swore that wood would hold them.', king: 'fury' },
       { act: 'strike' }, // irritation: his fist on the arm of the throne; the stone cracks (and stays cracked)
       { who: 'MALGOR', text: 'Give me the mountain road. They won\'t pass me.', malgor: 'boast' },
       { who: 'VAURATH', text: 'Patience, Marshal. The pass is buried. Let them crawl into the mine after their people.', king: 'speak', malgor: 'grip' },
-      { who: 'VAURATH', text: 'Work the captives harder. If the Oath Keepers want them, let them dig.', king: 'point', malgor: 'attention' },
+      { who: 'VAURATH', text: 'Work the captives harder. If the Oathkeepers want them, let them dig them out of the rubble.', king: 'point', malgor: 'attention' },
     ],
   },
   collapse: {
     chapter: 2, numeral: 'III', title: 'THE MOUNTAIN COULD NOT HOLD THEM',
     beats: [
       { act: 'enter' },
-      { who: 'MESSENGER', text: 'We brought the mountain down on them, my king. They walked out the far side. With the miners.' },
+      { who: 'VAURATH', text: 'So the Oathkeepers made it through the mountain and released our prisoners. That DAMNED CHAIN WARDEN said he could hold the mine!!!', king: 'fury' }, // (Nick, 2026-12-13)
       { act: 'table' },
       { who: 'VAURATH', text: 'So my own miners walk with them now.', king: 'loom' },
       { who: 'MALGOR', text: 'The Crusher is scrap. The Chain Warden is in the river.', malgor: 'attention' },
@@ -96,7 +96,7 @@ export const CUTAWAYS = {
       { who: 'VAURATH', text: 'Take them. Every man behind the iron. Let the Oath Keepers break themselves on it.', king: 'point', malgor: 'salute' },
       { who: 'CAPTAIN', text: 'My king, the men are afraid. They say the Oath Keepers cannot be killed...' },
       { act: 'kill' }, // unease, turned on his own: an ember bolt from his hand; the captain burns to ash where he stands
-      { who: 'VAURATH', text: 'Now they have something else to be afraid of.', king: 'loom', malgor: 'attention' },
+      { who: 'VAURATH', text: 'EVERY MAN CAN BE KILLED!!! MALGOR!! MEET THEM AT THE GATE! BRING ME THEIR HEADS!!', king: 'point', malgor: 'salute' }, // (Nick, 2026-12-13)
     ],
   },
   fear: {
@@ -107,14 +107,13 @@ export const CUTAWAYS = {
       { who: 'MESSENGER', text: 'My king... the gates are open. The Marshal...' },
       { act: 'table' },
       { act: 'helm' }, // the Iron Marshal's helm, dented and split, rolled across the floor to the foot of the dais
-      { who: 'VAURATH', text: 'Three times he begged me to let him ride. The one time I said yes, they killed him.', king: 'listen' },
+      { who: 'VAURATH', text: 'He begged me to let him ride. The one time I said yes, they killed him. Fucking idiot!', king: 'listen' },
       { act: 'gutter' }, // fear: the ember-fire gathers in his hand, shakes, and gutters out
       { who: 'MESSENGER', text: 'The town is burning, my king. The people are going over to them.' },
       { who: 'VAURATH', text: 'Then burn the prison wing. Every cell. Every soul.', king: 'point' },
       { who: 'MESSENGER', text: 'My king... those are the prisoners they came for...' },
-      { who: 'VAURATH', text: 'Yes. Let them climb my walls for ashes.', king: 'loom' },
       { act: 'doors' }, // the Keep's doors boom; the messenger runs; the fire comes back into his hand
-      { who: 'VAURATH', text: 'Let them come.' },
+      { who: 'VAURATH', text: 'Let them come. Let them fight over ashes!' },
     ],
   },
 };
@@ -247,6 +246,8 @@ export class CutawayScene extends Phaser.Scene {
     this.endWait = false;
     this.mapWait = false;
     this.crackDone = false;
+    // (a scene with no Malgor must not keep the last scene's, long destroyed: scene V crashed on it)
+    this.malgor = null;
   }
 
   create() {

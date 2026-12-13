@@ -39,13 +39,13 @@ console.log('Mill rescue: encounter-only timer, hold safety, kill stops clock, s
  // (Nick, 2026-10-24, in ChatGPT: he waits about six seconds so you can talk to him, then goes, calmer)
  st.story.updateNpcs([]);assert.equal(n.state,'free','He stays a moment after the landing to be spoken to');
  for(let i=0;i<n.freeFor;i++)st.story.updateNpcs([]);assert.equal(n.state,'fleeing','Then he leaves');
- const x0=n.x;for(let i=0;i<60;i++)st.story.updateNpcs([]);assert.equal(n.h,0);assert(x0-n.x>LEAP.sprint*.8,'He runs for his life');
+ const x0=n.x;for(let i=0;i<60;i++)st.story.updateNpcs([]);assert.equal(n.h,0);assert(n.x-x0>LEAP.sprint*.8,'He runs for his life, toward the church (Nick, 2026-12-13)');
 }
 {
- // at the lever the hangman asks for his last words, and Irvolino answers him (boxed, the fight goes on)
+ // at the lever Irvolino cries for help (boxed, the fight goes on)
  const {st,r}=setup();let said=null;
  for(let i=0;i<1300&&!said;i++){r.update();st.story.update();said=st.story.current?.beat.id==='millLastWords'?st.story.current.beat.lines[0]:null;}
- assert(said,'Irvolino answers the hangman');assert.equal(said[0],'MILLER');assert(r.clock<1260,'He answers before the final warning');
+ assert(said,'Irvolino cries for help');assert.equal(said[0],'MILLER');assert(r.clock<1260,'He answers before the final warning');
  console.log('Mill rescue: Irvolino answers the hangman before the drop.');
 }
 {

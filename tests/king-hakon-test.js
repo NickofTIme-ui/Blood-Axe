@@ -79,8 +79,8 @@ function setup(section = 0) {
   assert.equal(st.story.npc('hakon').state, 'dead', 'and still ends the same way');
 }
 {
-  // the church remembers the promise
+  // the church ends in Rurik's oath to his father (Nick's lines, 2026-12-13)
   const elder = STAGE_VILLAGE.story.find((b) => b.id === 'elder');
-  assert.match(elder.lines[0][1], /swore/);
+  assert.ok(elder.lines.some(([w, t]) => w === 'RURIK' && /oath/.test(t)));
 }
 console.log('King Hakon checks passed: holds the square out of sight, his pack never counts for the road, six kills each their own way, his name once, his son walks up, the held parting, the square waits for it, then he runs off; started past him, no wait; his death at the church can be pressed through.');

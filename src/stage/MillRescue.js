@@ -7,10 +7,10 @@ export const MILL={rope:1500,lastWords:1080,final:1260};
 // Cut free (Nick, 2026-10-24: from the cut until he's gone it has to look right), he is
 // drawn as himself from the first frame (view/NpcView.js, his 'irvolino-freed' sheet): the
 // ropes fall, he tears the noose off, drops to a knee, thanks Rurik, gets up. Then he turns
-// for the trees, crouches, jumps off the front of the block, lands hard and sprints away.
+// for the church (Nick, 2026-12-13), crouches, jumps off the front of the block, lands hard and sprints away.
 // FREED: [pose, frames] in his freed sheet (data/levelArt.js); LEAP: frames, and px.
 export const FREED=[['bound',6],['shed',12],['noose',16],['kneel',14],['thanks',18],['rise',10],['stand',10]];
-export const LEAP={up:FREED.reduce((a,[,f])=>a+f,0),crouch:9,air:30,land:10,dx:-48,to:392,peak:70,tilt:9,sprint:72};
+export const LEAP={up:FREED.reduce((a,[,f])=>a+f,0),crouch:9,air:30,land:10,dx:48,to:392,peak:70,tilt:9,sprint:72};
 // Where he works the drop, and how he fights for it (Nick, 2026-10-24: he hopped about the
 // yard and never fought). A hero who comes at him, or hurts him, gets the cleaver: the
 // butcher's own brain (entities/Enemy.js) takes him. With nobody on him he goes back up to
@@ -127,7 +127,7 @@ export class MillRescue {
       this.clock++;n.clock=this.clock;
       if(this.clock===1)this.say(BARKS.lever);
       if(this.clock===MILL.lastWords){n.helpAge=210;n.helpText='HE’S AT THE LEVER!';this.say(BARKS.lastWords);}
-      if(this.clock===MILL.lastWords+75)st.story.trigger('millLastWords'); // Irvolino answers him (data/stageVillage.js)
+      if(this.clock===MILL.lastWords+75)st.story.trigger('millLastWords'); // Irvolino cries for help (data/stageVillage.js)
       if(this.clock===MILL.final){this.say(BARKS.final,MILL.rope-MILL.final);st.world.events.emit('millWarning',{text:'HE’S PULLING THE LEVER!',final:true});}
       if(this.clock>=MILL.rope){this.fail();return;}
     }else{
@@ -157,8 +157,8 @@ export class MillRescue {
       let at=0;for(const [pose,f] of FREED){if(t<at+f){n.act=pose;break;}at+=f;}
       return;
     }
-    // turned for the trees: down into a crouch for the jump
-    n.dir=-1;n.actArt='irvolino-freed';
+    // turned for the church: down into a crouch for the jump
+    n.dir=1;n.actArt='irvolino-freed';
     const ground=T?Math.max(0,T.groundAt(L.x+LEAP.dx,LEAP.to)):0;
     const c=t-LEAP.up;
     if(c<LEAP.crouch){n.act='rise';n.squash=.06*Math.sin(Math.PI*c/LEAP.crouch);return;}

@@ -242,7 +242,7 @@ export const STAGE_KEEP = {
             'You chained people to your wheel and ground their lungs to ash.',
             'Every Ashen man who burned our homes came out of your furnace.',
           ],
-          last: 'The fire never asked who they were. Neither did I.',
+          last: 'The crucible has no memory! The fire never asked who they were. Neither did I.',
         },
         phases: [
           { id: 'reverse', at: 0.66, adds: ['thrall', 'thrall', 'thrall'], callout: 'HE CALLS HIS SLAVES!' },
@@ -569,18 +569,14 @@ export const STAGE_KEEP = {
   story: [
     {
       id: 'opening', on: 'start', hold: true, delay: 150,
-      lines: [
-        ['ORYN', 'The Black Keep. It makes its own sky.'],
-        ['VEXA', 'Look at its face. He had himself carved into it, sitting on his throne.'],
-        ['RURIK', 'Every road we walked ends here. No splitting up this time. All three of us, all the way to him.'],
-      ],
+      lines: [["ORYN", "The Black Keep. There it is."], ["VEXA", "Let's carve our way to the so-called KING."], ["RURIK", "OATHKEEPERS!! WITH ME!"]],
     },
     { id: 'postern', at: 600, if: 'saved:vincent', lines: [['VINCENT', '(from under the causeway) His doors are mine. I\'ll have the wicket open. Hold them on the bridge.']] },
     { id: 'shields', on: 'fight:causeway', lines: [['VOICE', '(drums, shields slamming together) HOLD THE CAUSEWAY!']] },
     { id: 'doors', on: 'clear:causeway', calm: true, lines: [['VEXA', 'No more running behind carts.'], ['ORYN', 'Then we go in the front.']] },
-    { id: 'muster', at: 2050, lines: [['ORYN', 'That\'s every man he has left.'], ['RURIK', 'Then this is the last time we do this.']] },
+    { id: 'muster', at: 2050, lines: [] },
     { id: 'bows', on: 'fight:muster', lines: [['VEXA', 'Crossbows on the balcony! Wreck them!']] },
-    { id: 'smoke', on: 'clear:muster', calm: true, lines: [['VEXA', 'The cells are up those stairs. I can smell the smoke from here.']] },
+    { id: 'smoke', on: 'clear:muster', calm: true, lines: [["ORYN", "That's the last of his men."], ["RURIK", "There's still work to be done."]] },
     { id: 'cells', at: 3760, lines: [['RURIK', 'He\'s burning them in their cells. Get them out!']] },
     { id: 'cellOpen', on: 'rescued:cellsLow', lines: [['VOICE', '(from the cell) Oath Keepers? You came all this way?'], ['RURIK', 'We said we would. Get down the far stair.']] },
     { id: 'ilse', on: 'rescued:ilse', lines: [['ILSE', 'Rurik! My father... is he alive?'], ['RURIK', 'Hale\'s alive. He\'s waiting for you.']] },
@@ -591,11 +587,7 @@ export const STAGE_KEEP = {
     { id: 'fall', on: 'clear:scaffold', calm: true, lines: [['VEXA', 'The whole wing is going!'], ['RURIK', 'Then down the stair. It\'s the one way he didn\'t want us to go.']] },
     {
       id: 'forge', at: 6960, calm: true, hold: true,
-      lines: [
-        ['ORYN', 'It goes down further than it goes up.'],
-        ['VEXA', 'Look at them. Chained to the furnace. They breathe it in down here until they stop being people.'],
-        ['RURIK', 'That\'s what they were taking ours for. The men who burned our homes were somebody\'s homes once.'],
-      ],
+      lines: [["ORYN", "It goes down further than it goes up."], ["VEXA", "Chained to the furnace... breathing the ash and cinder until their souls burn away. Until there's nothing human left."], ["RURIK", "That's what they raided our homes for. Not the labour, Vexa... for fuel."], ["RURIK", "The monsters that burned our villages were someone's children once. Broken, burned, and reforged into beasts."]],
     },
     { id: 'buckets', at: 7150, lines: [['ORYN', 'The buckets run back to the fire. Keep moving or you go in with the ore!']] },
     { id: 'chained', on: 'rescued:forge', lines: [['VOICE', '(the forge\'s chained, coughing) The Forgemaster... he works us till we drop. Stop him.']] },
@@ -613,12 +605,12 @@ export const STAGE_KEEP = {
     { id: 'shaft', on: 'clear:root', calm: true, lines: [['VEXA', '(looking up the shaft) Oh, no.'], ['RURIK', 'Get on.']] },
     { id: 'hoist', at: 11900, lines: [['ORYN', 'The ore hoist. It goes all the way to the top. So does the fire.']] },
     { id: 'floors', on: 'fight:spire', lines: [['VOICE', '(the hoist lurching, rising; the first floor coming down past it, full of men)']] },
-    { id: 'banner', at: 12600, lines: [['RURIK', '(cutting a banner down as it passes) That one\'s ours. He keeps the banners of every town he burned.']] },
-    { id: 'voice', on: 'clear:spire', calm: true, lines: [['VAURATH', '(from far above) You climb toward me as if it were a mercy.']] },
-    { id: 'top', on: 'clear:spire', calm: true, lines: [['VOICE', '(the hoist slamming into its stops; wind; the whole valley below)'], ['ORYN', 'You can see home from here.']] },
+    { id: 'banner', at: 12600, lines: [["RURIK", "Look. The banners of every village he burned... And there. That one's ours."]] },
+    { id: 'voice', on: 'clear:spire', calm: true, lines: [] },
+    { id: 'top', on: 'clear:spire', calm: true, lines: [] },
     { id: 'guard', on: 'boss:crown', lines: [['VOICE', '(two knights in black and gold, drawing together) For the Crown.']] },
     { id: 'guardGrief', on: 'twin:crown', lines: [['VOICE', '(the last knight, alone) I\'ll hold this door alone, then.']] },
-    { id: 'run', on: 'enter:span', lines: [['ORYN', 'It\'s all coming down!'], ['RURIK', 'Not before he does. RUN!']] },
+    { id: 'run', on: 'enter:span', lines: [["RURIK", "TO THE THRONE ROOM! RUN, NOW!"]] },
     {
       id: 'doorsThrone', at: 15780, calm: true, hold: true,
       lines: [
@@ -642,12 +634,7 @@ export const STAGE_KEEP = {
     { id: 'last', on: 'phase:throne:last', lines: [['VOICE', '(the colossus coming apart; the Keep falling into its own forge)']] },
     {
       id: 'oathKept', on: 'clear:throne', calm: true, hold: true,
-      lines: [
-        ['VOICE', '(the Keep coming down behind them, into its own fire)'],
-        ['ORYN', 'It\'s over.'],
-        ['VEXA', 'Let\'s go home.'],
-        ['RURIK', 'We stand for our people. We stand for our home. The oath is kept.'],
-      ],
+      lines: [["VOICE", "(the Keep coming down behind them, into its own fire)"], ["ORYN", "Vaurath is gone. His throne's nothing but embers."], ["VEXA", "Our dead can finally rest. Let's go home."], ["RURIK", "Every debt paid in blood and iron. The oath is kept."]],
     },
   ],
 };

@@ -4835,7 +4835,7 @@ test('ascent: the bombardment: stones land near the hero, hurt both sides, never
   assert(land2.every((s) => s.x < 5100 - 150 || s.x > 5400 + 150), `none by the gorge (${land2.map((s) => Math.round(s.x))})`);
 });
 
-test('ascent: the shelter: the miners are safe once the men on them are dead; Hilde knows her brother is at the battery (if she was saved)', () => {
+test('ascent: the shelter: the miners are safe once the men on them are dead; their cry is all they say (Nick, 2026-12-13)', () => {
   const { world, p, st, run } = ascentSetup(ASC_SEC('shelter'), { x: 3700, z: 440, opts: { saved: ['hilde'] } });
   p.invincible = true;
   for (const b of st.story.beats) if (['shelter', 'hilde'].includes(b.id)) b.fired = false;
@@ -4844,7 +4844,7 @@ test('ascent: the shelter: the miners are safe once the men on them are dead; Hi
   run(60 * 30, () => {killFoes(world);acceptNpcInvitations(st);});
   assert(st.story.rescued.has('shelter'), 'defended');
   run(60 * 20, () => acceptNpcInvitations(st));
-  assert(beats.includes('shelter') && beats.includes('hilde'), `their lines (${beats})`);
+  // (their thank-you lines were cut: Nick, 2026-12-13; only the pinned miners' cry is left)
 });
 
 test('ascent: Siege Commander Orsk has the Keep fire on his own camp at two thirds, and goes berserk at one third', () => {
@@ -4970,24 +4970,16 @@ test('wood: asked, Nicholas holds a real conversation at the blocked road, and t
   const pg = STAGE_WOOD.npcs.find((n) => n.id === 'pilgrim');
   const { st, c, run } = woodSetup(WOOD_SEC('pass'), { x: pg.x - 30, z: pg.z });
   const beat = st.story.beats.find((b) => b.id === 'pilgrim');
-  assert(beat.hold && beat.lines.length >= 8, `a held scene, not collapsed to one line (${beat.lines.length})`);
-  assert(['RURIK', 'VEXA', 'ORYN'].every((h) => beat.lines.some(([w]) => w === h)), 'the Oath Keepers answer him');
-  assert(beat.lines.some(([, t]) => /far side/.test(t)) && beat.lines.some(([, t]) => /mine/.test(t)), 'the mine, and his promise');
+  // (Nick's storyboard rewrite, 2026-12-13: four lines, Nicholas and Rurik)
+  assert(beat.hold && beat.lines.length >= 4, `a held scene, not collapsed to one line (${beat.lines.length})`);
+  assert(beat.lines.some(([w]) => w === 'RURIK'), 'Rurik answers him');
+  assert(beat.lines.some(([, t]) => /far side/.test(t)) && beat.lines.some(([, t]) => /Hollow Mountain/.test(t)), 'the mountain, and his promise');
   for (const b of st.story.beats) if (b.id === 'pilgrim') b.fired = false;
   run(60);
   c.script = { [c.t + 1]: ['padUp'] };
   run(30);
   assert(st.story.current?.beat.id === 'pilgrim', 'asked, the scene opens');
-  const turn = st.story.beats.find((b) => b.id === 'turn');
-  st.story.done.add('pilgrim');
-  turn.fired = false;
-  st.story.fire(turn);
-  assert(turn.lines.some(([, t]) => /Just as he said/.test(t)) && !turn.lines.some(([, t]) => /^Buried/.test(t)), 'talked: the turn remembers him');
-  const other = woodSetup(WOOD_SEC('pass'), { x: pg.x - 30, z: pg.z }).st.story;
-  const t2 = other.beats.find((b) => b.id === 'turn');
-  t2.fired = false;
-  other.fire(t2);
-  assert(t2.lines.some(([, t]) => /^Buried/.test(t)) && !t2.lines.some(([, t]) => /Just as he said/.test(t)) && t2.lines.length === 3, 'never asked: the old lines');
+  // (the turn scene is silent now: Nick, 2026-12-13)
 });
 
 test('wood: at the blocked road it is only Nicholas and the Oath Keepers (Nick, 2026-11-24): none of the freed gather there', () => {

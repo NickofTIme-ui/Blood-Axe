@@ -328,21 +328,18 @@ export const STAGE_MINE = {
   story: [
     {
       id: 'opening', on: 'start', hold: true, delay: 150,
-      lines: [
-        ['ORYN', 'The old mine. The tracks go in, and nothing comes out.'],
-        ['VEXA', 'A side gallery. Oryn and I will find another way.'],
-        ['RURIK', 'I follow the tracks. Whoever they chained down here comes out.'],
-      ],
+      lines: [["ORYN", "The old mine. The tracks go in, and nothing comes out."], ["VEXA", "A side gallery. Oryn and I will find another way."], ["RURIK", "We will follow the tracks. Whoever they chained down here comes out."]],
     },
     { id: 'pounding', at: 700, calm: true, lines: [['RURIK', 'Hear that? Something big, deeper in. Pounding the rock.']] },
-    { id: 'hammers', at: 1440, lines: [['VOICE', '(hammers on rock, a whip cracking) Faster, you dogs! The King wants his iron!']] },
-    { id: 'tobin', on: 'rescued:tobin', lines: [['TOBIN', 'Forty days in the dark... Bless you.']] },
-    { id: 'hilde', on: 'rescued:hilde', lines: [['HILDE', 'They took my brother up the cliff road, to haul for their catapults. Find him.']] },
+    { id: 'hammers', at: 1440, lines: [] },
+    { id: 'tobin', on: 'rescued:tobin', lines: [["TOBIN", "Oathkeepers! By the GODS! Bless you!"]] },
+    { id: 'hilde', on: 'rescued:hilde', lines: [] },
     { id: 'miners', on: 'rescued:miners', lines: [['MINER', 'Out, lads! Toward the light, and don\'t stop!']] },
     { id: 'shaft', at: 2900, calm: true, lines: [['VEXA', '(echoing from far off) The gate below hangs on a counterweight. Break the chain!']] },
-    { id: 'pip', on: 'rescued:pip', lines: [['PIP', 'They cut the lift and left me! I\'ll take the back ladder. Go!']] },
+    { id: 'pipCry', at: 3150, lines: [['PIP', 'HEEELP!']] }, // (Nick, 2026-12-13: all Pip says)
+    { id: 'pip', on: 'rescued:pip', lines: [] },
     { id: 'river', at: 4400, calm: true, lines: [['ORYN', '(from the dark) There\'s a river under the mountain. Fall in and it keeps you.']] },
-    { id: 'warden', on: 'boss:river', lines: [['WARDEN', 'Every chain in this mountain is mine. I will find one for you.']] },
+    { id: 'warden', on: 'boss:river', lines: [["WARDEN", "Every chain in this mountain is mine. The ones who drop go up to the Keep's forge... and come back ASHEN."]] },
     { id: 'wardenChains', on: 'phase:river:chains', lines: [['WARDEN', 'Up, ghouls! Drag them to the water!']] },
     { id: 'hall', at: 5880, calm: true, lines: [['ORYN', '(from above) Something big in the next hall. Kneel at the shrine. You\'ll need it.']] },
     { id: 'crusher', at: 6150, lines: [['OVERSEER', 'Stoke the furnace! Let them meet the Crushers!']] },
@@ -354,7 +351,7 @@ export const STAGE_MINE = {
     { id: 'leap', at: 10000, lines: [['VOICE', '(the whole mountain groaning) It\'s all coming down! Faster!']] },
     { id: 'passageCry', at: 10300, lines: [['VOICE', 'Here! Behind the rocks! We\'re trapped!']] },
     { id: 'passage', on: 'rescued:passage', lines: [['MINER', 'Daylight! I see daylight! Go, go!']] },
-    { id: 'gathered', at: 11160, calm: true, if: 'rescued:tobin', lines: [['TOBIN', 'Every man who walks out of that mountain walks out because of you.']] },
+    { id: 'gathered', at: 11160, calm: true, if: 'rescued:tobin', lines: [["TOBIN", "Thank you, Oathkeepers. We are only here because of you."]] },
     {
       id: 'daylight', at: 11300, calm: true, hold: true,
       lines: [

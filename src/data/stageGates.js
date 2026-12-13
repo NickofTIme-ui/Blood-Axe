@@ -929,20 +929,7 @@ export const STAGE_GATES = {
       "on": "start",
       "hold": true,
       "delay": 150,
-      "lines": [
-        [
-          "ORYN",
-          "The Iron Gates. Shut. And every bow in his army on that wall."
-        ],
-        [
-          "VEXA",
-          "He shut them on his own men. Hear them hammering?"
-        ],
-        [
-          "RURIK",
-          "Men with nothing left fight hardest. There's a sally port under the east tower. Find it. I'll clear the road."
-        ]
-      ]
+      "lines": [["VEXA", "He shut the gates on his own men."]]
     },
     {
       "id": "stones",
@@ -968,12 +955,7 @@ export const STAGE_GATES = {
       "id": "shut",
       "on": "clear:field",
       "calm": true,
-      "lines": [
-        [
-          "VEXA",
-          "(from the tower's foot) He left them out here to die in our way. Sally port's open. In!"
-        ]
-      ]
+      "lines": [["VEXA", "He left them out here to die. Let's grant his wish."]]
     },
     {
       "id": "pitch",
@@ -1021,28 +1003,7 @@ export const STAGE_GATES = {
       "id": "vincent",
       "on": "rescued:vincent",
       "hold": true,
-      "lines": [
-        [
-          "VINCENT",
-          "They locked me up for opening the gate."
-        ],
-        [
-          "VINCENT",
-          "I built the scorpions for the old royal house. The Ashen butchered them, took the castle, and turned my engines on your villages."
-        ],
-        [
-          "VINCENT",
-          "Time I turned one back on them."
-        ],
-        [
-          "RURIK",
-          "Can you open it again?"
-        ],
-        [
-          "VINCENT",
-          "The winch is inside. Cut both chains. I'll cover you."
-        ]
-      ]
+      "lines": [["VINCENT", "My name's Vincent. They locked me up for opening the gates."], ["VINCENT", "I built the scorpions for the old royal house. The Ashen butchered them, took the castle, and turned my engines on your villages."], ["VINCENT", "Time I turned one back on those savages!"], ["RURIK", "Can you open it again?"], ["VINCENT", "The winch is inside. Cut both chains. I'll cover you."]]
     },
     {
       "id": "winchRoom",
@@ -1256,34 +1217,19 @@ export const STAGE_GATES = {
     {
       "id": "townsfolk",
       "on": "rescued:townsfolk",
-      "lines": [
-        [
-          "TOWNSMAN",
-          "He told us you were monsters. Monsters don't stop for us."
-        ]
-      ]
+      "lines": []
     },
     {
       "id": "granary",
       "on": "rescued:granary",
-      "lines": [
-        [
-          "REEVE",
-          "We were his people. He burned us anyway. End him."
-        ]
-      ]
+      "lines": []
     },
     {
       "id": "oath",
       "on": "clear:town",
       "calm": true,
       "unless": "lost:townsfolk",
-      "lines": [
-        [
-          "RURIK",
-          "His people or ours. Whoever harms them answers to us."
-        ]
-      ]
+      "lines": [["RURIK", "He will answer to us..."]]
     },
     {
       "id": "shrine",
@@ -1299,16 +1245,7 @@ export const STAGE_GATES = {
     {
       "id": "malgor",
       "on": "boss:marshal",
-      "lines": [
-        [
-          "MALGOR",
-          "Three times I asked him for your heads. Three times he refused me."
-        ],
-        [
-          "MALGOR",
-          "Today he gave me the gates. Come. Nothing passes me."
-        ]
-      ]
+      "lines": [["MALGOR", "I've waited for this moment, Oathkeepers. To put your heads on a stake!"], ["MALGOR", "Today, I'm afraid, is your last. Come. Nothing passes me."], ["RURIK", "Today, Malgor, you meet the gods!"]]
     },
     {
       "id": "walls",

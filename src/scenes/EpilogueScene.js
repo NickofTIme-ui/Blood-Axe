@@ -28,14 +28,16 @@ export function epilogueBeats(n = 0) {
   return [
     { pic: 'fall' },
     { who: 'VOICE', text: 'The Black Keep slid down into its own forge. The ash sky tore open, and dawn came for the first time in years.' },
-    { who: 'ORYN', text: 'Look. The sky. It\'s only a sky again.' },
-    { who: 'VEXA', text: 'Every chain in that place just broke at once.' },
+    // (Nick's storyboard notes, 2026-12-13)
+    { who: 'ORYN', text: 'Look up. The ash is breaking... the first real sunlight these valleys have seen in years.' },
+    { who: 'VEXA', text: 'The forge is dead, and every chain in that fortress just shattered with it. He\'s finally gone.' },
+    { who: 'RURIK', text: 'Let the Keep bury him. We\'ve got a village to rebuild.' },
     { pic: 'home' },
     { who: 'VOICE', text: `Spring came to the village that burned. ${home}` },
-    { who: 'VEXA', text: 'You know they\'ll want a statue.' },
-    { who: 'RURIK', text: 'Let them build a wall instead. And a school.' },
-    { who: 'ORYN', text: 'And if another crown comes up that road?' },
-    { who: 'RURIK', text: 'Then it finds us here.' },
+    { who: 'VEXA', text: 'You know they\'re going to want to build us a statue.' },
+    { who: 'RURIK', text: 'After what we just fought? No more statues. Let them build a wall instead.' },
+    { who: 'ORYN', text: 'And if another crown comes marching up that road?' },
+    { who: 'RURIK', text: 'Then it finds us waiting.' },
     { oath: true },
   ];
 }
@@ -146,7 +148,7 @@ export class EpilogueScene extends Phaser.Scene {
     const title = this.add.text(W / 2, H * 0.56, 'THE OATH IS KEPT', { fontFamily: FONT.display, fontSize: '46px' }).setOrigin(0.5).setStroke('#000000', 7).setAlpha(0);
     title.setLetterSpacing?.(8);
     epicFill(title, ['#fff4d8', '#e0b060', '#6a4010']);
-    const thanks = this.add.text(W / 2, H * 0.72, 'THANK YOU FOR PLAYING  ·  BLOOD AXE: OATH OF VENGEANCE', { fontFamily: FONT.display, fontSize: '16px', color: '#c8b890' }).setOrigin(0.5).setStroke('#000000', 4).setAlpha(0);
+    const thanks = this.add.text(W / 2, H * 0.72, 'THANK YOU FOR PLAYING  ·  THE OATHKEEPERS', { fontFamily: FONT.display, fontSize: '16px', color: '#c8b890' }).setOrigin(0.5).setStroke('#000000', 4).setAlpha(0);
     this.end.add([shade, ...said, title, thanks]);
     this.end.setAlpha(1);
     shade.setAlpha(0);

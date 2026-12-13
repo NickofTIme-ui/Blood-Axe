@@ -485,7 +485,7 @@ export const STAGE_WOOD = {
     { id: 'wagon', on: 'rescued:convoy', lines: [['PRISONER', 'Wheel\'s smashed! Out, all of you! Run!']] },
     { id: 'wagon-lost', on: 'lost:convoy', calm: true, lines: [['RURIK', 'Gone. We\'ll find you at the Keep. I swear it.']] },
     { id: 'kennels', at: 7300, calm: true, lines: [['ORYN', 'Kennels. The Houndmaster runs this convoy. Kneel at the shrine, then put him down.']] },
-    { id: 'houndmaster', on: 'boss:kennels', lines: [['HOUNDMASTER', 'Oath Keepers. Good. My dogs haven\'t eaten in days.']] },
+    { id: 'houndmaster', on: 'boss:kennels', lines: [["HOUNDMASTER", "Oathkeepers. Good. My dogs haven't eaten in days."], ["RURIK", "You sick bastard! Time to pay for your crimes!"]] },
     { id: 'pack', on: 'phase:kennels:pack', lines: [['HOUNDMASTER', 'Up, my beauties! Pull them down!']] },
     { id: 'frenzy', on: 'phase:kennels:frenzy', lines: [['HOUNDMASTER', 'Then I\'ll feed you to them by hand!']] },
     { id: 'broken', on: 'broken:kennels', lines: [['HOUNDMASTER', 'No... not the last of them. Not my dogs...']] },
@@ -498,31 +498,11 @@ export const STAGE_WOOD = {
     // Shattered Ascent ("I said I'd find you on this side") and dies keeping ("the first time it mattered").
     {
       id: 'pilgrim', calm: true, hold: true,
-      lines: [
-        ['NICHOLAS', 'Easy. I\'m no Ashen. Just an old man they left for the crows.'],
-        ['RURIK', 'Who did this to you?'],
-        ['NICHOLAS', 'The convoy. They wanted a guide over the pass. I said no. They asked again with their boots.'],
-        ['NICHOLAS', 'Then they brought the mountain down on the road behind them. So nobody could follow.'],
-        ['VEXA', 'And the prisoners?'],
-        ['NICHOLAS', 'Into the old mine. Hollow Mountain. The King has folk in chains down there, digging his iron.'],
-        ['ORYN', 'Then we follow them in.'],
-        ['NICHOLAS', 'Thirty years I\'ve led folk over this mountain. Never asked where they were going. Never looked back.'],
-        ['NICHOLAS', 'I\'m looking now. The name\'s Nicholas. I\'ll take the goat paths round and meet you on the far side.'],
-        ['RURIK', 'You can barely stand.'],
-        ['NICHOLAS', 'I\'ve crossed it with worse. Go. Before they bury that road too.'],
-      ],
+      lines: [["NICHOLAS", "OATHKEEPERS! They brought the mountain down on the road behind them, so nobody could follow."], ["RURIK", "That's fine. We aren't going over the mountain, we're going through it. The Ashen took some of our people in there, in chains, as slaves."], ["NICHOLAS", "I'm Nicholas. You're going to need help finding your way once you reach the other side. I'll take the goat paths round and meet you on the far side."], ["RURIK", "Oathkeepers, into the Hollow Mountain! Let's free our people!"]],
     },
     {
       id: 'turn', at: 8780, calm: true, hold: true,
-      lines: [
-        // (they never asked him)
-        ['VEXA', 'Buried. They\'d sooner bury the road than face us.', { unless: 'done:pilgrim' }],
-        ['ORYN', 'The tracks turn into the mountain.', { unless: 'done:pilgrim' }],
-        // (they heard him out)
-        ['VEXA', 'Stubborn old goat. I like him.', { if: 'done:pilgrim' }],
-        ['ORYN', 'The tracks turn into the mountain. Just as he said.', { if: 'done:pilgrim' }],
-        ['RURIK', 'Then we go under it.'],
-      ],
+      lines: [["VOICE", "", {"minFrames": 45, "autoAdvance": true}]],
     },
   ],
 

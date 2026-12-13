@@ -22,7 +22,7 @@ for(let i=0;i<600;i++){
 assert(mourners.every(n=>n.mourning),'Survivors stay in mourning around Hakon');
 const farewell=st.story.beats.find(b=>b.id==='elder');
 assert.equal(farewell.npcTalkFor,'hakon','Talk invitation belongs to Hakon, not a reacting villager');
-assert(farewell.lines.some(l=>l[0]==='MIRA')&&farewell.lines.some(l=>l[0]==='MILLER'),'Mira and Irvolino react');
+assert(farewell.lines.some(l=>l[0]==='MILLER'),'Irvolino speaks for the mourners (Nick, 2026-12-13)');
 assert(farewell.lines.findIndex(l=>l[2]?.flag==='oathkeeper')<farewell.lines.findIndex(l=>l[2]?.moment==='fatherDies'));
 assert(farewell.lines.some(l=>l[2]?.moment==='fatherRest'&&l[2].minFrames>=300),'Dead-father art holds after the sword reveal');
 console.log('Farewell continuity: same survivors walk into a persistent mourning huddle; Hakon invitation, reactions and aftermath hold.');

@@ -508,12 +508,12 @@ export const STAGE_VILLAGE = {
     {
       id: 'barn', name: 'Irvolino', x: 4860, z: 296, pose: 'irvolino', art:'irvolino', rescue: 'execution', section:'mill',
       freeFor: 360, sprint: 72,
-      flee: { x: 4400, z: 510 }, gather: { x: 8660, z: 330 },
+      flee: { x: 5900, z: 510 }, gather: { x: 8660, z: 330 }, // (off toward the church: Nick, 2026-12-13)
     },
     {id:'elsbeth',name:'Elsbeth',x:5330,z:296,pose:'elsbeth',art:'elsbeth',gather:{x:8660,z:330}},
     // (crowd: each of the nine has his own painted look, no two the same: Nick, 2026-10-23)
-    {id:'mill-villagers',crowd:['villager','prisoner-hilde','elder'],name:'The mill villagers',x:5500,z:296,pose:'group',people:3,rescue:'wreckage',tag:'barn',savedAs:'All nine villagers',flee:{x:5620,z:510}},
-    {id:'barn-west',crowd:['prisoner-a','prisoner-tobin','prisoner-bram'],name:'The barn families',x:BARN_WEST,z:300,pose:'group',people:3,rescue:'wreckage',tag:'barn',savedAs:'All nine villagers',flee:{x:5410,z:500}},
+    {id:'mill-villagers',crowd:['villager','captive','elder'],name:'The mill villagers',x:5500,z:296,pose:'group',people:3,rescue:'wreckage',tag:'barn',savedAs:'All nine villagers',flee:{x:5620,z:510}},
+    {id:'barn-west',crowd:['prisoner-a','villager','elder'],name:'The barn families',x:BARN_WEST,z:300,pose:'group',people:3,rescue:'wreckage',tag:'barn',savedAs:'All nine villagers',flee:{x:5410,z:500}},
     {id:'barn-east',crowd:['prisoner-c','captive','prisoner-b'],name:'The barn hands',x:BARN_EAST,z:300,pose:'group',people:3,rescue:'wreckage',tag:'barn',savedAs:'All nine villagers',flee:{x:5680,z:480}},
     { id: 'horses', name: 'the horses', x: 6380, z: 294, pose: 'horses', rescue: 'wreckage', tag: 'stables', flee: null },
     { id: 'stable-master', name: 'Stable master', x: 6130, z: 350, stableMaster: true, warningAt: 5860 },
@@ -530,18 +530,20 @@ export const STAGE_VILLAGE = {
       // the Ashen line; the silent third line is Varek's mace coming down on the villager
       id: 'opening', on: 'start', hold: true, delay: 150, // (after the section's title card)
       lines: [
-        ['RURIK', 'Stand down! Your slaughter ends here!'],
-        ['VAREK', "Oathkeepers... You're too late to save anyone."],
+        // (Nick's storyboard notes, 2026-12-13)
+        ['RURIK', 'Varek, you BASTARD! Your slaughter ENDS HERE!!'],
+        ['VAREK', "OATHKEEPERS!? You're too late to save anyone!"],
         ['VAREK', '', { moment: 'openingStrike', minFrames: 84, autoAdvance: true }],
-        ['VAREK', 'Cut them down!'],
+        ['VAREK', 'KILL THEM!!!'],
       ],
     },
     {
       id: 'hale', calm: true, // (fired by talking to him)
       lines: [
-        ['HALE', 'Oath Keepers? They said the ford took you.'],
-        ['HALE', 'Ashen men, at dusk. Their captain laughed while the roofs burned.'],
-        ['HALE', 'Some are still in the square. Go.'],
+        ['HALE', 'Oathkeepers! Thank the GODS! HELP US!!!'],
+        ['HALE', 'Ashen savages are SLAUGHTERING our people!!!'],
+        // (Ilse, his daughter, is found in the Black Keep's cells: data/stageKeep.js; set up here, Nick 2026-12-13)
+        ['HALE', 'They took my daughter Ilse! Dragged her off in chains with the others!'],
       ],
     },
     // THE KING (Nick, 2026-11-04): his father holding the square alone; the two are torn,
@@ -552,32 +554,30 @@ export const STAGE_VILLAGE = {
       lines: [
         // (Nick's own lines, 2026-11-23: "way too long... a massive savage attack. Tighten
         // banter. The king's doling out orders. He is fierce.")
-        ['RURIK', "Father! You're still standing!", { minFrames: 60 }],
-        ['KING', "Son, you and your fellow Oathkeepers: save who's left. To the church!", { moment: 'kingLook', minFrames: 100 }],
-        ['KING', 'Mira and her boy are pinned at the well—go!', { moment: 'kingPoint', minFrames: 100 }],
-        ['KING', "I'll get the survivors to the church. Meet me there.", { moment: 'kingSwear', minFrames: 120 }],
-        ['RURIK', 'On my life, I swear it.', { minFrames: 60 }],
-        ['KING', 'Hold to your oath!', { moment: 'kingGo', minFrames: 80 }],
+        // (Nick's storyboard notes, 2026-12-13)
+        ['RURIK', 'FATHER!', { minFrames: 60 }],
+        ['KING', "Son! You and the Oathkeepers must save who's left! We will regroup at the church!", { moment: 'kingLook', minFrames: 110 }],
+        ['KING', "Mira and the boy are pinned at the well. GO NOW! I'll get the survivors to the church. Meet me there!", { moment: 'kingPoint', minFrames: 130 }],
+        ['RURIK', 'On my life, I swear it.', { moment: 'kingSwear', minFrames: 70 }],
+        ['KING', 'HOLD YOUR OATH!!!', { moment: 'kingGo', minFrames: 80 }],
       ],
     },
     {
-      id: 'mira', on: 'rescued:mira', calm: true,
+      // (Nick, 2026-12-13: held, and she stays at the well till it's said: stage/WellRescue.js)
+      id: 'mira', on: 'rescued:mira', calm: true, hold: true,
       lines: [
         // (the well's set piece, stage/WellRescue.js: said with her boy in her arms)
-        ['MIRA', 'They chained my husband and dragged him north. To the castle.'],
-        ['MIRA', "We'll wait at the north gate. Bring him home."],
+        ['MIRA', 'They chained my husband with the others and dragged them north.'],
+        ['MIRA', 'Please help us, Oathkeepers!'],
       ],
     },
-    { id: 'roofs', at: 2880, calm: true, lines: [['VEXA', '(from across the village) Square\'s clear! Take the roofs, the lanes are burning!']] },
     { id: 'arrows', at: 2960, lines: [['RURIK', 'Archers, by the mill. Keep moving. We\'ll pay them a visit.']] },
-    { id: 'tamCry', at: 3300, lines: [['TAM', 'Up here! The ladder burned!']] },
-    { id: 'tam', on: 'rescued:tam', lines: [['TAM', 'I told them you\'d come. I can climb down the back. Go!']] },
     { id: 'millSilenced', on: 'broken:millArchers', lines: [['RURIK', 'No more arrows from the mill.']] },
     { id: 'barnCry', at: 4900, lines: [['VOICE', 'The barn! They\'ve barred us in!']] },
     // Irvolino's lines (Nick's QA, 2026-10-24: rewritten again, in ChatGPT)
-    { id: 'millLastWords', on: 'millLastWords', lines: [['MILLER', 'Tell your king the miller didn’t beg.']] },
-    { id: 'barn', on: 'rescued:barn', npcTalkFor: 'barn', lines: [['MILLER', 'Rurik! I owe you my neck. I’m heading to the church.']] },
-    { id: 'cinder', lines: [['CINDER', 'You broke the ranks. You will not break me.']] },
+    { id: 'millLastWords', on: 'millLastWords', lines: [['MILLER', 'AAGH! HELP!']] },
+    { id: 'barn', on: 'rescued:barn', npcTalkFor: 'barn', lines: [['MILLER', 'Thank you, Oathkeepers! I’m heading to the church.']] },
+    { id: 'cinder', lines: [['CINDER', 'Oathkeepers! I\'m going to stomp your limp little bodies through the earth!']] },
     { id: 'shrine', at: 7190, calm: true, lines: [['ORYN', '(from across the village) Their captain\'s in the longhall. Kneel at the shrine. Then end him.']] },
     {
       id: 'captain', on: 'boss:hall',
@@ -598,35 +598,28 @@ export const STAGE_VILLAGE = {
       lines: [
         // (Nick's pass, 2026-10-23)
         // (he swore to meet his father here: King Hakon, met in the square, stage/KingHakon.js)
-        ['RURIK', "Father! I'm here. I came, like I swore.", {moment:'fatherFound',minFrames:150}],
-        ['HAKON', 'I knew you would. The children are inside. Every one of them.', {minFrames:180}],
-        ['HAKON', "Take the sword. I can't hold it.", {flag:'oathkeeper',moment:'swordOffered',minFrames:150}],
-        ['RURIK', "Then I'll hold it for both of us.", {minFrames:150}],
-        ['HAKON', 'It was forged in the first fire. Any other hand, it is only steel.', {minFrames:180}],
-        ['HAKON', 'In ours, it burns. Our blood wakes it. Call, and the fire will answer.', {minFrames:180}],
-        ['RURIK', "I don't know how.", {minFrames:120}],
-        ['HAKON', 'You will. Let it burn for them, never for yourself.', {minFrames:180}],
-        ['HAKON', 'Let me look at you.', {minFrames:180}],
-        ['RURIK', 'Father?', {moment:'fatherDies',minFrames:240}],
+        // (Nick's storyboard notes, 2026-12-13: Hakon's charge and Rurik's oath, then Irvolino)
+        ['RURIK', "Father! I'm here.", {moment:'fatherFound',minFrames:150}],
+        ['HAKON', 'Son. This attack on our people was vicious. We have lost many... but not all. There is still hope.', {minFrames:200}],
+        ['HAKON', "Take Graveoath. It's your birthright.", {flag:'oathkeeper',moment:'swordOffered',minFrames:150}],
+        ['HAKON', 'You must learn to harness its power. As my son, only you can do this.', {minFrames:180}],
+        ['HAKON', 'Deliver justice to these evil monsters. Root and stem, they must be ripped up and destroyed from this world.', {minFrames:200}],
+        ['HAKON', 'King Vaurath and his generals must be put to the sword for what they have done.', {minFrames:180}],
+        ['HAKON', 'My time has come... Swear it to me, and it will be done.', {minFrames:180}],
+        ['RURIK', 'Father, you have my oath. Those who have committed these atrocities will be dealt with the old way. Our ways.', {moment:'fatherDies',minFrames:240}],
         ['VOICE', '', {moment:'mourning',minFrames:300,autoAdvance:true}],
-        ['RURIK', 'I should have been here.', {minFrames:180}],
-        ['ORYN', 'We can wait.', {minFrames:150}],
-        ['MIRA', 'He put himself between them and my son.', {if:'rescued:mira',minFrames:150}],
-        ['MILLER', "Let us carry him, Rurik. You've carried enough tonight.", {if:'rescued:barn',minFrames:180}],
-        ['ELSBETH', "He won't be left here. Hale and I will carry him.", {if:'rescued:elsbeth',minFrames:180}],
-        ['RURIK', 'Give me a moment.', {minFrames:180}],
-        ['VOICE', '', {minFrames:180,autoAdvance:true}],
-        ['RURIK', "I'll carry it, Father.", {moment:'swordRaised',minFrames:210}],
+        ['MILLER', 'We will carry him into the church, and try to give him the dignity he deserves.', {if:'rescued:barn',minFrames:180}],
+        ['MILLER', 'Rurik... with your father gone, that means you are...', {if:'rescued:barn',minFrames:150}],
+        ['HALE', 'We will carry him into the church, and try to give him the dignity he deserves.', {if:'lost:barn',minFrames:180}],
+        ['HALE', 'Rurik... with your father gone, that means you are...', {if:'lost:barn',minFrames:150}],
+        ['RURIK', 'No talk of that. These bastards will pay for this.', {minFrames:150}],
+        ['RURIK', 'OATHKEEPERS!! Prepare to march on the Black Keep. I demand the HEAD OF KING VAURATH!!', {moment:'swordRaised',minFrames:240}],
         ['VOICE', '', {moment:'fatherRest',minFrames:300,autoAdvance:true}],
       ],
     },
     {
       id: 'vow', at: 8900, after: 'elder', calm: true, hold: true, quick: true,
-      lines: [
-        ['HALE', "We'll carry him into the church. We'll look after him.", {minFrames:150}],
-        ['RURIK', 'Thank you.', {minFrames:120}],
-        ['VEXA', 'We leave when you say.', {minFrames:150}],
-      ],
+      lines: [['VOICE', '', {minFrames:45,autoAdvance:true}]], // (Nick, 2026-12-13: nothing more after Rurik's demand; the beat stays as the church farewell's cue)
     },
   ],
 

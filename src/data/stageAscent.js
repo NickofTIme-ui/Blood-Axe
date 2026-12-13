@@ -918,22 +918,13 @@ export const STAGE_ASCENT = {
       "on": "start",
       "hold": true,
       "delay": 150,
-      "lines": [["VEXA", "The Keep. Right there across the gorge. Close enough to count its towers."], ["ORYN", "And his catapults on every height between us and it."], ["RURIK", "Take the high paths. I keep the road. If they want to stop us, they come through me."]]
+      "lines": [["VEXA", "The Keep. Right there across the gorge!"]]
     },
     {
       "id": "guide",
       "on": "start",
       "hold": false,
-      "lines": [
-        [
-          "NICHOLAS",
-          "The prisoners are up there. I know a way in."
-        ],
-        [
-          "RURIK",
-          "Stay close."
-        ]
-      ]
+      "lines": [["NICHOLAS", "More prisoners are up there! I'm taking you on the cut roads. This will surprise them!"]]
     },
     {
       "id": "horn",
@@ -974,12 +965,7 @@ export const STAGE_ASCENT = {
     {
       "id": "shelterCry",
       "at": 3200,
-      "lines": [
-        [
-          "VOICE",
-          "Help! Up here, under the rock! They have us pinned!"
-        ]
-      ]
+      "lines": [["MINER", "We are pinned down! The catapults!!"]]
     },
     {
       "id": "stones",
@@ -989,28 +975,18 @@ export const STAGE_ASCENT = {
     {
       "id": "shelter",
       "on": "rescued:shelter",
-      "lines": [
-        [
-          "MINER",
-          "We came up ahead of you and walked into their catapults. We'll hold here."
-        ]
-      ]
+      "lines": []
     },
     {
       "id": "hilde",
       "on": "rescued:shelter",
       "if": "saved:hilde",
-      "lines": [
-        [
-          "HILDE",
-          "You came for us again. My brother's up at the catapults. They've got him hauling stones."
-        ]
-      ]
+      "lines": []
     },
     {
       "id": "bridge",
       "at": 4900,
-      "lines": [["NICHOLAS", "The causeway's cracked through. Cross between the volleys and don't stop on it!"]]
+      "lines": [["NICHOLAS", "The catapults are firing at full strength now! Cross between volleys and don't stop!"]]
     },
     {
       "id": "battery",
@@ -1115,7 +1091,7 @@ export const STAGE_ASCENT = {
       "on": "clear:camp",
       "calm": true,
       "hold": true,
-      "lines": [["RURIK", "Nicholas. Stay with me. The miners can carry you down.", {"moment": "nicholasAttend", "minFrames": 70}], ["NICHOLAS", "Did you get him?", {"moment": "nicholasReach", "minFrames": 55}], ["RURIK", "He's dead. The mountain is ours.", {"moment": "nicholasSettle", "minFrames": 60}], ["NICHOLAS", "Then I walked this road a thousand times for today. A guide only shows the way. The walking was always yours.", {"moment": "nicholasSettle", "minFrames": 90}], ["NICHOLAS", "When that king asks who you are, tell him: the ones he couldn't burn. Keep your oath, Rurik.", {"moment": "nicholasFade", "minFrames": 90}], ["VOICE", "", {"moment": "nicholasDies", "minFrames": 150, "autoAdvance": true}], ["RURIK", "On my life. Rest now, my friend.", {"minFrames": 75}]],
+      "lines": [["NICHOLAS", "I've walked this road a thousand times for this moment. A guide only shows the way. The walking was always yours to bear, Oathkeepers."], ["NICHOLAS", "When that king asks who you are, tell him: the ones he couldn't burn. Keep your oath, Rurik."], ["RURIK", "On my life. Rest now, my friend."]],
       "delay": 45
     },
     {

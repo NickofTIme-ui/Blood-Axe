@@ -264,7 +264,10 @@ export class WellRescue {
     this.t++;
     n.act = 'cower';
     // free (the fight's won): after the hug they run, hand in hand
-    if (this.t >= this.D.hug && n.state === 'free') { n.act = null; n.freeFor = n.t + 1; this.phase = 'done'; }
+    // (Nick, 2026-12-13: she was easy to miss running off mid-fight, so she stays put till she has
+    // said her piece to the heroes: the held 'mira' beat, data/stageVillage.js; a cap in case it never plays)
+    const spoke = this.stage.story.done.has('mira') || this.t >= this.D.hug + 1800;
+    if (this.t >= this.D.hug && n.state === 'free' && spoke) { n.act = null; n.freeFor = n.t + 1; this.phase = 'done'; }
     else if (this.t >= this.D.hug && n.state !== 'threatened') { n.act = null; n.freeFor = n.t + 1; this.phase = 'done'; }
   }
 
