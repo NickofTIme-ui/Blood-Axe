@@ -261,7 +261,7 @@ export class KeepBackdrop {
 
   // the Burning Spire's trophy wall: the banners of every village the King burned, hung in a
   // row, and last, on its own, ours (Rurik: "And there. That one's ours.", the 'banner'
-  // story beat at 12600). Painted in Gemini 2026-12-13 (art/banners, tools/cut-gemini-banners.py).
+  // story beat at 12600). Painted in ChatGPT 2026-12-14 (art/banners, tools/cut-banners.py).
   drawBanners() {
     const sp = this.sec('spire');
     if (!sp) return;

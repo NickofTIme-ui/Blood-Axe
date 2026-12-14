@@ -6,11 +6,11 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 13 December 2026 (cloud, same thread). ON MAIN (Nick "push" 12-14), not on itch.
-  First art made with GEMINI (gemini.google.com in Nick's Chrome, Nick: "try using gemini for art"): seven burned-village
+- 13-14 December 2026 (cloud, same thread). Gemini set ON MAIN d4a6703; ChatGPT repaint NOT PUSHED yet (waits for "push").
+  Seven burned-village
   banners hung on the Burning Spire's wall (level 6), ours last and apart for Rurik's "That one's ours" line
-  (KeepView.drawBanners, levelArt keep pieces banner_*). Sheets in art/banners/, cut by tools/cut-gemini-banners.py
-  (Gemini gives JPEG only: magenta key + despill).
+  (KeepView.drawBanners, levelArt keep pieces banner_*). First painted in Gemini, then REPAINTED IN CHATGPT 12-14 (Nick
+  thought Gemini looked bad). Sheets in art/banners/chatgpt-sheet-*.png, cut by tools/cut-banners.py.
 
 - 13 December 2026 (cloud, thread "Lay out the full story as a storyboard"). ON MAIN 36a715e (Nick "push"), not on itch.
   Nick wrote 41 notes on the storyboard page (https://claude.ai/artifact/Xidh4PgzbJY28mG6FgvZY8, notes saved in its db).

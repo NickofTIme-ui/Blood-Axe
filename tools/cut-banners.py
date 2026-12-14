@@ -1,4 +1,5 @@
-# Cut the Gemini banner sheets (art/banners/gemini-sheet-*.jpeg, flat magenta backs, JPEG)
+# Cut the ChatGPT banner sheets (art/banners/chatgpt-sheet-*.png, flat magenta backs; they
+# replaced Gemini's first set 2026-12-14, Nick: "if gpt banners are made use them")
 # into one clean PNG per banner for the Burning Spire (assets/env/keep/banner_<name>.png).
 # Keys the magenta with a soft edge, pulls the magenta spill out of the fringe, splits the
 # sheet at the empty columns between banners, trims, and scales to OUT_H tall.
@@ -8,8 +9,8 @@ import numpy as np
 
 OUT_H = 420
 SHEETS = [
-    ('art/banners/gemini-sheet-a.jpeg', ['stag', 'wheat', 'anvil']),
-    ('art/banners/gemini-sheet-b.jpeg', ['boat', 'tower', 'ram', 'ours']),
+    ('art/banners/chatgpt-sheet-a.png', ['stag', 'wheat', 'boat', 'anvil']),
+    ('art/banners/chatgpt-sheet-b.png', ['tower', 'ram', 'ours']),
 ]
 
 def key(path):
