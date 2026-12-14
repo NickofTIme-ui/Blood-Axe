@@ -45,7 +45,7 @@
 export const SPARTA_KICK = {
   cut: 'blunt', fx: 'kick', bowl: true,
   startup: 10, active: 5, recovery: 20,
-  damage: 8, hitstun: 30, hitstop: 12, shake: 8,
+  damage: 8, hitstun: 30, hitstop: 14, shake: 10,
   knockback: { x: 660, y: 220 }, knockdown: true, breaksGuard: true,
   guardDamage: 80,
   recoil: 70,   // rocks back onto the back leg during the chamber...

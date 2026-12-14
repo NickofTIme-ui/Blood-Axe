@@ -195,6 +195,9 @@ ANIM_OVERRIDES.ulricOath = {
   // Leap Smash (SpriteFighterView 'plunge'): hang, drop, buried, wrenched out, standing
   plunge: { needs: ['leapsmash'], up: seq('leapsmash', [0, 1]), down: seq('leapsmash', [2]), buried: seq('leapsmash', [3, 4, 5]) },
   shoulder: { needs: ['shoulder'], phases: { startup: seq('shoulder', [0, 1]), active: seq('shoulder', [2, 3]), recovery: seq('shoulder', [4, 5]) } },
+  // the greatsword Sparta kick (Nick 2026-12-13): ready, coil back, knee to the chest, the locked
+  // leg drives out at chest height with a war cry, follow through, stomp down
+  kick: { needs: ['kick'], phases: { startup: seq('kick', [0, 1, 2, 2]), active: seq('kick', [3, 4]), recovery: seq('kick', [4, 4, 5]) } },
 };
 
 installRurikCombo(CHARACTER_STRIPS,ANIM_OVERRIDES);
