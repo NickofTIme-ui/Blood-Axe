@@ -15,6 +15,7 @@ import { DEPTH } from './depths.js';
 import { FX } from './stripImporter.js';
 import { playSfx, REC } from '../core/Sfx.js';
 import { PHYSICS } from '../effects/Physics.js';
+import { debrisTint } from './propGround.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -211,7 +212,7 @@ export class PropShatter {
     const bits = (S.bits ?? []).filter((k) => T.exists(k));
     for (let i = 0; bits.length && i < (S.big ?? 8); i++) {
       gore.spawn({ x: pr.x + rand(-pr.w / 3, pr.w / 3), z: pr.z + rand(-2, 8), h: y + rand(6, pr.h * 0.7), vx: dir * rand(30, 170) + rand(-60, 60), vz: rand(-20, 40), vh: rand(80, 260),
-        tint: 0xffffff, texture: pick(bits), scale: rand(0.2, 0.3), decal: false, life: rand(300, 500), spin: rand(-8, 8), material: PHYSICS.wood });
+        tint: debrisTint(this.scene.stage?.data?.id), texture: pick(bits), scale: rand(0.2, 0.3), decal: false, life: rand(300, 500), spin: rand(-8, 8), material: PHYSICS.wood });
     }
     if (pr.kind === 'haycart') {
       // the hay goes up in a cloud and drifts down a while after
@@ -236,7 +237,7 @@ export class PropShatter {
     // the painted cloud of dust (and, off wood, a burst of splinters) (view/propArt.js fx_hits)
     // (the painted puff and splinter burst, playing: view/propArt.js fx_strips)
     if (this.scene.textures.exists('fxa-dust-0')) {
-      g.fxAnim('dust', pr.x, y - pr.h * 0.3, pr.z + 1, { size: pr.w * 1.7 + power * 18, ms: 70, flip: Math.random() < 0.5, alpha: 0.85 });
+      g.fxAnim('dust', pr.x, y - pr.h * 0.3, pr.z + 1, { size: pr.w * 1.7 + power * 18, ms: 70, flip: Math.random() < 0.5, alpha: 0.85, tint: debrisTint(this.scene.stage?.data?.id) });
       if (power > 0 && pr.kind !== 'urn' && pr.kind !== 'lamppost') g.fxAnim('splinter', pr.x, y - pr.h * 0.5, pr.z + 1.5, { size: pr.w * 1.8 + power * 24, ms: 40, flip: Math.random() < 0.5 });
       return;
     }

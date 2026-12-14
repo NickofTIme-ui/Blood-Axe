@@ -177,7 +177,7 @@ export const HERO_ANIMS = {
     light3: swing(seq('combo3', [0, 1]), seq('combo3', [2]), seq('combo3', [3])),
     light4: swing(seq('combo4', [0, 1]), seq('combo4', [2]), seq('combo4', [2, 3])),
     viper: swing(seq('viper', [0]), seq('viper', [1, 2]), seq('viper', [3, 4, 5])),
-    kick: swing(seq('moves', [0]), seq('moves', [1]), seq('moves', [2])),
+    kick: swing(seq('kick', [0, 1]), seq('kick', [2]), seq('kick', [3])),   // the front kick repainted 14 Dec
     // the SPINNING ROUNDHOUSE (kick, kick): chambered, back turned, spinning, the heel to his head,
     // through, landing back in guard (her own strip, data/vexaArt.js)
     roundhouse: { needs: ['roundhouse'], ...swing(seq('roundhouse', [0, 1, 2]), seq('roundhouse', [3, 4]), seq('roundhouse', [5])) },
@@ -195,7 +195,8 @@ export const HERO_ANIMS = {
     // rolling up / down the lane: the shoulder roll seen from behind and from the front
     dodgeUp: { needs: ['rollUp'], frames: seq('rollUp', [0, 1, 2, 3, 4, 5]) },
     dodgeDown: { needs: ['rollDown'], frames: seq('rollDown', [0, 1, 2, 3, 4, 5]) },
-    jump: { frames: seq('air', [0, 1]) },   // rising, falling
+    jump: { frames: seq('jump', [1, 3]) },   // rising, falling (repainted 14 Dec)
+    jumpStrip: { needs: ['jump'], frames: seq('jump', [1, 2, 3]) }, // rising, tucked at the top, dropping
     sprint: { needs: ['sprint'], frames: seq('sprint', [0, 1, 2, 3, 4, 5, 6, 7]), fps: 18, loop: true },
     walkD: { needs: ['runD'], frames: seq('runD', [0, 1, 2, 3, 4, 5, 6, 7]), fps: 15, loop: true },
     fin_phantom: { needs: ['finPhantom'], frames: seq('finPhantom', [0, 1, 2, 3, 4, 5, 6, 7]) },

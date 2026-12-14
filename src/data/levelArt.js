@@ -188,7 +188,7 @@ export const LEVEL_ART = {
       hall: { height: 760 }, cells: { height: 760 }, forge: { height: 760 }, root: { height: 760 }, spire: { height: 760 },
     },
     pieces: ['throne_hall', 'colossus', 'fist', 'plinth', 'tomb', 'sarcophagus', 'lantern_crown', 'lantern_chain', 'banner_stag', 'banner_wheat', 'banner_anvil', 'banner_boat', 'banner_tower', 'banner_ram', 'banner_ours'], // (banners: ChatGPT 2026-12-14, view/KeepView.js drawBanners) // (+ lantern posts: data/lanternPosts.js) // (the Ashen Throne's hall, and the colossus that wakes behind it: view/KeepView.js drawThrone)
-    props: { archers: { file: 'prop_archers.png', pair: true, texture: 'prop-keep-archers' }, pin: { file: 'prop_pin.png', pair: true }, conduit: { file: 'prop_conduit.png', pair: true }, spire: { file: 'prop_spire.png', pair: true } },
+    props: { bell: { file: 'prop_bell.png' }, archers: { file: 'prop_archers.png', pair: true, texture: 'prop-keep-archers' }, pin: { file: 'prop_pin.png', pair: true }, conduit: { file: 'prop_conduit.png', pair: true }, spire: { file: 'prop_spire.png', pair: true } },
     surfaces: { rock_top: { fit: true }, rock_front: { px: 160 } },
   },
   // THE GALLOWS ASCENT (the night climb, view/TerrainView.js): its painted backdrop, cliff
@@ -196,6 +196,7 @@ export const LEVEL_ART = {
   // stays behind everything: the camera climbs higher than a painted sky reaches.)
   gallows: {
     dir: 'assets/env/gallows/',
+    props: { bell: { file: 'prop_bell.png' } }, // (its challenge bell, painted: Gemini 2026-12-14)
     layers: [
       { name: 'sky', key: 'opaque', scroll: 0.04, bottom: -40, height: 420 },
       { name: 'far', key: 'magenta', scroll: 0.12, bottom: -10, height: 240 },

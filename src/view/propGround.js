@@ -26,6 +26,12 @@ export const propLight = (stageId, sectionLight) => PROP_LIGHT[stageId]
   ?? (sectionLight == null ? { top: 0xdccfc2, low: 0x847464 }
     : { top: mix(0xd8ccc0, sectionLight, 0.6), low: dim(mix(0xd8ccc0, sectionLight, 0.7), 0.5), rim: sectionLight });
 
+// The tint for loose bits thrown off a break (chunks, splinters, staves, what it held, the
+// dust): the level's light on its props, a little lifter, so a smashed crate in the blue
+// night of Gallows Wood doesn't throw warm daylight-gold boards (Nick's old-art sweep,
+// 2026-12-13). Plain white where the level has no light of its own.
+export const debrisTint = (stageId) => (PROP_LIGHT[stageId] ? mix(PROP_LIGHT[stageId].top, 0xffffff, 0.3) : 0xffffff);
+
 // one channel-wise scale of a colour (k < 1 darker)
 const dim = (c, k) => (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
 

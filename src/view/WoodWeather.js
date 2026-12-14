@@ -255,15 +255,22 @@ export class WoodWeather {
       });
     }
     const sg = this.splashG.clear();
+    const painted = s.textures.exists('fx-splash');
+    this.splashPool ??= [];
     for (const p of this.splashes) {
       p.t += dt;
       const k = p.t / p.life; const sz = p.size;
-      sg.lineStyle(1, 0xd0dce6, 0.3 * (1 - k) * Math.min(1, sz)).strokeEllipse(p.x, p.z, (3 + k * 13) * sz, (1.2 + k * 3.6) * sz);
+      // (the painted splash, small and soft, not a thin white code ring: Nick's old-art sweep, 2026-12-13)
+      if (painted) {
+        p.img ??= (this.splashPool.pop() ?? s.add.image(0, 0, 'fx-splash').setTint(0xc8d6e0)).setVisible(true);
+        p.img.setPosition(p.x, p.z + 1).setDisplaySize((6 + k * 16) * sz, (3 + k * 6) * sz).setAlpha(0.32 * (1 - k) * Math.min(1, sz)).setDepth(p.z + 0.2);
+      } else sg.lineStyle(1, 0xd0dce6, 0.3 * (1 - k) * Math.min(1, sz)).strokeEllipse(p.x, p.z, (3 + k * 13) * sz, (1.2 + k * 3.6) * sz);
       for (const q of p.drops) {
         const tt = p.t; const px = p.x + q.vx * tt * sz; const py = p.z + (q.vy * tt + 0.16 * tt * tt) * sz;
         if (py <= p.z) sg.fillStyle(0xdbe5ee, 0.55 * (1 - k)).fillRect(px, py, sz > 1 ? 1.6 : 1, sz > 1 ? 1.6 : 1);
       }
     }
+    for (const p of this.splashes) if (p.t >= p.life && p.img) { p.img.setVisible(false); this.splashPool.push(p.img); p.img = null; }
     this.splashes = this.splashes.filter((p) => p.t < p.life);
     // fog drifts with the wind
     const sx = cam.scrollX * 1.08;

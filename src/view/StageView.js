@@ -23,7 +23,7 @@ import { drawScorpion, listenScorpion } from './VincentView.js';
 import { GatesFoesView } from './GatesFoesView.js';
 import { SiegeAnim } from './SiegeAnim.js';
 import { PropShatter, SHATTER, LAMP_ART } from './PropShatter.js';
-import { propLight, lightProp, rimGlow, groundUnder, moveGround } from './propGround.js';
+import { propLight, lightProp, rimGlow, groundUnder, moveGround, debrisTint } from './propGround.js';
 import { SPRITES } from './levelArt.js';
 import { SeamSmoke } from './SeamSmoke.js';
 import { smokeColumn } from './SmokeColumn.js';
@@ -811,7 +811,7 @@ export class StageView {
     const lvl = (this.scene.registry.get('levelArt') ?? []).includes(key);
     // (a painted look: drawn exactly as tall as the game holds it, data/stage.js PROP_LOOKS)
     const fit = !lvl && PROP_LOOKS[pr.look] && key === `prop-${pr.look}` ? pr.h : 0;
-    const s = lvl ? (pr.w * (pr.kind==='catapult' || key.startsWith('prop-mine-') ? 1.9 : pr.kind === 'shackle' ? 3 : 1.3)) / this.scene.textures.get(key).getSourceImage().width // (the mine's post: a man's chain runs to its ring, view/NpcView.js POST_RING)
+    const s = lvl ? (pr.w * (pr.kind==='catapult' || key.startsWith('prop-mine-') ? 1.9 : pr.kind === 'shackle' ? 3 : pr.kind === 'bell' ? 1.15 : 1.3)) / this.scene.textures.get(key).getSourceImage().width // (the mine's post: a man's chain runs to its ring, view/NpcView.js POST_RING)
       : fit ? fit / this.scene.textures.get(key).getSourceImage().height
       : this.hd.has(key) || this.art2.has(key) ? 0.25 : 0.5 * (pr.size ?? 1);
     if (pr.kind === 'wall') {
@@ -916,7 +916,7 @@ export class StageView {
       this.scene.gore.spawn({
         x: pr.x + rand(-pr.w / 3, pr.w / 3), z: pr.z + rand(-3, 6), h: (pr.y ?? 0) + rand(pr.h * 0.3, pr.h * 0.9),
         vx: dir * rand(60, 200) * (0.7 + power * 0.2) + rand(-60, 60), vz: rand(-30, 40), vh: rand(160, 360),
-        tint: 0xffffff, texture: keys[Math.floor(Math.random() * keys.length)], scale: rand(0.27, 0.36), decal: false, life: rand(420, 600), spin: rand(-9, 9), material: PHYSICS.wood,
+        tint: debrisTint(this.stage.data?.id), texture: keys[Math.floor(Math.random() * keys.length)], scale: rand(0.27, 0.36), decal: false, life: rand(420, 600), spin: rand(-9, 9), material: PHYSICS.wood,
       });
     }
   }
@@ -1037,11 +1037,15 @@ export class StageView {
 
   // bent straps and bolts off the wagon's iron, bouncing on the road
   ironBits(pr, n, dir, x, h) {
+    this.ironArt ??= [0, 1, 2, 3, 4, 5].map((i) => `deb-iron-${i}`).filter((k) => this.scene.textures.exists(k));
     for (let i = 0; i < n; i++) {
       this.scene.gore.spawn({
         x: x + rand(-pr.w * 0.3, pr.w * 0.3), z: pr.z + rand(-4, 6), h: h + rand(-20, 20),
         vx: dir * rand(60, 280) + rand(-60, 60), vz: rand(-50, 50), vh: rand(160, 400),
-        tint: i % 2 ? 0x46464e : 0x767070, texture: 'px', scale: rand(1.6, 3.4), decal: false, life: rand(240, 380), spin: rand(-14, 14),
+        ...(this.ironArt.length // (the painted bolts, straps and links: assets/env/props2/rubble.png)
+          ? { tint: debrisTint(this.stage.data?.id), texture: this.ironArt[i % this.ironArt.length], scale: rand(0.16, 0.26) }
+          : { tint: i % 2 ? 0x46464e : 0x767070, texture: 'px', scale: rand(1.6, 3.4) }),
+        decal: false, life: rand(240, 380), spin: rand(-14, 14),
         material: PHYSICS.stone,
       });
     }
@@ -1156,7 +1160,7 @@ export class StageView {
         gore.spawn({
           x: X(), z: pr.z + rand(-4, 6), h: Hh(),
           vx: dir * rand(40, 240) + rand(-80, 80), vz: rand(-40, 40), vh: rand(120, 360),
-          tint: wagon ? WAGON_TINT[i % WAGON_TINT.length] : 0xffffff, texture: key, scale: rand(0.17, 0.27), decal: false, life: rand(240, 420), spin: rand(-12, 12),
+          tint: wagon ? WAGON_TINT[i % WAGON_TINT.length] : debrisTint(this.stage.data?.id), texture: key, scale: rand(0.17, 0.27), decal: false, life: rand(240, 420), spin: rand(-12, 12),
           material: PHYSICS[pr.kind === 'urn' ? 'pottery' : 'wood'],
         });
       }
@@ -1352,7 +1356,10 @@ export class StageView {
       hz.view = s.add.image(hz.x, hz.z, 'grate').setDisplaySize(hz.w, hz.d * 0.75).setDepth(DEPTH.floor + 4).setTint(0x9aa6b0);
       hz.glow = s.add.image(hz.x, hz.z, 'glow').setDisplaySize(hz.w * 1.5, hz.d * 1.3).setTint(0xcfe4f0)
         .setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.floor + 4.1);
-      hz.puffs = Array.from({ length: 14 }, (_, i) => ({ img: s.add.image(hz.x, hz.z, 'glow').setTint(0xe8f0f4).setVisible(false), seed: i * 1.7 }));
+      // (the painted smoke puff, pale: steam that billows and curls, not round glowing dots: Nick's
+      // old-art sweep, 2026-12-13; the soft glow only where that painting isn't in)
+      const puff = s.textures.exists('fx-smoke') ? 'fx-smoke' : 'glow';
+      hz.puffs = Array.from({ length: 14 }, (_, i) => ({ img: s.add.image(hz.x, hz.z, puff).setTint(puff === 'glow' ? 0xe8f0f4 : 0xdfe7ec).setVisible(false).setAngle((i * 67) % 360).setFlipX(i % 2 === 1), seed: i * 1.7, painted: puff !== 'glow' }));
     }
     // (the burst steam main: no grate; nothing at all till the pipe is split)
     if (hz.pipe) {
@@ -1377,13 +1384,15 @@ export class StageView {
         // out of the split in the pipe at the back, rolling forward and down across the lane
         const x = hz.x + Math.sin(p.seed * 5.3) * hz.w * 0.12 * (1 + u * 3);
         const z = hz.z - hz.d / 2 + u * hz.d * (jet ? 1.4 : 0.5);
-        p.img.setVisible(true).setPosition(x, z - 55 + u * 30).setDisplaySize(size * 1.3, size * 0.8)
-          .setAlpha((jet ? 0.6 : 0.3) * (1 - u * 0.8) * fall).setDepth(z + 0.5);
+        const k = p.painted ? 1.5 : 1;
+        p.img.setVisible(true).setPosition(x, z - 55 + u * 30).setDisplaySize(size * 1.3 * k, size * 0.8 * k)
+          .setAngle(p.seed * 40 + u * 50).setAlpha((jet ? 0.6 : 0.3) * (1 - u * 0.8) * fall * (p.painted ? 1.2 : 1)).setDepth(z + 0.5);
         return;
       }
       const x = hz.x + Math.sin(p.seed * 3 + u * 4) * hz.w * (jet ? 0.12 + u * 0.25 : 0.2);
-      p.img.setVisible(true).setPosition(x, hz.z - hgt).setDisplaySize(size, size * 0.8)
-        .setAlpha((jet ? 0.55 : 0.3) * (1 - u) * fall).setDepth(hz.z + 0.5);
+      const k = p.painted ? 1.5 : 1;
+      p.img.setVisible(true).setPosition(x, hz.z - hgt).setDisplaySize(size * k, size * 0.8 * k)
+        .setAngle(p.seed * 40 + u * 50).setAlpha((jet ? 0.55 : 0.3) * (1 - u) * fall * (p.painted ? 1.2 : 1)).setDepth(hz.z + 0.5);
     });
   }
 

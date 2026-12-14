@@ -8,7 +8,9 @@
 import { SETTINGS } from '../config/settings.js';
 import { DEPTH } from '../view/depths.js';
 import { Dismember } from './Dismember.js';
-import { landDebris } from './Physics.js';
+import { landDebris, PHYSICS } from './Physics.js';
+import { debrisTint } from '../view/propGround.js';
+const SQUARE = 'px'; // (the flat square bit other views still ask for: swapped for a painted one, paintedBit)
 
 const BLOOD = [0x8a0303, 0xa10a0a, 0x6e0202, 0xb3120f];
 const DECAL = [0x5a0000, 0x6b0505, 0x4a0000];
@@ -122,6 +124,7 @@ export class Gore {
   // ------------------------------------------------------------ spawning
 
   spawn({ x, z, h, vx, vz, vh, tint, scale, texture = 'dot', decal = true, life = 999, spin = 0, material = null }) {
+    if (texture === SQUARE) ({ texture, tint, scale } = this.paintedBit(material, tint, scale, life));
     if (this.drops.length >= SETTINGS.gore.maxDrops) {
       const old = this.drops.shift();
       old.img.destroy();
@@ -137,6 +140,31 @@ export class Gore {
     const d={ img, x, z, h, vx, vz, vh, scale, decal, life, spin, material, blood, thick, aspect: fast?520/168:240/168 };
     if(blood){img.setFlipX(true);this.shapeDrop(d);}
     this.drops.push(d);
+  }
+
+  // The flat 4 px square ('px') loose bits used to be (Nick's old-art sweep, 2026-12-13:
+  // flat coloured squares flying off every break): a painted bit of the same kind and
+  // size in its place (view/propArt.js debris, assets/env/props2/rubble.png): a splinter
+  // off wood, a pottery shard, a stone chip or a crumb of grit off stone, lit to the level;
+  // a spark (no material, short-lived) a round glowing dot.
+  paintedBit(material, tint, scale, life) {
+    const T = this.scene.textures;
+    const has = (keys) => keys.filter((k) => T.exists(k));
+    const px = 4 * scale; // (how big the square was)
+    let keys = [];
+    if (material === PHYSICS.stone) {
+      // grey (stone, iron) or brown (earth): the colour it was given says which
+      const r = (tint >> 16) & 255, b = tint & 255;
+      keys = has(r - b > 24 ? ['deb-clod-0', 'deb-clod-1', 'deb-clod-2', 'deb-clod-3', 'deb-clod-4', 'deb-clod-5'] : ['deb-stone-0', 'deb-stone-1', 'deb-stone-2', 'deb-stone-3', 'deb-stone-4', 'deb-stone-5']);
+    } else if (material === PHYSICS.pottery) keys = has(['deb-shard-0', 'deb-shard-1', 'deb-shard-2']);
+    else if (material === PHYSICS.wood) {
+      const r = (tint >> 16) & 255, g = (tint >> 8) & 255;
+      keys = has(r > 150 && g > 110 ? ['deb-straw-0', 'deb-straw-1'] : ['deb-splinter-1', 'deb-splinter-2', 'deb-splinter-3']);
+    }
+    if (!keys.length) return material || life > 60 ? { texture: SQUARE, tint, scale } : { texture: 'dot', tint, scale: scale * 0.8 };
+    const key = keys[Math.floor(Math.random() * keys.length)];
+    const fh = T.getFrame(key)?.cutHeight || 40;
+    return { texture: key, tint: debrisTint(this.scene.stage?.data?.id), scale: Math.max(7, px * 1.8) / fh };
   }
 
   // a flying drop: its length from its speed (a fast one draws out, a slow one rounds up),

@@ -20,5 +20,7 @@ export const VEXA_SHEETS = [
   sheet('airattack', 6), // JUMP ATTACK (26 Nov): take-off, tucked, lead cut, crossing cut, through, dropping
   sheet('dive', 6),      // DIVE: turning over, diving daggers first, nearly down, the strike on one knee, crouch, guard
   sheet('fade', 6),      // FADE: leaning away, gliding back, wrapped in the cloak, sliding in, coiled, guard
+  sheet('kick', 4),
+  sheet('jump', 4),       // JUMP (14 Dec, ChatGPT): crouched to spring, rising, tucked at the top, dropping       // FRONT KICK (14 Dec, ChatGPT): guard, knee chambered, the kick, leg down
   sheet('knifethrow', 6), // KNIFE THROW: guard, the draw from the thigh, wound up by the ear, the throw, through, guard
 ];

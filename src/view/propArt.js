@@ -53,6 +53,13 @@ export const PROP_SHEETS2 = {
   // the lamp going over onto the hay cart and setting it alight, eight frames, each cut as its
   // whole cell so they stay lined up (StageView: the square's lamp and cart)
   lampcart: { cols: 4, rows: 2, bg: 'magenta', frames: true, res: 2, hd: 2, height: 340, cells: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [`lampcart-${i}`, 340]) },
+  // stone chips, iron bits and clods of earth thrown off stone, iron and the convoy's iron
+  // (Gemini 2026-12-14, Nick's old-art sweep: they had been flat coloured squares; Gore.paintedBit)
+  rubble: { cols: 6, rows: 3, bg: 'magenta', cells: [
+    ...[0, 1, 2, 3, 4, 5].map((i) => [`deb-stone-${i}`, 64]),
+    ...[0, 1, 2, 3, 4, 5].map((i) => [`deb-iron-${i}`, 64]),
+    ...[0, 1, 2, 3, 4, 5].map((i) => [`deb-clod-${i}`, 56]),
+  ] },
   // big pieces flung off a break
   chunks: { cols: 6, rows: 4, bg: 'magenta', perRow: [6, 6, 6, 6], cells: [
     ['chk-panel-blue', 110], ['chk-panel-grey', 110], ['chk-lid-pine', 110], ['chk-lid-moss', 110], ['chk-panel-bone', 110], ['chk-panel-tar', 110],
