@@ -6,6 +6,14 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 14 December 2026 (cloud, thread "Find outdated art across the game", Nick "push"). ON MAIN, not on itch.
+  Old-art fixes batch 1, all ChatGPT art: break debris painted (assets/env/props2/rubble.png -> deb-stone/iron/clod,
+  Gore.paintedBit, StageView ironBits/chips, PropShatter) and tinted to each level (propGround.debrisTint); burst steam
+  uses painted fx-smoke; rain rings are painted fx-splash (WoodWeather); challenge bell painted (keep + gallows
+  prop_bell.png); Vexa's front kick and jump repainted (vexa-rogue-kick/jump.png, data/vexaArt.js, heroStrips rogue
+  kick/jump/jumpStrip). Sweep report /mnt/project-files/old-art-sweep/. Still to do: box-shaped ledges (L1 roofs,
+  L3 lift shaft, L4 battery, L5 gatehouse, L6 scaffold/crucible/falling span), newer foes' thrown/throat/impaled poses.
+
 - 13-14 December 2026 (cloud, same thread). Gemini set ON MAIN d4a6703; ChatGPT repaint ON MAIN 12-14 (Nick "push"), not on itch.
   Seven burned-village
   banners hung on the Burning Spire's wall (level 6), ours last and apart for Rurik's "That one's ours" line
