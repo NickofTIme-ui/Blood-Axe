@@ -189,7 +189,8 @@ export const LEVEL_ART = {
     },
     pieces: ['throne_hall', 'colossus', 'fist', 'plinth', 'tomb', 'sarcophagus', 'lantern_crown', 'lantern_chain', 'banner_stag', 'banner_wheat', 'banner_anvil', 'banner_boat', 'banner_tower', 'banner_ram', 'banner_ours'], // (banners: ChatGPT 2026-12-14, view/KeepView.js drawBanners) // (+ lantern posts: data/lanternPosts.js) // (the Ashen Throne's hall, and the colossus that wakes behind it: view/KeepView.js drawThrone)
     props: { bell: { file: 'prop_bell.png' }, archers: { file: 'prop_archers.png', pair: true, texture: 'prop-keep-archers' }, pin: { file: 'prop_pin.png', pair: true }, conduit: { file: 'prop_conduit.png', pair: true }, spire: { file: 'prop_spire.png', pair: true } },
-    surfaces: { rock_top: { fit: true }, rock_front: { px: 160 } },
+    surfaces: { rock_top: { fit: true }, rock_front: { px: 160 }, // (+ the ledge kit: broken edges, ChatGPT 2026-12-14, TerrainView.ledgeKit)
+      ledge_lip: {}, ledge_endL: {}, ledge_endR: {}, ledge_rubble: {}, crucible: {}, chain: {}, chasm: {} }, // (cut out already, alpha)
   },
   // THE GALLOWS ASCENT (the night climb, view/TerrainView.js): its painted backdrop, cliff
   // wall, floor and ledge faces. Prompts: docs/gallows-art-prompts.md. (The code-drawn sky

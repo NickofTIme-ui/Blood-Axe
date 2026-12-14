@@ -546,6 +546,19 @@ export class TerrainView {
     g.fillStyle(0x050307, 1).fillRect(p.x0, top, w, bottom - top);
     vFade(g, p.x0, top + 20, w, bottom - top - 20, 0x6a2a3a, 0, 0.35); // (the forge, far down)
     vFade(g, p.x0, top, w, 40, 0x000000, 0.9, 0);
+    // (painted: a hole broken through the basalt flagstones, its rim of tilted slabs past the
+    // drop's edges, near black down to a faint forge glow: ChatGPT 2026-12-14, Nick's old-art
+    // sweep "pure black holes")
+    const ck = artKey('keep', 'surf-chasm');
+    const narrow = w < (Math.min(bottom, SETTINGS.height + 40) - top) * 0.9; // (a gap you jump, not the Crucible Line's long furnace pit)
+    if (narrow && this.scene.textures.exists(ck)) {
+      const F = { x: 0.62, y0: 0.03, y: 0.84 }; // (how much of the painting is the hole: across, and down; its far rim kept low, on the floor, not up the wall)
+      const bot = Math.min(bottom, SETTINGS.height + 40);
+      const pw = w / F.x; const ph = (bot - top) / F.y;
+      this.scene.add.image((p.x0 + p.x1) / 2, top - ph * F.y0, ck).setOrigin(0.5, 0).setDisplaySize(pw, ph).setDepth(g.depth + 0.1)
+        .setTint(0x8c8088); // (down to the floor's dark, the violet only a sheen)
+      return;
+    }
     // the lip: chunks of broken basalt along the edge, and at the two ends
     let seed = Math.round(p.x0) * 13 + 7;
     const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -818,6 +831,7 @@ export class TerrainView {
     if (key === v.drawnAt) return;
     v.drawnAt = key;
     top.clear(); front.clear();
+    v.kit?.forEach((k) => k.setVisible(false)); // (the painted ledge edges: shown again by ledgeKit)
     const shake = b.shake ? Math.sin(b.shake * 1.7) * Math.min(3, b.shake / 6) : 0;
     const x0 = b.x0 + shake; const x1 = b.x1 + shake; const w = x1 - x0;
     const yTop0 = b.z0 - b.top; const yTop1 = b.z1 - b.top;
@@ -878,6 +892,8 @@ export class TerrainView {
     if (painted && this.scene.textures.exists(painted)) { this.drawPaintedBlock(v, x0, x1, painted); return; }
     // (the Ashen Throne: the colossus's stone fists to climb, the King's plinth: painted)
     const keepPiece = this.theme === 'keep' && { arm: 'fist', shoulder: 'fist', chest: 'plinth', tomb: b.top > 150 ? 'tomb' : 'sarcophagus' }[b.look];
+    // (the Crucible Line's buckets: a painted iron crucible on its chain, ChatGPT 2026-12-14)
+    if (this.theme === 'keep' && b.look === 'crucible' && this.scene.textures.exists(artKey('keep', 'surf-crucible'))) { this.drawCrucible(v, x0, x1, yTop0, yTop1); return; }
     if (keepPiece && this.scene.textures.exists(artKey('keep', keepPiece))) { this.drawKeepPiece(v, x0, x1, yTop0, artKey('keep', keepPiece)); return; }
     const mat = b.kind === 'crumble' ? 'plank' : b.kind === 'lift' ? 'iron' : 'rock';
     const C = mat === 'plank' ? [COL.plankTop, COL.plankRim, COL.plankFront]
@@ -919,6 +935,9 @@ export class TerrainView {
     const frontArt = mat === 'rock' && ((siegeFront && this.surface(v, 'front', 'siege_front', x0, yTop1 + 1, w, depthDown, b.z1 + 0.4, chip)) || this.surface(v, 'front', 'rock_front', x0, yTop1 + 1, w, depthDown, b.z1 + 0.4, chip));
     // (and its ends in shade where the ground drops away beside it, as the village's roofs)
     if (mat === 'rock' && topArt) this.shadeEnds(v, x0, x1, yTop0, yTop1);
+    // (the painted ledge kit, where the level has one: a broken coping lip along the front edge,
+    // broken-off stone ends where the ground drops away beside it, rubble at its foot; not a box)
+    if (mat === 'rock' && frontArt) this.ledgeKit(v, x0, x1, yTop0, yTop1, depthDown);
     if (!frontArt) front.fillStyle(C[2], 1).fillRect(x0, yTop1 + 1, w, depthDown);
     if (mat === 'rock' && !frontArt) {
       front.fillStyle(COL.rockShade, 1);
@@ -1481,6 +1500,88 @@ export class TerrainView {
   // An end of a walkable top with a drop past it (a cellar, a lower roof): the last stretch
   // of the top and of its face darkens into it, so you can see where your feet run out
   // without a drawn line. A wall or a higher roof past the end: nothing.
+  // A raised stone block's edges, painted (assets/env/<theme>/surf_ledge_*.png, ChatGPT
+  // 2026-12-14, Nick's old-art sweep: "stacked box" ledges): the coping lip runs the front edge
+  // (over the landing rim), and where the ground beside it is lower its end is a broken-off
+  // column of the same stone, half past the edge, with fallen rubble at its foot.
+  ledgeKit(v, x0, x1, yTop0, yTop1, depthDown) {
+    const s = this.scene; const b = v.b;
+    const k = (n) => artKey(this.theme, `surf-ledge_${n}`);
+    v.kit ??= [];
+    v.kit.forEach((o) => o.setVisible(false));
+    if (!s.textures.exists(k('lip'))) return;
+    const COURSE = 0.27; // (the kit's stones drawn the size of the rock_front tile's)
+    const lipTex = s.textures.get(k('lip')).getSourceImage();
+    const lipH = lipTex.height * COURSE;
+    const w = x1 - x0;
+    // the coping along its far edge (on screen: the wall's top line, which read as a ruler);
+    // behind anyone standing on it
+    const lip = v.kit[0] ??= s.add.tileSprite(0, 0, 1, 1, k('lip')).setOrigin(0, 0.62);
+    lip.setPosition(x0 - 4, yTop0).setSize(w + 8, lipH).setDisplaySize(w + 8, lipH)
+      .setTileScale(COURSE, COURSE).setDepth(b.z0 - 0.45).setVisible(true);
+    lip.tilePositionX = (b.x0 * 3.7) % lipTex.width;
+    const zs = [b.z0 + 2, (b.z0 + b.z1) / 2, b.z1 - 2];
+    const lower = (x) => zs.some((z) => this.terrain.groundAt(x, z) < b.top - 20);
+    const over = this.terrain.inPit((x0 + x1) / 2, b.z1 - 1);
+    const y0 = yTop0 - lipH * 0.5; const yF = yTop1 + depthDown; // (the column: lip to floor)
+    let i = 1;
+    for (const [ex, side] of [[x0, 'L'], [x1, 'R']]) {
+      const dir = side === 'L' ? 1 : -1;
+      if (!lower(ex - dir * 6) || !s.textures.exists(k(`end${side}`))) { i += 3; continue; }
+      // the broken end, in two parts: down the top face (behind anyone standing up there) and
+      // down the front face (in front of it), so the column runs unbroken from lip to floor
+      const fw0 = s.textures.get(k(`end${side}`)).getSourceImage();
+      const fw = Math.min(fw0.width * COURSE * 0.9, w * 0.26);
+      const sy = (yF - y0) / fw0.height;
+      const cut = Math.max(1, Math.min(fw0.height - 1, Math.round((yTop1 - y0) / sy)));
+      for (const [j, top] of [[0, true], [1, false]]) {
+        const img = v.kit[i + j] ??= s.add.image(0, 0, k(`end${side}`));
+        img.setOrigin(side === 'L' ? 0.3 : 0.7, 0).setPosition(ex, y0).setScale(fw / fw0.width, sy)
+          .setCrop(0, top ? 0 : cut, fw0.width, top ? cut : fw0.height - cut)
+          .setDepth(top ? b.z0 - 0.44 : b.z1 + 0.56).setVisible(true);
+      }
+      // rubble fallen at its foot (on the floor, not over a drop)
+      if (!over && b.top > 20 && s.textures.exists(k('rubble'))) {
+        const rb = v.kit[i + 2] ??= s.add.image(0, 0, k('rubble'));
+        const rs = COURSE * (0.7 + ((Math.round(b.x0) * 13 + i) % 7) / 20);
+        rb.setOrigin(0.5, 0.85).setPosition(ex - dir * 8, b.z1 + 2).setScale(rs).setFlipX(side === 'R')
+          .setDepth(b.z1 + 0.57).setVisible(true);
+      }
+      i += 3;
+    }
+  }
+
+  // A bucket on the Crucible Line (assets/env/keep/surf_crucible.png + surf_chain.png):
+  // its rim a little in from the back of the top you stand on, its body down past the front
+  // face into the glow, the bail handle and the chain up out of sight. In two parts like the
+  // ledge ends: behind anyone standing in it down to the front edge, in front of it below.
+  drawCrucible(v, x0, x1, yTop0, yTop1) {
+    const s = this.scene; const { top, front, b } = v;
+    top.setVisible(false); front.setVisible(false);
+    const key = artKey('keep', 'surf-crucible'); const ck = artKey('keep', 'surf-chain');
+    const src = s.textures.get(key).getSourceImage();
+    const RIM = 0.43; // (how far down the picture its rim is)
+    const w = x1 - x0;
+    const rimY = yTop0 + 40; const botY = yTop1 + Math.max(0, b.top) + 10;
+    const sy = (botY - rimY) / (src.height * (1 - RIM)); const sx = (w * 1.37) / src.width;
+    const y0 = rimY - src.height * RIM * sy;
+    const cut = Math.round((yTop1 - y0) / sy);
+    v.kit ??= [];
+    for (const [j, back] of [[0, true], [1, false]]) {
+      const img = v.kit[j] ??= s.add.image(0, 0, key).setOrigin(0.5, 0);
+      img.setPosition((x0 + x1) / 2, y0).setScale(sx, sy)
+        .setCrop(0, back ? 0 : cut, src.width, back ? cut : src.height - cut)
+        .setDepth(back ? b.z0 - 0.44 : b.z1 + 0.56).setVisible(true);
+    }
+    if (s.textures.exists(ck)) {
+      const cs = s.textures.get(ck).getSourceImage();
+      const cw = 15; const ch = 900;
+      const chain = v.kit[2] ??= s.add.tileSprite(0, 0, 1, 1, ck).setOrigin(0.5, 1);
+      chain.setPosition((x0 + x1) / 2, y0 + 6).setSize(cw, ch).setDisplaySize(cw, ch)
+        .setTileScale(cw / cs.width, cw / cs.width).setDepth(b.z0 - 0.46).setVisible(true);
+    }
+  }
+
   shadeEnds(v, x0, x1, yTop0, yTop1) {
     const { top, front, b } = v;
     const zs = [b.z0 + 2, (b.z0 + b.z1) / 2, b.z1 - 2];

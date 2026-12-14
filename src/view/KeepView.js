@@ -234,6 +234,8 @@ export class KeepBackdrop {
         .setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.floor + 4.2);
       this.flickers.push({ img: glow, base: 0.55, amp: 0.2, rate: 0.06 + (x % 5) * 0.01 });
     }
+    // (painted: each bucket hangs on its own chain, TerrainView.drawCrucible, ChatGPT 2026-12-14)
+    if (s.textures.exists(artKey('keep', 'surf-chain'))) return;
     const g = s.add.graphics().setDepth(DEPTH.floor + 4.3);
     g.fillStyle(COL.ironLit, 1);
     for (let x = pit.x0; x < pit.x1; x += 16) g.fillRect(x, this.top - 200, 10, 5); // the chain overhead
