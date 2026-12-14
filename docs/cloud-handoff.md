@@ -6,7 +6,7 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 13 December 2026 (cloud, same thread). NOT PUSHED to main yet (waits for Nick's "push").
+- 13 December 2026 (cloud, same thread). ON MAIN (Nick "push" 12-14), not on itch.
   First art made with GEMINI (gemini.google.com in Nick's Chrome, Nick: "try using gemini for art"): seven burned-village
   banners hung on the Burning Spire's wall (level 6), ours last and apart for Rurik's "That one's ours" line
   (KeepView.drawBanners, levelArt keep pieces banner_*). Sheets in art/banners/, cut by tools/cut-gemini-banners.py
