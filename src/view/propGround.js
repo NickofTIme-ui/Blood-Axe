@@ -22,7 +22,9 @@ const mix = (a, b, t) => [16, 8, 0].reduce((c, sh) => c | (Math.round(((a >> sh)
 
 // A level not in the list (the arena's stages) lights its props from its section's own
 // `light`, more than half way from plain, the glow on their side that light too
-export const propLight = (stageId, sectionLight) => PROP_LIGHT[stageId]
+// `own`: a section's own prop light, over its level's (the Black Keep's fire-lit rooms in a
+// cold-lit level: Nick 2026-12-14, the spire's barrel and lantern "don't match the lighting")
+export const propLight = (stageId, sectionLight, own) => own ?? PROP_LIGHT[stageId]
   ?? (sectionLight == null ? { top: 0xdccfc2, low: 0x847464 }
     : { top: mix(0xd8ccc0, sectionLight, 0.6), low: dim(mix(0xd8ccc0, sectionLight, 0.7), 0.5), rim: sectionLight });
 

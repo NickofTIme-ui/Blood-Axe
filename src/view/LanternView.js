@@ -11,6 +11,10 @@ import { artKey } from './levelArt.js';
 import { depthScale } from './depths.js';
 import { PROP_LIGHT, groundUnder } from './propGround.js';
 
+// a lantern's halo pulled toward the room's fire (the core, its own flame, kept)
+const mix = (a, b, t) => [16, 8, 0].reduce((c, sh) => c | (Math.round(((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t) << sh), 0);
+const warmGlow = (G, rim) => ({ wide: mix(G.wide, rim, 0.65), mid: mix(G.mid, rim, 0.45), core: G.core, ground: mix(G.ground, rim, 0.75) });
+
 export class LanternView {
   constructor(scene, stage) {
     this.scene = scene;
@@ -26,7 +30,12 @@ export class LanternView {
       const y = l.z + 6 - ground;
       const img = s.add.image(l.x, y, key).setOrigin(l.flip ? 1 - L.foot : L.foot, 1).setFlipX(!!l.flip).setDepth(l.z);
       img.setScale(L.h * depthScale(l.z) / img.frame.height);
-      img.setTint(L.top, L.top, low, low);
+      // in a fire-lit room of a cold-lit level (a section with its own `propLight`): the post
+      // in the room's firelight and its halo warmed toward it (Nick 2026-12-14, the spire)
+      const sec = stage.data.sections?.find((q) => l.x >= q.x0 && l.x < q.x1);
+      const own = sec?.propLight;
+      img.setTint(own ? own.top : L.top, own ? own.top : L.top, own ? own.low : low, own ? own.low : low);
+      const G = own?.rim ? warmGlow(L.glow, own.rim) : L.glow;
       groundUnder(s, l.x, l.z + 4, Math.max(24, img.displayWidth * 0.18), l.z, { seed: l.x });
       const fires = L.fires.map((f) => {
         const fx = l.flip ? 1 - f.x : f.x;
@@ -35,7 +44,7 @@ export class LanternView {
         const halo = [0, 1, 2, 3].map(() => s.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD));
         return { x, y: fy, halo };
       });
-      this.posts.push({ l, L, img, fires, spark: s.add.graphics().setDepth(l.z + 0.5).setBlendMode(Phaser.BlendModes.ADD), ph: (l.x % 997) / 97 });
+      this.posts.push({ l, L, G, img, fires, spark: s.add.graphics().setDepth(l.z + 0.5).setBlendMode(Phaser.BlendModes.ADD), ph: (l.x % 997) / 97 });
     }
   }
 
@@ -50,7 +59,7 @@ export class LanternView {
       for (const F of P.fires) {
         const [wide, mid, core, mud] = F.halo;
         if (!on) { for (const h of F.halo) h.setVisible(false); continue; }
-        const G = P.L.glow; const z = P.l.z;
+        const G = P.G; const z = P.l.z;
         const fl = 0.75 + 0.25 * Math.sin(now / 70 + P.ph) * Math.sin(now / 113 + P.ph);
         wide.setVisible(true).setPosition(F.x, F.y).setDepth(z + 2).setTint(G.wide).setDisplaySize(220, 220).setAlpha(0.45 * fl);
         mid.setVisible(true).setPosition(F.x, F.y).setDepth(z + 2).setTint(G.mid).setDisplaySize(110, 110).setAlpha(0.42 * fl);

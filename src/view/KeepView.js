@@ -273,7 +273,8 @@ export class KeepBackdrop {
     for (const [name, x, big = 1] of row) {
       const key = artKey('keep', `banner_${name}`);
       if (!this.scene.textures.exists(key)) continue;
-      this.scene.add.image(x, top - 14, key).setOrigin(0.5, 1).setScale(0.46 * big).setDepth(DEPTH.floor - 0.9);
+      this.scene.add.image(x, top - 14, key).setOrigin(0.5, 1).setScale(0.46 * big).setDepth(DEPTH.floor - 0.9)
+        .setTint(0xe6b48c, 0xe6b48c, 0x8a5238, 0x8a5238); // (in the spire's firelight, darker toward the hem)
     }
   }
 

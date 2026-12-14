@@ -832,7 +832,7 @@ export class StageView {
     // stands on the ground, a soft pool of shadow and some grit in place of the flat ring
     if (!pr.lift) {
       if (LIT_PROPS.has(pr.kind)) {
-        v.light = propLight(this.stage.data?.id, this.stage.sections[pr.section]?.light);
+        v.light = propLight(this.stage.data?.id, this.stage.sections[pr.section]?.light, this.stage.sections[pr.section]?.propLight);
         lightProp(img, v.light);
         v.rim = rimGlow(this.scene, v.light, pr.x, pr.z - y, img.displayWidth, img.displayHeight, pr.z);
       }
@@ -958,7 +958,7 @@ export class StageView {
     v.ground = groundUnder(this.scene, pr.x, pr.z - y - 2, lamp ? drawW * 0.45 : drawW * 0.75, pr.z - 1, { seed: pr.id });
     // (the hay cart in the level's light like the crates and barrels: untinted it stood out
     // bright and clean against the night street; Nick's level 1 review, 2026-11-03)
-    if (!lamp) { v.light = propLight(this.stage.data?.id, this.stage.sections[pr.section]?.light); lightProp(img, v.light); }
+    if (!lamp) { v.light = propLight(this.stage.data?.id, this.stage.sections[pr.section]?.light, this.stage.sections[pr.section]?.propLight); lightProp(img, v.light); }
     if (lamp) {
       // (its flame lights the street round it, flickering, as the street clutter's did)
       const L = this.shatter.lanternAt(v);

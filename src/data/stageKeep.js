@@ -40,6 +40,12 @@ const FULL = { z0: 282, z1: 520 };
 const KING_AT = { keep: 0.75, colossus: 0.5, last: 0.25 };
 const THRONE = { x0: 15900, x1: 17400 };
 
+// the crates, barrels and lantern posts in the Keep's fire-lit rooms (the burning cells, the
+// crucible, the ash mill, the burning spire) catch the fire, not the Keep's cold light
+// (view/propGround.js propLight; Nick 2026-12-14: the spire's barrel and lantern "don't
+// match the lighting of the scene")
+const FIRE_ROOM = { top: 0xd89a6e, low: 0x5c3424, rim: 0xff7030 };
+
 export const STAGE_KEEP = {
   id: 'blackKeep',
   name: 'THE BLACK KEEP',
@@ -115,7 +121,7 @@ export const STAGE_KEEP = {
       rest: { x: 3600, z: 320, kind: 'oath' },
     },
     {
-      id: 'cells', ground: 'k-cells', groundFade: 160, name: 'THE BURNING CELLS', x0: 3700, x1: 5500,
+      id: 'cells', propLight: FIRE_ROOM, ground: 'k-cells', groundFade: 160, name: 'THE BURNING CELLS', x0: 3700, x1: 5500,
       spawn: { x: 3760, z: 420 },
       objective: 'Open the cells before the fire reaches them',
       hint: 'Hold E at a cell door once the guards are down. The fire spreads down the hall',
@@ -192,7 +198,7 @@ export const STAGE_KEEP = {
       },
     },
     {
-      id: 'crucible', ground: 'k-forge', groundFade: 160, name: 'THE CRUCIBLE LINE', x0: 6900, x1: 8600,
+      id: 'crucible', propLight: FIRE_ROOM, ground: 'k-forge', groundFade: 160, name: 'THE CRUCIBLE LINE', x0: 6900, x1: 8600,
       spawn: { x: 7000, z: 420 },
       objective: 'Cross the Crucible Line',
       hint: 'The buckets run back to the fire: keep moving',
@@ -217,7 +223,7 @@ export const STAGE_KEEP = {
       rest: { x: 7100, z: 330, kind: 'oath' }, // (at the back, off the line you land on: not knelt at the moment you arrive)
     },
     {
-      id: 'mill', ground: 'k-forge', groundFade: 160, name: 'THE FORGE FLOOR', x0: 8600, x1: 10000,
+      id: 'mill', propLight: FIRE_ROOM, ground: 'k-forge', groundFade: 160, name: 'THE FORGE FLOOR', x0: 8600, x1: 10000,
       spawn: { x: 8680, z: 420 },
       objective: 'Kill the Forgemaster',
       hint: 'Mind the furnace vents',
@@ -274,7 +280,7 @@ export const STAGE_KEEP = {
       light: 0x8ab0d8, mood: 0.3,
     },
     {
-      id: 'spire', ground: 'k-spire', groundFade: 160, name: 'THE BURNING SPIRE', x0: 11700, x1: 13200,
+      id: 'spire', propLight: FIRE_ROOM, ground: 'k-spire', groundFade: 160, name: 'THE BURNING SPIRE', x0: 11700, x1: 13200,
       spawn: { x: 11800, z: 420 },
       objective: 'Ride the hoist to the top',
       hint: 'They come from every floor you pass. Keep off the open edge',

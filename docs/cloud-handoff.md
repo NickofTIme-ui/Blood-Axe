@@ -6,6 +6,10 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 14 December 2026 (cloud, same thread). ON MAIN (Nick "push" 12-14), not on itch.
+  Nick: the spire's lantern and barrel "don't match the lighting of the scene". Keep fire rooms (cells, crucible, mill,
+  spire) now have a section `propLight: FIRE_ROOM` (stageKeep.js): crates/barrels/carts tint to it (propGround.propLight
+  `own` arg) and lantern posts there take its tint with their halo warmed (LanternView). Spire banners tinted to the fire.
 - 14 December 2026 (cloud, thread "Find outdated art across the game", Nick "push"). ON MAIN, not on itch.
   Old-art fixes batch 1, all ChatGPT art: break debris painted (assets/env/props2/rubble.png -> deb-stone/iron/clod,
   Gore.paintedBit, StageView ironBits/chips, PropShatter) and tinted to each level (propGround.debrisTint); burst steam
