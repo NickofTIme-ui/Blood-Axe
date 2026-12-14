@@ -6,7 +6,7 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 13-14 December 2026 (cloud, same thread). Gemini set ON MAIN d4a6703; ChatGPT repaint NOT PUSHED yet (waits for "push").
+- 13-14 December 2026 (cloud, same thread). Gemini set ON MAIN d4a6703; ChatGPT repaint ON MAIN 12-14 (Nick "push"), not on itch.
   Seven burned-village
   banners hung on the Burning Spire's wall (level 6), ours last and apart for Rurik's "That one's ours" line
   (KeepView.drawBanners, levelArt keep pieces banner_*). First painted in Gemini, then REPAINTED IN CHATGPT 12-14 (Nick
