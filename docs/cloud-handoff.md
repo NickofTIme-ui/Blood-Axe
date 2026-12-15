@@ -6,6 +6,15 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 15 December 2026 (cloud, thread "Give Rurik his father's giant broadsword", Nick "push all"). ON MAIN, not on itch.
+  After the level 1 handoff (campaign flag `oathkeeper`, sprite key `ulricOath`) Rurik carries his father's greatsword,
+  design 3 (art/greatsword/master-sword3-full.png; Nick picked it from sword-gothic-designs.png). Every finished move
+  repainted with it via ChatGPT edits (tools/greatsword/*: runner, register, detect, finalize/heavy sheets): idle,
+  strut (sword on the shoulder, rurik-ulricOath-walk2-strut.png 696x600), sprint, air, block, hurt, new Sparta kick
+  (ulricOath kick phases in spriteStrips), cleave/launcher/thrust/leapsmash on 760x700 `-gs` sheets (cleave and
+  launcher shrunk 0.8 so he never jumps in size). `?greatsword` URL forces the flag for previews.
+  Still old two-hand sword art: combo V3 swings, walkU/D/UD/DD, slash, charge, cast, rolls, finishers; name/lore still
+  "Oathkeeper".
 - 14 December 2026 (cloud, same thread). ON MAIN (Nick "push" 12-14), not on itch.
   Nick: the spire's lantern and barrel "don't match the lighting of the scene". Keep fire rooms (cells, crucible, mill,
   spire) now have a section `propLight: FIRE_ROOM` (stageKeep.js): crates/barrels/carts tint to it (propGround.propLight
