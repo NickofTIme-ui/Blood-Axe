@@ -43,6 +43,9 @@ export const LEVEL_ART = {
       'lantern_claim', 'lantern_bracket',
       // a roof's end (view/TerrainView.js drawVillageBlock): painted as the right end, mirrored for the left
       'roof_gable',
+      // a whole burning house roof, slope, eave and wall (view/TerrainView.js paintedRoof; ChatGPT,
+      // cut by tools/cut-roof-house.py, Nick's old-art sweep 2026-12-15)
+      'roof_house',
       // the burning alley seen down between two houses, under the roofs' gaps (view/TerrainView.js
       // burningCellar), and the dark foreground strip along the bottom of the screen
       // (view/VillageView.js drawForeground): Nick's second level 1 review, 2026-11-03

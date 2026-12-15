@@ -1390,6 +1390,15 @@ export class TerrainView {
     const art = { roof: ['roof_top', 'roof_front'], beam: this.village ? ['beam', 'beam'] : ['log', 'log'], board: ['board', null] }[mat];
     // (a roof's outline broken and chipped, shingles missing at its ends, not cut square)
     const bigRoof = mat === 'roof' && !base && depth > 60;
+    // one painted house (ChatGPT, Nick's old-art sweep 2026-12-15): its burning slope as the top
+    // you stand on, its eave and timbered wall as the front, instead of tiles cut square
+    v.roofArt?.forEach((o) => o.setVisible(false));
+    if (bigRoof && this.village && this.paintedRoof(v, x0, x1, yTop0, yTop1, b)) {
+      this.roofBlaze(v, x0, x1, w, yTop0, b);
+      top.setDepth(b.z0 - 0.5);
+      front.setDepth(b.z1 + 0.5);
+      return;
+    }
     const topArt = this.surface(v, 'top', art[0], x0, yTop0, w, depth, b.z0 - 0.6, bigRoof ? 11 : 5);
     if (!topArt) top.fillStyle(C[0], 1).fillRect(x0, yTop0, w, depth);
     if (topArt) {
@@ -1426,18 +1435,7 @@ export class TerrainView {
     if (ridged) this.surface(v, 'ridgeFire', 'ridge_fire', x0 - 10, yTop0 - 9 - RIDGE_H * 0.72, w + 20, RIDGE_H, b.z0 - 0.42, 0);
     // and fire running along the ridge, the length of the roof (view/RoofFire.js): behind
     // whoever stands on it, in front of the ridge beam (Nick, 2026-10-24)
-    if (bigRoof && this.village) {
-      if (v.fire === undefined) v.fire = roofFire(this.scene, x0 + 4, x1 - 4, yTop0 + 3, { height: 72, depth: b.z0 - 0.38, seed: Math.round(b.x0) });
-      placeRoofFire(v.fire, x0 + 4, yTop0 + 3, true);
-      // and its smoke rolling up off it (view/SmokeColumn.js, the Longhall's: Nick, 2026-12-05,
-      // "more of it through the areas with fire"), a little off the middle, wider roofs taller
-      if (v.smoke === undefined) {
-        const lean = Math.round(b.x0) % 2 ? 1 : -1;
-        v.smoke = smokeColumn(this.scene, 0, 0, { height: Math.min(300, 150 + w * 0.35), depth: b.z0 - 0.385, seed: Math.round(b.x0) + 5, lean, alpha: 0.72 });
-        v.smokeAt = 0.35 + ((Math.round(b.x0) * 7) % 30) / 100;
-      }
-      v.smoke?.place(x0 + w * v.smokeAt, yTop0 + 2).setLevel(1);
-    }
+    if (bigRoof && this.village) this.roofBlaze(v, x0, x1, w, yTop0, b);
     if (!base && mat !== 'board' && !ridged) fade(top, x0 - 4, yTop0 - 22, w + 8, 22, 0x000000, 0, 0.7);
     top.fillStyle(0xff9a50, 0.14).fillRect(x0, yTop0, w, depth);
     fade(top, x0, yTop0, w, Math.min(60, depth * 0.45), 0x000000, 0.5, 0);
@@ -1484,6 +1482,51 @@ export class TerrainView {
     }
     top.setDepth(b.z0 - 0.5);
     front.setDepth(b.z1 + 0.5);
+  }
+
+  // fire running along a roof's ridge (view/RoofFire.js), its length (Nick, 2026-10-24),
+  // and smoke rolling up off it
+  roofBlaze(v, x0, x1, w, yTop0, b) {
+    if (v.fire === undefined) v.fire = roofFire(this.scene, x0 + 4, x1 - 4, yTop0 + 3, { height: 72, depth: b.z0 - 0.38, seed: Math.round(b.x0) });
+    placeRoofFire(v.fire, x0 + 4, yTop0 + 3, true);
+    // and its smoke rolling up off it (view/SmokeColumn.js, the Longhall's: Nick, 2026-12-05,
+    // "more of it through the areas with fire"), a little off the middle, wider roofs taller
+    if (v.smoke === undefined) {
+      const lean = Math.round(b.x0) % 2 ? 1 : -1;
+      v.smoke = smokeColumn(this.scene, 0, 0, { height: Math.min(300, 150 + w * 0.35), depth: b.z0 - 0.385, seed: Math.round(b.x0) + 5, lean, alpha: 0.72 });
+      v.smokeAt = 0.35 + ((Math.round(b.x0) * 7) % 30) / 100;
+    }
+    v.smoke?.place(x0 + w * v.smokeAt, yTop0 + 2).setLevel(1);
+  }
+
+  // The painted burning house (data/levelArt.js village 'roof_house', tools/cut-roof-house.py)
+  // over a big roof: its shingles from the ridge (RIDGE, in the painting's own pixels) down to
+  // the eave (SPLIT) fill the walkable top, behind whoever stands there; below SPLIT the eave
+  // board, corbels and timbered wall hang down the front. Its wall (WALL) spans the block. A
+  // short roof shows the painting's two ends at their own width, its middle left out.
+  paintedRoof(v, x0, x1, yTop0, yTop1, b) {
+    const s = this.scene; const key = artKey('village', 'roof_house');
+    if (!s.textures.exists(key)) return false;
+    const RIDGE = 210, SPLIT = 975, WALL = [60, 1021];
+    const W = s.textures.get(key).getSourceImage().width;
+    const H = s.textures.get(key).getSourceImage().height;
+    const w = x1 - x0; const sy = (yTop1 - yTop0) / (SPLIT - RIDGE);
+    const down = Math.max(0, b.top - this.supportTop(b));
+    const vF = Math.min(H - SPLIT, Math.round(down / sy) + 2);
+    const one = w / (WALL[1] - WALL[0]) >= sy * 0.85;
+    const sx = one ? w / (WALL[1] - WALL[0]) : sy;
+    v.roofArt ??= [];
+    const halves = one ? [[x0 - WALL[0] * sx, 0, W]]
+      : [[x0 - WALL[0] * sx, 0, Math.round(WALL[0] + (w / 2) / sx)], [x1 - WALL[1] * sx, Math.round(WALL[1] - (w / 2) / sx), W]];
+    let n = 0;
+    for (const [px, u0, u1] of halves) {
+      for (const [top, v0, v1] of [[true, 0, SPLIT], [false, SPLIT, SPLIT + vF]]) {
+        const img = v.roofArt[n++] ??= s.add.image(0, 0, key).setOrigin(0, 0);
+        img.setPosition(px, yTop0 - RIDGE * sy).setScale(sx, sy).setCrop(u0, v0, u1 - u0, v1 - v0)
+          .setDepth(top ? b.z0 - 0.44 : b.z1 + 0.56).setTint(0xe4d8d0).setVisible(true);
+      }
+    }
+    return true;
   }
 
   // The top of whatever a block stands on: 0 for the floor, or another block's top (the
