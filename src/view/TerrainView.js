@@ -1517,14 +1517,20 @@ export class TerrainView {
     const w = x1 - x0;
     // the coping along its far edge (on screen: the wall's top line, which read as a ruler);
     // behind anyone standing on it
-    const lip = v.kit[0] ??= s.add.tileSprite(0, 0, 1, 1, k('lip')).setOrigin(0, 0.62);
-    lip.setPosition(x0 - 4, yTop0).setSize(w + 8, lipH).setDisplaySize(w + 8, lipH)
-      .setTileScale(COURSE, COURSE).setDepth(b.z0 - 0.45).setTint(tint).setVisible(true);
+    // (where the top reads as ground you look down on, the mine's dirt and the Ascent's rock,
+    // `floorTop`: the lip runs its front edge, where you land, and the ends only go down the
+    // front face; where it reads as a wall, the Keep's and the gatehouse's masonry, the lip is
+    // its far edge, the wall's top line, and the ends run its whole height)
+    const floorTop = LEVEL_ART[this.theme]?.surfaces?.ledge_lip?.floorTop;
+    const lip = v.kit[0] ??= s.add.tileSprite(0, 0, 1, 1, k('lip')).setOrigin(0, floorTop ? 0.45 : 0.62);
+    lip.setPosition(x0 - 4, floorTop ? yTop1 : yTop0).setSize(w + 8, lipH).setDisplaySize(w + 8, lipH)
+      .setTileScale(COURSE, COURSE).setDepth(floorTop ? b.z1 + 0.55 : b.z0 - 0.45).setTint(tint).setVisible(true);
     lip.tilePositionX = (b.x0 * 3.7) % lipTex.width;
     const zs = [b.z0 + 2, (b.z0 + b.z1) / 2, b.z1 - 2];
     const lower = (x) => zs.some((z) => this.terrain.groundAt(x, z) < b.top - 20);
     const over = this.terrain.inPit((x0 + x1) / 2, b.z1 - 1);
-    const y0 = yTop0 - lipH * 0.5; const yF = yTop1 + depthDown; // (the column: lip to floor)
+    const y0 = floorTop ? yTop1 - lipH * 0.4 : yTop0 - lipH * 0.5; const yF = yTop1 + depthDown; // (the column: lip to floor)
+    if (yF - y0 < 12) return;
     let i = 1;
     for (const [ex, side] of [[x0, 'L'], [x1, 'R']]) {
       const dir = side === 'L' ? 1 : -1;
@@ -1534,8 +1540,9 @@ export class TerrainView {
       const fw0 = s.textures.get(k(`end${side}`)).getSourceImage();
       const fw = Math.min(fw0.width * COURSE * 0.9, w * 0.26);
       const sy = (yF - y0) / fw0.height;
-      const cut = Math.max(1, Math.min(fw0.height - 1, Math.round((yTop1 - y0) / sy)));
+      const cut = floorTop ? 0 : Math.max(1, Math.min(fw0.height - 1, Math.round((yTop1 - y0) / sy)));
       for (const [j, top] of [[0, true], [1, false]]) {
+        if (top && !cut) continue; // (all of it on the front face)
         const img = v.kit[i + j] ??= s.add.image(0, 0, k(`end${side}`));
         img.setOrigin(side === 'L' ? 0.3 : 0.7, 0).setPosition(ex, y0).setScale(fw / fw0.width, sy)
           .setCrop(0, top ? 0 : cut, fw0.width, top ? cut : fw0.height - cut)

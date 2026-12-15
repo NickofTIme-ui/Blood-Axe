@@ -130,7 +130,8 @@ export const LEVEL_ART = {
       crate: { file: 'prop_crate.png', pair: true, texture: 'prop-mine-crate' },
       barrel: { file: 'prop_barrel.png', pair: true, texture: 'prop-mine-barrel' }, // (and its barrels: the miners' water casks, whole and burst in a puddle) // (the mine's crates: iron-strapped ore crates under the King's ember brand, whole and smashed: ChatGPT 2026-11-26)
     },
-    surfaces: { rock_top: { fit: true }, rock_front: { px: 160 }, plank: { fit: true } },
+    surfaces: { rock_top: { fit: true }, rock_front: { px: 160 }, plank: { fit: true },
+      ledge_lip: { floorTop: true }, ledge_endL: {}, ledge_endR: {}, ledge_rubble: {} }, // (the ledge kit, ChatGPT 2026-12-15, TerrainView.ledgeKit)
   },
   ascent: {
     dir: 'assets/env/ascent/',
