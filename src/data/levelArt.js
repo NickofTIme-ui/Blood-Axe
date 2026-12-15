@@ -172,7 +172,8 @@ export const LEVEL_ART = {
     // the gatehouse stair and landing (dressed stone) and the guardroom's rotten floor
     // (prompts: docs/gates-art-prompts.md)
     // (stones at a man's scale, and lit like the floor round them: 2026-11-27 polish pass)
-    surfaces: { rock_top: { px: 150, tint: 0x9a948c }, rock_front: { px: 160, tint: 0xb0aaa2 }, plank: { fit: true } },
+    surfaces: { rock_top: { px: 150, tint: 0x9a948c }, rock_front: { px: 160, tint: 0xb0aaa2 }, plank: { fit: true },
+      ledge_lip: {}, ledge_endL: {}, ledge_endR: {}, ledge_rubble: {} }, // (the ledge kit, ChatGPT 2026-12-15, TerrainView.ledgeKit)
   },
   // THE BLACK KEEP (view/KeepView.js): each part of the Keep has its own wall (`tiles`);
   // what isn't painted stays drawn in code. Prompts: docs/keep-art-prompts.md

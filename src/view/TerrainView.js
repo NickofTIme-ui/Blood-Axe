@@ -1511,6 +1511,7 @@ export class TerrainView {
     v.kit.forEach((o) => o.setVisible(false));
     if (!s.textures.exists(k('lip'))) return;
     const COURSE = 0.27; // (the kit's stones drawn the size of the rock_front tile's)
+    const tint = LEVEL_ART[this.theme]?.surfaces?.rock_front?.tint ?? 0xffffff; // (lit as the stone it edges)
     const lipTex = s.textures.get(k('lip')).getSourceImage();
     const lipH = lipTex.height * COURSE;
     const w = x1 - x0;
@@ -1518,7 +1519,7 @@ export class TerrainView {
     // behind anyone standing on it
     const lip = v.kit[0] ??= s.add.tileSprite(0, 0, 1, 1, k('lip')).setOrigin(0, 0.62);
     lip.setPosition(x0 - 4, yTop0).setSize(w + 8, lipH).setDisplaySize(w + 8, lipH)
-      .setTileScale(COURSE, COURSE).setDepth(b.z0 - 0.45).setVisible(true);
+      .setTileScale(COURSE, COURSE).setDepth(b.z0 - 0.45).setTint(tint).setVisible(true);
     lip.tilePositionX = (b.x0 * 3.7) % lipTex.width;
     const zs = [b.z0 + 2, (b.z0 + b.z1) / 2, b.z1 - 2];
     const lower = (x) => zs.some((z) => this.terrain.groundAt(x, z) < b.top - 20);
@@ -1538,14 +1539,14 @@ export class TerrainView {
         const img = v.kit[i + j] ??= s.add.image(0, 0, k(`end${side}`));
         img.setOrigin(side === 'L' ? 0.3 : 0.7, 0).setPosition(ex, y0).setScale(fw / fw0.width, sy)
           .setCrop(0, top ? 0 : cut, fw0.width, top ? cut : fw0.height - cut)
-          .setDepth(top ? b.z0 - 0.44 : b.z1 + 0.56).setVisible(true);
+          .setDepth(top ? b.z0 - 0.44 : b.z1 + 0.56).setTint(tint).setVisible(true);
       }
       // rubble fallen at its foot (on the floor, not over a drop)
       if (!over && b.top > 20 && s.textures.exists(k('rubble'))) {
         const rb = v.kit[i + 2] ??= s.add.image(0, 0, k('rubble'));
         const rs = COURSE * (0.7 + ((Math.round(b.x0) * 13 + i) % 7) / 20);
         rb.setOrigin(0.5, 0.85).setPosition(ex - dir * 8, b.z1 + 2).setScale(rs).setFlipX(side === 'R')
-          .setDepth(b.z1 + 0.57).setVisible(true);
+          .setDepth(b.z1 + 0.57).setTint(tint).setVisible(true);
       }
       i += 3;
     }
