@@ -10,6 +10,14 @@ branch, or ChatGPT's work gets lost.
   Nick: the spire's lantern and barrel "don't match the lighting of the scene". Keep fire rooms (cells, crucible, mill,
   spire) now have a section `propLight: FIRE_ROOM` (stageKeep.js): crates/barrels/carts tint to it (propGround.propLight
   `own` arg) and lantern posts there take its tint with their halo warmed (LanternView). Spire banners tinted to the fire.
+- 15 December 2026 (cloud, same thread, Nick "push all"). ON MAIN, not on itch.
+  Boxy ledges, all ChatGPT art: TerrainView.ledgeKit draws a painted kit over raised rock blocks (coping lip,
+  broken ends where the ground drops, rubble at the foot) from assets/env/<theme>/surf_ledge_*.png (keep, gates,
+  mine) and surf_siege_*.png (the Ascent's battery rampart); cut with tools/cut-ledge-kit.py; `floorTop` in
+  levelArt surfaces puts the lip on the front edge (mine, ascent). Level 6: Crucible Line buckets are painted
+  crucibles on chains (drawCrucible, surf_crucible/surf_chain), Falling Span drops a painted hole (surf_chasm).
+  Still to do: level 1 roofs (need a roof repaint), newer foes' thrown/throat/impaled poses.
+
 - 14 December 2026 (cloud, thread "Find outdated art across the game", Nick "push"). ON MAIN, not on itch.
   Old-art fixes batch 1, all ChatGPT art: break debris painted (assets/env/props2/rubble.png -> deb-stone/iron/clod,
   Gore.paintedBit, StageView ironBits/chips, PropShatter) and tinted to each level (propGround.debrisTint); burst steam
