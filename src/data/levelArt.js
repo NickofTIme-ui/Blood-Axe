@@ -148,7 +148,8 @@ export const LEVEL_ART = {
       ...[1, 2, 3, 4].flatMap((i) => [`floor_snow_${i}`, `floor_scree_${i}`, `floor_crack_${i}`])],
       tiles: { refuge_floor: {height: 348}, siege_floor: {height: 348} },
     props: { catapult: { file: 'prop_catapult.png', pair: true } },
-    surfaces: { rock_top: { px: 348 }, siege_top: { px: 348 }, rock_front: { px: 140 }, siege_front: { px: 140 }, plank: { fit: true } }, // (the half-gone bridge's planks, cut from the plank bridge in assets/incoming/bridges_raw.png)
+    surfaces: { rock_top: { px: 348 }, siege_top: { px: 348 }, rock_front: { px: 140 }, siege_front: { px: 140 }, plank: { fit: true },
+      siege_lip: { floorTop: true }, siege_endL: {}, siege_endR: {}, siege_rubble: {} }, // (the battery rampart's edges, ChatGPT 2026-12-15, TerrainView.ledgeKit) // (the half-gone bridge's planks, cut from the plank bridge in assets/incoming/bridges_raw.png)
   },
   gates: {
     dir: 'assets/env/gates/',

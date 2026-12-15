@@ -937,7 +937,7 @@ export class TerrainView {
     if (mat === 'rock' && topArt) this.shadeEnds(v, x0, x1, yTop0, yTop1);
     // (the painted ledge kit, where the level has one: a broken coping lip along the front edge,
     // broken-off stone ends where the ground drops away beside it, rubble at its foot; not a box)
-    if (mat === 'rock' && frontArt) this.ledgeKit(v, x0, x1, yTop0, yTop1, depthDown);
+    if (mat === 'rock' && frontArt) this.ledgeKit(v, x0, x1, yTop0, yTop1, depthDown, siegeFront ? 'siege' : 'ledge');
     if (!frontArt) front.fillStyle(C[2], 1).fillRect(x0, yTop1 + 1, w, depthDown);
     if (mat === 'rock' && !frontArt) {
       front.fillStyle(COL.rockShade, 1);
@@ -1504,14 +1504,14 @@ export class TerrainView {
   // 2026-12-14, Nick's old-art sweep: "stacked box" ledges): the coping lip runs the front edge
   // (over the landing rim), and where the ground beside it is lower its end is a broken-off
   // column of the same stone, half past the edge, with fallen rubble at its foot.
-  ledgeKit(v, x0, x1, yTop0, yTop1, depthDown) {
+  ledgeKit(v, x0, x1, yTop0, yTop1, depthDown, kit = 'ledge') {
     const s = this.scene; const b = v.b;
-    const k = (n) => artKey(this.theme, `surf-ledge_${n}`);
+    const k = (n) => artKey(this.theme, `surf-${kit}_${n}`); // ('siege': the Ascent's battery rampart)
     v.kit ??= [];
     v.kit.forEach((o) => o.setVisible(false));
     if (!s.textures.exists(k('lip'))) return;
     const COURSE = 0.27; // (the kit's stones drawn the size of the rock_front tile's)
-    const tint = LEVEL_ART[this.theme]?.surfaces?.rock_front?.tint ?? 0xffffff; // (lit as the stone it edges)
+    const tint = this.theme === 'ascent' ? 0xa8b0ae : LEVEL_ART[this.theme]?.surfaces?.rock_front?.tint ?? 0xffffff; // (lit as the stone it edges)
     const lipTex = s.textures.get(k('lip')).getSourceImage();
     const lipH = lipTex.height * COURSE;
     const w = x1 - x0;
@@ -1521,7 +1521,7 @@ export class TerrainView {
     // `floorTop`: the lip runs its front edge, where you land, and the ends only go down the
     // front face; where it reads as a wall, the Keep's and the gatehouse's masonry, the lip is
     // its far edge, the wall's top line, and the ends run its whole height)
-    const floorTop = LEVEL_ART[this.theme]?.surfaces?.ledge_lip?.floorTop;
+    const floorTop = LEVEL_ART[this.theme]?.surfaces?.[`${kit}_lip`]?.floorTop;
     const lip = v.kit[0] ??= s.add.tileSprite(0, 0, 1, 1, k('lip')).setOrigin(0, floorTop ? 0.45 : 0.62);
     lip.setPosition(x0 - 4, floorTop ? yTop1 : yTop0).setSize(w + 8, lipH).setDisplaySize(w + 8, lipH)
       .setTileScale(COURSE, COURSE).setDepth(floorTop ? b.z1 + 0.55 : b.z0 - 0.45).setTint(tint).setVisible(true);

@@ -5,13 +5,15 @@ then the broken left end, a rubble pile and the broken right end (bottom band), 
 Keys the magenta out (alpha), softens the magenta fringe, and fades each end's inner side and
 the lip's bottom so they melt into the block's own painted stone.
 
-  python tools/cut-ledge-kit.py <sheet.png> <theme>      -> assets/env/<theme>/surf_ledge_*.png
+  python tools/cut-ledge-kit.py <sheet.png> <theme> [kit=ledge]   -> assets/env/<theme>/surf_<kit>_*.png
+  (kit 'siege': the Ascent's battery rampart, TerrainView.ledgeKit's second kit)
 """
 import sys
 import numpy as np
 from PIL import Image
 
 src, theme = sys.argv[1], sys.argv[2]
+kit = sys.argv[3] if len(sys.argv) > 3 else 'ledge'
 a = np.asarray(Image.open(src).convert('RGBA')).astype(float)
 r, g, b = a[..., 0], a[..., 1], a[..., 2]
 mag = (r > 150) & (b > 150) & (g < 120)
@@ -56,6 +58,6 @@ for end, inner in ((endL, 'right'), (endR, 'left')):
     if inner == 'right': end[:, W - f:, 3] *= ramp[None, :]
     else: end[:, :f, 3] *= ramp[::-1][None, :]
 for name, img in (('lip', lip), ('endL', endL), ('endR', endR), ('rubble', rubble)):
-    out = f'assets/env/{theme}/surf_ledge_{name}.png'
+    out = f'assets/env/{theme}/surf_{kit}_{name}.png'
     Image.fromarray(img.clip(0, 255).astype('uint8')).save(out)
     print(out, img.shape[1], 'x', img.shape[0])
