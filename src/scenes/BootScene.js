@@ -23,6 +23,8 @@ import { warmGore } from '../effects/goreArt.js';
 import { introFinished } from '../core/StartupIntro.js';
 import {HERO_HD} from '../data/heroHdAssets.js';
 import {preloadHeroHd,installHeroHd} from '../view/heroHd.js';
+import {preloadBladeFire,installBladeFire} from '../view/BladeFire.js';
+import {RURIK_COMBO_V3_SHEETS} from '../data/rurikComboV3.js';
 import { preloadSkillTreeArt } from '../data/skillTreeArt.js';
 import { scaleGearCoords } from '../data/ragdollGear.js';
 import { SelectScene } from './SelectScene.js';
@@ -51,6 +53,7 @@ export class BootScene extends Phaser.Scene {
 
   preload() {
     preloadHeroHd(this);
+    preloadBladeFire(this); // Oathkeeper's fire (view/BladeFire.js)
     for(const name of ['gallows','mechanisms','irvolino-bound','executioner-actions','executioner-lever'])this.load.image(`mill-${name}`,`assets/npcs/mill-rescue/${name}.png`);
     this.load.image('pause-frame','assets/ui/pause-frame.png');
     for(const side of ['foe','ally'])for(const mode of ['full','compact'])this.load.image(`dialogue-${side}-${mode}`,`assets/ui/dialogue/${side}-${mode}.png`); // the story's red / blue boxes (view/DialogueBox.js)
@@ -386,6 +389,7 @@ export class BootScene extends Phaser.Scene {
     }
     this.registry.set('enemySprites', await this.buildEnemyStrips(src));
     this.registry.set('heroSprites', installHeroHd(this));
+    installBladeFire(this, [...HERO_HD.sheets, ...RURIK_COMBO_V3_SHEETS].filter(s => s.key === 'ulricOath' && s.baseFirst == null));
     for (const [name, s] of Object.entries(FX_STRIPS)) {
       const img = src(`fxsrc-${name}`);
       if (!img) continue;

@@ -6,6 +6,15 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 16 December 2026 (cloud, same thread). BRANCH claude/project-thread-9rx1ir, NOT on main yet (ask Nick).
+  OATHKEEPER BURNS (Nick: "enchanted in fire", "well implemented"; approved preview
+  /mnt/project-files/fathers-broadsword/fire/fire-preview-2.gif): normally a shimmer (molten
+  knotwork, small wisps, embers), a full blaze for ~1 s after a cast (states cast/wrath/kingsfire).
+  view/BladeFire.js draws it on the ulricOath sprite only (the old sword before level 1's handoff
+  stays plain). Data: src/data/bladeFire.js + <sheet>-fire.png per ulricOath sheet, both baked by
+  tools/greatsword/fire/bake-blade-fire.py (re-run after ANY Rurik ulricOath sheet changes);
+  flame strip/ember/light: tools/greatsword/fire/bake-flame-strip.py -> assets/fx/blade-*.png.
+  Loaded in BootScene (preloadBladeFire/installBladeFire). Test: tests/blade-fire-test.js.
 - 15 December 2026 (cloud, thread "Give Rurik his father's giant broadsword", Nick "push all"). ON MAIN, not on itch.
   After the level 1 handoff (campaign flag `oathkeeper`, sprite key `ulricOath`) Rurik carries his father's greatsword,
   design 3 (art/greatsword/master-sword3-full.png; Nick picked it from sword-gothic-designs.png). Every finished move

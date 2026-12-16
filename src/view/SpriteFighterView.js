@@ -22,6 +22,7 @@ import { Heading, headingAnim } from './Heading.js';
 import { BodyFeel, easedSpread } from './animFeel.js';
 import { PLUNGE_LAND, kingsfireOf } from '../combat/Skills.js';
 import { softShadow } from './atmosphere.js';
+import { BladeFire } from './BladeFire.js';
 import { BladeTrail } from './BladeTrail.js';
 import { MarchCycle } from './MarchCycle.js';
 import { SUNDER } from '../combat/Juggle.js';
@@ -92,6 +93,8 @@ export class SpriteFighterView {
     this.dyeOver = scene.add.image(fighter.x, fighter.z, spriteKey, 'f0').setVisible(false);
     this.lastFrameRef = null;
     this.bladeTrail=new BladeTrail();
+    // Oathkeeper burns: the molten knotwork, flames, embers (view/BladeFire.js)
+    this.bladeFire = spriteKey === 'ulricOath' ? new BladeFire(scene) : null;
     // Rurik's swings: the painted smear (view/PaintedSmear.js); other heroes keep the drawn one
     this.painted = String(spriteKey).startsWith('ulric') ? new PaintedSmear(scene) : null;
     this.heading = new Heading();
@@ -769,6 +772,7 @@ export class SpriteFighterView {
     if (st === 'dead') alpha = Math.max(0, 1 - Math.max(0, fr - 90) / 60);
     s.setAlpha(alpha);
     this.syncDyeOver(alpha);
+    this.bladeFire?.update(this, s, f, alpha);
 
     // Sword smear
     this.smear.clear().setDepth(f.z + 0.5);
@@ -830,6 +834,7 @@ export class SpriteFighterView {
     this.ghost.destroy();
     this.smear.destroy();
     this.painted?.destroy();
+    this.bladeFire?.destroy();
     this.shadow.destroy();
     this.hpBg?.destroy();
     this.hpFill?.destroy();
