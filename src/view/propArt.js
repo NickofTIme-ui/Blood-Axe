@@ -10,9 +10,28 @@ import { keyLayer } from './envArt.js';
 
 export const PROPS2_DIR = 'assets/env/props2/';
 export const PROP_SHEETS2 = {
-  barrels: { cols: 4, rows: 2, bg: 'magenta', res: 2, cells: [
-    ['prop-barrel-v0', 232], ['prop-barrel-v1', 200], ['prop-barrel-v2', 232], ['prop-keg', 150],
-    ['prop-barrel-v0-broken', 150], ['prop-barrel-v1-broken', 140], ['prop-barrel-v2-broken', 150], ['prop-keg-broken', 110],
+  // the barrels, repainted 2026-12-16 (ChatGPT; Nick: the old ones "look cheap and not from the
+  // game"): pixel-painted like the streets they stand in, dark outlines, worn. Eight kinds, and
+  // the wreck each leaves where it stood (barrels3_wreck, same order). A third entry: other
+  // looks that use the same painting (the level data names them; view/StageView.vary flips
+  // and tints each, so no two read alike).
+  // (cut at their own size: the wreck is drawn at the barrel's scale, so it lines up)
+  barrels3: { cols: 4, rows: 2, bg: 'magenta', cells: [
+    ['prop-barrel-v0', 400, ['prop-barrel-v6']], ['prop-barrel-v1', 400], ['prop-barrel-v2', 400], ['prop-barrel-v3', 400],
+    ['prop-barrel-tar', 400], ['prop-barrel-v4', 400, ['prop-barrel-grey']], ['prop-keg', 400, ['prop-keg2']], ['prop-barrel-v5', 400],
+  ] },
+  barrels3_wreck: { cols: 4, rows: 2, bg: 'magenta', cells: [
+    ['prop-barrel-v0-broken', 400, ['prop-barrel-v6-broken']], ['prop-barrel-v1-broken', 400], ['prop-barrel-v2-broken', 400], ['prop-barrel-v3-broken', 400],
+    ['prop-barrel-tar-broken', 400], ['prop-barrel-v4-broken', 400, ['prop-barrel-grey-broken']], ['prop-keg-broken', 400, ['prop-keg2-broken']], ['prop-barrel-v5-broken', 400],
+  ] },
+  // ...and the pieces they burst into, in the same paint: staves, hoops, the lid, splinters,
+  // and the odd bits of the particular barrels (rope, tap, charred, mossy, tarred, cradle).
+  // Cut at their own size; drawn at the barrel's scale (StageView.barrelPieces)
+  barrel_bits: { cols: 6, rows: 4, bg: 'magenta', cells: [
+    ...[0, 1, 2, 3, 4, 5].map((i) => [`bb-stave-${i}`, 400]),
+    ['bb-hoop-0', 400], ['bb-hoop-1', 400], ['bb-hoop-2', 400], ['bb-lid-0', 400], ['bb-lid-1', 400], ['bb-lid-2', 400],
+    ...[0, 1, 2, 3, 4, 5].map((i) => [`bb-splinter-${i}`, 400]),
+    ['bb-rope', 400], ['bb-tap', 400], ['bb-stave-char', 400], ['bb-stave-moss', 400], ['bb-stave-tar', 400], ['bb-cradle', 400],
   ] },
   crates: { res: 2, cols: 4, rows: 2, bg: 'magenta', cells: [
     ['prop-crate-v0', 190], ['prop-crate-long', 170], ['prop-crate-v1', 200], ['prop-sack', 180],
@@ -20,7 +39,7 @@ export const PROP_SHEETS2 = {
   ] },
   street: { res: 2, cols: 4, rows: 2, bg: 'magenta', cells: [
     ['prop-fence', 200], ['prop-fence-broken', 170], ['lamp-fallen', 150], ['lamp-stump', 120],
-    ['haycart-smashed', 300], ['haycart-burnt', 320], ['prop-barrel-tipped', 150], ['crate-stack', 300],
+    ['haycart-smashed', 300], ['haycart-burnt', 320], null, ['crate-stack', 300], // (the tipped barrel: barrels no longer roll)
   ] },
   // (loose bits, not in a strict grid: read row by row, left to right, `perRow` in each)
   debris: { cols: 6, rows: 4, bg: 'magenta', perRow: [6, 6, 7, 6], cells: [
@@ -29,11 +48,7 @@ export const PROP_SHEETS2 = {
     ['deb-splinter-0', 70], ['deb-splinter-1', 60], ['deb-splinter-2', 50], ['deb-splinter-3', 36], ['deb-shard-0', 50], ['deb-shard-1', 56], ['deb-shard-2', 44],
     ['deb-straw-0', 60], ['deb-straw-1', 50], ['deb-apple-0', 44], ['deb-apple-1', 50], ['deb-glass-0', 40], ['deb-glass-1', 40],
   ] },
-  // (round 2) eight more barrels and eight more crates, none alike
-  barrels2: { res: 2, cols: 4, rows: 2, bg: 'magenta', cells: [
-    null, ['prop-barrel-v3', 232], null, ['prop-barrel-v4', 232],
-    ['prop-barrel-v5', 232], ['prop-tub', 130], ['prop-barrel-v6', 240], ['prop-keg2', 170],
-  ] },
+  // (round 2) eight more crates, none alike
   crates2: { res: 2, cols: 4, rows: 2, bg: 'magenta', cells: [
     null, null, ['prop-crate-tall', 270], ['prop-crate-v2', 180],
     ['prop-crate-v3', 190], ['prop-crate-v4', 200], ['prop-crate-v5', 200], ['prop-crate-v6', 190],
@@ -41,14 +56,14 @@ export const PROP_SHEETS2 = {
   // a crate and a barrel or two worn down a blow at a time: whole, cracked, smashed (the same
   // size and pose, so one swaps for the next): StageView.propHit
   stages: { res: 2, cols: 4, rows: 3, bg: 'magenta', cells: [
-    ['prop-crate-blue', 200], ['prop-crate-fish', 150], ['prop-barrel-grey', 232], ['prop-barrel-tar', 232],
-    ['prop-crate-blue-cracked', 200], ['prop-crate-fish-cracked', 150], ['prop-barrel-grey-cracked', 232], ['prop-barrel-tar-cracked', 232],
-    ['prop-crate-blue-broken', 170], ['prop-crate-fish-broken', 140], ['prop-barrel-grey-broken', 200], ['prop-barrel-tar-broken', 200],
+    ['prop-crate-blue', 200], ['prop-crate-fish', 150], null, null,
+    ['prop-crate-blue-cracked', 200], ['prop-crate-fish-cracked', 150], null, null,
+    ['prop-crate-blue-broken', 170], ['prop-crate-fish-broken', 140], null, null,
   ] },
   // things to stand crates on (and knock them off), and props caught moving
   furniture: { cols: 4, rows: 2, bg: 'magenta', res: 2, hd: { 'prop-stall': 2, 'prop-rack': 2, 'prop-trestle': 2, 'prop-handcart': 2 }, cells: [
     ['prop-stall', 420], ['prop-rack', 200], ['prop-trestle', 230], ['prop-handcart', 270],
-    ['crate-tipping', 220], ['crate-falling', 280], ['barrel-rolling', 190], ['barrel-tarspill', 190],
+    ['crate-tipping', 220], ['crate-falling', 280], null, null, // (the rolling barrel: gone, 2026-12-16)
   ] },
   // the lamp going over onto the hay cart and setting it alight, eight frames, each cut as its
   // whole cell so they stay lined up (StageView: the square's lamp and cart)
@@ -109,7 +124,7 @@ export function buildPropArt(scene) {
       S.cells.forEach((cell, i) => {
         const b = cells[i];
         if (!cell || !b) return;
-        const [key, height] = cell;
+        const [key, height, alias] = cell;
         const w = b.x1 - b.x0 + 1; const h = b.y1 - b.y0 + 1;
         // (`res`: the sheet is AI-upscaled that many times its first painting, so each cut keeps the
         // size it always had, only sharper; a cell listed in `hd` (drawn at a size fitted to the
@@ -124,6 +139,7 @@ export function buildPropArt(scene) {
         if (T.exists(key)) T.remove(key);
         T.addCanvas(key, out).setFilter(Phaser.Textures.FilterMode.LINEAR);
         made.add(key);
+        for (const k of alias ?? []) { if (T.exists(k)) T.remove(k); T.addCanvas(k, out).setFilter(Phaser.Textures.FilterMode.LINEAR); made.add(k); }
       });
     } catch (err) {
       console.warn(`[props2] ${name} failed`, err);

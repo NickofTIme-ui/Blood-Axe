@@ -225,9 +225,9 @@ const CHAIN = {
 const LAMP = { fall: 30, reach: 150, oil: 260, oilW: 76, oilD: 30, cart: 720 };
 // Knocked about, not only broken (Nick, 2026-11-02: "you could knock a crate over or off
 // something it's standing on"): a crate up on another is knocked off by a blow (or shaken off
-// when the one under it is hit), tumbles down and lands; a barrel struck lightly tips over
-// onto its side and rolls off down the lane, into whatever's there (a man: he's bowled over).
-const TUMBLE = { off: 3.2, shake: 1.6, roll: 4.2, drag: 0.968, stop: 0.35, tipH: 40, bowl: 6 };
+// when the one under it is hit), tumbles down and lands. (Barrels used to tip and roll off down
+// the lane; Nick 2026-12-16: "no roll", so they only crack and burst.)
+const TUMBLE = { off: 3.2, shake: 1.6 };
 const DECOR_FOOT = { signpost: { w: 0.18, d: 6, h: 140 }, lantern: { w: 0.18, d: 6, h: 140 }, debris: { w: 0.36, d: 10, h: 40 }, debris2: { w: 0.36, d: 10, h: 40 } };
 const SOLID_EDGE = 6; // how close a man gets to one (px)
 
@@ -1214,7 +1214,6 @@ export class Stage {
     this.propTick++;
     this.updateChain();
     this.updateStacks();
-    this.updateTumble();
     this.updateBlazes();
   }
 
@@ -1276,8 +1275,8 @@ export class Stage {
     this.breakProp(pr, dir, false, power);
   }
 
-  // A light blow that moves it rather than breaks it: a crate up on another is knocked off; a
-  // barrel standing whole tips over and rolls (it cracks: one more blow and it goes). True: done.
+  // A light blow that moves it rather than breaks it: a crate up on another is knocked off.
+  // True: done.
   knockAbout(pr, dir) {
     if (pr.broken || pr.fall || pr.tumble) return false;
     if (pr.under != null) {
@@ -1286,18 +1285,8 @@ export class Stage {
       this.world.events.emit('propKnocked', { prop: pr, dir });
       return true;
     }
-    if (pr.kind === 'barrel' && !['keg', 'keg2'].includes(pr.look) && !pr.tipped && pr.hp >= 2 && !(pr.y > 0)) {
-      pr.hp -= 1;
-      pr.tipped = true;
-      pr.h = TUMBLE.tipH;
-      // it rolls off across the lane, toward the open street, and a little the way it was struck
-      const zDir = pr.z < (this.world.bounds.minZ + this.world.bounds.maxZ) / 2 ? 1 : -1;
-      // (not stopped dead by the ones it was packed against: it rolls clear of them)
-      const near = new Set(this.props.filter((q) => q !== pr && Math.abs(q.x - pr.x) < (q.w + pr.w) / 2 && Math.abs(q.z - pr.z) < 16).map((q) => q.id));
-      pr.tumble = { dir, zDir, speed: TUMBLE.roll, hit: new Set(), near };
-      this.world.events.emit('propTip', { prop: pr, dir, zDir });
-      return true;
-    }
+    // (a barrel no longer tips over and rolls off down the lane: Nick 2026-12-16 "no roll,
+    // just cool satisfying breaks". A light blow cracks it where it stands; see StageView.propHit)
     return false;
   }
 
@@ -1308,29 +1297,6 @@ export class Stage {
       q.under = null;
       q.fall = { vh: 1.8, dir: dir * TUMBLE.shake, spin: 1 };
       this.world.events.emit('propKnocked', { prop: q, dir });
-    }
-  }
-
-  // A tipped barrel rolling: slows in the mud, bowls over men in its way, knocks into props.
-  updateTumble() {
-    const b = this.world.bounds;
-    for (const pr of this.props) {
-      const t = pr.tumble;
-      if (!t || pr.broken) continue;
-      const nx = pr.x + t.dir * t.speed * 0.45; const nz = pr.z + t.zDir * t.speed * 0.6;
-      const ground = this.terrain ? Math.max(0, this.terrain.groundAt(nx, nz)) : 0;
-      const blocked = ground !== (pr.y ?? 0) || nz < b.minZ + 4 || nz > b.maxZ - 4 || nx < b.minX + 10 || nx > b.maxX - 10;
-      if (!blocked) { pr.x = nx; pr.z = nz; }
-      t.speed *= TUMBLE.drag;
-      for (const f of this.world.fighters) {
-        if (f.team !== 'enemy' || !f.alive || t.hit.has(f.id) || f.h > 30 || Math.abs(f.x - pr.x) > pr.w / 2 + 8 || Math.abs(f.z - pr.z) > 16) continue;
-        t.hit.add(f.id);
-        this.hurt({ cool: new Map() }, f, TUMBLE.bowl, t.dir, 'crate');
-        t.speed *= 0.6;
-      }
-      const into = this.props.find((q) => q !== pr && !t.near.has(q.id) && !q.broken && CHAIN.kinds.includes(q.kind) && !q.tumble && Math.abs(q.x - pr.x) < (q.w + pr.w) / 2 - 4 && Math.abs(q.z - pr.z) < 16);
-      if (into) { this.strikeProp(into, t.dir, 1); t.speed = 0; }
-      if (blocked || t.speed < TUMBLE.stop) { pr.tumble = null; this.world.events.emit('propRest', { prop: pr }); }
     }
   }
 

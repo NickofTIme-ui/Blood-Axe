@@ -133,11 +133,12 @@ export const PICKUPS = {
 // (stage/Stage.js; view/StageView.js draws it to h). (Nick, 2026-11-02: "a case of tomatoes
 // hanging halfway off a barrel defying gravity")
 export const PROP_LOOKS = {
-  'barrel-v0': { kind: 'barrel', h: 70, ar: 0.655 }, 'barrel-v1': { kind: 'barrel', h: 66, ar: 0.82 },
-  'barrel-v2': { kind: 'barrel', h: 70, ar: 0.694 }, 'barrel-v3': { kind: 'barrel', h: 70, ar: 0.741 },
-  'barrel-v4': { kind: 'barrel', h: 70, ar: 0.741 }, 'barrel-v5': { kind: 'barrel', h: 70, ar: 0.759 },
-  'barrel-v6': { kind: 'barrel', h: 72, ar: 0.546 }, 'barrel-grey': { kind: 'barrel', h: 66, ar: 0.857 },
-  'barrel-tar': { kind: 'barrel', h: 66, ar: 0.829 }, keg: { kind: 'barrel', h: 50, ar: 0.927 }, keg2: { kind: 'barrel', h: 52, ar: 0.876 },
+  // (the barrels' shapes: view/propArt.js barrels3, repainted 2026-12-16)
+  'barrel-v0': { kind: 'barrel', h: 70, ar: 0.795 }, 'barrel-v1': { kind: 'barrel', h: 72, ar: 0.571 },
+  'barrel-v2': { kind: 'barrel', h: 68, ar: 0.877 }, 'barrel-v3': { kind: 'barrel', h: 70, ar: 0.812 },
+  'barrel-v4': { kind: 'barrel', h: 70, ar: 0.785 }, 'barrel-v5': { kind: 'barrel', h: 70, ar: 0.821 },
+  'barrel-v6': { kind: 'barrel', h: 72, ar: 0.795 }, 'barrel-grey': { kind: 'barrel', h: 66, ar: 0.785 },
+  'barrel-tar': { kind: 'barrel', h: 70, ar: 0.809 }, keg: { kind: 'barrel', h: 52, ar: 0.991 }, keg2: { kind: 'barrel', h: 50, ar: 0.991 },
   'crate-v0': { kind: 'crate', h: 56, ar: 0.82, top: 0.86 }, 'crate-v1': { kind: 'crate', h: 50, ar: 1.025, open: true },
   'crate-v2': { kind: 'crate', h: 54, ar: 1.378, top: 0.84 }, 'crate-v3': { kind: 'crate', h: 54, ar: 1.17, round: true },
   'crate-v4': { kind: 'crate', h: 52, ar: 0.905, open: true }, 'crate-v5': { kind: 'crate', h: 58, ar: 0.925, top: 0.86 },

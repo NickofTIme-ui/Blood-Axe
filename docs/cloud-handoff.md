@@ -15,6 +15,14 @@ branch, or ChatGPT's work gets lost.
   tools/greatsword/fire/bake-blade-fire.py (re-run after ANY Rurik ulricOath sheet changes);
   flame strip/ember/light: tools/greatsword/fire/bake-flame-strip.py -> assets/fx/blade-*.png.
   Loaded in BootScene (preloadBladeFire/installBladeFire). Test: tests/blade-fire-test.js.
+- 16 December 2026 (cloud, thread "Remake barrels and tables to fit the game"). NOT PUSHED yet (waits for Nick's "push").
+  Nick: barrels (esp. rolling) and tables "look cheap", then "no roll, just cool satisfying breaks". Barrels no longer tip
+  and roll (Stage.knockAbout/updateTumble and StageView.syncTumble removed; a light blow cracks one where it stands).
+  All barrels repainted in ChatGPT in the streets' HD-pixel style: assets/env/props2/barrels3.png (8 kinds),
+  barrels3_wreck.png (what each leaves), barrel_bits.png (staves, hoops, lids, splinters, rope/tap/charred/mossy/tar
+  bits); old barrels.png/barrels2.png deleted; PROP_LOOKS barrel shapes updated. Breaks: painted flash, the barrel's own
+  pieces fly in its light (StageView.barrelPieces), hoops clang, a charred barrel smokes and throws embers, painting
+  shards lie 7 s. Still to do: tables/stall/rack/hand cart repaint + liquid splash art (ChatGPT image limit hit).
 - 15 December 2026 (cloud, thread "Give Rurik his father's giant broadsword", Nick "push all"). ON MAIN, not on itch.
   After the level 1 handoff (campaign flag `oathkeeper`, sprite key `ulricOath`) Rurik carries his father's greatsword,
   design 3 (art/greatsword/master-sword3-full.png; Nick picked it from sword-gothic-designs.png). Every finished move

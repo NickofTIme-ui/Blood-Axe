@@ -50,14 +50,14 @@ const run=(w,st,n)=>{for(let i=0;i<n;i++){w.tick();st.update();}};
  assert(b.broken,'rolled through the barrel');assert(p.x>b.x,`and out the other side (x ${Math.round(p.x)})`);
 }
 {
- // a light swing breaking one knocks the next barrel over: it rolls off into the lane, cracked
+ // a light swing breaking one cracks the next barrel where it stands: it never tips or rolls
+ // (Nick 2026-12-16: "no roll, just cool satisfying breaks")
  const {w,st}=setup();
  const a=st.props.find((pr)=>pr.x===1606),b=st.props.find((pr)=>pr.x===1652);
- const z0=b.z;
+ const x0=b.x,z0=b.z;
  st.breakProp(a,1,false,1);run(w,st,90);
- assert(!b.broken&&b.hp===1&&b.tipped,'the next one tips over, cracked');
- assert(b.z>z0+5,`and rolls out into the lane (into the barrel in front of it) (z ${z0} -> ${Math.round(b.z)})`);
- assert(!b.tumble,'and comes to rest');
+ assert(!b.broken&&b.hp<3,'the next one is cracked');
+ assert(!b.tipped&&!b.tumble&&b.x===x0&&b.z===z0,'and stays standing where it was');
 }
 {
  // NOTHING STACKED, anywhere in the game (Nick, 2026-11-24: "don't stack anything up ... it just

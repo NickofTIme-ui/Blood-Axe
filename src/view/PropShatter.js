@@ -24,7 +24,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 // staves and posts; < 1: wide ones, boards); res: the pieces are cut at this many texture px
 // per screen px; spill: what comes out of it; sound: [key, pitch, volume] layered
 export const SHATTER = {
-  barrel: { pieces: 9, stretch: 3.2, spill: 'ale', dust: 0x8a7a64, sound: [[REC.woodBreak, -150, 1], ['kick', -500, 0.8], ['doorClose1', 500, 0.7]] },
+  barrel: { pieces: 6, stretch: 3.2, lie: 7000, spill: 'ale', dust: 0x8a7a64, sound: [[REC.woodBreak, -150, 1], ['kick', -500, 0.8], ['doorClose1', 500, 0.7]] },
   crate: { pieces: 9, stretch: 0.38, spill: 'straw', dust: 0x9a8a70, sound: [[REC.woodBreak, -150, 1], ['kick', -350, 0.8], ['chestClose1', 300, 0.8]] },
   chest: { pieces: 6, stretch: 0.5, dust: 0x8a7a64, sound: [[REC.woodBreak, -150, 1], ['kick', -600, 0.8], ['chestClose2', -200, 0.9]] },
   urn: { pieces: 10, stretch: 1, spill: 'grain', dust: 0xb0a080, sound: [[REC.potBreak, 0, 1], ['kick', 400, 0.4]] },
@@ -38,7 +38,7 @@ export const SHATTER = {
 };
 const RES = 2;          // pieces cut at 2 texture px per screen px
 const GRAVITY = 1500;   // px/s², the splinters
-const LIE = 14000;      // ms a piece lies in the street before it fades
+const LIE = 14000;      // ms a piece lies in the street before it fades (a kind's own `lie`: sooner)
 const MAX_PIECES = 320; // (the oldest go first)
 // the spilt contents: colours, how many bits, how they fly
 const SPILL = {
@@ -47,7 +47,14 @@ const SPILL = {
   grain: { colors: [0xc8b088, 0xa89068, 0x6a5038], n: 30 },
   hay: { colors: [0xd0b060, 0xb09040, 0xe8d080, 0x8a7030], n: 60, bits: ['deb-straw-0', 'deb-straw-1'] },
   apples: { colors: [0x8a1e14, 0x6a8a2a], n: 4, bits: ['deb-apple-0', 'deb-apple-1'], big: 10 },
+  // what each of the repainted barrels (view/propArt.js barrels3) held: a painted splash of it
+  // bursting out, and a pool of it left in the street (`splash`, `pool`: their tints)
+  water: { colors: [0x6a7c88, 0x8a9aa6, 0x3e4a52], n: 22, wet: true },
+  tar: { colors: [0x0c0908, 0x1a1410, 0x2a2018], n: 18, wet: true },
+  embers: { colors: [0xff9a30, 0xffc860, 0xd05010], n: 20, ember: true },
 };
+// which barrel held what (by its painting's key; the rest: ale)
+const BARREL_HELD = [['tar', 'tar'], ['barrel-v4', 'water'], ['barrel-v1', 'water'], ['barrel-v5', 'water'], ['barrel-v3', 'embers']];
 // a lamp post's painting (assets/env/village/decor_lantern.png): where its post stands and
 // where its lantern hangs, as shares of the picture (it falls about the foot of the post)
 export const LAMP_ART = { postX: 0.59, lanternX: 0.25, lanternY: 0.3 };
@@ -177,7 +184,7 @@ export class PropShatter {
       this.addPiece({
         key: p.key, scale: sc, x: sx, z: pr.z + rand(-3, 3), h: pr.z - sy, floor: pr.y ?? 0,
         vx: (dir * rand(30, 160) + away * rand(20, 100)) * hard, vz: rand(-40, 40) * hard, vh: rand(90, 300) * (0.6 + (1 - p.v) * 0.6) * hard,
-        tint, spin: rand(-14, 14) * hard, long: p.h > p.w * 1.25 ? 'v' : p.w > p.h * 1.25 ? 'h' : null,
+        tint, spin: rand(-14, 14) * hard, long: p.h > p.w * 1.25 ? 'v' : p.w > p.h * 1.25 ? 'h' : null, lie: S.lie,
       });
     }
     this.spill(pr, dir, power, key);
@@ -193,10 +200,28 @@ export class PropShatter {
     while (this.pieces.length > MAX_PIECES) this.pieces.shift().img.destroy();
   }
 
+  // A barrel bursting: its iron hoops ring as they fly; a charred barrel coughs out embers
+  // and smoke as well as what it held.
+  gush(pr, dir, power, S) {
+    const g = this.scene.gore;
+    const y = pr.z - (pr.y ?? 0);
+    playSfx(this.scene, REC.crusherClank, { volume: 0.32, pitch: 700 + rand(-200, 200), minGapMs: 0 });
+    this.scene.time.delayedCall(rand(220, 380), () => playSfx(this.scene, REC.crusherClank, { volume: 0.18, pitch: 1100 + rand(-200, 200), minGapMs: 0 }));
+    if (S.ember) {
+      g.fx('fx-smoke', pr.x, y - pr.h * 0.5, pr.z + 1, { size: pr.w * 2.4, dur: 1400, grow: 1.8, alpha: 0.7, drift: 60, tint: 0x3a3430 });
+      g.spark(pr.x, pr.z, pr.h * 0.5, 0xffa040, 14);
+      return;
+    }
+    // (the painted splash and the pool it leaves: wait on liquid art painted in the barrels'
+    // style; the old fx-splash is a blood splash and read as blood)
+  }
+
   // What it held, out across the street.
   spill(pr, dir, power, key = '') {
-    const S = SPILL[key.includes('crate-v1') ? 'apples' : key.includes('sack') ? 'grain' : SHATTER[pr.kind]?.spill];
+    const held = pr.kind === 'barrel' ? BARREL_HELD.find(([k]) => key.includes(k))?.[1] : null;
+    const S = SPILL[held ?? (key.includes('crate-v1') ? 'apples' : key.includes('sack') ? 'grain' : SHATTER[pr.kind]?.spill)];
     if (!S) return;
+    if (pr.kind === 'barrel') this.gush(pr, dir, power, S);
     const gore = this.scene.gore;
     const y = pr.y ?? 0;
     for (let i = 0; i < S.n; i++) {
@@ -359,8 +384,9 @@ export class PropShatter {
       }
       const age = p.rest === 2 ? now - p.restAt : 0;
       p.img.setPosition(p.x, p.z - p.h).setRotation(p.rot).setDepth(p.rest === 2 ? p.z - 1 : p.z + 0.5);
-      if (age > LIE) p.img.setAlpha(Math.max(0, 1 - (age - LIE) / 1500));
-      if (age > LIE + 1500) p.dead = true;
+      const lie = p.lie ?? LIE;
+      if (age > lie) p.img.setAlpha(Math.max(0, 1 - (age - lie) / 1500));
+      if (age > lie + 1500) p.dead = true;
     }
     if (this.pieces.some((p) => p.dead)) this.pieces = this.pieces.filter((p) => (p.dead ? (p.img.destroy(), false) : true));
     this.updateFalling();

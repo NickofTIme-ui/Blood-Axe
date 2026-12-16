@@ -112,6 +112,8 @@ const DEBRIS = {
   lamppost: [...SPLINTERS, 'deb-glass-0', 'deb-glass-1'],
 };
 
+const pick1 = (a) => a[Math.floor(Math.random() * a.length)];
+
 export class StageView {
   constructor(scene, stage) {
     this.scene = scene;
@@ -907,8 +909,38 @@ export class StageView {
     }
   }
 
+  // A barrel's own pieces (view/propArt.js barrel_bits, painted with the barrels): staves
+  // flung end over end, an iron hoop or two ringing off, the lid in halves, and the bit that
+  // was only that barrel's (its rope, its tap, a charred, mossy or tarred stave)
+  barrelPieces(pr, dir, power) {
+    const key = this.propSprites.get(pr.id)?.key ?? '';
+    const own = key.includes('v1') ? 'bb-rope' : key.includes('keg') ? 'bb-tap' : key.includes('v3') ? 'bb-stave-char' : key.includes('v5') ? 'bb-stave-moss' : key.includes('tar') ? 'bb-stave-tar' : null;
+    const keys = [
+      ...['bb-stave-0', 'bb-stave-1', 'bb-stave-2', 'bb-stave-4', 'bb-stave-5'].sort(() => Math.random() - 0.5).slice(0, 1 + Math.min(1, power >> 1)),
+      pick1(['bb-hoop-0', 'bb-hoop-1', 'bb-hoop-2']),
+      ...(Math.random() < 0.5 ? [pick1(['bb-lid-0', 'bb-lid-1', 'bb-lid-2'])] : []),
+      ...(own ? [own] : []), ...(key.includes('keg') ? ['bb-cradle'] : []),
+    ].filter((k) => this.art2.has(k));
+    // (the barrel's own scale: its painting and these pieces were painted at one size)
+    const k = (pr.h / 355) * (pr.size ?? 1);
+    // (in the barrel's own light, as it stood: view/propGround.js)
+    const img = this.propSprites.get(pr.id)?.img;
+    const tint = img?.isTinted ? img.tintTopLeft : debrisTint(this.stage.data?.id);
+    const hard = 0.75 + power * 0.25;
+    for (const t of keys) {
+      const iron = t.startsWith('bb-hoop') || t === 'bb-tap';
+      this.scene.gore.spawn({
+        x: pr.x + rand(-pr.w / 3, pr.w / 3), z: pr.z + rand(-3, 6), h: (pr.y ?? 0) + rand(pr.h * 0.25, pr.h * 0.85),
+        vx: (dir * rand(70, 230) + rand(-70, 70)) * hard, vz: rand(-30, 45), vh: rand(180, 380) * (iron ? 1.1 : 1),
+        tint, texture: t, scale: k * rand(0.92, 1.05), decal: false, life: rand(260, 380),
+        spin: rand(-11, 11) * (iron ? 1.3 : 1), material: iron ? PHYSICS.pottery : PHYSICS.wood,
+      });
+    }
+  }
+
   // big painted pieces thrown off a break: a lid, a panel, a hoop, a wheel (view/propArt.js chunks)
   chunks(pr, dir, power) {
+    if (pr.kind === 'barrel' && this.art2.has('bb-stave-0')) { this.barrelPieces(pr, dir, power); return; }
     const keys = (CHUNKS[pr.kind] ?? []).filter((k) => this.art2.has(k));
     if (!keys.length) return;
     const n = Math.min(4, 1 + Math.floor(power / 1.5) + (pr.w > 90 ? 1 : 0));
@@ -972,13 +1004,13 @@ export class StageView {
     const v = this.propSprites.get(pr.id);
     if (v?.own) return;
     // worn down a blow at a time: the painted cracked stage, where there is one (view/propArt.js stages)
-    if (v?.key && !pr.tipped && this.art2.has(`${v.key}-cracked`) && v.img.texture.key !== `${v.key}-cracked`) v.img.setTexture(`${v.key}-cracked`);
+    if (v?.key && this.art2.has(`${v.key}-cracked`) && v.img.texture.key !== `${v.key}-cracked`) v.img.setTexture(`${v.key}-cracked`);
     if (v?.pair && pr.kind === 'lamppost') this.scene.tweens.add({ targets: v.pair.img, angle: dir * 1.5, duration: 70, yoyo: true });
     if (SHATTER[pr.kind]) {
       // knocked: it rocks on its foot and settles back, a crack of wood
-      const base = pr.tipped ? (v.tipped?.dir ?? 1) * 90 : v.spun ?? v.tilt ?? 0;
+      const base = v.spun ?? v.tilt ?? 0;
       v.img.setAngle(base);
-      if (!pr.fall && !pr.tumble) this.scene.tweens.add({ targets: v.img, angle: base + dir * (pr.kind === 'lamppost' ? 4 : pr.kind === 'haycart' ? 2 : 7), duration: 70, yoyo: true, ease: 'Quad.easeOut' });
+      if (!pr.fall) this.scene.tweens.add({ targets: v.img, angle: base + dir * (pr.kind === 'lamppost' ? 4 : pr.kind === 'haycart' ? 2 : 7), duration: 70, yoyo: true, ease: 'Quad.easeOut' });
       if (pr.kind === 'lamppost' || pr.kind === 'haycart') {
         playSfx(this.scene, 'doorClose2', { volume: 0.6, pitch: -400 + Math.random() * 300, minGapMs: 0 });
         this.chips(pr, 8, dir);
@@ -1091,6 +1123,8 @@ export class StageView {
     if (shard) {
       v.img.setAngle(0).setOrigin(0.5, 1).setPosition(pr.x, pr.z - (pr.y ?? 0) - (pr.lift ?? 0));
       this.shatter.burst(pr, v.img, dir || 1, blast ? 3 : Math.max(1, power));
+      // (the moment it goes: a hard painted flash where the blow landed, so a break reads as a hit)
+      this.scene.gore.fx('fx-flash', pr.x - (dir || 1) * pr.w * 0.15, pr.z - (pr.y ?? 0) - pr.h * 0.5, pr.z + 2, { size: pr.w * 2.4, add: true, dur: 120, grow: 1.35, alpha: 0.85 });
       if (power >= 3 || blast) this.scene.fx?.shake(5, 12);
       if (pr.kind === 'haycart') {
         // what's left: the smashed cart, or (alight, or burnt out) the charred one (view/propArt.js street)
@@ -1152,7 +1186,8 @@ export class StageView {
     const wagon = pr.kind === 'wagon';
     // the painted loose bits (view/propArt.js debris): staves and hoops off a barrel, boards and
     // splinters off a crate or a fence, shards off a pot, glass off a lantern
-    const bits = DEBRIS[pr.kind]?.filter((k) => this.art2.has(k));
+    const barrelBits = pr.kind === 'barrel' && this.art2.has('bb-splinter-0');
+    const bits = (barrelBits ? ['bb-splinter-0', 'bb-splinter-1', 'bb-splinter-2', 'bb-splinter-3', 'bb-splinter-4', 'bb-splinter-5', 'bb-stave-3'] : DEBRIS[pr.kind])?.filter((k) => this.art2.has(k));
     if (bits?.length) {
       const gore = this.scene.gore;
       for (let i = 0; i < Math.ceil(n * 0.6); i++) {
@@ -1160,7 +1195,7 @@ export class StageView {
         gore.spawn({
           x: X(), z: pr.z + rand(-4, 6), h: Hh(),
           vx: dir * rand(40, 240) + rand(-80, 80), vz: rand(-40, 40), vh: rand(120, 360),
-          tint: wagon ? WAGON_TINT[i % WAGON_TINT.length] : debrisTint(this.stage.data?.id), texture: key, scale: rand(0.17, 0.27), decal: false, life: rand(240, 420), spin: rand(-12, 12),
+          tint: wagon ? WAGON_TINT[i % WAGON_TINT.length] : barrelBits && this.propSprites.get(pr.id)?.img?.isTinted ? this.propSprites.get(pr.id).img.tintTopLeft : debrisTint(this.stage.data?.id), texture: key, scale: barrelBits ? (pr.h / 355) * rand(0.6, 1) : rand(0.17, 0.27), decal: false, life: rand(240, 420), spin: rand(-12, 12),
           material: PHYSICS[pr.kind === 'urn' ? 'pottery' : 'wood'],
         });
       }
@@ -2342,20 +2377,6 @@ export class StageView {
       playSfx(this.scene, 'doorClose2', { volume: 0.55, pitch: -200 + Math.random() * 300, minGapMs: 0 });
       this.chips(prop, 4, prop.fall?.dir > 0 ? 1 : -1);
     });
-    // a barrel knocked over: it goes down on its side, then rolls (syncTumble)
-    ev.on('propTip', ({ prop, dir }) => {
-      const v = this.propSprites.get(prop.id);
-      if (!v?.img?.active) return;
-      playSfx(this.scene, 'kick', { volume: 0.7, pitch: -600, minGapMs: 0 });
-      playSfx(this.scene, 'doorClose1', { volume: 0.5, pitch: 200, minGapMs: 0 });
-      this.chips(prop, 6, dir);
-      v.tipped = { t: 0, dir, w: v.img.displayWidth, h: v.img.displayHeight };
-      v.rim?.setVisible(false);
-    });
-    ev.on('propRest', ({ prop }) => {
-      playSfx(this.scene, 'kick', { volume: 0.35, pitch: -300, minGapMs: 0 });
-      this.shatter.dust(prop, 0x8a7a64, 0);
-    });
     // a crate stacked on one that broke lands: a thud and dust
     ev.on('propLand', ({ prop }) => {
       playSfx(this.scene, 'kick', { volume: 0.6, pitch: -900, minGapMs: 0 });
@@ -2573,36 +2594,6 @@ export class StageView {
     }
   }
 
-  // tipped barrels: going over onto their side, then rolling down the lane, bobbing on the staves
-  syncTumble() {
-    for (const pr of this.stage.props) {
-      if (!pr.tipped || pr.broken) continue;
-      const v = this.propSprites.get(pr.id);
-      const T = v?.tipped;
-      if (!T || !v.img.active) continue;
-      T.t = Math.min(1, T.t + 0.12);
-      const e = 1 - (1 - T.t) * (1 - T.t);
-      const y = pr.z - (pr.y ?? 0);
-      // (turned about its middle: lying down, it is as tall as it was wide)
-      const cy = y - (T.h / 2) * (1 - e) - (T.w / 2) * e;
-      const bob = pr.tumble ? Math.abs(Math.sin(pr.x * 0.08 + pr.z * 0.12)) * 2 : 0;
-      // once it's down: the painted barrel lying on its side (view/propArt.js street)
-      if (T.t >= 1 && this.art2.has('prop-barrel-tipped')) {
-        // (rolling: the painted barrel on its side throwing dust; at rest, lying still; a tar barrel spills its tar)
-        const tar = v.key?.includes('tar');
-        const want = pr.tumble && this.art2.has('barrel-rolling') ? 'barrel-rolling' : tar && this.art2.has('barrel-tarspill') ? 'barrel-tarspill' : 'prop-barrel-tipped';
-        if (T.art !== want) { T.art = want; v.img.setTexture(want).setScale((T.h * 1.05) / this.scene.textures.get(want).getSourceImage().width).setFlipX(T.dir < 0); if (v.light) lightProp(v.img, v.light); }
-        v.img.setOrigin(0.5, 1).setAngle(0).setPosition(pr.x, y - bob).setDepth(pr.z);
-        moveGround(v.ground, pr.x, y, { grit: false });
-        if (pr.tumble && Math.random() < 0.3) this.scene.gore.spawn({ x: pr.x, z: pr.z + 3, h: 2, vx: rand(-20, 20), vz: -pr.tumble.zDir * rand(10, 40), vh: rand(20, 60), tint: 0x3a2e22, scale: rand(0.4, 0.8), decal: false, life: 25 });
-        continue;
-      }
-      v.img.setOrigin(0.5, 0.5).setPosition(pr.x, cy - bob).setAngle(T.dir * 90 * e + (v.tilt ?? 0) * (1 - e)).setDepth(pr.z);
-      moveGround(v.ground, pr.x, y, { grit: false });
-      if (pr.tumble && Math.random() < 0.3) this.scene.gore.spawn({ x: pr.x, z: pr.z + 3, h: 2, vx: rand(-20, 20), vz: -pr.tumble.zDir * rand(10, 40), vh: rand(20, 60), tint: 0x3a2e22, scale: rand(0.4, 0.8), decal: false, life: 25 });
-    }
-  }
-
   // the convoy's wagon rolling up the road (Stage.updateRolling): it rocks on its wheels and
   // throws up mud; gone round the bend once it escapes
   syncRolling() {
@@ -2719,7 +2710,6 @@ export class StageView {
     this.gatesFoes.update();
     this.syncStacked();
     this.syncPairs();
-    this.syncTumble();
     this.shatter.update(this.scene.game.loop.delta);
     this.syncRolling();
     this.syncKicked();
