@@ -134,7 +134,7 @@ export class Story {
     this.beats = (data.story ?? []).map((b) => ({ ...b, fired: false }));
     this.npcs = (data.npcs ?? []).map((n) => ({
       ...n,
-      state: n.stableMaster ? 'waiting' : n.guide ? 'guide' : n.rescue === 'defend' || n.rescue === 'execution' || n.rescue === 'treed' ? 'threatened' : n.rescue ? 'trapped' : 'idle',
+      state: n.startState ?? (n.stableMaster ? 'waiting' : n.guide ? 'guide' : n.rescue === 'defend' || n.rescue === 'execution' || n.rescue === 'treed' ? 'threatened' : n.rescue ? 'trapped' : 'idle'),
       x: n.x, z: n.z, h: 0, t: 0, home: { x: n.x, z: n.z }, clock: 0, pick: 0, nerve: n.hp ?? NPC.nerve,
     }));
     this.prompts = [];
@@ -165,7 +165,6 @@ export class Story {
       if (n && n.pose !== 'horses') b.npcTalkFor = n.id;
     }
     const short = {
-      'village:hale': 'Ashen troops burned the village. Survivors are trapped in the square. Help them.',
       'village:mira': 'They took my husband north, toward the castle. We’ll wait at the north gate.',
       'wood:joren': 'Mira’s alive? Thank the gods. They drove the other prisoners farther north.',
       'keep:ilse': 'Rurik! My father’s alive? Thank the gods. I’ll find him.',

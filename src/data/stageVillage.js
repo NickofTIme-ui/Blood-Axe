@@ -98,7 +98,7 @@ export const STAGE_VILLAGE = {
   wellRescue: { npc: 'mira', section: 'square' },
   gateTalk: {
     elsbeth:{who:'ELSBETH',before:'Irvolino is gone. Your father got us into the church. Let me help him now.',after:'Hale and I will carry him. He won’t be left alone.'},
-    hale:{who:'HALE',before:"He held the church door while we brought the children in. He's been asking for you.",after:"We'll lay him by the altar. No one will leave him alone."},
+    hale:{who:'HALE',before:"He held the church door while we brought the children in. The Ashen took my Ilse north in chains. Your father's been asking for you.",after:"We'll lay him by the altar. No one will leave him alone. And Rurik... they took my Ilse north. Bring her home."},
     mira:{who:'MIRA',before:"He wouldn't come inside until the last child was safe.",after:"I'll light a candle for him. My son will know his name."},
     tam:{who:'TAM',before:"He told me to stay behind the altar. Is he going to be all right?",after:"I'll stay with the others. You don't have to worry about us."},
     barn:{who:'MILLER',before:"Go on, Rurik. Your father needs you more than we do.",after:"He was a good man, Rurik. We all knew it."},
@@ -110,7 +110,7 @@ export const STAGE_VILLAGE = {
       spawn: { x: 150, z: 440 },
       objective: 'Find who still lives',
       hint: 'Break their formation. Then find the survivors',
-      fightAt: 1080, // (the looters are at the end of the road: talk to Hale first)
+      fightAt: 1080, // (the looters are at the end of the road)
       waves: [['grunt', 'grunt', 'grunt', 'grunt', 'grunt', 'grunt'], ['grunt', 'stalker']],
       props: [
         // LEVEL 1's LAYOUT (Nick, 2026-11-03: "the clusters of stuff, it's arranged stupidly").
@@ -496,7 +496,9 @@ export const STAGE_VILLAGE = {
 
   // the villagers (stage/Story.js; drawn by view/NpcView.js)
   npcs: [
-    { id: 'hale', name: 'Hale the smith', x: 960, z: 296, talk: 'hale', art: 'hale', life: 'smith' }, // (on his feet, so he's seen: Nick, 2026-10-16; his own painted sheet and life, stage/SmithLife.js: Nick, 2026-11-02)
+    // Hale the smith: no longer waits on the road at the start (Nick, 2026-12-17: "this dude's not really needed").
+    // He's first met at the church with the other survivors, and helps carry the king inside.
+    { id: 'hale', name: 'Hale the smith', x: 8600, z: 390, art: 'hale', startState: 'gathered', gatePlaced: true },
     {
       id: 'mira', name: 'Mira and her son', x: 2178, z: 330, pose: 'family', rescue: 'defend', section: 'square', wave: 1, familyArt: 'mira-family',
       flee: { x: 1500, z: 300 }, gather: { x: 8740, z: 300 },
@@ -535,15 +537,6 @@ export const STAGE_VILLAGE = {
         ['VAREK', "OATHKEEPERS!? You're too late to save anyone!"],
         ['VAREK', '', { moment: 'openingStrike', minFrames: 84, autoAdvance: true }],
         ['VAREK', 'KILL THEM!!!'],
-      ],
-    },
-    {
-      id: 'hale', calm: true, // (fired by talking to him)
-      lines: [
-        ['HALE', 'Oathkeepers! Thank the GODS! HELP US!!!'],
-        ['HALE', 'Ashen savages are SLAUGHTERING our people!!!'],
-        // (Ilse, his daughter, is found in the Black Keep's cells: data/stageKeep.js; set up here, Nick 2026-12-13)
-        ['HALE', 'They took my daughter Ilse! Dragged her off in chains with the others!'],
       ],
     },
     // THE KING (Nick, 2026-11-04): his father holding the square alone; the two are torn,

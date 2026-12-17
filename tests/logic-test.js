@@ -2961,13 +2961,13 @@ test('village: at the end the hero walks up the road and out through the north g
   assert(r.p.goneOut === 0, `he has faded out (${r.p.goneOut})`);
 });
 
-test('village: the story plays in order: the opening, Hale, the family, the vow; the level ends only after the vow', () => {
+test('village: the story plays in order: the opening, the family, the vow (Hale no longer waits on the road); the level ends only after the vow', () => {
   let wonBeforeVow = false;
   const r = villageRun('warrior', { onTick: (w, st) => { if (st.phase === 'won' && !st.story.done.has('vow')) wonBeforeVow = true; } });
   const at = (id) => r.beats.indexOf(id);
   assert(at('opening') === 0, `opening first (${r.beats.join(',')})`);
-  for (const id of ['hale', 'mira', 'captain', 'elder', 'vow']) assert(at(id) > 0, `${id} played (${r.beats.join(',')})`);
-  assert(at('hale') < at('mira') && at('mira') < at('elder') && at('elder') < at('vow'), r.beats.join(','));
+  for (const id of ['mira', 'captain', 'elder', 'vow']) assert(at(id) > 0, `${id} played (${r.beats.join(',')})`);
+  assert(!r.beats.includes('hale') && at('mira') < at('elder') && at('elder') < at('vow'), r.beats.join(','));
   assert(!wonBeforeVow, 'won before the vow was made');
   assert(r.rescued.includes('mira'), 'clearing the square frees the family');
   assert(r.rescued.includes('barn') && !r.rescued.includes('tam'), 'the route fixture cuts Irvolino free; the ridge boy remains optional');
