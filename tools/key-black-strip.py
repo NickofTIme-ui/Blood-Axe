@@ -18,6 +18,12 @@ dark = a.max(2) < level
 lab, n = ndimage.label(dark)
 edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
 bg = np.isin(lab, list(edge))
+# closed-off pockets of background (inside a coiled rope, between an arm and the body): big
+# enough and pure enough black that they can't be paint
+sizes0 = ndimage.sum(dark, lab, range(1, n + 1))
+maxv = ndimage.maximum(a.max(2), lab, range(1, n + 1))
+pocket = np.zeros(n + 1, bool); pocket[1:] = (sizes0 >= 300) & (maxv <= 5)
+bg |= pocket[lab]
 # specks: small islands of paint floating in the background (the halo's crumbs)
 fg = ~bg
 lab2, n2 = ndimage.label(fg)

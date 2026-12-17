@@ -380,11 +380,20 @@ for (const id of ['siegeguard', 'stonebreaker', 'warden5', 'ironclad', 'arbalest
 // THE NEWER FOES THROWN AND GRABBED (Nick's old-art sweep, 2026-12-16; ChatGPT, chat "Create
 // siege guard sprite strip"): `fly` and `scruff` laid out as the regular kinds' (above). Listed
 // as each pair is painted; until then the neck grab shows his walk and the throw his stance
-const GRAB_DRAWN = ['siegeguard', 'bowman', 'arbalest', 'stonebreaker', 'ironclad', 'warden5', 'overseer'];
+const GRAB_DRAWN = ['siegeguard', 'bowman', 'arbalest', 'stonebreaker', 'ironclad', 'warden5', 'overseer', 'wagonmaster', 'hornblower', 'woodsman', 'executioner'];
 for (const id of GRAB_DRAWN) {
   const wide = ENEMY_STRIPS[id].walk?.wide;
   ENEMY_STRIPS[id].fly = { file: `${DIR}/${id}_fly.png`, frames: 5, ref: 0, optional: true, ...(wide ? { wide } : {}) };
   ENEMY_STRIPS[id].scruff = { file: `${DIR}/${id}_scruff.png`, frames: 6, ref: 0, optional: true, ...(wide ? { wide } : {}) };
+}
+
+// ... and impaled (layout as the regular kinds' `impaled`) and THROAT cut (as `throat`), same
+// chat, 2026-12-17; keyed to alpha (tools/key-black-strip.py). Listed as each is painted
+const FINISH_DRAWN = ['siegeguard', 'bowman', 'arbalest'];
+for (const id of FINISH_DRAWN) {
+  const wide = ENEMY_STRIPS[id].walk?.wide;
+  ENEMY_STRIPS[id].impaled = { file: `${DIR}/${id}_impaled.png`, frames: 4, ref: 0, optional: true, ...(wide ? { wide } : {}) };
+  ENEMY_STRIPS[id].throat = { file: `${DIR}/${id}_throat.png`, frames: 6, refFrac: [0, 1.0], ground: 'drawn', optional: true, ...(wide ? { wide } : {}) };
 }
 
 // thrown back off a hero's guard (view/Recoil.js; Nick 2026-12-05: "they just shake frozen"):
