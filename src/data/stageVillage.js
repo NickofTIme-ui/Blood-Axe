@@ -185,7 +185,7 @@ export const STAGE_VILLAGE = {
         // a grain merchant's hand cart, left in the middle of the square when the Ashen came
         // (its sacks dumped on the ground either side of it)
         { kind: 'handcart', x: 2110, z: 404, drop: null },
-        ...group([['sack', 2044, 406], ['sack', 2178, 410]]),
+        ...group([['sack', 2026, 406], ['sack', 2196, 410]]),
         // the well's water barrels in a row against its far side (clear of Mira and her boy,
         // held at its front)
         ...group([['barrel-v1', 2428, 300], ['barrel-v4', 2478, 302, { drop: 'mana' }]]),

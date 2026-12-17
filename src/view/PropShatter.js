@@ -42,15 +42,15 @@ const LIE = 14000;      // ms a piece lies in the street before it fades (a kind
 const MAX_PIECES = 320; // (the oldest go first)
 // the spilt contents: colours, how many bits, how they fly
 const SPILL = {
-  ale: { colors: [0x6a4418, 0x8a5a20, 0x4a2c10], n: 26, puddle: 0x2a1a0c, wet: true },
+  ale: { colors: [0x6a4418, 0x8a5a20, 0x4a2c10], n: 10, puddle: 0x2a1a0c, wet: true },
   straw: { colors: [0xc8a860, 0xa88848, 0xe0c880], n: 22 },
   grain: { colors: [0xc8b088, 0xa89068, 0x6a5038], n: 30 },
   hay: { colors: [0xd0b060, 0xb09040, 0xe8d080, 0x8a7030], n: 60, bits: ['deb-straw-0', 'deb-straw-1'] },
   apples: { colors: [0x8a1e14, 0x6a8a2a], n: 4, bits: ['deb-apple-0', 'deb-apple-1'], big: 10 },
   // what each of the repainted barrels (view/propArt.js barrels3) held: a painted splash of it
   // bursting out, and a pool of it left in the street (`splash`, `pool`: their tints)
-  water: { colors: [0x6a7c88, 0x8a9aa6, 0x3e4a52], n: 22, wet: true },
-  tar: { colors: [0x0c0908, 0x1a1410, 0x2a2018], n: 18, wet: true },
+  water: { colors: [0x6a7c88, 0x8a9aa6, 0x3e4a52], n: 10, wet: true },
+  tar: { colors: [0x0c0908, 0x1a1410, 0x2a2018], n: 8, wet: true },
   embers: { colors: [0xff9a30, 0xffc860, 0xd05010], n: 20, ember: true },
 };
 // which barrel held what (by its painting's key; the rest: ale)
@@ -212,8 +212,25 @@ export class PropShatter {
       g.spark(pr.x, pr.z, pr.h * 0.5, 0xffa040, 14);
       return;
     }
-    // (the painted splash and the pool it leaves: wait on liquid art painted in the barrels'
-    // style; the old fx-splash is a blood splash and read as blood)
+    // what it held, in a painted splash out the way it was struck, and the pool it leaves on
+    // the cobbles, spreading, then soaking away (view/propArt.js liquids)
+    const name = S === SPILL.tar ? 'tar' : S === SPILL.water ? 'water' : 'ale';
+    const T = this.scene.textures;
+    if (!T.exists(`liq-${name}`)) return;
+    const slow = name === 'tar';
+    const sw = pr.w * (2.1 + power * 0.25);
+    const splash = this.scene.add.image(pr.x + dir * pr.w * 0.2, y - pr.h * 0.45, `liq-${name}`).setOrigin(0.1, 0.5).setFlipX(dir < 0).setDepth(pr.z + 1.2);
+    if (dir < 0) splash.setOrigin(0.9, 0.5);
+    const k = sw / T.get(`liq-${name}`).getSourceImage().width;
+    splash.setScale(k * 0.4);
+    this.scene.tweens.add({ targets: splash, scale: k, x: splash.x + dir * pr.w * 0.6, y: splash.y + pr.h * 0.25, duration: slow ? 380 : 240, ease: 'Cubic.easeOut' });
+    this.scene.tweens.add({ targets: splash, alpha: 0, y: y - 4, delay: slow ? 300 : 170, duration: slow ? 380 : 220, onComplete: () => splash.destroy() });
+    const pw = pr.w * (1.7 + power * 0.15);
+    const pool = this.scene.add.image(pr.x + dir * pr.w * 0.35, y + 3, `pool-${name}`).setDepth(DEPTH.decals + 0.5).setFlipX(dir < 0).setAlpha(0.95);
+    const pk = pw / T.get(`pool-${name}`).getSourceImage().width;
+    pool.setScale(pk * 0.25);
+    this.scene.tweens.add({ targets: pool, scale: pk, delay: 120, duration: slow ? 1100 : 500, ease: 'Cubic.easeOut' });
+    this.scene.tweens.add({ targets: pool, alpha: 0, delay: slow ? 18000 : 10000, duration: 3000, onComplete: () => pool.destroy() });
   }
 
   // What it held, out across the street.

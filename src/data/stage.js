@@ -146,9 +146,9 @@ export const PROP_LOOKS = {
   'crate-fish': { kind: 'crate', h: 42, ar: 1.1, open: true }, 'crate-long': { kind: 'crate', h: 50, ar: 1.37, top: 0.84 },
   sack: { kind: 'crate', h: 54, ar: 0.806, open: true },
   urn: { kind: 'urn', h: 50, ar: 0.533 }, chest: { kind: 'chest', h: 48, ar: 1.18 },
-  fence: { kind: 'fence', h: 62, ar: 1.79 }, trestle: { kind: 'trestle', h: 62, ar: 1.57, top: 0.86 },
-  stall: { kind: 'stall', h: 150, ar: 0.89, top: 0.36 }, rack: { kind: 'rack', h: 52, ar: 1.625, top: 0.34 },
-  handcart: { kind: 'handcart', h: 70, ar: 1.235, top: 0.5 },
+  fence: { kind: 'fence', h: 62, ar: 1.79 }, trestle: { kind: 'trestle', h: 62, ar: 1.854, top: 0.86 },
+  stall: { kind: 'stall', h: 150, ar: 0.952, top: 0.36 }, rack: { kind: 'rack', h: 52, ar: 2.092, top: 0.34 },
+  handcart: { kind: 'handcart', h: 70, ar: 1.586, top: 0.5 },
 };
 // the looks a prop is given when the level doesn't name one (picked by its id: the same every game)
 export const PROP_VARIANTS = {

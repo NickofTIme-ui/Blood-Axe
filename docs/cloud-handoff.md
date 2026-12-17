@@ -22,7 +22,10 @@ branch, or ChatGPT's work gets lost.
   barrels3_wreck.png (what each leaves), barrel_bits.png (staves, hoops, lids, splinters, rope/tap/charred/mossy/tar
   bits); old barrels.png/barrels2.png deleted; PROP_LOOKS barrel shapes updated. Breaks: painted flash, the barrel's own
   pieces fly in its light (StageView.barrelPieces), hoops clang, a charred barrel smokes and throws embers, painting
-  shards lie 7 s. Still to do: tables/stall/rack/hand cart repaint + liquid splash art (ChatGPT image limit hit).
+  shards lie 7 s.
+  Follow-up (12-17, Nick "push", ON MAIN, not on itch): trestle/stall/rack/hand cart repainted to match (props2/furniture2.png, whole +
+  smashed `-broken`), PROP_LOOKS shapes updated, square's sacks moved off the wider cart; barrels burst a painted
+  ale/water/tar splash and leave a pool that soaks away (props2/liquids.png, PropShatter.gush).
 - 15 December 2026 (cloud, thread "Give Rurik his father's giant broadsword", Nick "push all"). ON MAIN, not on itch.
   After the level 1 handoff (campaign flag `oathkeeper`, sprite key `ulricOath`) Rurik carries his father's greatsword,
   design 3 (art/greatsword/master-sword3-full.png; Nick picked it from sword-gothic-designs.png). Every finished move

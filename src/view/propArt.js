@@ -61,8 +61,18 @@ export const PROP_SHEETS2 = {
     ['prop-crate-blue-broken', 170], ['prop-crate-fish-broken', 140], null, null,
   ] },
   // things to stand crates on (and knock them off), and props caught moving
+  // what a barrel held, bursting out of it and lying in the street (PropShatter.gush)
+  liquids: { cols: 3, rows: 2, bg: 'magenta', cells: [
+    ['liq-ale', 400], ['liq-water', 400], ['liq-tar', 400], ['pool-ale', 400], ['pool-water', 400], ['pool-tar', 400],
+  ] },
+  // the market's furniture, repainted 2026-12-16 with the barrels (ChatGPT, the streets' pixel
+  // style): whole, and what each leaves smashed where it stood (StageView.propBreak `-broken`)
+  furniture2: { cols: 4, rows: 2, bg: 'magenta', cells: [
+    ['prop-trestle', 600], ['prop-stall', 600], ['prop-rack', 600], ['prop-handcart', 600],
+    ['prop-trestle-broken', 600], ['prop-stall-broken', 600], ['prop-rack-broken', 600], ['prop-handcart-broken', 600],
+  ] },
   furniture: { cols: 4, rows: 2, bg: 'magenta', res: 2, hd: { 'prop-stall': 2, 'prop-rack': 2, 'prop-trestle': 2, 'prop-handcart': 2 }, cells: [
-    ['prop-stall', 420], ['prop-rack', 200], ['prop-trestle', 230], ['prop-handcart', 270],
+    null, null, null, null, // (the stall, rack, trestle and hand cart: repainted, furniture2)
     ['crate-tipping', 220], ['crate-falling', 280], null, null, // (the rolling barrel: gone, 2026-12-16)
   ] },
   // the lamp going over onto the hay cart and setting it alight, eight frames, each cut as its
