@@ -380,13 +380,12 @@ for (const id of ['siegeguard', 'stonebreaker', 'warden5', 'ironclad', 'arbalest
 // THE NEWER FOES THROWN AND GRABBED (Nick's old-art sweep, 2026-12-16; ChatGPT, chat "Create
 // siege guard sprite strip"): `fly` and `scruff` laid out as the regular kinds' (above). Listed
 // as each pair is painted; until then the neck grab shows his walk and the throw his stance
-const GRAB_DRAWN = ['siegeguard', 'bowman', 'arbalest', 'stonebreaker', 'ironclad', 'warden5'];
+const GRAB_DRAWN = ['siegeguard', 'bowman', 'arbalest', 'stonebreaker', 'ironclad', 'warden5', 'overseer'];
 for (const id of GRAB_DRAWN) {
   const wide = ENEMY_STRIPS[id].walk?.wide;
   ENEMY_STRIPS[id].fly = { file: `${DIR}/${id}_fly.png`, frames: 5, ref: 0, optional: true, ...(wide ? { wide } : {}) };
   ENEMY_STRIPS[id].scruff = { file: `${DIR}/${id}_scruff.png`, frames: 6, ref: 0, optional: true, ...(wide ? { wide } : {}) };
 }
-for (const id of ['overseer']) ENEMY_STRIPS[id].fly = { file: `${DIR}/${id}_fly.png`, frames: 5, ref: 0, optional: true }; // (his scruff still to paint)
 
 // thrown back off a hero's guard (view/Recoil.js; Nick 2026-12-05: "they just shake frozen"):
 // 0 his ready stance (the size), 1 jolted as his blade bounces off, 2 weapon knocked wide,
