@@ -66,7 +66,7 @@ export class EpilogueScene extends Phaser.Scene {
     this.ui = this.add.container(0, 0);
     this.ui.add(this.add.rectangle(0, 0, W, 54, 0x000000).setOrigin(0));
     this.ui.add(this.add.rectangle(0, H, W, 54, 0x000000).setOrigin(0, 1));
-    const cap = this.add.text(W / 2, 27, 'THE OATH KEEPERS', { fontFamily: FONT.display, fontSize: '22px' }).setOrigin(0.5).setStroke('#000000', 5);
+    const cap = this.add.text(W / 2, 27, 'THE OATHKEEPERS', { fontFamily: FONT.display, fontSize: '22px' }).setOrigin(0.5).setStroke('#000000', 5);
     cap.setLetterSpacing?.(6);
     epicFill(cap, ['#fff4d8', '#e0b060', '#6a4010']);
     this.ui.add(cap);
@@ -83,10 +83,10 @@ export class EpilogueScene extends Phaser.Scene {
     const k = this.input.keyboard;
     k?.on('keydown', (e) => {
       if (['Escape', 'Backspace'].includes(e.key)) press(() => this.skip());
-      else if ([' ', 'Enter', 'j', 'J'].includes(e.key)) press(() => this.next());
+      else if ([' ', 'Enter', 'j', 'J', 'x', 'X', 'n', 'N'].includes(e.key)) press(() => this.next());
     });
     this.input.gamepad?.on('down', (pad, button) => {
-      if (button.index === 0) press(() => this.next());
+      if (button.index === 0 || button.index === 14) press(() => this.next()); // (A, or D-pad left: the story button in levels too)
       else if ([1, 8, 9].includes(button.index)) press(() => this.skip());
     });
     this.input.on('pointerdown', () => press(() => this.next()));

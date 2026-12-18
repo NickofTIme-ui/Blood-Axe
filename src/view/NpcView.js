@@ -39,7 +39,7 @@ const HANGED_FIT = {
   hanged_2: { rope: 0.528, head: 70, strand: [60, 74, 35] },
   hanged_3: { rope: 0.538, head: 75, strand: [86, 101, 39] },
 };
-const HANGED = { body: 100, clear: 16 };
+const HANGED = { body: 165, clear: 16 }; // (body was 100: the hanged dead read as small children next to the folk, inconsistency sweep 2026-12-18)
 const TUNIC = [0x5a6a5a, 0x6a5a48, 0x4a5468, 0x6a4a4a, 0x5a5048, 0x58586a];
 const SKIN = 0xc8a080;
 const HEROES = ['warrior', 'mage', 'rogue'];

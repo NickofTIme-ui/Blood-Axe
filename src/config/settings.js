@@ -25,7 +25,7 @@ function autoRenderScale() {
 }
 
 export const SETTINGS = {
-  title: 'Blood Axe: Oath of Vengeance',
+  title: 'The Oathkeepers',
   width: 960,
   height: 540,
   // The game world is 960 x 540 "units", but it's DRAWN at this multiple (2 = 1920 x 1080),

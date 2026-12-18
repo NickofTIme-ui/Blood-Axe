@@ -40,8 +40,8 @@ export const CONTROLS = {
     // the D-pad's four buttons, free for whatever the game needs next (no keys yet)
     // padUp: INTERACT (E): talk to a survivor, open a cage's lock (hold) — stage/Story.js
     // padDown: Rurik's 360 WHIRLWIND CLEAVE once he has Executioner's Arc (H on the keys)
-    // padRight / padLeft: a story line — on to the next (N) / skip the conversation (X)
-    // (D-pad right is also GRAB — `grab` above: with a man in reach it grabs him instead)
+    // padLeft: a story line — tap for the next (X), hold to skip the conversation. N: next too
+    // (D-pad right is GRAB only — `grab` above)
     padUp: ['E'], padDown: ['H'], padLeft: ['X'], padRight: ['N'],
   },
 
@@ -61,7 +61,7 @@ export const CONTROLS = {
     restart: [3],    // Y — only acts on the death screen (it's the heavy button in a fight)
     menu:    [8],    // Back / View
     back:    [1, 8, 9], // B, Back or Start: leave a menu (the skill tree)
-    padUp: [12], padDown: [13], padLeft: [14], padRight: [15], // the D-pad: Up = interact, Down = the 360 swing (a skill), Right / Left = next / skip a story line
+    padUp: [12], padDown: [13], padLeft: [14], padRight: [], // the D-pad: Up = interact, Down = the 360 swing (a skill), Left = next story line (hold: skip it all). Right is GRAB only
   },
 
   stickDeadzone: 0.3,

@@ -425,7 +425,7 @@ export function sentenceLines(b, h, def, speaker = speakerOf(b.stats.name)) {
   lines.push([hero, ASK]);
   if (def.last && !def.silent) lines.push([speaker, def.last]);
   else lines.push([speaker, SILENCE], [hero, NOTHING]);
-  const as = h.stats.sentence?.as ?? `${h.stats.name} of the Oath Keepers`;
+  const as = h.stats.sentence?.as ?? `${h.stats.name} of the Oathkeepers`;
   lines.push([hero, `By the oath I keep, I, ${as}, sentence you to die.`]);
   return lines;
 }

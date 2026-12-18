@@ -922,6 +922,7 @@ export class ArenaScene extends Phaser.Scene {
     this.scene.pause();
     this.scene.launch('Cutaway', {
       kind,
+      saved: this.savedCheck(),
       onDone: () => {
         this.cutawayOn = false;
         this.scene.resume();
@@ -965,7 +966,7 @@ export class ArenaScene extends Phaser.Scene {
     this.time.delayedCall(1800, () => {
       if (!this.sys.isActive()) return;
       this.cutawayOn = true;
-      this.scene.launch('Cutaway', { kind: D.cutaway, onDone: () => { this.cutawayOn = false; tally(); } });
+      this.scene.launch('Cutaway', { kind: D.cutaway, saved: this.savedCheck(), onDone: () => { this.cutawayOn = false; tally(); } });
     });
   }
 
@@ -1315,16 +1316,23 @@ export class ArenaScene extends Phaser.Scene {
     R.swap();
   }
 
+  // who has been saved so far, this level and every one before: for a king's scene that
+  // tells what happened (CutawayScene beats' `if`/`unless`, e.g. the convoy in scene II)
+  savedCheck() {
+    const st = this.stage?.story;
+    return (id) => !!(st?.ok?.({ if: `saved:${id}` }));
+  }
+
   oathkeeperRaised() {
     this.birthrightArt.show('raise');
     this.cameras.main.flash(160,255,224,170);
     this.rumble(0.35,0.2,450);
     playSfx(this,'block',{volume:0.45,pitch:600,minGapMs:0});
-    this.callout('OATHKEEPER','#ffe0a0',38);
+    this.callout('GRAVEOATH','#ffe0a0',38);
     // and the fire is his: NEW ABILITY, KING'S FIRE, on the button that throws it
     const buttons=this.rurikButtons('magic');
     if(buttons)this.time.delayedCall(700,()=>this.scene.get('HUD')?.newAbility?.({
-      name:"KING'S FIRE",buttons,verb:'Press',after:"to hurl Oathkeeper's fire",
+      name:"KING'S FIRE",buttons,verb:'Press',after:"to hurl Graveoath's fire",
     }));
   }
 

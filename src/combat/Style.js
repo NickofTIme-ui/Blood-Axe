@@ -32,7 +32,7 @@ export const STYLE = {
     { at: 250, letter: 'A',   word: 'Savage',    blood: 1.4 },
     { at: 400, letter: 'S',   word: 'Slaughter', blood: 1.6 },
     { at: 580, letter: 'SS',  word: 'Carnage',   blood: 1.8 },
-    { at: 800, letter: 'SSS', word: 'BLOOD AXE', blood: 2.0 },
+    { at: 800, letter: 'SSS', word: 'OATHKEEPER', blood: 2.0 },
   ],
 };
 

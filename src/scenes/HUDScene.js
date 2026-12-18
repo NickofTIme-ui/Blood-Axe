@@ -272,7 +272,7 @@ export class HUDScene extends Phaser.Scene {
       // (a fight on: the slim strip; held scenes and quiet ground: the full box)
       const fight = !hold && (this.arena.stage.livingFoes?.().length ?? 0) > 0;
       D.show(line.who, line.text, fight ? 'compact' : 'full',
-        line.hold ? '▶ / N / SPACE  next     ◀ / X  skip' : '▶ / N  next     ◀ / X  skip');
+        line.hold ? '◀ / X / SPACE  next     hold ◀ / X  skip' : '◀ / X  next     hold ◀ / X  skip');
       // (hung under the speaker's feet when he's on screen: view/SpeakerMarker.js screenAt)
       // (a painted still over the screen, e.g. Hakon handing Rurik the sword: the box keeps to
       // the bottom edge, under the picture, so it never covers the moment. Nick, 2026-11-28)

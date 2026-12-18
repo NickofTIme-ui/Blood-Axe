@@ -475,7 +475,7 @@ export const STAGE_WOOD = {
     { id: 'carts', at: 3420, lines: [['VOICE', 'Here! The cages! They left us when the wheels broke!']] },
     { id: 'locks', on: 'clear:carts', calm: true, lines: [['RURIK', 'The guards are dead. Now the locks.']] },
     { id: 'tanners', on: 'rescued:tanners', lines: [['TANNER\'S BOY', 'We can walk. We\'re going home.']] },
-    { id: 'wenna', on: 'rescued:wenna', lines: [['WENNA', 'My old bones thank you, Oath Keeper.']] },
+    { id: 'wenna', on: 'rescued:wenna', lines: [['WENNA', 'My old bones thank you, Oathkeeper.']] },
     { id: 'ansel', on: 'follow:ansel', lines: [['ANSEL', 'My leg\'s broken. Stay close. I can\'t fight them.']] },
     { id: 'ansel-safe', on: 'rescued:ansel', lines: [['ANSEL', 'The far bank. I can hide here. Go on.']] },
     { id: 'ansel-lost', on: 'lost:ansel', lines: [['ANSEL', 'No... no, leave me... Run!']] },

@@ -1003,7 +1003,7 @@ export const STAGE_GATES = {
       "id": "vincent",
       "on": "rescued:vincent",
       "hold": true,
-      "lines": [["VINCENT", "My name's Vincent. They locked me up for opening the gates."], ["VINCENT", "I built the scorpions for the old royal house. The Ashen butchered them, took the castle, and turned my engines on your villages."], ["VINCENT", "Time I turned one back on those savages!"], ["RURIK", "Can you open it again?"], ["VINCENT", "The winch is inside. Cut both chains. I'll cover you."]]
+      "lines": [["VINCENT", "My name's Vincent. They locked me up for trying to open these gates to the villagers they marched past."], ["VINCENT", "I built the scorpions for the old royal house. The Ashen butchered them, took the castle, and turned my engines on your villages."], ["VINCENT", "Time I turned one back on those savages!"], ["RURIK", "Can you open them now?"], ["VINCENT", "The winch is inside. Cut both chains. I'll cover you."]]
     },
     {
       "id": "winchRoom",
@@ -1070,7 +1070,7 @@ export const STAGE_GATES = {
       "lines": [
         [
           "VOICE",
-          "(behind you, through the open gate) OATH KEEPERS!"
+          "(behind you, through the open gate) OATHKEEPERS!"
         ]
       ]
     },

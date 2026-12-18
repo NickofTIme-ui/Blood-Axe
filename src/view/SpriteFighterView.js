@@ -31,6 +31,7 @@ import { GRAB } from '../combat/Grab.js';
 import { dyeImage } from './dye.js';
 import { DYED } from '../data/throatArt.js';
 import { RURIK_SHEET_GROW } from '../data/spriteStrips.js';
+import { PROP_LIGHT, propLight } from './propGround.js';
 
 const ATTACKS = ['light1', 'light2', 'light3', 'launcher', 'heavy', 'airAttack', 'kick', 'thrust', 'spin', 'shoulder'];
 
@@ -771,6 +772,7 @@ export class SpriteFighterView {
     else if ((st === 'stagger' || st === 'guardBreak') && Math.floor(fr / 4) % 2 === 0) s.setTint(0xffe080);
     else if (f.guardSwap > 0) s.setTint(0xe8f0ff);
     else if (f.tint) s.setTint(f.tint); // co-op: the second player's copy of the same hero
+    else if (f.team === 'player') { const L = this.heroLight(f); if (L != null) s.setTint(L); }
 
     let alpha = 1;
     if (st === 'dodge' && f.invincible) alpha = 0.75;
@@ -847,3 +849,19 @@ export class SpriteFighterView {
     this.hpFill?.destroy();
   }
 }
+
+// The level's light on a hero (Nick's inconsistency sweep, 2026-12-18: the props took each
+// room's light but Rurik, Vexa and Oryn stayed warm daylight-bright in the blue wood and the
+// violet Keep, "pasted on"). The props' light for his section, more than half way back to
+// plain so he still reads clearly; a fire-lit room of a cold level warms him with it.
+const HERO_LIGHT_PLAIN = 0.5;
+const mixHex = (a, b, t) => [16, 8, 0].reduce((c, sh) => c | (Math.round(((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t) << sh), 0);
+SpriteFighterView.prototype.heroLight = function heroLight(f) {
+  const d = this.scene.stage?.data;
+  if (!d?.id) return null;
+  const sec = d.sections?.find((q) => f.x >= q.x0 && f.x < q.x1) ?? null;
+  if (this.lightSec === sec && this.lightTint !== undefined) return this.lightTint;
+  this.lightSec = sec;
+  if (!PROP_LIGHT[d.id] && !sec?.propLight && sec?.light == null) return (this.lightTint = null); // (the arena: plain)
+  return (this.lightTint = mixHex(propLight(d.id, sec?.light, sec?.propLight).top, 0xffffff, HERO_LIGHT_PLAIN));
+};

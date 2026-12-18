@@ -48,7 +48,7 @@ export const CUTAWAYS = {
       { act: 'table' }, // what that means, on his war table: his flag on the village goes over
       { who: 'VAURATH', text: 'Who did this?', king: 'loom' },
       { who: 'MESSENGER', text: 'Three of them, my king. King Hakon\'s son, Rurik, and the two who ride with him.' },
-      { who: 'MESSENGER', text: 'Oath Keepers, my king. And now our men are saying the name.' },
+      { who: 'MESSENGER', text: 'Oathkeepers, my king. And now our men are saying the name.' },
       { who: 'MALGOR', text: 'Let me ride, my king. I\'ll bring you their heads.', malgor: 'eager' },
       { who: 'VAURATH', text: 'No. Varek was careless. I am not.', king: 'loom', malgor: 'attention' },
       { act: 'ember' }, // his power, shown: ember-fire gathered in one hand, then a wave of ash that puts out every torch
@@ -62,8 +62,11 @@ export const CUTAWAYS = {
       { act: 'enter', run: true },
       { who: 'MESSENGER', text: 'My king... the Houndmaster is dead. His hounds with him. The cages are empty.' },
       { act: 'table' },
-      { who: 'MESSENGER', text: 'My king, I\'m SORRY! They came out of the rain and the wood. They cut through our men. Every prisoner walked free.' },
-      { who: 'VAURATH', text: 'Every prisoner? The Houndmaster swore that wood would hold them.', king: 'fury' },
+      { who: 'MESSENGER', text: 'My king, I\'m SORRY! They came out of the rain and the wood. They cut through our men. Every prisoner walked free.', if: 'convoy' },
+      { who: 'VAURATH', text: 'Every prisoner? The Houndmaster swore that wood would hold them.', king: 'fury', if: 'convoy' },
+      // (the wagon got away in level 2: the king still has those prisoners; sweep S3, 2026-12-18)
+      { who: 'MESSENGER', text: 'My king, I\'m SORRY! They came out of the rain and the wood. They cut through our men and broke the cages open. Only the wagon got through.', unless: 'convoy' },
+      { who: 'VAURATH', text: 'Only the wagon? The Houndmaster swore that wood would hold them.', king: 'fury', unless: 'convoy' },
       { act: 'strike' }, // irritation: his fist on the arm of the throne; the stone cracks (and stays cracked)
       { who: 'MALGOR', text: 'Give me the mountain road. They won\'t pass me.', malgor: 'boast' },
       { who: 'VAURATH', text: 'Patience, Marshal. The pass is buried. Let them crawl into the mine after their people.', king: 'speak', malgor: 'grip' },
@@ -93,8 +96,8 @@ export const CUTAWAYS = {
       { act: 'table' },
       { who: 'VAURATH', text: 'My army is running from three people?', king: 'fury' },
       { who: 'MALGOR', text: 'Give me the Iron Gates, my king. Nothing passes me.', malgor: 'eager' },
-      { who: 'VAURATH', text: 'Take them. Every man behind the iron. Let the Oath Keepers break themselves on it.', king: 'point', malgor: 'salute' },
-      { who: 'CAPTAIN', text: 'My king, the men are afraid. They say the Oath Keepers cannot be killed...' },
+      { who: 'VAURATH', text: 'Take them. Every man behind the iron. Let the Oathkeepers break themselves on it.', king: 'point', malgor: 'salute' },
+      { who: 'CAPTAIN', text: 'My king, the men are afraid. They say the Oathkeepers cannot be killed...' },
       { act: 'kill' }, // unease, turned on his own: an ember bolt from his hand; the captain burns to ash where he stands
       { who: 'VAURATH', text: 'EVERY MAN CAN BE KILLED!!! MALGOR!! MEET THEM AT THE GATE! BRING ME THEIR HEADS!!', king: 'point', malgor: 'salute' }, // (Nick, 2026-12-13)
     ],
@@ -240,6 +243,10 @@ export class CutawayScene extends Phaser.Scene {
     this.def = CUTAWAYS[data.kind] ?? CUTAWAYS.learns;
     this.t = Phaser.Math.Clamp(this.def.chapter ?? 0, 0, 4);
     this.onDone = data.onDone;
+    // a beat with `if` / `unless` (an npc id: saved in the campaign so far) plays only when
+    // that holds; outside the campaign (F8 test scenes) everyone counts as saved
+    const saved = data.saved ?? (() => true);
+    this.beats = this.def.beats.filter((b) => (!b.if || saved(b.if)) && (!b.unless || !saved(b.unless)));
     this.step = -1;
     this.finished = false;
     this.busy = false;
@@ -286,10 +293,10 @@ export class CutawayScene extends Phaser.Scene {
     const k = this.input.keyboard;
     k?.on('keydown', (e) => {
       if (['Escape', 'Backspace'].includes(e.key)) press(() => this.finish());
-      else if ([' ', 'Enter', 'j', 'J'].includes(e.key)) press(() => this.next());
+      else if ([' ', 'Enter', 'j', 'J', 'x', 'X', 'n', 'N'].includes(e.key)) press(() => this.next());
     });
     this.input.gamepad?.on('down', (pad, button) => {
-      if (button.index === 0) press(() => this.next());
+      if (button.index === 0 || button.index === 14) press(() => this.next()); // (A, or D-pad left: the story button in levels too)
       else if ([1, 8, 9].includes(button.index)) press(() => this.finish());
     });
     this.input.on('pointerdown', () => press(() => this.next()));
@@ -765,7 +772,7 @@ export class CutawayScene extends Phaser.Scene {
   }
 
   // a line in the box (who null: the box goes)
-  say(who, text = '', hint = 'CLICK / SPACE  next      ESC  skip') {
+  say(who, text = '', hint = '◀ / X / SPACE  next      ESC  skip') {
     this.tweens.killTweensOf(this.box.root);
     if (!who) { this.box.setAlpha(0); return; }
     // the kneeling messenger looks up, afraid, to speak, and bows his head again to listen
@@ -780,7 +787,7 @@ export class CutawayScene extends Phaser.Scene {
     if (this.mapWait) { this.finish(); return; }
     if (this.endWait) { this.endWait = false; this.map(); return; }
     this.step++;
-    const b = this.def.beats[this.step];
+    const b = this.beats[this.step];
     if (!b) { this.oath(); return; }
     const acts = {
       enter: () => this.enter(b), ember: () => this.ember(), strike: () => this.strike(), hurl: () => this.hurl(), table: () => this.tableClose(),

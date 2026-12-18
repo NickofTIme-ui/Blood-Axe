@@ -2995,28 +2995,27 @@ test('village: a held scene stops the heroes; a press of jump skips to the next 
   assert(p.state !== 'jump' || p.grounded, 'the skip press did not also make him jump');
 });
 
-test('story: D-pad right moves any line on; D-pad left skips the whole conversation', () => {
+test('story: D-pad left (X) moves any line on; held, it skips the whole conversation', () => {
   const world = new World({ seed: 2 });
   const first = STAGE_VILLAGE.story[0].delay ?? LINE.gap;
-  const c = new Pressing({ [first + 30]: ['padRight'], [first + 60]: ['padLeft'] }, {});
+  const c = new Pressing({ [first + 30]: ['padLeft'] }, {});
   const p = world.addFighter(new Fighter({ stats: CHARACTERS.warrior, team: 'player', x: 150, z: 440, controller: c }));
   const st = new Stage(world, STAGE_VILLAGE);
   st.start(p);
-  for (let i = 0; i < first + 25; i++) { world.tick(); st.update(); }
+  const run = (n) => { for (let i = 0; i < n; i++) { world.tick(); st.update(); } };
+  run(first + 25);
   assert(st.story.line?.beat === 'opening' && st.story.line.index === 0, 'the opening is playing');
-  for (let i = 0; i < 10; i++) { world.tick(); st.update(); }
-  assert(st.story.line.index === 1, `D-pad right moved it on (line ${st.story.line?.index})`);
-  for (let i = 0; i < 30; i++) { world.tick(); st.update(); }
+  run(10);
+  assert(st.story.line.index === 1, `a tap of D-pad left moved it on (line ${st.story.line?.index})`);
   // (a held scene takes no skip in its first 5 s: Nick, 2026-11-28)
-  const held = STAGE_VILLAGE.story[0].hold;
-  if (held) {
-    assert(!st.story.done.has('opening'), 'D-pad left in the first 5 s of a held scene skips nothing');
-    c.script = { [c.t + 320]: ['padLeft'] };
-    for (let i = 0; i < 300; i++) { world.tick(); st.update(); }
-    assert(!st.story.done.has('opening'), `still nothing skipped before its 5 s (${st.story.current?.beat.id} ${st.story.current?.index} ${st.story.current?.beatAge} ${c.t})`);
-    for (let i = 0; i < 60; i++) { world.tick(); st.update(); }
+  if (STAGE_VILLAGE.story[0].hold) {
+    c.hold = { padLeft: true }; run(60); c.hold = {};
+    assert(!st.story.done.has('opening'), 'holding D-pad left in the first 5 s of a held scene skips nothing');
+    run(320);
   }
-  assert(st.story.done.has('opening') && st.story.line?.beat !== 'opening', 'D-pad left skipped the rest of it');
+  c.hold = { padLeft: true }; run(60); c.hold = {};
+  run(2);
+  assert(st.story.done.has('opening') && st.story.line?.beat !== 'opening', 'holding D-pad left skipped the rest of it');
 });
 
 test('story: a line never moves on by itself; one press (D-pad right / N / a click) moves it on', waiting(() => {
@@ -5765,7 +5764,7 @@ test('sentence: a beaten captain is not killed; he kneels, the field stands stil
 });
 
 test('sentence: every hero passes it with his own killing blow (Rurik: Oathkeeper\'s cleave; Oryn: the staff on the skull; Vexa: both blades)', () => {
-  const want = { warrior: ['heavy', 'decap', 'Rurik, the people\'s king'], mage: ['light3', 'headPop', 'Oryn of the Oath Keepers'], rogue: ['light3', 'decap', 'Vexa of the Oath Keepers'] };
+  const want = { warrior: ['heavy', 'decap', 'Rurik, son of Hakon'], mage: ['light3', 'headPop', 'Oryn of the Oathkeepers'], rogue: ['light3', 'decap', 'Vexa of the Oathkeepers'] };
   for (const [hero, [state, fatality, as]] of Object.entries(want)) {
     const { world, p, st, ev, run } = sentenceSetup(hero);
     const b = st.boss;
@@ -5948,7 +5947,7 @@ test("birthright: Rurik starts with his old sword and no fire; the King's Wrath 
   assert(P.blocker('warrior', 'windStep') !== 'sealed', 'his other branches are open');
   assert(P.setFlag('oathkeeper') && P.hasFlag('oathkeeper'), 'given');
   const after = P.statsFor('warrior', CHARACTERS.warrior);
-  assert(after.sprite === 'ulricOath' && after.spell?.name === 'Firebolt' && after.blade === 'Oathkeeper', 'Oathkeeper, and its fire');
+  assert(after.sprite === 'ulricOath' && after.spell?.name === 'Firebolt' && after.blade === 'Graveoath', 'Graveoath, and its fire');
   assert(P.buy('warrior', 'oathkeeperWakes') && P.statsFor('warrior', CHARACTERS.warrior).spell.name === 'Hearthfire Bolt', 'the branch opens');
   // a save from before the flag existed, already past level 1: he has it
   const old = new Progress(memStore());

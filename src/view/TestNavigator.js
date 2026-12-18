@@ -15,7 +15,7 @@ export const TEST_SCENES=[
   ['Irvolino: rescue at the mill',3,'mill-rescue','Level 1 moments'],['Irvolino: trapdoor failure',3,'mill-failure','Level 1 moments'],
   ['Mill yard: Brother Cinder',3,'cinder','Level 1 moments'],
   ['Stable stampede',4,'horses','Level 1 moments'],['Varek’s last stand',5,'varek','Level 1 moments'],
-  ['Hakon hands over Oathkeeper',6,'handoff','Level 1 moments'],['Raised-sword reveal',6,'raise','Level 1 moments'],
+  ['Hakon hands over Graveoath',6,'handoff','Level 1 moments'],['Raised-sword reveal',6,'raise','Level 1 moments'],
   ['Severed pieces: bounce & settle',1,'gore','Combat tests'],
   ['Impale finisher (hold attack behind a runner)',2,'impale','Combat tests'],
   ['Throat finisher (tap attack behind a runner)',2,'throat','Combat tests'],

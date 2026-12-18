@@ -61,12 +61,12 @@ export const CHARACTERS = {
     id: 'warrior',
     name: 'Rurik',
     className: 'Warrior',
-    title: "THE PEOPLE'S KING", // (data/oathkeeper.js: his sword, its lore)
-    blade: 'Oathkeeper',
+    title: "THE KING'S SON", // (data/oathkeeper.js: his sword, its lore)
+    blade: 'Graveoath',
     // a beaten boss's sentence (stage/Sentence.js): the people's king passes it and swings
     // Oathkeeper himself, the brutal downward cleave through the neck
-    sentence: { move: 'heavy', fatality: 'decap', cut: 'chop', as: 'Rurik, the people\'s king' },
-    description: "The people's king. Oathkeeper, the blade of his blood, burns in his hand alone. Slow, heavy, unbreakable. His fire is his fury.",
+    sentence: { move: 'heavy', fatality: 'decap', cut: 'chop', as: 'Rurik, son of Hakon' },
+    description: "The king's son. Graveoath, the blade of his blood, burns in his hand alone. Slow, heavy, unbreakable. His fire is his fury.",
     sprite: 'ulricOath',      // pixel-art sheet (see data/sprites.js); remove to use placeholder shapes
     // HIS BIRTHRIGHT: in the campaign he starts with his old soldier's sword and no fire. At
     // the end of level 1 his dying father gives him Oathkeeper (the

@@ -9,16 +9,16 @@
 // (data/characters.js birthright). Before that he fights with his old soldier's sword.
 
 export const OATHKEEPER = {
-  name: 'OATHKEEPER',
+  name: 'GRAVEOATH', // (renamed from Oathkeeper: Hakon names it Graveoath in level 1; Nick's sweep 2026-12-18 S1)
   title: 'The Blade of His Blood',
   // one line, for the select screen
   tagline: 'Handed down his bloodline since the first fire. In any other hand it is only steel.',
   // the lore page, a paragraph a block (told in full at the end of level 1, data/stageVillage.js 'elder')
   lore: [
-    'Oathkeeper was forged in the first fire the valley ever lit, by the first of Rurik\'s line, who swore that his blood would stand for every hearth that came after.',
+    'Graveoath was forged in the first fire the valley ever lit, by the first of Rurik\'s line, who swore that his blood would stand for every hearth that came after.',
     'It has passed from parent to child ever since, further back than any song remembers. It goes to the heir only when the one who carries it dies.',
     'In any other hand it is only steel. In the hand of that blood, the fire in its fuller wakes, and every one who carried it before stands with the one who carries it now.',
-    'Hakon held the north gate until the last child was through. Rurik found him there, dying. His father placed Oathkeeper in his hands and asked one last thing: "Keep them safe, son."',
+    'Hakon held the square until the survivors reached the church. Rurik found him there, dying. His father placed Graveoath in his hands and asked one last thing: "Swear it to me, and it will be done."',
   ],
   // the blade's look, for the code that draws it (smears, sparks, the light in the fuller)
   colors: {
@@ -32,4 +32,4 @@ export const OATHKEEPER = {
 };
 
 // Rurik's epithet, shown with his name (select screen, skill screen).
-export const RURIK_TITLE = "THE PEOPLE'S KING";
+export const RURIK_TITLE = "THE KING'S SON"; // (his father is still king when you pick him: sweep S6)

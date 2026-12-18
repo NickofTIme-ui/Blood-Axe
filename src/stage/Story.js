@@ -19,7 +19,7 @@
 //                any hero's jump or attack moves to the next line
 // A line stays up until a player moves it on (LINE.wait): D-pad right / N (or a mouse
 // click, scenes/ArenaScene.js) in any line, jump / attack too in a held scene; D-pad
-// left / X skips the conversation. Either player can do it.
+// left / X: a tap is the next line, held it skips the conversation. Either player can do it.
 // Except a line said in passing (Story.passing: a bark, a cry, a taunt, a remark mid-
 // fight, nobody talking with you): it goes by itself after LINE.pass time for its
 // length (a press still moves it on sooner). A conversation waits: a held scene, a
@@ -95,6 +95,7 @@ import { gateBars } from './GatesTraps.js';
 
 // (the held-scene skip lock, in the story's 60-a-second frames)
 const SKIP_LOCK_FRAMES = Math.round(SKIP_LOCK_MS * 60 / 1000);
+const SKIP_HOLD_FRAMES = 36; // (hold D-pad left / X this long: skip the conversation)
 
 // (wait: a line never moves on by itself — Nick: the text went by too fast. false: lines
 // time out by their length, as they used to)
@@ -378,10 +379,15 @@ export class Story {
         // (not when that press grabbed a man: combat/Grab.js)
         const grabbing = p.state === 'grab' && p.fsm.frame <= 1 || (p.controller.peek('grab') && grabTarget(p));
         if (!grabbing && p.controller.consume('padRight', 4)) next = true;
-        // (a held scene can't be skipped whole in its first 5 s: SKIP_LOCK_MS. The press is
-        // thrown away, not kept: a held fight's presses don't age, so it would fire at 5 s)
-        if (c.beat.hold && c.beatAge < SKIP_LOCK_FRAMES) { p.controller.consume('padLeft', 99); continue; }
-        if (p.controller.consume('padLeft', 4)) { next = true; c.skipAll = true; c.index = c.beat.lines.length - 1; }
+        // D-pad left (X) is the one story button, in levels and the castle scenes alike: a tap
+        // is the next line, held SKIP_HOLD_FRAMES it skips the whole conversation (D-pad right
+        // is left to GRAB alone; Nick's inconsistency sweep, 2026-12-18)
+        if (p.controller.consume('padLeft', 4)) next = true;
+        const held = p.controller.isDown('padLeft');
+        p.storySkipHold = held ? (p.storySkipHold ?? 0) + 1 : 0;
+        // (a held scene can't be skipped whole in its first 5 s: SKIP_LOCK_MS)
+        if (c.beat.hold && c.beatAge < SKIP_LOCK_FRAMES) continue;
+        if (p.storySkipHold >= SKIP_HOLD_FRAMES) { p.storySkipHold = -9999; next = true; c.skipAll = true; c.index = c.beat.lines.length - 1; }
       }
     }
     if (!next) return;

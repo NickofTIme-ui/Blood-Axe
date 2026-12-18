@@ -94,10 +94,10 @@ export const STAGE_KEEP = {
       // time, and on every beat the shield line steps forward as one, shields locked, and
       // strikes at whoever is in front of it. A heavy breaks a shield; round the end works
       // too. Kill both drummers and the line breaks into a brawl
-      formation: { beat: 78, step: 32, hold: 90, lanes: [362, 408, 454, 498] },
+      formation: { beat: 78, step: 32, hold: 90, lanes: [362, 408, 454, 498], slant: 58 }, // (slant 58: at 26 the four read as one man stacked four times, inconsistency sweep 2026-12-18)
       spawns: [[
         { x: 2760, z: 304, inPlace: true }, { x: 3160, z: 304, inPlace: true },
-        { x: 2660, z: 362, inPlace: true }, { x: 2660, z: 408, inPlace: true }, { x: 2660, z: 454, inPlace: true }, { x: 2660, z: 498, inPlace: true },
+        { x: 2834, z: 362, inPlace: true }, { x: 2776, z: 408, inPlace: true }, { x: 2718, z: 454, inPlace: true }, { x: 2660, z: 498, inPlace: true }, // (on the formation's slant from the start)
       ]],
       waves: [
         ['grunt:drummer', 'grunt:drummer', 'gladiator:line', 'gladiator:line', 'gladiator:line', 'gladiator:line'],
@@ -124,7 +124,7 @@ export const STAGE_KEEP = {
       id: 'cells', propLight: FIRE_ROOM, ground: 'k-cells', groundFade: 160, name: 'THE BURNING CELLS', x0: 3700, x1: 5500,
       spawn: { x: 3760, z: 420 },
       objective: 'Open the cells before the fire reaches them',
-      hint: 'Hold E at a cell door once the guards are down. The fire spreads down the hall',
+      hint: 'Hold interact (E / D-pad up) at a cell door once the guards are down. The fire spreads down the hall',
       // THE RISING FIRE (stage/KeepSetPieces.js): every `every` frames the fire takes the next
       // stretch of the hall; a cell still shut on a stretch it has taken is lost. Dying puts it
       // back. (One flat floor now, Nick 2026-12-04: the five stacked tiers read as walls, and
@@ -358,7 +358,7 @@ export const STAGE_KEEP = {
     {
       id: 'throne', ground: 'k-throne', groundFade: 160, name: 'THE ASHEN THRONE', ...THRONE,
       spawn: { x: 15980, z: 420 },
-      objective: 'King Vaurath',
+      objective: 'Kill King Vaurath',
       hint: 'Parry his blows. When he guards, wait',
       fightAt: 16250,
       waves: [],
@@ -584,7 +584,7 @@ export const STAGE_KEEP = {
     { id: 'bows', on: 'fight:muster', lines: [['VEXA', 'Crossbows on the balcony! Wreck them!']] },
     { id: 'smoke', on: 'clear:muster', calm: true, lines: [["ORYN", "That's the last of his men."], ["RURIK", "There's still work to be done."]] },
     { id: 'cells', at: 3760, lines: [['RURIK', 'He\'s burning them in their cells. Get them out!']] },
-    { id: 'cellOpen', on: 'rescued:cellsLow', lines: [['VOICE', '(from the cell) Oath Keepers? You came all this way?'], ['RURIK', 'We said we would. Get down the far stair.']] },
+    { id: 'cellOpen', on: 'rescued:cellsLow', lines: [['VOICE', '(from the cell) Oathkeepers? You came all this way?'], ['RURIK', 'We said we would. Get down the far stair.']] },
     { id: 'ilse', on: 'rescued:ilse', lines: [['ILSE', 'Rurik! My father... is he alive?'], ['RURIK', 'Hale\'s alive. He\'s waiting for you.']] },
     { id: 'below', on: 'clear:cells', calm: true, lines: [['ILSE', 'They take people down. Below. Nobody comes back up the same.']] },
     { id: 'bell', at: 5600, lines: [['VOICE', '(a bell, slow, on the roof; then a blade coming down)']] },
@@ -603,7 +603,7 @@ export const STAGE_KEEP = {
     {
       id: 'kings', at: 10180, calm: true,
       lines: [
-        ['ORYN', 'Kings before him. All of them down here.'],
+        ['ORYN', 'The old royal house. The kings he butchered for this castle, all down here.'],
         ['RURIK', 'He\'ll not be buried with them.'],
       ],
     },
@@ -635,7 +635,7 @@ export const STAGE_KEEP = {
     { id: 'parry', on: 'counter', lines: [['ORYN', 'He reads every swing. Wait for his, and parry!']] },
     { id: 'obeys', on: 'phase:throne:keep', lines: [['VAURATH', 'This Keep is mine. Every stone of it.'], ['VEXA', 'The pillars! Break the fire pillars!']] },
     { id: 'kneel', on: 'phase:throne:colossus', lines: [['VAURATH', '(from everywhere at once) KNEEL.'], ['ORYN', 'The statue... it\'s him. Up the arms! Break the crown!']] },
-    { id: 'haul', on: 'phase:throne:colossus', if: 'saved:shelter', lines: [['MINER', '(from the walls) OATH KEEPERS! On the chains, lads! Pin its arms!']] },
+    { id: 'haul', on: 'phase:throne:colossus', if: 'saved:shelter', lines: [['MINER', '(from the walls) OATHKEEPERS! On the chains, lads! Pin its arms!']] },
     { id: 'heart', on: 'heart', lines: [['RURIK', 'The heart! He\'s in its heart! Now!']] },
     { id: 'last', on: 'phase:throne:last', lines: [['VOICE', '(the colossus coming apart; the Keep falling into its own forge)']] },
     {

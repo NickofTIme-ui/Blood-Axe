@@ -6,6 +6,19 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 18 December 2026 (cloud, thread "Tailor the story and fix inconsistencies"). BRANCH claude/project-thread-vamgyx, NOT on main yet (ask Nick).
+  Code-only fixes from the inconsistency sweep (https://claude.ai/artifact/UjXqDisFFJNVmj4mjP5ggi). Sword is GRAVEOATH
+  everywhere (select, skills, callouts); Rurik's card "THE KING'S SON"; settings title "The Oathkeepers"; style SSS
+  word OATHKEEPER; every "Oath Keepers" -> "Oathkeepers"; objective "Kill King Vaurath". Convoy outcome remembered:
+  level 3 daylight line and king scene II pick their line by saved:convoy (CutawayScene beats take if/unless, ArenaScene
+  savedCheck()). Hilde speaks when freed; level 4 opener no longer re-reveals the Keep; Vincent's arrest explained;
+  Kings' Root = the murdered royal house. CONTROLS: D-pad left / X is the one story button (tap next, hold 0.6 s skip,
+  Story.js SKIP_HOLD_FRAMES), also next in cutaways + epilogue; gamepad padRight unbound so D-pad right is GRAB only;
+  N still next on keys. Cell-door hint names E / D-pad up. Heroes tinted to the section's prop light, half way to
+  plain (SpriteFighterView.heroLight). Muster Hall shield line on a 58 px slant from spawn. Hanged dead body 165.
+  Not done (needs art): box ledges, cart wreck, soft big enemies, greatsword combo poses. Green lantern poles in cloud
+  shots were a shot-tool artefact (it blocked env/gates/brazier.png), not a game bug.
+- 18 December 2026 (cloud, thread "Overhaul blocking and parrying feel"). BRANCH claude/project-thread-ouipww, NOT on main yet (ask Nick).
 - 18 December 2026 (cloud, thread "Overhaul blocking and parrying feel"). ON MAIN (f43fe48 + polish, Nick "do it"). Not on itch.
   Block/parry/riposte/guard-break overhaul. ALL tuning in src/config/guardFeel.js (ms/px, ticks made once at load).
   Sim: parry window 150 ms (9 ticks; Vexa 165), whiff 165 ms; parry hitstop 110 ms, block 45, guard break 100,

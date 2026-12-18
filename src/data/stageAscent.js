@@ -918,7 +918,7 @@ export const STAGE_ASCENT = {
       "on": "start",
       "hold": true,
       "delay": 150,
-      "lines": [["VEXA", "The Keep. Right there across the gorge!"]]
+      "lines": [["VEXA", "Closer now. The Keep is right across the gorge!"]]
     },
     {
       "id": "guide",
@@ -932,7 +932,7 @@ export const STAGE_ASCENT = {
       "lines": [
         [
           "ORSK",
-          "(from the battery above) The Oath Keepers. Break the road beneath them!"
+          "(from the battery above) The Oathkeepers. Break the road beneath them!"
         ]
       ]
     },
@@ -1042,7 +1042,7 @@ export const STAGE_ASCENT = {
       "lines": [
         [
           "ORSK",
-          "So these are the Oath Keepers. The King sent me to bury you. I brought a mountain."
+          "So these are the Oathkeepers. The King sent me to bury you. I brought a mountain."
         ]
       ]
     },

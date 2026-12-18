@@ -439,7 +439,7 @@ export class SkillScene extends Phaser.Scene {
     this.deskHalo.setFillStyle(why === 'owned' ? tint(k.br.color, 20) : 0xffd27a, why === 'owned' ? 0.3 : 0.12);
     this.deskName.setText(k.n.name.toUpperCase()).setColor(css(tint(k.br.color, 25)));
     this.deskKind.setText(`${k.br.name}  ·  TIER ${TIER[k.r]}  ·  ${KIND_LABEL[k.n.kind] ?? ''}  ·  ${k.n.cost} POINTS`);
-    const how = why === 'owned' ? '' : why === 'locked' ? '  Take the one above it first.' : why === 'points' ? '  Not enough points yet.' : why === 'sealed' ? '  Sealed until Oathkeeper is his.' : why === 'excluded' ? '  Shut: you took the other major.' : '';
+    const how = why === 'owned' ? '' : why === 'locked' ? '  Take the one above it first.' : why === 'points' ? '  Not enough points yet.' : why === 'sealed' ? '  Sealed until Graveoath is his.' : why === 'excluded' ? '  Shut: you took the other major.' : '';
     this.desc.setText(`${k.n.text}${k.n.excl?.length ? '  (This OR the other major at the top: respec to change your mind.)' : ''}${how}`);
   }
 

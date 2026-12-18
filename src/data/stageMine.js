@@ -333,7 +333,7 @@ export const STAGE_MINE = {
     { id: 'pounding', at: 700, calm: true, lines: [['RURIK', 'Hear that? Something big, deeper in. Pounding the rock.']] },
     { id: 'hammers', at: 1440, lines: [] },
     { id: 'tobin', on: 'rescued:tobin', lines: [["TOBIN", "Oathkeepers! By the GODS! Bless you!"]] },
-    { id: 'hilde', on: 'rescued:hilde', lines: [] },
+    { id: 'hilde', on: 'rescued:hilde', lines: [["HILDE", "You came for us. Tell Bram I'm alive, if he still is."]] },
     { id: 'miners', on: 'rescued:miners', lines: [['MINER', 'Out, lads! Toward the light, and don\'t stop!']] },
     { id: 'shaft', at: 2900, calm: true, lines: [['VEXA', '(echoing from far off) The gate below hangs on a counterweight. Break the chain!']] },
     { id: 'pipCry', at: 3150, lines: [['PIP', 'HEEELP!']] }, // (Nick, 2026-12-13: all Pip says)
@@ -357,7 +357,8 @@ export const STAGE_MINE = {
       lines: [
         ['VEXA', 'Daylight. And there, across the gorge... the Black Keep.'],
         ['ORYN', 'A lantern up on the goat path. Nicholas. The stubborn old goat kept his word.'],
-        ['VEXA', 'The convoy took the cliff road. Only the cliffs stand between us and his gates.'],
+        ['VEXA', 'The convoy took the cliff road. Only the cliffs stand between us and his gates.', { unless: 'saved:convoy' }],
+        ['VEXA', 'The cliff road is all that stands between us and his gates.', { if: 'saved:convoy' }],
         ['RURIK', 'Then we climb. He\'s running out of mountain.'],
       ],
     },
