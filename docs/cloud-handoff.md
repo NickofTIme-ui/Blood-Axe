@@ -2828,3 +2828,8 @@ Nick: exploding a man with Rurik's sword paused for a split second; wants "a hot
 - combat/CombatSystem.js: a melee kill with a slash/chop/cleave/pierce cut sets event.bladeKill; swing catches 1 tick, victim 3 (config/settings.js feel.bladeKillSwingHitstop / bladeKillHitstop). Other kills: feel.killHitstop 16 -> 8.
 - scenes/ArenaScene.js killBeat: no slow-mo on blade kills; other kills a light 0.6x/80 ms beat (was 0.35x/140 ms). Riposte-kill slow-mo (config/guardFeel.js) unchanged.
 - effects/SpriteCut.js tear(): leaner (squared distances, one-pass cell boxes) so chunk kills don't hitch.
+
+## Ashen grunts no longer shrink as they run away (2026-12-18, not on itch)
+Nick: "the ashen grunts shrink when they run away". The one-armed grunt's flee strips had stride poses painted as a deep lunge/slide (fleeB pose 5 ~78% of his height, fleeN poses 5-6 ~76-82%), so once per stride the runner dropped and popped back up.
+- data/enemyStrips.js FLEE_SKIP: per-enemy flee poses left out of the run cycle (grunt B [5], N [5,6]; thralls share the grunt strips); fps scaled so the stride speed is unchanged. scaredAnims(side, id) now takes the enemy id (scenes/BootScene.js).
+- Checked live: running heights now 105-115 vs 116 standing (were dipping to 90).

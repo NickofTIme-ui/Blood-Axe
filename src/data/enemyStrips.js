@@ -83,12 +83,23 @@ const set = (id) => ({
   kneel: { file: `${DIR}/${id}_kneel.png`, frames: 3, refFrac: [1, 0.68], ground: 'drawn', optional: true },
 });
 
-// The scared set of animations for a one-armed enemy (side = 'B' or 'F').
-export function scaredAnims(side) {
+// Run poses left out of a man's flee cycle: ChatGPT painted a few strides as a deep
+// lunge or a sliding crouch, ~3/4 of his height, so once a stride the runner dropped
+// and popped back up and read as shrinking as he ran away (Nick, 2026-12-18, the Ashen
+// grunts; the thralls wear the same strips). Measured with the importer: grunt fleeB
+// pose 5 stands 155 of ~200, fleeN poses 5-6 168 and 156.
+const FLEE_SKIP = {
+  grunt: { B: [5], N: [5, 6] },
+};
+
+// The scared set of animations for a one-armed enemy (side = 'B' or 'F'; N = both arms).
+export function scaredAnims(side, id) {
   const fl = `flee${side}`;
   const cw = `cower${side}`;
+  const skip = FLEE_SKIP[id]?.[side] ?? [];
+  const run = [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => !skip.includes(i));
   return {
-    walk: { needs: [fl], frames: seq(fl, [0, 1, 2, 3, 4, 5, 6, 7]), fps: 13, loop: true },
+    walk: { needs: [fl], frames: seq(fl, run), fps: Math.round((13 * run.length) / 8), loop: true },
     idle: { needs: [cw], frames: seq(cw, [0, 1]), fps: 7, loop: true, tremble: true },
     block: { needs: [cw], frames: seq(cw, [2]) },
     hit: { needs: [cw], frames: seq(cw, [3]) },

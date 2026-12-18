@@ -308,7 +308,7 @@ export class BootScene extends Phaser.Scene {
       // one-armed and terrified: a set per lost arm, only when both its strips are in
       const scared = {};
       for (const side of ['B', 'F', 'N']) {
-        if (have.has(`flee${side}`) && have.has(`cower${side}`)) scared[side] = scaredAnims(side);
+        if (have.has(`flee${side}`) && have.has(`cower${side}`)) scared[side] = scaredAnims(side, id);
       }
       sheets[id] = { key: `enemy-${id}`, anims, scared, res: RES * hd, hd, fw, fh, ax: (FRAME.AX + (strips.walk?.wide ?? 0)) * RES * cell * hd, ay: FRAME.AY * RES * cell * hd };
     }
