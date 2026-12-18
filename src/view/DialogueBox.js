@@ -4,9 +4,9 @@
 // WHOSE SIDE (Nick's playtest, 2026-10-24): the box is coloured by the speaker's side
 // (data/speakers.js speakerSide): the king and his men speak in a bloody dark red box, the
 // Oath Keepers and the people in a deep blue one; narration in plain iron. The red and blue
-// frames are ChatGPT's paintings (docs/art/dialogue-box/), cut to each box size by
-// tools/build-dialogue-frames.py into assets/ui/dialogue/<side>-<mode>.png (BootScene loads
-// them as `dialogue-<side>-<mode>`); without one the frame is drawn here in the side's colours.
+// frames are ChatGPT's paintings (docs/art/dialogue-box/), cropped to assets/ui/dialogue/
+// frame-<side>.png (BootScene loads them as `dialogue-frame-<side>`) and cut to each box's
+// size here (frameTexture); without one the frame is drawn here in the side's colours.
 //
 // WHERE IT SITS: `place(at)` hangs the box ABOVE the speaker's head (at.head, the marker
 // over him: view/SpeakerMarker.js screenAt), up in the scenery where nobody fights, with a
@@ -21,6 +21,15 @@
 //   'compact'  a slim box with a small portrait: lines said mid-fight
 // Narration (data/speakers.js NARRATION: a horn, a cry off screen) has no portrait or
 // name: the line alone, in italics.
+//
+// WORDS ALWAYS FIT (Nick, 2026-12-18: "all the words dont fit the boxes ... KEEP IT SHARP"):
+// the box keeps one text size (BOX .text) and grows TALLER for a long line instead of
+// shrinking the words to a smudge or letting them spill over the frame. The painted frame is
+// cut for that exact height and the screen's render scale, here, at run time (frameTexture):
+// the corners, the gem and the band keep their painted size and the plain stretches between
+// them are tiled, so nothing is ever scaled up or smeared. The controls hint sits on the
+// name's row when it fits beside the name; with a long name it drops to its own row along
+// the box's foot, so it never runs over the name or the words.
 //
 // The portrait is the texture `portrait-<id>` (BootScene loads assets/ui/portraits/<id>.png);
 // a speaker with none painted yet gets a stand-in drawn here once.
@@ -39,12 +48,22 @@ const OVER = 14; // between the marker over his head and the box above it
 const TOP_CLEAR = 96;
 const TOP_LEFT = { x: 210, y: 136 };
 // (well short of the screen's width)
+// h is the box's least height: a longer line makes it taller (up to `lines` rows of words;
+// past that, a size smaller, never under `min`). pad: the clear space under the last row
+// (inside the frame's band); foot: the hint's own row along the foot, when it has one.
 export const BOX = {
   // (smaller since Nick's "Nicholas talking box is covering the whole damn screen", 2026-12-06:
   // was 420 x 96)
-  full: { w: 360, h: 80, pic: 52, name: 14, text: 13 },
-  compact: { w: 320, h: 52, pic: 34, name: 11, text: 11 },
+  full: { w: 360, h: 80, pic: 52, name: 14, text: 13, lines: 5, min: 12, pad: 11, foot: 13, spacing: 2 },
+  compact: { w: 320, h: 52, pic: 34, name: 11, text: 11, lines: 4, min: 10, pad: 8, foot: 0, spacing: 0 },
 };
+
+// The painted frames (assets/ui/dialogue/frame-<side>.png: ChatGPT's paintings in
+// docs/art/dialogue-box/, cropped to the band plus its corner spikes): where they're cut.
+// Fractions of the image: MARGIN the spikes past the band's outer edge, CORNER / GEM the
+// pieces kept whole along a row, BAND the side band's width (from the image's edge), and the
+// rows of plain side band that are tiled to make the box taller (SLICE) at SPLIT.
+const ART = { margin: 42, corner: 138, gem: 102, band: 72, slice: [0.335, 0.485], split: 0.42 };
 
 // each side's colours: the panel (top, foot, glow), the frame band (band, lit edge,
 // shadowed edge, fine inner line), the corner bosses' stone, and the name's fill
@@ -80,15 +99,17 @@ export class DialogueBox {
       .setDepth(depth).setAlpha(0);
     this.mode = null;
     this.side = null;
+    this.h = BOX.full.h; // the box's height for the line it holds (it grows to fit)
+    this.drawn = null;
     this.key = null;
     this.who = null;
     this.anchored = false;
     this.place(null, true);
   }
 
-  get height() { return BOX[this.mode ?? 'compact'].h + M; }
+  get height() { return this.h + M; }
   // does the box sit along the bottom edge (what lives there steps up over it)?
-  get onBottom() { return this.root.y + BOX[this.mode ?? 'compact'].h > SETTINGS.height - M - 30; }
+  get onBottom() { return this.root.y + this.h > SETTINGS.height - M - 30; }
   get alpha() { return this.root.alpha; }
   // does the box (showing) overlap this rectangle ({ x, y, width, height }, screen pixels)?
   covers(r) {
@@ -96,7 +117,7 @@ export class DialogueBox {
     const B = BOX[this.mode ?? 'compact'];
     const x = this.root.x;
     const y = this.root.y;
-    return r.x < x + B.w && r.x + r.width > x && r.y - 14 < y + B.h && r.y + r.height > y;
+    return r.x < x + B.w && r.x + r.width > x && r.y - 14 < y + this.h && r.y + r.height > y;
   }
   setAlpha(a) { this.root.setAlpha(a); return this; }
 
@@ -108,41 +129,51 @@ export class DialogueBox {
     this.key = key;
     if (who !== this.who) { this.who = who; this.snap = true; } // (a new speaker: the box jumps to him, it doesn't slide)
     const side = speakerSide(who);
-    if (mode !== this.mode || side !== this.side) { this.mode = mode; this.side = side; this.frame(); }
+    this.mode = mode;
+    this.side = side;
     const B = BOX[mode];
     const C = SIDES[side];
     const sp = speakerInfo(who);
-    const pad = mode === 'full' ? 10 : 6;
+    const full = mode === 'full';
+    const pad = full ? 10 : 6;
     let tx = pad + 6;
     this.picFrame.clear();
     if (sp) {
       const s = B.pic;
       const px = pad;
-      const py = (B.h - s) / 2;
+      const py = (B.h - s) / 2; // (level with the name and the first words, however tall the box grows)
       this.portraitFrame(this.picFrame, px, py, s, C);
       this.pic.setTexture(this.portrait(sp.portrait, who, sp.name)).setPosition(px, py).setDisplaySize(s, s).setVisible(true);
-      tx = px + s + (mode === 'full' ? 12 : 8);
+      tx = px + s + (full ? 12 : 8);
     } else this.pic.setVisible(false);
-    const tw = B.w - tx - (mode === 'full' ? 26 : 20);
+    const tw = B.w - tx - (full ? 26 : 20);
     this.name.setVisible(!!sp).setFontSize(B.name).setStroke(C.stroke, 4).setText(sp ? sp.name.toUpperCase() : '');
     if (sp) epicFill(this.name, C.name);
-    this.text.setFontSize(B.text).setColor(C.text).setStroke(C.stroke, 3).setLineSpacing(mode === 'full' ? 2 : -1)
-      .setFontStyle(sp ? '600' : 'italic 600').setWordWrapWidth(tw).setText(text);
-    if (mode === 'full') {
-      this.name.setPosition(tx, 9);
-      this.text.setPosition(tx, sp ? 27 : 12);
-    } else {
-      this.name.setPosition(tx, 5);
-      this.text.setPosition(tx, sp ? 19 : 9);
-    }
-    // (a long line in the slim box shrinks to fit rather than spilling out of it)
-    const room = B.h - this.text.y - 5;
-    for (let f = B.text; this.text.height > room && f > 9;) this.text.setFontSize(--f);
-    this.arrowX = B.w - (mode === 'full' ? 12 : 9);
-    this.arrow.setPosition(this.arrowX, B.h - (mode === 'full' ? 7 : 4)).setFontSize(mode === 'full' ? 15 : 12).setStroke(C.stroke, 3);
+    this.name.setPosition(tx, full ? 9 : 5);
+    // the hint: on the name's row when it fits beside the name, else on its own row at the foot
+    this.hint.setText(hint).setColor(C.hint).setVisible(full && !!hint);
+    const hintRight = B.w - 14;
+    const nameEnd = sp ? this.name.x + this.name.width : tx;
+    this.hintLow = this.hint.visible && (sp ? nameEnd + 12 > hintRight - this.hint.width : false);
+    const ty = sp ? (full ? 27 : 19) : (full ? 12 : 9);
+    // (the hint on a nameless box shares no row: narration starts under it)
+    const tyN = !sp && this.hint.visible && !this.hintLow ? ty + 10 : ty;
+    this.text.setColor(C.text).setStroke(C.stroke, 3).setLineSpacing(B.spacing)
+      .setFontStyle(sp ? '600' : 'italic 600').setWordWrapWidth(tw).setPosition(tx, tyN);
+    // one size for every line: a long one makes the box taller, and only past B.lines rows
+    // does it step down a size (never under B.min, so it stays crisp and readable)
+    let f = B.text;
+    this.text.setFontSize(f).setText(text);
+    while (this.text.getWrappedText().length > B.lines && f > B.min) this.text.setFontSize(--f);
+    const h = Math.max(B.h, Math.ceil(this.text.y + this.text.height + B.pad + (this.hintLow ? B.foot : 0)));
+    this.h = h;
+    const look = `${side}|${mode}|${h}`;
+    if (look !== this.drawn) { this.drawn = look; this.frame(); }
+    this.arrowX = B.w - (full ? 12 : 9);
+    this.arrow.setPosition(this.arrowX, h - (full ? 7 : 4)).setFontSize(full ? 15 : 12).setStroke(C.stroke, 3);
     epicFill(this.arrow, C.name);
-    // (the controls ride small along the box's foot: placeHint)
-    this.hint.setText(hint).setColor(C.hint).setVisible(mode === 'full' && !!hint);
+    // (on the bottom edge, as the cutaways and the epilogue keep it: a taller box grows upward)
+    if (!this.anchored) this.root.setPosition(Math.round((SETTINGS.width - B.w) / 2), SETTINGS.height - M - h);
     this.placeHint();
     return this;
   }
@@ -150,7 +181,7 @@ export class DialogueBox {
   // Anchor the box beneath the speaker: at = his feet in screen pixels ({ x, y }), or null for
   // the bottom edge. Call it every frame (it eases after him as he moves).
   place(at, snap = false) {
-    const B = BOX[this.mode ?? 'full'];
+    const B = { w: BOX[this.mode ?? 'full'].w, h: this.h };
     const W = SETTINGS.width;
     const H = SETTINGS.height;
     let x;
@@ -175,17 +206,20 @@ export class DialogueBox {
     const nx = at ? Phaser.Math.Clamp(at.x - this.root.x, 22, B.w - 22) : null;
     // (the box clear of him: above his head, or under his feet, not squeezed up over them)
     const show = !!at && (above || at.y + GAP <= this.root.y + 2);
-    if (nx !== this.notchX || show !== this.notchOn || above !== this.notchUp) { this.notchX = nx; this.notchOn = show; this.notchUp = above; this.drawNotch(); }
+    if (nx !== this.notchX || show !== this.notchOn || above !== this.notchUp || this.h !== this.notchH) {
+      this.notchH = this.h; this.notchX = nx; this.notchOn = show; this.notchUp = above; this.drawNotch(); }
     this.placeHint();
     return this;
   }
 
   // the hint sits small inside the box, top right on the name's row: it used to ride over
   // the box on the bottom edge, out among the fighters (Nick's level 1 review, 2026-11-03),
-  // then along its foot, where it ran over a long line's last words
+  // then along its foot, where it ran over a long line's last words. With a long name it
+  // takes its own row along the foot (the box is that much taller), left of the ▸.
   placeHint() {
     const B = BOX[this.mode ?? 'full'];
-    this.hint.setOrigin(1, 0).setPosition(B.w - 14, 11);
+    if (this.hintLow) this.hint.setOrigin(1, 1).setPosition(B.w - 26, this.h - 7);
+    else this.hint.setOrigin(1, 0).setPosition(B.w - 14, 11);
   }
 
   update(time) {
@@ -201,7 +235,7 @@ export class DialogueBox {
     const x = this.notchX;
     const d = this.mode === 'full' ? 9 : 7;
     if (this.notchUp) { // (the box above him: the notch hangs from its foot, pointing down)
-      const b = BOX[this.mode ?? 'full'].h;
+      const b = this.h;
       g.fillStyle(0x000000, 0.9).fillTriangle(x - d - 3, b - 1, x + d + 3, b - 1, x, b + d + 4);
       g.fillStyle(C.band[0], 1).fillTriangle(x - d, b - 1, x + d, b - 1, x, b + d);
       g.fillStyle(C.band[2], 1).fillTriangle(x, b + d / 2 - 1, x, b + d, x + d / 2, b + d / 2 - 1);
@@ -218,7 +252,7 @@ export class DialogueBox {
     const B = BOX[this.mode];
     const C = SIDES[this.side];
     const W = B.w;
-    const h = B.h;
+    const h = this.h;
     const full = this.mode === 'full';
     const t = full ? 5 : 3; // the frame band
     const [pTop, pFoot, pGlow] = C.panel;
@@ -228,13 +262,11 @@ export class DialogueBox {
     // the painted frame, when there is one (its corner spikes reach past the box's edge)
     this.painted?.destroy();
     this.painted = null;
-    const art = `dialogue-${this.side}-${this.mode}`;
-    if (this.scene.textures.exists(art)) {
-      const src = this.scene.textures.get(art).getSourceImage();
-      const k = SETTINGS.renderScale ?? 1;
-      const dw = src.width / k;
-      const dh = src.height / k;
-      this.painted = this.scene.add.image(-(dw - W) / 2, -(dh - h) / 2, art).setOrigin(0).setDisplaySize(dw, dh);
+    const art = this.frameTexture(this.side, this.mode, h);
+    if (art) {
+      const { key, over, k } = art;
+      const src = this.scene.textures.get(key).getSourceImage();
+      this.painted = this.scene.add.image(-over, -over, key).setOrigin(0).setDisplaySize(src.width / k, src.height / k);
       g.clear(); // (the painting has its own panel)
       this.root.addAt(this.painted, 2);
       return;
@@ -270,6 +302,87 @@ export class DialogueBox {
     g.fillStyle(0x000000, 1).fillTriangle(gx - d - 2, gy, gx, gy - d - 2, gx + d + 2, gy).fillTriangle(gx - d - 2, gy, gx, gy + d + 2, gx + d + 2, gy);
     g.fillStyle(band, 1).fillTriangle(gx - d, gy, gx, gy - d, gx + d, gy).fillTriangle(gx - d, gy, gx, gy + d, gx + d, gy);
     g.fillStyle(C.gem, 1).fillTriangle(gx - d / 2, gy, gx, gy - d / 2, gx + d / 2, gy).fillTriangle(gx - d / 2, gy, gx, gy + d / 2, gx + d / 2, gy);
+  }
+
+  // The side's painted frame cut for a box of this mode and height, at the screen's render
+  // scale (a canvas texture, made once per size): corners, gem and band at their painted
+  // size, the plain runs between them tiled, then drawn down to screen pixels in halving
+  // steps, so it's as crisp as the painting at any render scale and never stretched.
+  // { key, over: how far the spikes reach past the box, k: texture px per screen unit }
+  frameTexture(side, mode, h) {
+    const tx = this.scene.textures;
+    const srcKey = `dialogue-frame-${side}`;
+    if (!tx.exists(srcKey)) return null;
+    const k = SETTINGS.renderScale ?? 1;
+    const B = BOX[mode];
+    const key = `dialogue-${side}-${mode}-${h}-${k}`;
+    const img = tx.get(srcKey).getSourceImage();
+    const m = ART.margin;
+    const bandH = img.height - m * 2; // (the band's outer height in the painting)
+    const s = (B.h * k) / bandH; // one scale for every height of this mode: the band never thickens
+    const over = (m * s) / k;
+    if (tx.exists(key)) return { key, over, k };
+    const mk = (w, hh) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(hh)); return c; };
+    // 1) taller: the top and bottom halves whole, the plain side band between them tiled,
+    // the panel's own row run down between (it's an even gradient across)
+    const extra = Math.max(0, Math.round(((h - B.h) * k) / s));
+    const split = Math.round(img.height * ART.split);
+    const [a, b] = ART.slice.map((f) => Math.round(img.height * f));
+    const tall = mk(img.width, img.height + extra);
+    const t = tall.getContext('2d');
+    t.imageSmoothingEnabled = false;
+    t.drawImage(img, 0, 0, img.width, split, 0, 0, img.width, split);
+    t.drawImage(img, 0, split, img.width, img.height - split, 0, split + extra, img.width, img.height - split);
+    if (extra > 0) {
+      t.drawImage(img, 0, split, img.width, 1, 0, split, img.width, extra);
+      for (const [x0, bw] of [[0, ART.band], [img.width - ART.band, ART.band]]) {
+        for (let y = 0; y < extra; y += b - a) {
+          const n = Math.min(b - a, extra - y);
+          t.clearRect(x0, split + y, bw, n);
+          t.drawImage(img, x0, a, bw, n, x0, split + y, bw, n);
+        }
+      }
+    }
+    // 2) wider: left corner, plain band tiled, the gem, plain band tiled, right corner
+    const H = tall.height;
+    const total = Math.round((B.w * k) / s + m * 2);
+    const left = m + ART.corner;
+    const cx = Math.round(img.width / 2);
+    const room = Math.max(0, total - left * 2 - ART.gem * 2);
+    const ra = Math.floor(room / 2);
+    const wide = mk(total, H);
+    const w2 = wide.getContext('2d');
+    w2.imageSmoothingEnabled = false;
+    const tileRun = (sx0, sx1, dx, run) => {
+      for (let x = 0; x < run; x += sx1 - sx0) {
+        const n = Math.min(sx1 - sx0, run - x);
+        w2.drawImage(tall, sx0, 0, n, H, dx + x, 0, n, H);
+      }
+    };
+    w2.drawImage(tall, 0, 0, left, H, 0, 0, left, H);
+    tileRun(left, cx - ART.gem, left, ra);
+    w2.drawImage(tall, cx - ART.gem, 0, ART.gem * 2, H, left + ra, 0, ART.gem * 2, H);
+    tileRun(cx + ART.gem, img.width - left, left + ra + ART.gem * 2, room - ra);
+    w2.drawImage(tall, img.width - left, 0, left, H, total - left, 0, left, H);
+    // 3) down to screen pixels, halving at most each step (one big jump would alias the rivets)
+    let cur = wide;
+    let cw = total;
+    let ch = H;
+    const fw = Math.round(total * s);
+    const fh = Math.round(H * s);
+    while (cw / 2 > fw) {
+      const nx = mk(cw / 2, ch / 2);
+      const c = nx.getContext('2d');
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(cur, 0, 0, nx.width, nx.height);
+      cur = nx; cw = nx.width; ch = nx.height;
+    }
+    const out = tx.createCanvas(key, fw, fh);
+    const o = out.getContext();
+    o.imageSmoothingQuality = 'high';
+    o.drawImage(cur, 0, 0, fw, fh);
+    out.refresh();
+    return { key, over, k };
   }
 
   // the portrait's own frame, in the side's colours

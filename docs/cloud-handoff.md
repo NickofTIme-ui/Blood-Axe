@@ -6,6 +6,14 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 18 December 2026 (cloud, thread "Fix dialogue text overflowing boxes"). Nick: "all the words dont fit the boxes ... KEEP IT SHARP".
+  view/DialogueBox.js: one text size per box (full 13, compact 11; only past 5 / 4 rows a size smaller, never under
+  12 / 10) and the box grows TALLER to fit instead of shrinking words to 9 px or spilling over the frame. The painted
+  frame is cut at run time for that exact height and render scale (frameTexture: corners/gem/band kept whole, plain
+  runs tiled, halving downscale) from assets/ui/dialogue/frame-<side>.png (cropped 0.6x of docs/art/dialogue-box/);
+  the 4 pre-cut PNGs and tools/build-dialogue-frames.py are gone. Controls hint drops to its own row at the foot when
+  a long name (THE HOUNDMASTER, KING VAURATH...) would run into it. Bottom-edge boxes (cutaways, epilogue) grow upward.
+  Checked all 303 story lines (561 box views) in Chromium with the real fonts: no overflow, no name/hint overlap.
 - 18 December 2026 (cloud, thread "Tailor the story and fix inconsistencies"). BRANCH claude/project-thread-vamgyx, NOT on main yet (ask Nick).
   Code-only fixes from the inconsistency sweep (https://claude.ai/artifact/UjXqDisFFJNVmj4mjP5ggi). Sword is GRAVEOATH
   everywhere (select, skills, callouts); Rurik's card "THE KING'S SON"; settings title "The Oathkeepers"; style SSS

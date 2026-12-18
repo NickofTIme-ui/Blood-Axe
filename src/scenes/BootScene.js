@@ -56,7 +56,7 @@ export class BootScene extends Phaser.Scene {
     preloadBladeFire(this); // Oathkeeper's fire (view/BladeFire.js)
     for(const name of ['gallows','mechanisms','irvolino-bound','executioner-actions','executioner-lever'])this.load.image(`mill-${name}`,`assets/npcs/mill-rescue/${name}.png`);
     this.load.image('pause-frame','assets/ui/pause-frame.png');
-    for(const side of ['foe','ally'])for(const mode of ['full','compact'])this.load.image(`dialogue-${side}-${mode}`,`assets/ui/dialogue/${side}-${mode}.png`); // the story's red / blue boxes (view/DialogueBox.js)
+    for(const side of ['foe','ally'])this.load.image(`dialogue-frame-${side}`,`assets/ui/dialogue/frame-${side}.png`); // the story's red / blue box paintings, cut to each box's size in view/DialogueBox.js
     this.load.image('executioner-banner','assets/ui/executioner-banner.png'); // the hangman's clock plaque (scenes/HUDScene.js)
     this.load.image('blood-ink-sheet','assets/fx/blood-ink-sheet.png');
     this.load.image('impale-puncture-rim', 'assets/fx/impale-puncture-rim.png');
