@@ -42,6 +42,7 @@
 
 // The forward Sparta kick (Right Trigger / O). Breaks any guard or shield, launches the
 // victim, and sends them BOWLING into anyone behind them (`bowl`).
+import { heroParry } from '../config/guardFeel.js';
 export const SPARTA_KICK = {
   cut: 'blunt', fx: 'kick', bowl: true,
   startup: 10, active: 5, recovery: 20,
@@ -88,7 +89,7 @@ export const CHARACTERS = {
     meleeMult: 1.3, magicMult: 0.7,
     blockReduction: 0.85, guardEfficiency: 0.8,
     dodge: { iframes: 11, duration: 18, recovery: 9, speed: 785, cost: 16 },
-    parryWindow: 6, parryWhiffRecovery: 16,
+    ...heroParry('warrior'), // (config/guardFeel.js)
     knockdownFrames: 42, getupFrames: 18, staggerFrames: 48,
 
     moves: {
@@ -262,7 +263,7 @@ export const CHARACTERS = {
     // the blink's timing (the dodge numbers the rest of the game reads): invulnerable for
     // `iframes`, gone for duration, then `recovery`
     dodge: { iframes: 12, duration: 10, recovery: 8, speed: 0, cost: 18 },
-    parryWindow: 6, parryWhiffRecovery: 16,
+    ...heroParry('mage'), // (config/guardFeel.js)
     knockdownFrames: 40, getupFrames: 26, staggerFrames: 50,
 
     hover: { height: 12, drift: 2.4, driftRate: 0.05 }, // view only: he floats above his feet
@@ -585,7 +586,7 @@ export const CHARACTERS = {
     blockReduction: 0.62, guardEfficiency: 1.4, // a light guard: heavy blows break it fast
     // the best dodge in the game: long, quick, invulnerable for most of it
     dodge: { iframes: 17, duration: 20, recovery: 4, speed: 980, cost: 10 },
-    parryWindow: 7, parryWhiffRecovery: 12,
+    ...heroParry('rogue'), // (config/guardFeel.js)
     knockdownFrames: 26, getupFrames: 12, staggerFrames: 42, // springs straight back up
 
     moves: {

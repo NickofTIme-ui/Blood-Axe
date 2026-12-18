@@ -12,6 +12,7 @@ import {HERO_VISUAL_SCALE} from './depths.js';
 // On top of the frames: sword smears (view/Smear.js), a slick guard swap when he
 // turns while blocking, and a heavy, planted bob to the walk.
 
+import { guardPose, rimGlow } from './GuardPose.js';
 import { DEPTH, depthScale } from './depths.js';
 import { hangSprite } from './SnareHang.js';
 import { movePhase } from '../combat/MoveRunner.js';
@@ -728,6 +729,10 @@ export class SpriteFighterView {
     ({ lean, push, bob } = this.feel.blend({ lean, push, bob }, st));
     const shape = this.feel.step();
     sx *= shape.sx; sy *= shape.sy;
+    // the guard's body language: brace, strain, parry rim, broken reel, riposte aura
+    // (view/GuardPose.js; laid on after the easing so a blow on the guard lands crisp)
+    const gp = guardPose(this.scene.guardFX, f, this.scene.time.now);
+    lean += gp.lean; push += gp.push; bob += gp.bob; sx *= gp.sx; sy *= gp.sy;
     s.setPosition(f.x + push * f.facing, f.z - f.h + bob).setDepth(f.z + behind);
     const visualRes=this.meta.visualRes??1;
     s.setScale(sx/visualRes,sy/visualRes);
@@ -760,9 +765,10 @@ export class SpriteFighterView {
     // Tints: white hit flash, heavy wind-up telegraph, stagger wobble, parry glint.
     s.clearTint();
     if (f.flash > 0) s.setTintFill(0xffffff);
+    else if (gp.tint) s.setTint(gp.tint);
+    else if (f.parryActive && !s.preFX) s.setTint(0xcfe6ff); // (no rim light on the canvas renderer)
     else if (st === 'heavy' && f.move && fr <= f.move.startup && Math.floor(fr / 3) % 2 === 0) s.setTint(0xffb070);
     else if ((st === 'stagger' || st === 'guardBreak') && Math.floor(fr / 4) % 2 === 0) s.setTint(0xffe080);
-    else if (f.parryActive) s.setTint(0xcfe6ff);
     else if (f.guardSwap > 0) s.setTint(0xe8f0ff);
     else if (f.tint) s.setTint(f.tint); // co-op: the second player's copy of the same hero
 
@@ -771,6 +777,7 @@ export class SpriteFighterView {
     if (st === 'getup') alpha = fr % 4 < 2 ? 0.6 : 1;
     if (st === 'dead') alpha = Math.max(0, 1 - Math.max(0, fr - 90) / 60);
     s.setAlpha(alpha);
+    rimGlow(s, st === 'dead' ? null : gp.glow);
     this.syncDyeOver(alpha);
     this.bladeFire?.update(this, s, f, alpha);
 

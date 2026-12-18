@@ -74,10 +74,10 @@ export function recoilBody(b, painted) {
     case 'jolt': {
       // snapped back off the steel: hard, at once, a little overshoot
       const e = ease(b.t);
-      return { lean: -(P ? 14 : 8) * k * (0.7 + 0.3 * e), shove: -(P ? 7 : 4) * e, bob: -1.5 * Math.sin(b.t * Math.PI) };
+      return { lean: -(P ? 18 : 10) * k * (0.7 + 0.3 * e), shove: -(P ? 9 : 5) * e, bob: -1.5 * Math.sin(b.t * Math.PI) }; // (chest thrown open: 2026-12-18 overhaul)
     }
     case 'wide':
-      return { lean: -14 * k + 3 * b.t, shove: -7 - 3 * b.t, bob: -1 };
+      return { lean: -18 * k + 4 * b.t, shove: -9 - 3 * b.t, bob: -1 };
     case 'stumble': {
       // a heavy step back on each stride: dip, catch himself, dip
       const steps = P ? 2 : 1;

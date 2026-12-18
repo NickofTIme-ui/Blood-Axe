@@ -5,6 +5,7 @@
 // A move marked `unblockable` skips parry and block and always lands as a clean hit.
 
 import { SETTINGS } from '../config/settings.js';
+import { GUARD } from '../config/guardFeel.js';
 import { toWorldBox, overlaps, contactPoint } from './Boxes.js';
 import { movePhase, totalFrames } from './MoveRunner.js';
 import { chooseFatality, chooseMaim } from './Fatality.js';
@@ -28,7 +29,8 @@ const ATTACK_STATES = ['light1', 'light2', 'light3', 'launcher', 'sunder', 'heav
 
 // RIPOSTE: a hero who parries a blow has a moment to answer it. His next hit on the man
 // he parried is a riposte: a sure critical, harder still, with a long freeze.
-export const RIPOSTE = { window: 50, mult: 1.6, hitstop: 8 };
+// (its numbers: config/guardFeel.js)
+export const RIPOSTE = { window: GUARD.T.riposteWindow, mult: GUARD.riposteMult, hitstop: GUARD.T.riposteExtraHitstop };
 
 // A fighter who lost their weapon arm hits with a bloody stump.
 const armMult = (f) => (f.maimed?.armF ? 0.4 : 1);
@@ -171,15 +173,18 @@ export class CombatSystem {
 
     // ---- PARRY: block tapped just in time, facing the attack
     if (guarded && facingSource && def.parryActive) {
-      def.hitstop = FEEL.parryHitstop;
+      def.hitstop = GUARD.T.parryHitstop; // (both held in the clash pose)
       if (melee) {
-        attacker.hitstop = FEEL.parryHitstop;
+        attacker.hitstop = GUARD.T.parryHitstop;
         // (knocked wide and stumbling back, then stood there open: view/SpriteEnemyView.js)
         attacker.fsm.change('stagger', { frames: attacker.stats.staggerFrames, recoil: { kind: 'parry', dir: -dir, at: this.world.frame } });
         const T = this.world.terrain; // (not over an edge: see the stagger's own slide)
-        attacker.vx = T && (T.inPit(attacker.x - dir * 40, attacker.z) || T.groundAt(attacker.x - dir * 40, attacker.z) < T.groundAt(attacker.x, attacker.z) - 2) ? 0 : -dir * 150;
+        attacker.vx = T && (T.inPit(attacker.x - dir * 40, attacker.z) || T.groundAt(attacker.x - dir * 40, attacker.z) < T.groundAt(attacker.x, attacker.z) - 2) ? 0 : -dir * GUARD.parryKnockback;
+        // (the crowd holds off him while he answers it: ai/CombatDirector.js)
+        if (def.team === 'player') this.world.director?.turnLost?.(attacker, def);
       } else if (ctx.projectile) {
         ctx.projectile.alive = false;
+        event.projectile = ctx.projectile; // (an arrow knocked aside: splinters, view/GuardFX.js)
       }
       def.stamina = Math.min(def.stats.maxStamina, def.stamina + 10);
       if (melee && def.team === 'player') def.riposte = { target: attacker, until: this.world.frame + RIPOSTE.window };
@@ -189,9 +194,13 @@ export class CombatSystem {
     }
 
     // ---- KICK INTO A GUARD: smashes the guard open and lands as a full hit (launch + bowl)
+    let guardKicked = false;
     if (guarded && facingSource && def.state === 'block' && move.bowl) {
       def.stamina = 0;
       def.staminaDelay = def.stats.staminaRegenDelay;
+      guardKicked = true;
+      event.guardKick = true;
+      if (def.team !== 'player' && attacker?.team === 'player') this.world.director?.turnLost?.(def, attacker);
       bus.emit('guardBreak', event);
       // fall through to the clean hit below
     } else if (guarded && facingSource && def.state === 'block') {
@@ -204,20 +213,31 @@ export class CombatSystem {
       if (move.breaksGuard || def.stamina - guardDamage <= 0) {
         def.stamina = 0;
         def.staminaDelay = def.stats.staminaRegenDelay;
-        def.fsm.change('guardBreak', { frames: FEEL.guardBreakFrames });
-        def.vx = dir * 120;
-        def.hitstop = Math.min(FEEL.maxHitstop, (move.hitstop ?? 4) + 2);
+        def.fsm.change('guardBreak', { frames: GUARD.T.guardBreakStun });
+        def.vx = dir * (def.team === 'player' ? GUARD.playerGuardBreakPush : 120);
+        def.hitstop = GUARD.T.guardBreakHitstop;
         if (melee) attacker.hitstop = def.hitstop;
+        if (def.team !== 'player' && attacker?.team === 'player') this.world.director?.turnLost?.(def, attacker);
         bus.emit('guardBreak', event);
         return;
       }
 
       def.spendStamina(guardDamage);
       def.blockstun = Math.round((move.hitstun ?? 20) * 0.6);
-      def.vx = dir * (move.knockback?.x ?? 60) * 0.5;
-      def.hitstop = Math.round((move.hitstop ?? 4) * 0.6);
+      def.blockedAt = this.world.frame; // (multi-hit safety: entities/fighterStates.js block)
+      def.hitstop = GUARD.T.blockHitstop;
       if (melee) attacker.hitstop = def.hitstop;
       if (melee) event.rebound = rebound(attacker, dir, this.world.frame);
+      if (def.team === 'player') {
+        // planted: slid back a hand's breadth (heavier blows further), dust off his heels.
+        // (friction 0.8 a tick: a slide of d px needs a push of d * 12 px/s)
+        const [lo, hi] = GUARD.playerBlockSlidePx;
+        const heavy = Math.min(1, Math.max(0, ((move.knockback?.x ?? 60) - 60) / 300));
+        def.vx = dir * (lo + (hi - lo) * heavy) * 12;
+        // a boss's or an armoured blow keeps coming: never a long jar, so he can roll out
+        if (event.rebound === 'jolt') def.blockstun = Math.min(def.blockstun, GUARD.T.joltBlockstun);
+      } else def.vx = dir * (move.knockback?.x ?? 60) * 0.5;
+      event.strain = def.stamina / Math.max(1, def.stats.maxStamina) < GUARD.strainBelow;
       bus.emit('block', event);
       return;
     }
@@ -295,6 +315,7 @@ export class CombatSystem {
     const kb = move.knockback ?? { x: 0, y: 0 };
     const lethal = def.health <= 0;
     let hitstop = Math.min(FEEL.maxHitstop, (move.hitstop ?? 4) + (counter ? 3 : 0) + (superCrit ? 8 : crit ? 3 : 0) + (riposte ? RIPOSTE.hitstop : 0));
+    if (guardKicked) hitstop = GUARD.T.guardKickHitstop; // (config/guardFeel.js)
     if (lethal) hitstop = FEEL.killHitstop;
     def.hitstop = hitstop;
     // a piercing blade already buried in someone keeps driving: later victims only

@@ -347,7 +347,9 @@ test('parried: the attacker stumbles back into an open stagger (the counter bonu
   assert(t.d.state === 'stagger' && t.d.recoil?.kind === 'parry', `parried stagger (${t.d.recoil?.kind})`);
   const x0 = t.d.x;
   t.run(12);
-  assert(t.d.x > x0 + 8, `stumbles back (${(t.d.x - x0).toFixed(1)})`);
+  // (a short stumble since the 2026-12-18 overhaul, config/guardFeel.js parryKnockback:
+  // close enough for the riposte to land)
+  assert(t.d.x > x0 + 3, `stumbles back (${(t.d.x - x0).toFixed(1)})`);
 });
 
 test('riposte: the first hit after a parry is a sure, heavier critical; later hits are plain', () => {

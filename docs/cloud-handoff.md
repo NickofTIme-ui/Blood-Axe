@@ -6,6 +6,21 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 18 December 2026 (cloud, thread "Overhaul blocking and parrying feel"). BRANCH claude/project-thread-ouipww, NOT on main yet (ask Nick).
+  Block/parry/riposte/guard-break overhaul. ALL tuning in src/config/guardFeel.js (ms/px, ticks made once at load).
+  Sim: parry window 150 ms (9 ticks; Vexa 165), whiff 165 ms; parry hitstop 110 ms, block 45, guard break 100,
+  guard kick 85; parry knockback 150 -> 70 px/s; riposte window 800 ms + a lunge (entities/fighterStates.js
+  riposteLunge) when the parried man stands past reach; crowd: CombatDirector.turnLost() blocks the next man's
+  tag-in 700 ms and the other holder's swing 350 ms; block-to-counter: attack/heavy/kick pressed during the jar is
+  kept (Controller.keep) and fires as the guard drops; multi-hit safety: a jolt (boss/armoured) jar is capped at
+  130 ms and after 90 ms of any jar a roll or fresh tap (parry) gets out; hero block slides 12-18 px.
+  View: view/GuardFX.js (canvas-painted streak sparks, dust, clash star, crescent ring, shards, splinters, glints
+  at 3x res; camera kicks applied on followupdate; zoom pulses; red wash; stun stars; Mage standing ward with
+  cracks; unblockable crimson glint + chime on attackStart), view/GuardPose.js (hero brace/strain/parry rim/reel/
+  riposte gold rim via preFX glow; used by StripHeroView AND SpriteFighterView, which is Rurik's), enemy guard
+  cool tint + shudder + punish tint in SpriteEnemyView, Recoil.js chest-open leans up. HUD stamina bar throbs when
+  guarding under 30%. Sounds: 7 code-made wavs (tools/sfx-gen/guard.js) layered with Nick's recordings; +7 files
+  for the itch build (was 976). Test: tests/guard-feel-test.js. ArenaScene.guardClash removed (GuardFX owns it).
 - 18 December 2026 (cloud, thread "Save itch build-script fix to main", Nick "push"). ON MAIN. ITCH IS UP TO DATE with
   main 8e259d9 (upload 21565703, 976 files / 461 MB). The PC's release-copy patch to tools/build-release.py
   (Documents\ba-release-8e259d9) is now on main, so the next build fits without re-patching: PACKS 'env' also packs

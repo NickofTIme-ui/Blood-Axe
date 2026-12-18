@@ -117,7 +117,16 @@ export const SFX = {
   elecCharge: 'assets/audio/sfx/elec-charge.wav',   // hum and sparks building in the lantern
   elecZap: 'assets/audio/sfx/elec-zap.wav',         // a bolt leaving the staff
   elecShock: 'assets/audio/sfx/elec-shock.wav',     // a bolt biting into a body: stuttering buzz
-  elecJump: 'assets/audio/sfx/elec-jump.wav',       // a fork jumping on to the next body
+  elecJump: 'assets/audio/sfx/elec-jump.wav',
+  // the defence sounds: made in code by tools/sfx-gen/guard.js (ours outright, no licence),
+  // layered with the recorded ones by view/GuardFX.js (config/guardFeel.js audio)
+  guardThud: 'assets/audio/sfx/guard-thud.wav',         // a plain block: heavy thud up the arms
+  parryRing: 'assets/audio/sfx/parry-ring.wav',         // a parry: the blade ringing like a bell
+  riposteCrunch: 'assets/audio/sfx/riposte-crunch.wav', // the riposte landing: a crunching finisher
+  guardClank: 'assets/audio/sfx/guard-clank.wav',       // a hero's blow on an enemy's guard: dull clank
+  guardShatter: 'assets/audio/sfx/guard-shatter.wav',   // a guard caving: crack, shards, low thump
+  arcanePulse: 'assets/audio/sfx/arcane-pulse.wav',     // the Mage's ward taking a blow
+  warnChime: 'assets/audio/sfx/warn-chime.wav',         // an unblockable wind-up: don't hold block       // a fork jumping on to the next body
   elecThunder: 'assets/audio/sfx/elec-thunder.wav', // thunderclap (spare: lightningStrike took its place)
   // Nick's own picks (2026-10-17), trimmed: the shock leads Y (chain lightning), the strike is the big bolt
   mageShock: 'assets/audio/sfx/mage-shock.mp3',            // the Y press: the bolt leaving the staff

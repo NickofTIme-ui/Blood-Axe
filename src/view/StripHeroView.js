@@ -6,6 +6,7 @@ import {HERO_VISUAL_SCALE} from './depths.js';
 // else is picked from the fighter's state and how far through it he is. The spells,
 // sparks and afterimages are not drawn here (effects/MageFX.js, effects/RogueFX.js).
 
+import { guardPose, rimGlow } from './GuardPose.js';
 import { DEPTH, depthScale } from './depths.js';
 import { hangSprite } from './SnareHang.js';
 import { movePhase } from '../combat/MoveRunner.js';
@@ -328,6 +329,10 @@ export class StripHeroView {
     ({ lean, push, bob } = this.feel.blend({ lean, push, bob }, st));
     const shape = this.feel.step();
     sx *= shape.sx; sy *= shape.sy;
+    // the guard's body language: brace, strain, parry rim, broken reel, riposte aura
+    // (view/GuardPose.js; laid on after the easing so a blow on the guard lands crisp)
+    const gp = guardPose(this.scene.guardFX, f, this.scene.time.now);
+    lean += gp.lean; push += gp.push; bob += gp.bob; sx *= gp.sx; sy *= gp.sy;
 
     s.setPosition(f.x + push * f.facing, f.z - f.h + bob).setDepth(f.z).setScale(sx * f.facing, sy);
     s.angle = lean * f.facing;
@@ -335,8 +340,9 @@ export class StripHeroView {
 
     s.clearTint();
     if (f.flash > 0) s.setTintFill(0xffffff);
+    else if (gp.tint) s.setTint(gp.tint);
+    else if (f.parryActive && !s.preFX) s.setTint(0xcfe6ff); // (no rim light on the canvas renderer)
     else if ((st === 'stagger' || st === 'guardBreak') && Math.floor(fr / 4) % 2 === 0) s.setTint(0xffe080);
-    else if (f.parryActive) s.setTint(0xcfe6ff);
     else if (f.tint) s.setTint(f.tint); // co-op: the second player's copy of the same hero
 
     let alpha = 1;
@@ -348,6 +354,7 @@ export class StripHeroView {
     alpha *= this.fade ?? 1; // (a companion fading into the dark: view/NpcView.js)
     alpha *= f.goneOut ?? 1; // (walked out through the level's gate: stage/Stage.js updateWalkOut)
     s.setAlpha(alpha);
+    rimGlow(s, st === 'dead' ? null : gp.glow);
 
     const lift = f.h + (hover && !downed ? hover.height + (float?.lift ?? 0) : 0);
     this.shadow.setPosition(f.x, f.z).setScale(1 - Math.min(lift / 300, 0.5)).setAlpha(0.35 * alpha);

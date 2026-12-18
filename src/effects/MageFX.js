@@ -491,7 +491,7 @@ export class MageFX {
 
   // a rune ripple round the staff on a block; brighter, with a pulse, on a parry
   ward(f, parry) {
-    this.sound(parry ? 'magicBlock' : 'staffBlock', f);
+    // (its sound: view/GuardFX.js, the arcane pulse — 2026-12-18 block/parry overhaul)
     const x = f.x + f.facing * 16;
     const y = f.z - f.h - 70;
     if (FX.mageward) {

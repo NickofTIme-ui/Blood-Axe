@@ -52,6 +52,13 @@ export class Controller {
     return false;
   }
 
+  // Keep a buffered press from ageing this frame (a hero's attack pressed while a blow is
+  // jarring his guard waits for the guard to come down: entities/fighterStates.js block)
+  keep(action, window = SETTINGS.feel.inputBufferFrames) {
+    const age = this.pressAge[action];
+    if (age != null && age <= window && age > 0) this.pressAge[action] = age - 1;
+  }
+
   // For the debug overlay: which presses are currently buffered.
   bufferedList() {
     const w = SETTINGS.feel.inputBufferFrames;

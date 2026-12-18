@@ -15,6 +15,10 @@
 //            knocked down, kneeling for a finisher, executed or dead, or stops asking for
 //            one (his brain went off on a script, ran away, lost his hero), and goes to
 //            the nearest man waiting on that hero (after DIRECTOR.grantGapMs).
+//   TURN LOST a man parried or guard-broken by a hero (turnLost, from combat/CombatSystem.js)
+//            loses his turn, and the next man may not step in for GUARD.tagInDelayMs (the
+//            usual hand-off is DIRECTOR.grantGapMs); a man already holding a turn on that
+//            hero doesn't start a swing for GUARD.crowdHoldOffMs: the riposte is the hero's.
 //   SLOTS    a holder takes the hero's left or right side (slotSide): the side he's on,
 //            unless the other holder has it and the far side is open.
 //
@@ -23,6 +27,7 @@
 // allocates nothing per tick once a hero's book exists.
 
 import { DIRECTOR } from './aiProfiles.js';
+import { GUARD } from '../config/guardFeel.js';
 
 // Body states that take a token back (the hand-off list above)
 const LOSES_TOKEN = new Set(['stagger', 'guardBreak', 'grabbed', 'knockdown', 'getup', 'kneel', 'executed', 'dead', 'burning']);
@@ -37,7 +42,7 @@ export class CombatDirector {
 
   book(hero) {
     let b = this.books.get(hero.id);
-    if (!b) { b = { hero, holders: [], lastSwing: -1e9, lastFree: -1e9, load: 0 }; this.books.set(hero.id, b); }
+    if (!b) { b = { hero, holders: [], lastSwing: -1e9, lastFree: -1e9, load: 0, lockUntil: -1e9, holdUntil: -1e9 }; this.books.set(hero.id, b); }
     return b;
   }
 
@@ -83,7 +88,7 @@ export class CombatDirector {
     for (let k = 0; k < H.length; k++) {
       const hero = H[k];
       const b = this.book(hero);
-      if (b.holders.length >= max || frame - b.lastFree < DIRECTOR.grantGapT) continue;
+      if (b.holders.length >= max || frame - b.lastFree < DIRECTOR.grantGapT || frame < b.lockUntil) continue;
       let best = null; let bestScore = Infinity;
       for (const f of w.fighters) {
         const br = f.controller;
@@ -140,7 +145,17 @@ export class CombatDirector {
   // May he start a swing on his hero this tick? (the swing gap)
   swingOk(f, hero) {
     const b = this.books.get(hero.id);
-    return !b || this.world.frame - b.lastSwing >= DIRECTOR.swingGapT;
+    return !b || (this.world.frame - b.lastSwing >= DIRECTOR.swingGapT && this.world.frame >= b.holdUntil);
+  }
+
+  // A hero turned this man's blow (a parry) or broke his guard: his turn is lost, and the
+  // crowd gives the hero room to answer it (see TURN LOST above).
+  turnLost(f, hero) {
+    if (!hero || f?.team !== 'enemy') return;
+    const b = this.book(hero);
+    const frame = this.world.frame;
+    b.lockUntil = Math.max(b.lockUntil, frame + GUARD.T.tagInDelay);
+    b.holdUntil = Math.max(b.holdUntil, frame + GUARD.T.crowdHoldOff);
   }
 
   noteSwing(f, hero) {

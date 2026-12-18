@@ -9,6 +9,7 @@
 // state here with makeAttackState('yourMoveKey').
 
 import { SETTINGS } from '../config/settings.js';
+import { GUARD } from '../config/guardFeel.js';
 import { movePhase, totalFrames, inWindow } from '../combat/MoveRunner.js';
 import { FINISH, FINISHERS, CHAIN, IMPALE, THROAT, impalePin, impalePierce, planFinisher, chainTimes, throatStagger } from '../combat/Finisher.js';
 import { mageStates, isMageFinisher, mageFinisherStart, runMageFinisher, cataclysmState, spireHold } from '../combat/Mage.js';
@@ -252,6 +253,7 @@ function makeAttackState(moveKey) {
       faceInput(f);
       f.chargeHeld = 0;
       f.startMove(f.stats.moves[moveKey]);
+      riposteLunge(f);
       if (f.move.cooldown) f.cool[moveKey] = f.move.cooldown; // (a boss's big moves: not twice in a row)
       f.world.events.emit('attackStart', { fighter: f, state: moveKey, move: f.move }); // sound on the button press
     },
@@ -277,6 +279,14 @@ function makeAttackState(moveKey) {
       else if (m.recoil && phase === 'active') f.vx = f.facing * m.lunge;
       else if (!m.recoil && phase !== 'recovery' && m.lunge) f.vx = f.facing * m.lunge;
       else friction(f, 0.7);
+      // the riposte's step in (riposteLunge below)
+      const rl = f.riposteLunge;
+      if (rl && rl.left > 0 && phase !== 'recovery') {
+        rl.left--;
+        f.vx = rl.dir * GUARD.riposteLunge.speed;
+        f.vz = Math.max(-200, Math.min(200, (rl.target.z - f.z) * 8));
+        if (rl.left === 0) f.vz = 0;
+      }
 
       // The hitbox only exists during active frames.
       f.activeAttack = phase === 'active' ? f.attackInfo : null;
@@ -308,9 +318,34 @@ function makeAttackState(moveKey) {
     },
     exit(f) {
       f.activeAttack = null;
+      f.riposteLunge = null;
     },
   };
 }
+
+// THE RIPOSTE'S LUNGE (config/guardFeel.js riposteLunge): a hero who parried a man swings
+// at him with the riposte primed and the man stands past the swing's reach (thrown back off
+// the parry): the swing carries him in, a quick step, so the sure crit doesn't whiff.
+function riposteLunge(f) {
+  f.riposteLunge = null;
+  const r = f.riposte;
+  const m = f.move;
+  if (f.team !== 'player' || !r || !m?.hitbox || !f.world || f.world.frame > r.until) return;
+  const t = r.target;
+  if (!t?.alive || t.removeMe) return;
+  const L = GUARD.riposteLunge;
+  const dx = t.x - f.x;
+  const reach = m.hitbox.x + m.hitbox.w + (t.stats.body?.w ?? 40) * 0.5;
+  const gap = Math.abs(dx) - reach + L.stopShortPx;
+  if (gap <= 0 || gap > L.maxGapPx || Math.abs(t.z - f.z) > 60) return;
+  const dir = Math.sign(dx) || f.facing;
+  f.facing = dir;
+  f.riposteLunge = { dir, target: t, left: Math.min(GUARD.T.riposteLungeMax, Math.max(1, Math.ceil((gap / L.speed) * 60))) };
+  f.world.events.emit('riposteLunge', { fighter: f, target: t });
+}
+
+// the buttons a hero can come out of his guard swinging with
+const COUNTER_BUTTONS = ['attack', 'heavy', 'kick'];
 
 // A simple "stunned for N frames" state (hitstun, stagger, guard break).
 function makeStunState() {
@@ -322,12 +357,12 @@ function makeStunState() {
     update(f, frame) {
       // thrown back off the guard: a stumbling step or two (more off a parry), then he stands
       const r = f.recoil;
-      const steps = r ? (r.kind === 'parry' ? 22 : 10) : 0;
+      const steps = r ? (r.kind === 'parry' ? GUARD.T.parryStumble : GUARD.T.blockStumble) : 0;
       // (never stumbling him off an edge or into a pit: a blow turned on a guard mustn't kill
       // anyone. Nick, 2026-12-06: "i blocked a guys attack and he blew up")
       const T = f.world?.terrain;
       const edge = r && T && (T.inPit(f.x + r.dir * 40, f.z) || T.groundAt(f.x + r.dir * 40, f.z) < T.groundAt(f.x, f.z) - 2);
-      if (r && frame <= steps && !edge) f.vx = r.dir * (r.kind === 'parry' ? 150 : 90) * (1 - frame / steps) ** 1.5;
+      if (r && frame <= steps && !edge) f.vx = r.dir * (r.kind === 'parry' ? GUARD.parryKnockback : GUARD.blockRebound) * (1 - frame / steps) ** 1.5;
       else if (edge) f.vx = 0;
       else friction(f, 0.85);
       if (frame >= f.stunFrames) f.fsm.change('idle');
@@ -874,9 +909,30 @@ export const FIGHTER_STATES = {
       friction(f, 0.8);
       if (f.guardSwap > 0) f.guardSwap--;
       guardTurn(f);
-      if (f.blockstun > 0) { f.blockstun--; return; } // can't let go mid-impact
+      const c = f.controller;
+      if (f.blockstun > 0) {
+        // can't let go mid-impact... (an attack pressed now waits for the guard to drop)
+        f.blockstun--;
+        if (f.team === 'player') for (const a of COUNTER_BUTTONS) c.keep(a, GUARD.T.counterBuffer);
+        // ...but never trapped under a string of blows (a boss's, an armoured man's): a
+        // moment into the jar a roll gets him out, and a fresh tap is a new parry
+        const since = (f.world?.frame ?? 0) - (f.blockedAt ?? -1e9);
+        if (f.team === 'player' && since >= GUARD.T.rollAfter) {
+          if (tryActions(f, ['dodge'])) { f.blockstun = 0; return; }
+          if (!f.stats.skills?.berserk && c.consume('block')) { f.blockstun = 0; f.fsm.change('parry'); return; }
+        }
+        return;
+      }
       if (tryActions(f, ['dodge', 'kick'])) return;
-      if (!f.controller.isDown('block')) f.fsm.change('idle');
+      if (!c.isDown('block')) {
+        // BLOCK TO COUNTER: the guard comes down into the attack pressed with it (or just
+        // before), on this very tick (config/guardFeel.js counterBufferMs)
+        if (f.team === 'player' && COUNTER_BUTTONS.some((a) => c.peek(a, GUARD.T.counterBuffer)) && tryActions(f, COUNTER_BUTTONS)) {
+          f.world?.events.emit('guardCounter', { fighter: f });
+          return;
+        }
+        f.fsm.change('idle');
+      }
     },
   },
 

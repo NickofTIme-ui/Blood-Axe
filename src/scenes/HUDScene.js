@@ -14,6 +14,7 @@
 //
 // Runs as its own scene so camera shake and zoom never move the HUD.
 
+import { GUARD } from '../config/guardFeel.js';
 import { SETTINGS } from '../config/settings.js';
 import { HUD_ART } from '../view/hudArt.js';
 import { FONT, epicFill } from '../view/fonts.js';
@@ -598,6 +599,13 @@ export class HUDScene extends Phaser.Scene {
       const pulse = low ? 0.75 + 0.25 * Math.sin(this.time.now / 110) : 1;
       hb.fill.setAlpha(pulse);
       if (hb.frame) hb.frame.setTint(low ? Phaser.Display.Color.GetColor(255, Math.round(200 * pulse), Math.round(200 * pulse)) : 0xffffff);
+      // a guard held under strain (config/guardFeel.js strainBelow): the stamina bar throbs
+      // hot, so a guard break never comes out of nowhere
+      const sb = set.bars.stamina;
+      const strain = q.alive && (q.state === 'block' || q.state === 'parry' || q.state === 'guardBreak') && q.stamina / s.maxStamina < GUARD.strainBelow;
+      const sp = strain ? 0.55 + 0.45 * Math.sin(this.time.now / 70) : 1;
+      sb.fill.setAlpha(sp);
+      if (sb.frame) sb.frame.setTint(strain ? Phaser.Display.Color.GetColor(255, Math.round(150 + 80 * sp), Math.round(90 + 80 * sp)) : 0xffffff);
     }
     // co-op: down but not out (my partner still stands), and waiting on the wire
     const arena = this.arena;

@@ -1,0 +1,162 @@
+// guardFeel.js — EVERY number for how blocking, parrying, ripostes and guard breaks feel,
+// in one place (Nick, 2026-12-18: "centralize all new tuning values ... so I can easily
+// tweak the feel later"). Change a number here and nothing else needs touching.
+//
+// Who reads it:
+//   simulation  entities/fighterStates.js (parry window, whiff, block buffer, multi-hit
+//               safety, riposte lunge), combat/CombatSystem.js (hitstop, knockback,
+//               slide, riposte window), ai/CombatDirector.js (crowd tag-in delay),
+//               data/characters.js (each hero's parry window / whiff)
+//   view        view/GuardFX.js (sparks, dust, rings, glints, ward, stun stars, camera
+//               kicks, zoom pulses, sounds), view/GuardPose.js (the hero's brace, tremble
+//               and recoil), view/SpriteEnemyView.js (enemy guard reads, punish tint),
+//               scenes/HUDScene.js (stamina bar strain pulse)
+//
+// UNITS: times in MILLISECONDS, distances in PIXELS, speeds in PIXELS PER SECOND. The game
+// steps at a fixed 60 ticks a second (one tick = 16.7 ms) so both machines of an online game
+// stay in step: the simulation counts ticks, and every *Ms number below is rounded to whole
+// ticks once at load (GUARD.T). 45 ms is 3 ticks (50 ms), 110 ms is 7 ticks (117 ms), etc.
+
+const TICK_MS = 1000 / 60;
+const ticks = (ms) => Math.max(0, Math.round(ms / TICK_MS));
+
+export const GUARD = {
+  // ------------------------------------------------------------ mechanics (simulation)
+  // the parry: the first parryWindowMs of a fresh block press turn a blow aside. Tapped
+  // and nothing came: a short guard-raise commit (parryWhiffMs) before he can act again.
+  parryWindowMs: 150,
+  parryWhiffMs: 165,
+  // per-hero tweaks on top (Vexa's light guard: a hair longer window, quicker whiff)
+  heroParry: {
+    rogue: { parryWindowMs: 165, parryWhiffMs: 150 },
+  },
+
+  // the riposte: after a parry his next melee hit on that man is a sure, harder critical
+  riposteWindowMs: 800,
+  riposteMult: 1.6,       // x damage on the riposte (stacks with the crit)
+  riposteExtraHitstopMs: 130, // added freeze on the riposte blow
+  // ...and the riposte's swing carries him in to reach the man he parried (no whiffing out
+  // of range): a quick lunge, only if the man stands further than the swing's reach
+  riposteLunge: {
+    maxGapPx: 190,   // further than this past his reach: no lunge (he's gone)
+    speed: 620,      // px/s of the step in
+    maxMs: 150,      // never longer than this
+    stopShortPx: 8,  // stops this far inside his reach
+  },
+
+  // how far a parried man is thrown back (px/s at the start of his stumble; it eases out
+  // over his stumble, ~11 px in all at 70). A plain block's rebound stays as it was.
+  parryKnockback: 70,
+  parryStumbleMs: 370,
+  blockRebound: 90,
+  blockStumbleMs: 170,
+
+  // CROWDS: a man parried or guard-broken loses his turn; the next man may not step in to
+  // take it for this long (was the director's usual 220 ms), and the man already holding a
+  // turn on that hero holds his swing this long, so nobody cuts the riposte off.
+  tagInDelayMs: 700,
+  crowdHoldOffMs: 350,
+
+  // BLOCK TO COUNTER: an attack, heavy or kick pressed while the guard is still up (or
+  // while a blow is jarring it) is kept this long, and fires the tick the guard comes down
+  counterBufferMs: 120,
+
+  // MULTI-HIT SAFETY: a boss or an armoured swing doesn't rebound off the guard, it keeps
+  // coming. Each of its blows jars the guard for at most joltBlockstunMs, and after
+  // rollAfterMs of any jar a roll (or a fresh block tap = a new parry) gets him out.
+  multiHit: { joltBlockstunMs: 130, rollAfterMs: 90 },
+
+  // the hero's own slide back off a plain block (px, heavier blows toward the top)
+  playerBlockSlidePx: [12, 18],
+  playerGuardBreakPush: 120, // px/s: thrown back when his guard caves
+
+  // FREEZE FRAMES (hitstop) for each defensive moment
+  hitstop: {
+    blockMs: 45,        // a plain block (both fighters)
+    parryMs: 110,       // a parry: both held in the clash pose
+    guardBreakMs: 100,  // a guard giving way (player or enemy)
+    guardKickMs: 85,    // a kick smashing an enemy's guard open (the plain kick is 233 ms)
+  },
+
+  guardBreakStunMs: 920,  // how long a broken guard leaves him open (was 55 ticks)
+  strainBelow: 0.3,       // stamina share under which a held guard shows the strain
+
+  // ------------------------------------------------------------ camera (view only)
+  camera: {
+    // kickPx: a shove of the view the way the blow travelled; kickMs: how fast it springs
+    // back. shake: px of rattle, shakeMs its length. zoom: a pulse in (x the base zoom).
+    block:      { kickPx: 5,  kickMs: 120, shake: 1.2, shakeMs: 70 },
+    parry:      { kickPx: 12, kickMs: 170, shake: 3.5, shakeMs: 120, zoom: 1.045, zoomInMs: 45, zoomOutMs: 280 },
+    // the guard break's shake is LOW and heavy: a slow sway (Hz) under a light rattle
+    guardBreak: { kickPx: 9,  kickMs: 240, shake: 2.5, shakeMs: 150, lowPx: 9, lowHz: 7, lowMs: 380 },
+    guardKick:  { kickPx: 16, kickMs: 190, shake: 6, shakeMs: 160, zoom: 1.03, zoomInMs: 40, zoomOutMs: 220 },
+    riposte:    { kickPx: 14, kickMs: 200, shake: 7, shakeMs: 180, zoom: 1.05, zoomInMs: 40, zoomOutMs: 300 },
+  },
+
+  // ------------------------------------------------------------ the look (view only)
+  vfx: {
+    // warm forge-steel palette (no neon): hot core, amber body, ember tail
+    sparkHot: 0xfff3d6, sparkWarm: 0xffc46a, sparkEmber: 0xe5742a,
+    strainHot: 0xff8a3a, strainEmber: 0xd8401c, // guard under strain: hotter, angrier
+    steelCold: 0xdfe8ff,   // the parry window's glint / rim on the blade
+    riposteGold: 0xffd27a, // the primed riposte's aura
+    dust: 0x9a8668,        // foot dust off a slide
+    enemyGuard: 0xcad6e6,  // a hero's blow on an enemy's raised guard: cold, dull
+    vulnerable: 0xffe0a0,  // an enemy open after his blow was turned
+    danger: 0xd8141e,      // the unblockable wind-up: crimson
+    ward: 0xffb456,        // the Mage's ward: amber runes
+    wardCrack: 0xfff0c8,
+    stun: 0xffd890,
+    // particle counts and sizes (x1 = the old spark size)
+    blockSparks: 10, parrySparks: 26, breakShards: 10, arrowSplinters: 12, guardKickSparks: 20,
+    sparkScale: 1, dustScale: 1, ringScale: 1,
+    parryRing: { growTo: 3.4, ms: 260 },
+    clashStar: { size: 1.0, ms: 150 },
+    riposteGlintEveryMs: 260,
+    stunOrbit: { count: 3, rx: 22, ry: 7, speed: 0.12 },
+  },
+
+  // ------------------------------------------------------------ the sound (view only)
+  // each layer: [sound key, volume, pitch (cents), spread (+/- cents, random)]
+  audio: {
+    blockRurik:   [['guardThud', 0.75, 0, 120], ['block', 0.35, -700, 80]],  // heavy thud + muted scrape
+    blockOther:   [['guardThud', 0.6, 150, 120]],
+    blockMage:    [['arcanePulse', 0.7, 0, 140], ['guardThud', 0.3, 300, 120]],
+    parry:        [['parryRing', 0.8, 0, 90], ['dkBodyBig', 0.6, -900, 120]],  // + one of Nick's parries
+    riposte:      [['riposteCrunch', 0.9, 0, 110], ['dkBone', 0.45, -200, 120]],
+    enemyGuard:   [['guardClank', 0.75, 0, 160]],
+    guardBreak:   [['guardShatter', 0.95, 0, 90], ['dkSlam', 0.65, -900, 80]],
+    warnChime:    [['warnChime', 0.85, 0, 40]],
+    strainCreak:  [['guardThud', 0.35, 700, 200]],
+  },
+};
+
+// The tick copies the simulation counts (see UNITS above)
+GUARD.T = {
+  parryWindow: ticks(GUARD.parryWindowMs),
+  parryWhiff: ticks(GUARD.parryWhiffMs),
+  riposteWindow: ticks(GUARD.riposteWindowMs),
+  riposteExtraHitstop: ticks(GUARD.riposteExtraHitstopMs),
+  riposteLungeMax: ticks(GUARD.riposteLunge.maxMs),
+  parryStumble: ticks(GUARD.parryStumbleMs),
+  blockStumble: ticks(GUARD.blockStumbleMs),
+  tagInDelay: ticks(GUARD.tagInDelayMs),
+  crowdHoldOff: ticks(GUARD.crowdHoldOffMs),
+  counterBuffer: ticks(GUARD.counterBufferMs),
+  joltBlockstun: ticks(GUARD.multiHit.joltBlockstunMs),
+  rollAfter: ticks(GUARD.multiHit.rollAfterMs),
+  blockHitstop: ticks(GUARD.hitstop.blockMs),
+  parryHitstop: ticks(GUARD.hitstop.parryMs),
+  guardBreakHitstop: ticks(GUARD.hitstop.guardBreakMs),
+  guardKickHitstop: ticks(GUARD.hitstop.guardKickMs),
+  guardBreakStun: ticks(GUARD.guardBreakStunMs),
+};
+
+// A hero's parry stats (data/characters.js): { parryWindow, parryWhiffRecovery } in ticks
+export function heroParry(id) {
+  const o = GUARD.heroParry[id] ?? {};
+  return {
+    parryWindow: ticks(o.parryWindowMs ?? GUARD.parryWindowMs),
+    parryWhiffRecovery: ticks(o.parryWhiffMs ?? GUARD.parryWhiffMs),
+  };
+}

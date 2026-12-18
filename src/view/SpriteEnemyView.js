@@ -385,10 +385,18 @@ export class SpriteEnemyView {
       s.setTint(0xdde6ff); // a blow glanced off his plate (combat/GatesArmor.js)
     } else if (winding) {
       // (the red edge, set above)
+    } else if (st === 'block') {
+      // GUARD UP (2026-12-18 overhaul): a cool steel cast over him while he turtles, flaring
+      // cold when a hero's blow rings off it ("only chip: kick him")
+      const gh = this.scene.guardFX?.lastGuardHit(f);
+      const ago = gh?.kind === 'enemy' ? this.scene.time.now - gh.at : 1e9;
+      s.setTint(ago < 90 ? 0xc4d2ea : 0xe6ecf4);
     } else if (st === 'stagger' && f.recoil) {
-      // off a parry, stood there open: a slow warm pulse says HIT HIM NOW (none off a plain block)
+      // off a parry, stood there open: a warm pulse says HIT HIM NOW; off a plain block a
+      // softer one through his stumble (the punish window: view/Recoil.js)
       const b = recoilBeat(f);
-      if (b?.kind === 'parry' && (b.phase === 'dazed' || b.phase === 'stumble') && Math.floor(fr / 7) % 2 === 0) s.setTint(0xffe6a8);
+      if (b?.kind === 'parry' && (b.phase === 'dazed' || b.phase === 'stumble' || b.phase === 'wide') && Math.floor(fr / 6) % 2 === 0) s.setTint(0xffdc96);
+      else if (b?.kind === 'block' && (b.phase === 'stumble' || b.phase === 'settle') && Math.floor(fr / 6) % 2 === 0) s.setTint(0xfff0d0);
     } else if ((st === 'stagger' || st === 'guardBreak') && Math.floor(fr / 4) % 2 === 0) {
       s.setTint(0xffe080);
     }
@@ -521,6 +529,14 @@ export class SpriteEnemyView {
     // a boss's blow turned on a guard: he jolts and carries on
     const jb = !rb && ATTACKS.includes(st) ? joltBody(f, tick) : null;
     if (jb) { angle += jb.lean; dx += jb.shove; }
+    // a hero's blow ringing off his raised guard: a hard little shudder; and the guard
+    // coming up reads as a lean back behind it (2026-12-18 overhaul)
+    const gh = this.scene.guardFX?.lastGuardHit(f);
+    if (st === 'block' && gh?.kind === 'enemy') {
+      const t = (this.scene.time.now - gh.at) / 160;
+      if (t >= 0 && t < 1) { const k = (1 - t) * (1 - t); angle += Math.sin(t * 38) * 2.6 * k - 2 * k; dx -= 3 * k; }
+    }
+    if (st === 'block' && fr < 8) { angle -= 3 * (1 - fr / 8); dy += 1.5 * (1 - fr / 8); }
     // knocked flying: the whole painted body tips back on the way up, over on the way down
     if (st === 'knockdown' && f.lyingSince === null && f.hitstop === 0) angle = Math.max(-14, Math.min(8, -f.vh / 30));
     // struck dead on his feet: rocked back by the blow, then tipping over as he goes down
