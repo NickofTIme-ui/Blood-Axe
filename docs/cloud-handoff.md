@@ -2814,3 +2814,9 @@ Nick: "overlapping art that doesn't seam" (level 1 mill yard).
 - view/levelArt.js piece(): with no `bottom` given, a set piece stands on its painted foot (footMargin), not on the picture's empty margin (mill, stables, barn, kennels, gates town no longer float over the back wall's painted street).
 - Mill archers 4560->4390, longhall archers 8250->8320; mill foot faded into the yard.
 - TerrainView generic rock blocks: chipped outline (ROCK_CHIP) + shaded ends. Levels 4/6 raised blocks still read boxy: needs painted edge art.
+
+## Blade kills slice straight through (2026-12-18, not on itch)
+Nick: exploding a man with Rurik's sword paused for a split second; wants "a hot knife through butter".
+- combat/CombatSystem.js: a melee kill with a slash/chop/cleave/pierce cut sets event.bladeKill; swing catches 1 tick, victim 3 (config/settings.js feel.bladeKillSwingHitstop / bladeKillHitstop). Other kills: feel.killHitstop 16 -> 8.
+- scenes/ArenaScene.js killBeat: no slow-mo on blade kills; other kills a light 0.6x/80 ms beat (was 0.35x/140 ms). Riposte-kill slow-mo (config/guardFeel.js) unchanged.
+- effects/SpriteCut.js tear(): leaner (squared distances, one-pass cell boxes) so chunk kills don't hitch.
