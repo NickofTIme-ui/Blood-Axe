@@ -7,9 +7,9 @@
 //   lit              it's burning by itself now: carries on a while after leaving the fire
 //   done             fully charred: flames die to embers, then nothing — a static husk
 //
-// The look is tinting, not new textures: the body's own art multiplied toward roasted
-// browns and near-black char, so its texture and shape stay (no flat black cut-outs, no
-// swelling), with the low side darker than the high side while it spreads. Flames are a
+// The look is drawn from the body's own art (no new textures, no swelling): scorched,
+// then eaten by ragged black char with a glowing burning edge and ember cracks (the
+// CharBurn shader below), the low side ahead of the high side while it spreads. Flames are a
 // small shared pool of sprites; smoke and embers are a few light particles. One timer per
 // burning thing, nothing per-pixel: dozens of parts can burn at once.
 //
@@ -41,8 +41,8 @@ const STOPS = [
   [0.15, 0xf4, 0xe0, 0xcc],
   [0.38, 0xd0, 0xa0, 0x7c],
   [0.62, 0x9c, 0x68, 0x48],
-  [0.82, 0x6e, 0x4a, 0x38],
-  [1.00, 0x50, 0x3c, 0x32],
+  [0.82, 0x4a, 0x30, 0x24],
+  [1.00, 0x24, 0x1c, 0x18],
 ];
 export function burnColour(heat) {
   const t = Math.max(0, Math.min(1, heat));
@@ -57,17 +57,185 @@ export function burnColour(heat) {
   return 0x302520;
 }
 
-// Tint one image for a burn state: the side of it that's lowest on screen (in the fire)
+// THE CHARRED LOOK (Nick, 2026-12-18: "when someone's burnt they just look DIM, it's a
+// horrible feature"). A plain multiply only ever dimmed the whole body evenly. Now, on
+// WebGL, a burning body is drawn through its own shader (CharBurn below), which:
+//   * scorches the skin and cloth first: reddened, blistered, flecked with soot
+//   * spreads real char across it in ragged patches, like paper catching, darkest
+//     creases first, with a glowing orange-yellow burning edge where the char is advancing
+//   * once charred: deep black-brown with the art's own shape still in the highlights,
+//     grey ash flecks, and glowing cracks that throb while alight and fade to dull embers
+// The body's burn state rides in the vertex tint (red = heat, green = glow, blue = a seed
+// for this body's pattern), so the low side (in the fire) still runs ahead of the high.
+// On the canvas renderer there is no shader: the old tint is used, pushed darker.
+const PIPE = 'CharBurn';
+
+const CHAR_FRAG = `
+#define SHADER_NAME OATH_CHAR_BURN_FS
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uMainSampler;
+uniform vec4 uFrame;   // frame's top-left uv and 1 / its height in uv (pattern sticks to the body, sized to it)
+uniform float uTime;
+varying vec2 outTexCoord;
+varying float outTintEffect;
+varying vec4 outTint;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+// distance to the nearest edge between cells: the cracked crust of something charred
+float cells(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p);
+  float d1 = 8.0; float d2 = 8.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y));
+    vec2 o = vec2(hash(i + g), hash(i + g + 31.7));
+    float d = length(g + o - f);
+    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+  }
+  return d2 - d1;
+}
+float fbm(vec2 p) {
+  float v = 0.0; float a = 0.5;
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; }
+  return v;
+}
+
+void main() {
+  vec4 tex = texture2D(uMainSampler, outTexCoord);
+  if (outTintEffect != 0.0) {
+    // tint-fill flashes and the like: exactly as the normal pipeline draws them
+    vec4 texel = vec4(outTint.bgr * outTint.a, outTint.a);
+    vec4 col = tex * texel;
+    if (outTintEffect == 1.0) col.rgb = mix(tex.rgb, outTint.bgr * outTint.a, tex.a);
+    else if (outTintEffect == 2.0) col = texel;
+    gl_FragColor = col;
+    return;
+  }
+  if (tex.a < 0.004) { gl_FragColor = vec4(0.0); return; }
+  vec3 st = outTint.bgr;           // (r, g, b) as set by applyBurn
+  float heat = st.r;
+  float glow = st.g;
+  float seed = st.b * 255.0;
+  vec3 c = tex.rgb / tex.a;        // straight colour (textures are premultiplied)
+  float L = dot(c, vec3(0.299, 0.587, 0.114));
+  // across the frame: 0..1 down its height (whatever size the sheet is painted at)
+  vec2 q = (outTexCoord - uFrame.xy) * uFrame.zw;
+  vec2 px = q * 160.0 + vec2(seed * 37.0, seed * 91.0);
+
+  float blot = fbm(px / 18.0);                 // where the char takes: ragged patches
+  float fine = noise(px / 2.6);                // soot / ash grain
+  float v = blot * 0.72 + L * 0.28;            // dark creases go first
+  float front = heat * 1.25;                   // char has eaten everything below this
+  float d = front - v;                         // > 0: charred; near 0: the burning edge
+
+  // 1. scorched: skin and cloth reddened, blistered, sooted (stronger as the char nears)
+  float scorch = clamp(heat * 1.6, 0.0, 1.0) * (0.55 + 0.45 * smoothstep(-0.35, 0.0, d));
+  vec3 sc = c * vec3(1.06, 0.78, 0.6);
+  sc = (sc - 0.45) * 1.18 + 0.45;              // harsher, not dimmer
+  sc *= 1.0 - 0.55 * smoothstep(0.5, 0.85, fine) * scorch;   // soot flecks
+  vec3 col = mix(c, sc, scorch);
+  // singed brown just ahead of the char
+  col = mix(col, vec3(0.32, 0.17, 0.08) * (0.6 + L), smoothstep(-0.12, 0.0, d) * 0.7);
+
+  // 2. charred: black-brown, the art's light still shaping it, grey ash flecks, cracks
+  // charcoal: shadows go black, the painting's lit edges turn to grey ash, so every line
+  // of the art still reads, in black and ash instead of a dimmed copy of itself
+  float sh = smoothstep(0.1, 0.75, L);
+  vec3 ch = mix(vec3(0.028, 0.022, 0.02), vec3(0.4, 0.37, 0.34), sh * sh * 0.85) + c * 0.05;
+  float cr = cells(px / 7.0 + noise(px / 3.0) * 0.35);
+  float ash = smoothstep(0.72, 0.95, fine) * smoothstep(0.1, 0.5, d);
+  ch = mix(ch, vec3(0.42, 0.40, 0.38) * (0.6 + 0.6 * L), ash * 0.55);
+  ch *= 0.55 + 0.45 * smoothstep(0.0, 0.12, cr); // the crust's seams
+  float crack = (1.0 - smoothstep(0.02, 0.09, cr)) * smoothstep(0.08, 0.35, d) * smoothstep(0.35, 0.6, noise(px / 16.0 + 5.0));
+  float inChar = smoothstep(0.0, 0.05, d);
+  col = mix(col, ch, inChar);
+
+  // 3. fire in it: the advancing edge burns bright, the cracks glow (throb while alight)
+  float pulse = 0.75 + 0.25 * sin(uTime * 0.008 + px.x * 0.07 + px.y * 0.05);
+  float rim = exp(-d * d / 0.0003) * (1.0 - smoothstep(0.75, 0.95, heat)) // (nothing left to catch)
+    * (0.35 + 0.65 * smoothstep(0.2, 0.7, fine));                          // ragged, never a flat band
+  vec3 hot = mix(vec3(1.0, 0.33, 0.05), vec3(1.0, 0.78, 0.32), smoothstep(0.3, 1.0, fine));
+  col += hot * rim * glow;
+  col += vec3(1.0, 0.42, 0.08) * crack * (0.06 + 0.75 * glow * pulse);
+
+  float a = tex.a * outTint.a;
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0) * a, a);
+}
+`;
+
+let CharPipe = null;
+function charPipeClass() {
+  if (CharPipe) return CharPipe;
+  CharPipe = class extends Phaser.Renderer.WebGL.Pipelines.SinglePipeline {
+    constructor(game) {
+      super({ game, name: PIPE, fragShader: CHAR_FRAG });
+      this.lastKey = null;
+    }
+    onPreRender() {
+      this.set1f('uTime', this.game.loop.time % 600000);
+      this.lastKey = null;
+    }
+    onBind(go) {
+      const fr = go?.frame;
+      if (!fr) return;
+      if (fr === this.lastKey) return;
+      this.flush();
+      this.lastKey = fr;
+      // (scaled so a frame's height is 1 in both directions: the texture may be any shape)
+      const vh = Math.abs(fr.v1 - fr.v0) || 1;
+      const ar = fr.source.height / fr.source.width;
+      this.set4f('uFrame', Math.min(fr.u0, fr.u1), Math.min(fr.v0, fr.v1), 1 / (vh * ar), 1 / vh);
+    }
+  };
+  return CharPipe;
+}
+
+function charPipeline(img) {
+  const r = img.scene?.renderer;
+  if (!r?.pipelines || !r.gl || !Phaser.Renderer?.WebGL?.Pipelines?.SinglePipeline) return null;
+  if (!r.pipelines.has(PIPE)) {
+    try { r.pipelines.add(PIPE, new (charPipeClass())(r.game)); } catch (e) { console.warn('CharBurn pipeline failed', e); r.charBurnBroken = true; }
+  }
+  return r.charBurnBroken ? null : PIPE;
+}
+
+// Back to the normal look (a hit flash on a burning man, an image that's reused).
+export function unBurn(img) {
+  if (img?.burnPiped) { img.resetPipeline(); img.burnPiped = false; }
+}
+
+// Draw one image in its burn state: the side of it that's lowest on screen (in the fire)
 // runs ahead of the side that's highest, until the whole thing has caught up.
 export function applyBurn(img, burn) {
-  if (!burn || burn.heat <= 0.01) return;
-  const low = burnColour(Math.min(1, burn.heat * 1.3));
-  const high = burnColour(Math.max(0, burn.heat * 1.3 - 0.3));
+  if (!burn || burn.heat <= 0.01) { unBurn(img); return; }
+  const lowH = Math.min(1, burn.heat * 1.3);
+  const highH = Math.max(0, burn.heat * 1.3 - 0.3);
   // which texture corners are lowest on screen, given how the image is turned and flipped
   const r = img.rotation;
   const sx = Math.sign(img.scaleX) || 1;
   const sy = Math.sign(img.scaleY) || 1;
   const down = (lx, ly) => (lx * sx * Math.sin(r) + ly * sy * Math.cos(r)) > 0;
+  const pipe = charPipeline(img);
+  let low; let high;
+  if (pipe) {
+    if (!img.burnPiped || img.pipeline?.name !== PIPE) { img.setPipeline(pipe); img.burnPiped = true; }
+    // burn state carried in the tint: red = heat, green = how fiercely it glows, blue = seed
+    const glow = burn.lit ? 1 : burn.cool > 0 ? 0.55 * (burn.cool / BURN.embers) : 0;
+    const g = Math.round(glow * 255);
+    const sd = Math.floor((burn.seed ?? 0) * 2.55) & 255;
+    const enc = (h) => (Math.round(h * 255) << 16) | (g << 8) | sd;
+    low = enc(lowH); high = enc(highH);
+  } else {
+    low = burnColour(lowH); high = burnColour(highH);
+  }
   img.setTint(down(-1, -1) ? low : high, down(1, -1) ? low : high, down(-1, 1) ? low : high, down(1, 1) ? low : high);
 }
 

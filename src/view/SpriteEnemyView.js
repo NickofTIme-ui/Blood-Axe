@@ -20,7 +20,7 @@ import { Ragdoll } from './Ragdoll.js';
 import { depthScale } from './depths.js';
 import { hangSprite } from './SnareHang.js';
 import { Heading, headingAnim } from './Heading.js';
-import { applyBurn } from '../effects/Burn.js';
+import { applyBurn, unBurn } from '../effects/Burn.js';
 import { IMPALE, THROAT } from '../combat/Finisher.js';
 // yoked: past this much of the lift he's drawn with his painted overhead struggle, laid flat
 const GRAB_FLAT = 0.7; // (the shock of being seized holds for most of the hoist)
@@ -410,6 +410,7 @@ export class SpriteEnemyView {
     // scorched / roasting / charred (effects/Burn.js): his own art, darkened in stages,
     // from the side that's in the fire
     if (f.burn && !(f.flash > 0)) applyBurn(s, f.burn);
+    else unBurn(s);
 
     // a little life on top of the frames: recoil shove on hits, wobble when staggered
     let dx = 0;

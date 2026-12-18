@@ -2833,3 +2833,10 @@ Nick: exploding a man with Rurik's sword paused for a split second; wants "a hot
 Nick: "the ashen grunts shrink when they run away". The one-armed grunt's flee strips had stride poses painted as a deep lunge/slide (fleeB pose 5 ~78% of his height, fleeN poses 5-6 ~76-82%), so once per stride the runner dropped and popped back up.
 - data/enemyStrips.js FLEE_SKIP: per-enemy flee poses left out of the run cycle (grunt B [5], N [5,6]; thralls share the grunt strips); fps scaled so the stride speed is unchanged. scaredAnims(side, id) now takes the enemy id (scenes/BootScene.js).
 - Checked live: running heights now 105-115 vs 116 standing (were dipping to 90).
+
+## Burnt enemies look charred, not dim (2026-12-18, not on itch)
+Nick: "when someone's burnt they just look DIM, it's a horrible feature".
+- effects/Burn.js: on WebGL a burning body/piece/chunk is drawn through its own shader (pipeline 'CharBurn', a SinglePipeline). Burn state rides in the vertex tint (red = heat, green = glow while lit / embers, blue = per-body seed), so the low-side-first spread still works.
+- Look: scorched skin + soot, then ragged black char eating across the body (dark creases first) with a glowing burning edge; charred = charcoal (black shadows, grey-ash lit edges, the art still readable) with cracked-crust seams that glow while alight and fade to cold.
+- applyBurn/unBurn: unBurn puts the normal pipeline back (hit flash on a burning man, Ragdoll tint-fill). Canvas renderer: old tint, darker stops.
+- Comparison: /mnt/project-files/burnt-look/burnt-before-after.jpg.
