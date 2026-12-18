@@ -389,7 +389,7 @@ for (const id of GRAB_DRAWN) {
 
 // ... and impaled (layout as the regular kinds' `impaled`) and THROAT cut (as `throat`), same
 // chat, 2026-12-17; keyed to alpha (tools/key-black-strip.py). Listed as each is painted
-const FINISH_DRAWN = ['siegeguard', 'bowman', 'arbalest'];
+const FINISH_DRAWN = ['siegeguard', 'bowman', 'arbalest', 'stonebreaker', 'ironclad', 'warden5', 'overseer', 'wagonmaster', 'hornblower', 'woodsman', 'executioner'];
 for (const id of FINISH_DRAWN) {
   const wide = ENEMY_STRIPS[id].walk?.wide;
   ENEMY_STRIPS[id].impaled = { file: `${DIR}/${id}_impaled.png`, frames: 4, ref: 0, optional: true, ...(wide ? { wide } : {}) };
