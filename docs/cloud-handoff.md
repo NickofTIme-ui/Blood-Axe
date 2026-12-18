@@ -55,6 +55,10 @@ branch, or ChatGPT's work gets lost.
   Nick: the spire's lantern and barrel "don't match the lighting of the scene". Keep fire rooms (cells, crucible, mill,
   spire) now have a section `propLight: FIRE_ROOM` (stageKeep.js): crates/barrels/carts tint to it (propGround.propLight
   `own` arg) and lantern posts there take its tint with their halo warmed (LanternView). Spire banners tinted to the fire.
+- 18 December 2026 (cloud, thread "Find outdated art across the game", Nick "push all update itch after"). ON MAIN.
+  All 11 newer foes now have thrown/grabbed (GRAB_DRAWN) AND impaled + throat-cut (FINISH_DRAWN) strips, ChatGPT
+  (chat "Create siege guard sprite strip"), keyed by tools/key-black-strip.py (dark cloaks/hoods at level 3-5), then
+  2x AI-upscaled (tools/esrgan-upscale.py) so they are as sharp as the walk art. The old-art sweep list is done.
 - 16-17 December 2026 (cloud, thread "Find outdated art across the game", Nick "push all"). ON MAIN, not on itch.
   Level 1 roofs: each big roof is one ChatGPT painting of a burning house (assets/env/village/roof_house.png, cut by
   tools/cut-roof-house.py; TerrainView.paintedRoof: slope = walkable top, eave + timbered wall = front; short roofs show
