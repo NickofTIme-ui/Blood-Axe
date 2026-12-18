@@ -315,7 +315,7 @@ export class CombatSystem {
     const kb = move.knockback ?? { x: 0, y: 0 };
     const lethal = def.health <= 0;
     let hitstop = Math.min(FEEL.maxHitstop, (move.hitstop ?? 4) + (counter ? 3 : 0) + (superCrit ? 8 : crit ? 3 : 0) + (riposte ? RIPOSTE.hitstop : 0));
-    if (guardKicked) hitstop = GUARD.T.guardKickHitstop; // (config/guardFeel.js)
+    if (guardKicked) hitstop = Math.min(FEEL.maxHitstop, hitstop + GUARD.T.guardKickExtraHitstop); // (config/guardFeel.js)
     if (lethal) hitstop = FEEL.killHitstop;
     def.hitstop = hitstop;
     // a piercing blade already buried in someone keeps driving: later victims only

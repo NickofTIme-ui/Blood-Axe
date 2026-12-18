@@ -75,8 +75,29 @@ export const GUARD = {
     blockMs: 45,        // a plain block (both fighters)
     parryMs: 110,       // a parry: both held in the clash pose
     guardBreakMs: 100,  // a guard giving way (player or enemy)
-    guardKickMs: 85,    // a kick smashing an enemy's guard open (the plain kick is 233 ms)
+    guardKickExtraMs: 50, // a kick smashing an enemy's guard open: ADDED to the kick's own freeze
+                          // (plain kick 233 ms -> 283 ms), so it always lands heavier than a plain kick
   },
+
+  // GAMEPAD RUMBLE (view only): [strong motor 0-1, weak motor 0-1, ms]. Only when a hero is in it.
+  rumble: {
+    block:        [0.15, 0.35, 60],
+    blockStrain:  [0.35, 0.6, 90],
+    parry:        [0.55, 0.9, 120],
+    riposte:      [0.9, 0.7, 170],
+    guardKick:    [0.8, 0.5, 150],
+    guardBreakEnemy: [0.45, 0.4, 110],
+    guardBreakHero:  [1, 0.5, 280],  // your own guard caving: the heaviest
+    unblockable:  [0.2, 0, 120],     // a low knock under the warning chime
+  },
+
+  // a riposte that KILLS: a short slow-motion beat on the finishing blow
+  riposteKillSlowmo: { scale: 0.3, ms: 240 },
+
+  // NEAR BREAKING (view only): under this stamina share while guarding, a red vignette
+  // pulses at the screen's edges (only for the local heroes' guards)
+  dangerBelow: 0.15,
+  dangerVignette: { alpha: 0.75, pulseMs: 260 },
 
   guardBreakStunMs: 920,  // how long a broken guard leaves him open (was 55 ticks)
   strainBelow: 0.3,       // stamina share under which a held guard shows the strain
@@ -148,7 +169,7 @@ GUARD.T = {
   blockHitstop: ticks(GUARD.hitstop.blockMs),
   parryHitstop: ticks(GUARD.hitstop.parryMs),
   guardBreakHitstop: ticks(GUARD.hitstop.guardBreakMs),
-  guardKickHitstop: ticks(GUARD.hitstop.guardKickMs),
+  guardKickExtraHitstop: ticks(GUARD.hitstop.guardKickExtraMs),
   guardBreakStun: ticks(GUARD.guardBreakStunMs),
 };
 

@@ -135,6 +135,15 @@ export function makeGuardTextures(scene) {
     c.beginPath(); c.moveTo(0, 4); c.lineTo(8, 2); c.lineTo(20, 3); c.lineTo(34, 4); c.lineTo(22, 6); c.lineTo(9, 6); c.closePath(); c.fill();
     c.fillStyle = 'rgba(250,225,180,0.9)'; c.fillRect(6, 3, 18, 1);
   });
+  // VIGNETTE: clear in the middle, deep red at the edges (stretched over the screen)
+  canvasTex(scene, 'gfx-vignette', 96, 54, (c, w, h) => {
+    const g = c.createRadialGradient(w / 2, h / 2, h * 0.32, w / 2, h / 2, w * 0.62);
+    g.addColorStop(0, 'rgba(150,8,6,0)');
+    g.addColorStop(0.45, 'rgba(170,12,8,0.3)');
+    g.addColorStop(0.8, 'rgba(140,6,4,0.8)');
+    g.addColorStop(1, 'rgba(70,0,0,1)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+  });
   // GLINT: a thin bright cross in a soft halo
   canvasTex(scene, 'gfx-glint', 64, 64, (c, w, h) => {
     const cx = w / 2, cy = h / 2;
@@ -171,6 +180,9 @@ export class GuardFX {
     this.warnings = new Set();
     // a red wash over the screen on a broken guard (fixed to the camera)
     this.redWash = scene.add.rectangle(480, 270, 6000, 6000, 0xb01010, 0).setScrollFactor(0).setDepth(DEPTH.popups + 5).setOrigin(0.5);
+    // a red vignette that pulses at the screen's edges while a hero's guard is about to cave
+    this.vignette = scene.add.image(0, 0, 'gfx-vignette').setScrollFactor(0).setOrigin(0).setDepth(DEPTH.popups + 4).setAlpha(0);
+    this.fitVignette();
     const cam = scene.cameras.main;
     this.onFollow = () => this.applyCamera();
     cam.on('followupdate', this.onFollow);
@@ -191,10 +203,41 @@ export class GuardFX {
     for (const s of this.stuns.values()) for (const i of s) i.destroy();
     for (const w of this.ward.values()) { w.img.destroy(); w.cracks.destroy(); }
     this.redWash.destroy();
+    this.vignette.destroy();
   }
+
+  fitVignette() {
+    const cam = this.scene.cameras.main;
+    // (scrollFactor 0 images are drawn through the zoom about the screen centre)
+    const z = cam.zoom || 1, w = cam.width / z, h = cam.height / z;
+    this.vignette.setPosition(cam.width / 2 - w / 2, cam.height / 2 - h / 2).setDisplaySize(w, h);
+  }
+
+  // NEAR BREAKING: the edges of the screen pulse red while a hero guards on almost no stamina
+  updateDanger(fighters, now) {
+    let worst = 0;
+    for (const f of fighters) {
+      if (f.team !== 'player' || !f.alive || !GUARDING.has(f.state)) continue;
+      const share = f.stamina / Math.max(1, f.stats.maxStamina);
+      if (share < GUARD.dangerBelow) worst = Math.max(worst, 1 - share / GUARD.dangerBelow);
+    }
+    const D = GUARD.dangerVignette;
+    const target = worst > 0 ? D.alpha * (0.55 + 0.45 * worst) * (0.6 + 0.4 * Math.sin(now / D.pulseMs * Math.PI * 2)) : 0;
+    const a = this.vignette.alpha;
+    this.vignette.setAlpha(a + (target - a) * (target > a ? 0.5 : 0.15));
+    if (this.vignette.alpha > 0.005) this.fitVignette();
+  }
+
 
   // ---------------------------------------------------------------- helpers
   now() { return this.scene.time.now; }
+
+  // gamepad rumble for a defensive moment a hero is in (GUARD.rumble: [strong, weak, ms])
+  rumble(kind, ...who) {
+    if (!who.some((f) => f?.team === 'player')) return;
+    const r = GUARD.rumble[kind];
+    if (r) this.scene.rumble?.(r[0], r[1], r[2]);
+  }
 
   sound(layers, near) {
     const loud = !near || near.team === 'player' ? 1 : 0.6;
@@ -338,6 +381,7 @@ export class GuardFX {
       this.glint(e.x, y, { tint: V.enemyGuard, size: 0.45, ms: 160 });
       if (att?.team === 'player') this.sound(GUARD.audio.enemyGuard, att);
       this.kick(-dir * 2, 0, 90);
+      this.rumble('block', att);
       return;
     }
     const id = def.stats.id;
@@ -350,6 +394,7 @@ export class GuardFX {
     // planted heels digging in: dust off the back foot (Rurik heaviest)
     if (!def.stats.hover) this.dust(def.x - def.facing * 10, def.z, id === 'warrior' ? 3 : 2, dir, id === 'warrior' ? 1.1 : 0.8);
     this.camera('block', dir);
+    this.rumble(strain ? 'blockStrain' : 'block', def);
     this.sound(id === 'mage' ? GUARD.audio.blockMage : id === 'warrior' ? GUARD.audio.blockRurik : id === 'rogue' ? [] : GUARD.audio.blockOther, def);
     if (strain) this.sound(GUARD.audio.strainCreak, def);
     const w = this.ward.get(def.id);
@@ -373,6 +418,7 @@ export class GuardFX {
       this.star(e.x, y, { tint: 0xfff2d8, size: 0.6 });
       this.sparks(e.x, y, 8, { dir: -dir, scale: 0.7 });
       this.camera('block', dir);
+      this.rumble('block', def);
       this.sound([['parryRing', 0.55, 300, 120]], def);
       return;
     }
@@ -383,6 +429,7 @@ export class GuardFX {
     this.sparks(e.x, y, V.parrySparks, { dir: -dir, speed: [420, 900], spread: 1.9, up: 0.5, scale: 1.05, floor: e.z });
     this.sparks(e.x, y, Math.round(V.parrySparks * 0.35), { dir, speed: [200, 420], spread: 1.2, scale: 0.7, floor: e.z });
     this.camera('parry', -dir);
+    this.rumble('parry', def, att);
     this.sound(GUARD.audio.parry, def);
     playSfx(this.scene, PARRY, { volume: 0.85, spread: 80, minGapMs: 40 }); // (one of Nick's own parries on top)
     if (att && att.team !== 'player') voicePain(this.scene, att, { big: true });
@@ -408,6 +455,7 @@ export class GuardFX {
       this.camera('guardKick', dir);
       this.ring(e.x, y, dir, { tint: 0xffe6c0, scale: 1.1 });
     } else this.camera('guardBreak', dir);
+    this.rumble(def.team === 'player' ? 'guardBreakHero' : e.guardKick ? 'guardKick' : 'guardBreakEnemy', def, e.attacker);
     // a brief red wash when it's a hero's guard that went
     if (def.team === 'player') {
       this.redWash.setAlpha(0.16);
@@ -428,7 +476,10 @@ export class GuardFX {
     this.ring(e.x, y, dir, { tint: V.riposteGold, scale: 1.2, ms: 300 });
     this.sparks(e.x, y, 18, { dir, speed: [380, 880], spread: 1.8, tint: [V.sparkHot, V.riposteGold, V.sparkWarm], floor: e.z });
     this.camera('riposte', dir);
+    this.rumble('riposte', att);
     this.sound(GUARD.audio.riposte, att);
+    // a riposte that kills: a short slow-motion beat on the finishing blow
+    if (e.defender && e.defender.health <= 0) this.scene.slowmo?.(GUARD.riposteKillSlowmo.scale, GUARD.riposteKillSlowmo.ms);
     this.nextGlint.delete(att?.id);
   }
 
@@ -443,6 +494,7 @@ export class GuardFX {
     const t0 = this.now();
     this.warnings.add({ f, move, img, core, t0, ms: startupMs });
     this.sound(GUARD.audio.warnChime, null);
+    if ((this.scene.world?.fighters ?? []).some((h) => h.team === 'player' && h.alive && Math.abs(h.x - f.x) < 420)) this.rumble('unblockable', { team: 'player' });
     // a crimson ring on the floor under him
     const ring = this.scene.add.image(f.x, f.z, 'gfx-ring').setDepth(f.z - 0.5).setBlendMode(ADD()).setTint(V.danger).setScale(0.3 * K, 0.1 * K);
     this.scene.tweens.add({ targets: ring, scaleX: 1.2 * K, scaleY: 0.32 * K, alpha: { from: 0.9, to: 0 }, duration: startupMs, ease: 'Quad.easeIn', onComplete: () => ring.destroy() });
@@ -475,6 +527,7 @@ export class GuardFX {
     for (const id of this.stuns.keys()) if (!fighters.some((f) => f.id === id && f.state === 'guardBreak' && f.alive)) this.dropStun(id);
     for (const id of this.ward.keys()) if (!fighters.some((f) => f.id === id && GUARDING.has(f.state) && f.alive)) this.dropWard(id, false);
     this.updateWarnings(now);
+    this.updateDanger(fighters, now);
   }
 
   updateBits(dt) {
@@ -617,25 +670,35 @@ export class GuardFX {
     // cracks spread across it as his stamina drains (redrawn only when they grow)
     const n = strain < 0.35 ? 0 : Math.min(7, Math.floor((strain - 0.35) / 0.09) + 1);
     const g = w.cracks;
-    g.setPosition(x, y).setDepth(f.z + 1.1).setScale(f.facing, 1).setAlpha((0.55 + 0.45 * hit) * flick);
+    g.setPosition(x, y).setDepth(f.z + 1.1).setScale(f.facing, 1).setAlpha((0.8 + 0.2 * hit) * flick);
     if (n !== w.crackN) {
       w.crackN = n;
       g.clear();
       let s = w.seed;
       const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      // kept inside the ward's painted pane (a tall sliver: its lit part is ~57% of the frame
+      // wide and ~74% tall)
+      const rx = Math.max(6, w.img.displayWidth * 0.3), ry = Math.max(20, w.img.displayHeight * 0.34);
+      const keep = ([qx, qy]) => { const d = Math.hypot(qx / rx, qy / ry); return d > 1 ? [qx / d, qy / d] : [qx, qy]; };
       for (let i = 0; i < n; i++) {
-        let px = (r() - 0.3) * 14, py = (r() - 0.5) * 60, a = r() * Math.PI * 2;
+        let px = (r() - 0.5) * rx, py = (r() - 0.5) * ry * 1.2, a = r() * Math.PI * 2;
         const pts = [[px, py]];
-        for (let k = 0; k < 4; k++) {
+        for (let k = 0; k < 5; k++) {
           a += (r() - 0.5) * 1.4;
-          px += Math.cos(a) * (6 + r() * 8) * 0.45; py += Math.sin(a) * (6 + r() * 8);
+          px += Math.cos(a) * (3 + r() * 4); py += Math.sin(a) * (6 + r() * 8);
+          [px, py] = keep([px, py]);
           pts.push([px, py]);
         }
-        for (const [w, col, al, off] of [[2.4, 0x2a1206, 0.85, 0], [0.9, V.wardCrack, 0.95, -0.8]]) {
-          g.lineStyle(w, col, al);
-          g.beginPath(); g.moveTo(pts[0][0] + off, pts[0][1]);
-          for (const [qx, qy] of pts.slice(1)) g.lineTo(qx + off, qy);
-          g.strokePath();
+        // a short fork off the middle of each crack
+        const m = pts[2], fa = a + (r() < 0.5 ? 1 : -1) * (0.6 + r() * 0.6);
+        const fork = [m, keep([m[0] + Math.cos(fa) * 3, m[1] + Math.sin(fa) * 8]), keep([m[0] + Math.cos(fa) * 5, m[1] + Math.sin(fa) * 14])];
+        for (const line of [pts, fork]) {
+          for (const [w, col, al, off] of [[5, V.ward, 0.35, 0], [3.4, 0x1c0a03, 0.95, 0], [1.4, V.wardCrack, 1, -1]]) {
+            g.lineStyle(w * (line === fork ? 0.7 : 1), col, al);
+            g.beginPath(); g.moveTo(line[0][0] + off, line[0][1]);
+            for (const [qx, qy] of line.slice(1)) g.lineTo(qx + off, qy);
+            g.strokePath();
+          }
         }
       }
     }
