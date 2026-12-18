@@ -306,7 +306,7 @@ export class ArenaScene extends Phaser.Scene {
       const apart = this.gore.onKill(e, this.views.get(e.defender.id));
       this.fx.shake(apart ? 9 : 7, apart ? 18 : 14);
       if (apart) this.fatalityFX(e);
-      this.killBeat(apart);
+      this.killBeat(apart, e);
     });
     ev.on('maim', (e) => {
       this.gore.onMaim(e, this.views.get(e.defender.id));
@@ -1398,12 +1398,16 @@ export class ArenaScene extends Phaser.Scene {
   // The killing blow lands: a split-second of slow motion so it reads (longer and deeper
   // when he comes apart). Only how fast the game's ticks pass changes, never what they
   // do; and not on every man in a crowd: at most once a second.
-  killBeat(apart) {
+  // A brief slow-motion beat on a kill (at most once a second). Not for a blade kill: the
+  // sword goes straight through, no slow-down (Nick 2026-12-18, "a pause for a split
+  // second... like a hot knife through butter"); a club/spell kill gets only a light beat
+  // (it used to drop to 35% speed when a man was blown apart, which read as a stall).
+  killBeat(apart, e) {
+    if (e?.bladeKill) return;
     const now = this.time.now;
     if (now - (this.lastKillBeat ?? -1e9) < 1000) return;
     this.lastKillBeat = now;
-    if (apart) this.slowmo(0.35, 140);
-    else this.slowmo(0.6, 70);
+    this.slowmo(apart ? 0.6 : 0.75, apart ? 80 : 60);
   }
 
   slowmo(scale, ms) {

@@ -51,7 +51,9 @@ export const SETTINGS = {
     jumpCut: 0.45,          // let go of jump while rising: keep this share of the speed (short hop)
     depthTolerance: 22,     // default: how close in depth (up/down) a hit must be to connect
     maxHitstop: 20,         // cap on freeze frames for any single hit
-    killHitstop: 16,        // extra-long freeze on the killing blow
+    killHitstop: 8,         // freeze on a non-blade killing blow (was 16: read as a pause, Nick 2026-12-18)
+    bladeKillHitstop: 3,    // a blade kill: tiny catch on the victim (he flies apart almost at once)
+    bladeKillSwingHitstop: 1, // ...and the swing barely catches: hot knife through butter
     parryHitstop: 12,       // freeze when a parry lands
     guardBreakFrames: 55,   // how long a guard-broken fighter is stunned
     counterMultiplier: 1.5, // damage bonus when hitting a staggered / guard-broken enemy

@@ -441,31 +441,38 @@ export class SpriteCuts {
       }
       const ph = [rand(0, 6), rand(0, 6), rand(0, 6)];
       const rough = gap * 0.13 * (opts.rough ?? 1);
+      // (kept lean: this runs on the killing blow itself, so any slowness here is a visible
+      // hitch in the swing; Nick 2026-12-18 "a pause for a split second". Squared distances,
+      // one pass for every cell's box, no per-pixel closures.)
       const owner = new Int16Array(W * H).fill(-1);
+      const NS = seeds.length;
+      const qx = new Float64Array(NS), qy = new Float64Array(NS), qw = new Float64Array(NS);
+      seeds.forEach((q, j) => { qx[j] = q.x; qy[j] = q.y; qw[j] = q.w * q.w; });
+      const bx0 = new Int32Array(NS).fill(W), by0 = new Int32Array(NS).fill(H), bx1 = new Int32Array(NS).fill(-1), by1 = new Int32Array(NS).fill(-1);
+      const bcnt = new Int32Array(NS), bsx = new Float64Array(NS), bsy = new Float64Array(NS);
       for (const i of solid) {
         const x = i % W; const y = (i / W) | 0;
         // the noise bends the borders into torn, toothed edges
         const nx = x + (Math.sin(y * 0.11 + ph[0]) + Math.sin(y * 0.33 + x * 0.07 + ph[1]) * 0.45) * rough;
         const ny = y + (Math.sin(x * 0.12 + ph[2]) + Math.sin(x * 0.36 - y * 0.09 + ph[0]) * 0.45) * rough;
         let best = 0; let bd = Infinity;
-        for (let j = 0; j < seeds.length; j++) {
-          const d = Math.hypot(seeds[j].x - nx, seeds[j].y - ny) * seeds[j].w;
+        for (let j = 0; j < NS; j++) {
+          const dx = qx[j] - nx, dy = qy[j] - ny;
+          const d = (dx * dx + dy * dy) * qw[j];
           if (d < bd) { bd = d; best = j; }
         }
         owner[i] = best;
+        if (x < bx0[best]) bx0[best] = x; if (x > bx1[best]) bx1[best] = x;
+        if (y < by0[best]) by0[best] = y; if (y > by1[best]) by1[best] = y;
+        bcnt[best]++; bsx[best] += x; bsy[best] += y;
       }
+      const o = (q, j) => q >= 0 && q < W * H && owner[q] >= 0 && owner[q] !== j;
       const meat = [[0x4a, 0x02, 0x08], [0x7a, 0x0a, 0x12], [0xa0, 0x16, 0x1c], [0xc4, 0x3a, 0x34]];
       const TORN = opts.torn ?? 2.2; // px of open meat along a torn edge
       const SOAK = 6;   // and blood soaking in past it
       const out = [];
       seeds.forEach((_, j) => {
-        let x0 = W; let y0 = H; let x1 = -1; let y1 = -1; let cnt = 0; let sx = 0; let sy = 0;
-        for (const i of solid) {
-          if (owner[i] !== j) continue;
-          const x = i % W; const y = (i / W) | 0;
-          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-          cnt++; sx += x; sy += y;
-        }
+        const x0 = bx0[j], y0 = by0[j], x1 = bx1[j], y1 = by1[j], cnt = bcnt[j], sx = bsx[j], sy = bsy[j];
         if (cnt < 24) return; // a crumb: the blood and meat bits cover for it
         const w = x1 - x0 + 1; const h = y1 - y0 + 1;
         const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -479,8 +486,7 @@ export class SpriteCuts {
           for (let x = x0; x <= x1; x++) {
             const i = y * W + x;
             if (owner[i] !== j) continue;
-            const o = (q) => q >= 0 && q < W * H && owner[q] >= 0 && owner[q] !== j;
-            if ((x > 0 && o(i - 1)) || (x < W - 1 && o(i + 1)) || o(i - W) || o(i + W)) { edge.push([x - x0, y - y0]); dist[(y - y0) * w + (x - x0)] = 0; }
+            if ((x > 0 && o(i - 1, j)) || (x < W - 1 && o(i + 1, j)) || o(i - W, j) || o(i + W, j)) { edge.push([x - x0, y - y0]); dist[(y - y0) * w + (x - x0)] = 0; }
           }
         }
         // spread the edge distance inward (a few passes of a chamfer sweep is plenty)
@@ -506,7 +512,8 @@ export class SpriteCuts {
             const q = (y - y0) * w + (x - x0);
             const d = dist[q];
             let r = src[i * 4]; let g = src[i * 4 + 1]; let b = src[i * 4 + 2];
-            const nz = Math.sin(x * 0.9 + y * 1.7) + Math.sin(x * 0.31 - y * 0.8) * 1.3 + (Math.random() - 0.5);
+            const sooty = opts.soot !== false;
+            const nz = d < TORN || sooty ? Math.sin(x * 0.9 + y * 1.7) + Math.sin(x * 0.31 - y * 0.8) * 1.3 + (Math.random() - 0.5) : 0;
             if (d < TORN) {
               // open meat, darkest at the very rim, with a pale fleck of bone here and there
               const m = meat[Math.max(0, Math.min(3, Math.round((d < 0.8 ? 1 : 2) + nz * 0.7)))];
@@ -518,7 +525,7 @@ export class SpriteCuts {
               r = r * (1 - k) + 0x6a * k; g = g * (1 - k) + 0x04 * k; b = b * (1 - k) + 0x08 * k;
             }
             // scorched by the blast: soot in blotches, heaviest away from the torn edges
-            const sc = opts.soot === false ? 0 : Math.max(0, Math.sin(x * 0.12 + soot[0]) * Math.sin(y * 0.15 + soot[1]) + nz * 0.15) * 0.45 * Math.min(1, d / SOAK);
+            const sc = !sooty ? 0 : Math.max(0, Math.sin(x * 0.12 + soot[0]) * Math.sin(y * 0.15 + soot[1]) + nz * 0.15) * 0.45 * Math.min(1, d / SOAK);
             r *= 1 - sc; g *= 1 - sc * 1.05; b *= 1 - sc * 1.1;
             // (a torn chunk: its very rim crumbles away in places, so no edge is a clean line)
             const crumb = opts.crumble && d < 1 && Math.random() < opts.crumble;

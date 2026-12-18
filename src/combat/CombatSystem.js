@@ -30,6 +30,9 @@ const ATTACK_STATES = ['light1', 'light2', 'light3', 'launcher', 'sunder', 'heav
 // RIPOSTE: a hero who parries a blow has a moment to answer it. His next hit on the man
 // he parried is a riposte: a sure critical, harder still, with a long freeze.
 // (its numbers: config/guardFeel.js)
+// cuts that slice (a kill with one passes straight through: see bladeKill below)
+const BLADE_CUTS = new Set(['slash', 'chop', 'cleave', 'pierce']);
+
 export const RIPOSTE = { window: GUARD.T.riposteWindow, mult: GUARD.riposteMult, hitstop: GUARD.T.riposteExtraHitstop };
 
 // A fighter who lost their weapon arm hits with a bloody stump.
@@ -316,14 +319,20 @@ export class CombatSystem {
     const lethal = def.health <= 0;
     let hitstop = Math.min(FEEL.maxHitstop, (move.hitstop ?? 4) + (counter ? 3 : 0) + (superCrit ? 8 : crit ? 3 : 0) + (riposte ? RIPOSTE.hitstop : 0));
     if (guardKicked) hitstop = Math.min(FEEL.maxHitstop, hitstop + GUARD.T.guardKickExtraHitstop); // (config/guardFeel.js)
-    if (lethal) hitstop = FEEL.killHitstop;
+    // A killing blow with a blade goes through him like a hot knife through butter (Nick
+    // 2026-12-18: the long kill freeze read as "a pause for a split second"): only a tiny
+    // catch on him and almost none on the swing. Other killing blows keep a short thud.
+    const bladeKill = lethal && melee && BLADE_CUTS.has(move.cut);
+    if (lethal) hitstop = bladeKill ? FEEL.bladeKillHitstop : FEEL.killHitstop;
+    event.bladeKill = bladeKill;
     def.hitstop = hitstop;
     // a piercing blade already buried in someone keeps driving: later victims only
     // cost the attacker a short catch, so the thrust stays one continuous motion
     if (melee) {
-      attacker.hitstop = move.pierce && (ctx.nth ?? 1) > 1
-        ? Math.max(attacker.hitstop, Math.round(hitstop * 0.35))
-        : hitstop;
+      attacker.hitstop = bladeKill ? Math.max(0, FEEL.bladeKillSwingHitstop)
+        : move.pierce && (ctx.nth ?? 1) > 1
+          ? Math.max(attacker.hitstop, Math.round(hitstop * 0.35))
+          : hitstop;
     }
     event.nth = ctx.nth ?? 1;
 
