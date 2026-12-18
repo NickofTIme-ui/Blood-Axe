@@ -6,6 +6,10 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 17 December 2026 (cloud, thread "Remove the blacksmith standing by Rurik", Nick "push"). ON MAIN, not on itch.
+  Nick: "this dude's not really needed", picked "off the road only". Hale the smith no longer waits on the road at
+  the start of level 1 (his road talk beat 'hale' removed); he starts 'gathered' at the church (new npc field
+  startState in Story.js), still helps carry the king in, and his Ilse line moved into his gateTalk lines.
 - 16 December 2026 (cloud, same thread). BRANCH claude/project-thread-9rx1ir, NOT on main yet (ask Nick).
   OATHKEEPER BURNS (Nick: "enchanted in fire", "well implemented"; approved preview
   /mnt/project-files/fathers-broadsword/fire/fire-preview-2.gif): normally a shimmer (molten
