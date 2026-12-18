@@ -6,6 +6,18 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 18 December 2026 (cloud, thread "Upgrade enemy AI to tactical brawler"). BRANCH claude/project-thread-ej878j, NOT on main yet (ask Nick).
+  Enemy AI rebuilt as a group: new src/ai/ (aiProfiles.js = every tuning number, ms, per archetype + DIRECTOR;
+  CombatDirector.js = attack tokens, max 2 melee men per hero, 320 ms gap between two men's swing starts, co-op
+  aggro split; EnemyFSM.js = explicit brain states SPAWN/IDLE/REPOSITION/FLANK/APPROACH_SLOT/WINDUP/ATTACK/RECOVER/
+  STAGGERED/GRABBED/KNOCKED_DOWN/EXECUTABLE, the body states are only READ from the fighter FSM). World.director
+  ticks first each tick. Waiting men hold a ring at mid-range, strafe, feint, flank; holders take a left/right slot
+  chosen once per token; soft separation steering. Berserker-profile kinds get +150 ms heavy wind-up/+250 ms
+  recovery at load (installProfiles). Bowman/Arbalest back away when a hero closes in (kick only when cornered or
+  right on them). Hounds bite only with a token (WoodTraps pack turns still apply on top). Houndmaster backs off
+  when closed on, then fights. Timers are ticks (fixed 60 Hz lockstep for online); config is ms, converted once.
+  Test: tests/combat-director-test.js. logic-test ascent bombardment test now pins the hero (enemies knock him about more).
+  tests/npc-talk-test.js was already failing on main 5dbd447 (Hale's road talk removed), not from this work.
 - 17 December 2026 (cloud, thread "Remove the blacksmith standing by Rurik", Nick "push"). ON MAIN, not on itch.
   Nick: "this dude's not really needed", picked "off the road only". Hale the smith no longer waits on the road at
   the start of level 1 (his road talk beat 'hale' removed); he starts 'gathered' at the church (new npc field

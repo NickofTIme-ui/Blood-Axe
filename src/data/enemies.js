@@ -1,3 +1,4 @@
+import { installProfiles } from '../ai/aiProfiles.js';
 import {installAscentEnemies} from './ascentEnemies.js';
 import {installGatesEnemies} from './gatesEnemies.js';
 import { installBowman } from './bowmanEnemy.js';
@@ -905,3 +906,4 @@ ENEMIES.executioner={...ENEMIES.butcher,id:'executioner',name:'The Hangman',titl
 installAscentEnemies(ENEMIES);
 installGatesEnemies(ENEMIES); // (the Iron Gates garrison: data/gatesEnemies.js)
 installBowman(ENEMIES); // (the Ashen Bowman, in every level: data/bowmanEnemy.js)
+installProfiles(ENEMIES); // (a berserker's longer heavy wind-up and recovery: ai/aiProfiles.js)

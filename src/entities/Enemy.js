@@ -16,6 +16,8 @@ import { SETTINGS } from '../config/settings.js';
 import { hunt, setHunt } from './HoundHunt.js';
 import { arbalestScript } from './Arbalest.js';
 import { bowmanScript } from './Bowman.js';
+import { profileFor } from '../ai/aiProfiles.js';
+import { fight, bodyMode, AI } from '../ai/EnemyFSM.js';
 
 // Enemies never pop into view: a new one is placed just past the edge of anything a
 // hero's screen can show, and walks on (his brain's 'entering' leg, below). Placement
@@ -54,8 +56,6 @@ export function inView(world, heroes, x) {
   return x > lo && x < hi;
 }
 
-const ATTACK_STATES = ['light1', 'light2', 'light3', 'light4', 'heavy', 'kick', 'viper', 'sweep', 'bolt', 'force', 'jab', 'twirlEnd', 'thunder', 'shoulder'];
-const COMBO_STATES = ['light1', 'light2'];
 
 export class EnemyBrain extends Controller {
   constructor(ai) {
@@ -68,7 +68,37 @@ export class EnemyBrain extends Controller {
     this.lastThreatSeen = -1;
     this.comboLeft = 0;
     this.specialTimer = ai.specialEvery ?? 30;
+    // the fight as explicit states (ai/EnemyFSM.js), run by the attack director (ai/CombatDirector.js)
+    this.directed = true;     // (the director hands this brain tokens)
+    this.mode = AI.SPAWN;
+    this.aggro = null;        // the hero the director has him on
+    this.token = null;        // the hero he holds an attack token on (null: none)
+    this.tokenAt = null; this.swungSince = false; this.handBack = false;
+    this.wantAt = -99;        // last tick he was fighting (and so wanting a token)
+    this.restT = 0;           // ticks before he may hold a token again
+    this.recoverT = 0;        // ticks left of his punish window
+    this.settle = 0;          // ticks planted in his slot
+    this.inSwing = false;
+    this.swingsLeft = 1;
+    this.holdR = null;        // how far out he waits (rolled from his profile)
+    this.strafeT = 0; this.strafeDir = 0; this.feintT = 0; this.flankSide = null;
+    this.retreatT = 0; this.retreatCool = 0;
+    this.spam = [-1e9, -1e9, -1e9, -1e9, -1e9, -1e9]; this.spamI = 0; this.spamSeen = -1; this.spamming = false;
   }
+
+  // His archetype's tuning (ai/aiProfiles.js): from his kind, or a boss's own look.
+  get profile() { return profileFor(this.fighter.stats); }
+
+  // The director's calls (ai/CombatDirector.js)
+  onToken() {
+    const [a, b] = this.profile.swingsPerToken;
+    this.swingsLeft = a + Math.floor(this.roll(90) * (b - a + 1));
+    this.settle = 0;
+    // a hound handed the go: straight in (entities/HoundHunt.js rush)
+    const H = this.fighter.hunt;
+    if (this.fighter.stats.hunts && H && ['circle', 'bark', 'stalk'].includes(H.mode)) setHunt(this.fighter, 'rush', 90);
+  }
+  onTokenLost() { this.settle = 0; }
 
   // His dice: the world's repeatable rolls (core/World.js roll()), one stream per
   // question (salt), so a fight plays out the same on both machines of an online game.
@@ -89,6 +119,7 @@ export class EnemyBrain extends Controller {
     this.moveX = 0;
     this.moveZ = 0;
     const f = this.fighter;
+    if (frozen && f?.alive) bodyMode(this); // (frozen in a hitstop: his brain still knows what's happened to him)
     if (frozen || !f || !f.alive) return;
 
     const target = this.pickTarget();
@@ -128,6 +159,9 @@ export class EnemyBrain extends Controller {
     if (f.hang > 0) return;
     // A man with a job of his own (stage/WoodTraps.js: the hornblower, the woodsman's net):
     // his script steers him, or hands him back to the fight (false)
+    // (a bowman or crossbowman is still on the director's books: it splits the heroes
+    // between the shooters too, though they never take a melee token)
+    if (f.script && this.profile.ranged) this.wantAt = this.world.frame;
     if (f.script && f.script(this, target)) return;
 
     // A practice-yard dummy (stage/Tutorial.js): he never fights back. He walks back to his
@@ -183,113 +217,34 @@ export class EnemyBrain extends Controller {
     // and its hero: the man's way round those (below).
     if (f.stats.hunts && !this.world.barriers?.between(f, target.x)
       && !(this.world.terrain && Math.abs((target.floor ?? 0) - (f.floor ?? 0)) > 40)) {
-      hunt(this, target);
+      // (only a hound holding an attack token goes in: ai/CombatDirector.js; one that has
+      // bitten hands it back and peels off)
+      // (not while it's still casting about or howling at first sight)
+      if (!f.hunt || (f.hunt.mode !== 'sniff' && f.hunt.mode !== 'howl')) this.wantAt = this.world.frame;
+      if (this.world.director) {
+        const biting = f.state === 'light1' || f.state === 'heavy';
+        if (biting) this.inSwing = true;
+        else if (this.inSwing) { this.inSwing = false; if (this.token) { this.handBack = true; this.restT = 60; } }
+        if (this.restT > 0) this.restT--;
+        if (biting && this.token && f.fsm.frame === 1) this.world.director.noteSwing(f, target);
+      }
+      hunt(this, target, { noAttack: !!this.world.director && (this.token !== target || !this.world.director.swingOk(f, target)) && !(f.state === 'light1' || f.state === 'heavy') });
       this.terrainSteer(target);
       return;
     }
-
-    const ai = this.ai;
-    const dx = target.x - f.x;
-    const dz = target.z - f.z;
-    const adx = Math.abs(dx);
-    this.facingHint = Math.sign(dx) || f.facing;
-    if (this.cooldown > 0) this.cooldown--;
-
-    // 1) Keep holding block for a while once we decide to.
-    if (this.blockTimer > 0) {
-      this.blockTimer--;
-      this.held.block = true;
-      return;
-    }
-
-    const canAct = f.state === 'idle' || f.state === 'walk';
 
     // 1b) A Mage's wall between him and his man: wait at it, don't grind into it.
     const wall = this.world.barriers?.between(f, target.x);
-    if (wall) { if (canAct) this.atWall(wall, target); return; }
-
-    // 2) React to the player starting an attack nearby (one roll per swing).
-    const swinging = ATTACK_STATES.includes(target.state) && target.move &&
-      target.fsm.frame <= target.move.startup;
-    if (swinging && target.fsm.enterCount !== this.lastThreatSeen &&
-        adx < ai.threatRange && Math.abs(dz) < 30) {
-      this.lastThreatSeen = target.fsm.enterCount;
-      // Lost an arm? Can't hold a guard up any more.
-      const canGuard = !f.maimed?.armB && !f.maimed?.armF;
-      if (canAct && canGuard && this.roll(1) < ai.blockChance) {
-        this.blockTimer = this.randInt(ai.blockHold, 2);
-        this.held.block = true;
-        return;
-      }
-    }
-
-    // 3) Continue a combo we decided on.
-    if (COMBO_STATES.includes(f.state) && this.comboLeft > 0) {
-      const chain = f.move.chains?.[0];
-      if (chain && f.fsm.frame >= chain.from - 2) {
-        this.registerPress('attack');
-        this.comboLeft--;
-      }
+    if (wall) {
+      this.facingHint = Math.sign(target.x - f.x) || f.facing;
+      if (this.cooldown > 0) this.cooldown--;
+      if (this.blockTimer > 0) { this.blockTimer--; this.held.block = true; return; }
+      if (f.state === 'idle' || f.state === 'walk') this.atWall(wall, target);
       return;
     }
 
-    if (!canAct) return;
-
-    // 3b) Specials from range: hooks, charges, lunges, spins. Rolled every so often.
-    if (ai.specials && --this.specialTimer <= 0) {
-      this.specialTimer = ai.specialEvery ?? 30;
-      if (target.alive && !target.invincible && Math.abs(dz) <= ai.alignZ * 1.6) {
-        for (const sp of ai.specials) {
-          if (adx < sp.min || adx > sp.max || !this.canUse(sp.press)) continue;
-          if (this.roll(3 + ai.specials.indexOf(sp)) < sp.chance) {
-            this.registerPress(sp.press);
-            this.comboLeft = 0;
-            this.cooldown = this.randInt(ai.attackCooldown, 8);
-            return;
-          }
-        }
-      }
-    }
-
-    // 3c) His man is up on a ledge (or down off one) out of his reach: no standing below
-    // swinging at the air; he heads straight for him, so terrainSteer hops him up (or down).
-    const T = this.world.terrain;
-    if (T && Math.abs((target.floor ?? 0) - (f.floor ?? 0)) > 40) {
-      if (adx > 8) this.moveX = Math.sign(dx);
-      if (Math.abs(dz) > ai.alignZ * 0.5) this.moveZ = Math.sign(dz);
-      this.terrainSteer(target);
-      return;
-    }
-
-    // 4) Pick a spot: in attack range, or further back if others are crowding.
-    const crowd = this.world.fighters.filter((o) =>
-      o !== f && o.team === f.team && o.alive && !o.controller?.scared && !o.dummy && Math.abs(o.x - target.x) < ai.attackRange + 25).length;
-    const range = crowd >= ai.maxCrowd ? ai.waitRange : ai.attackRange;
-    const side = Math.sign(dx) || 1;
-    const wantX = target.x - side * range * 0.85;
-
-    const inRange = adx <= ai.attackRange && adx >= ai.minRange;
-    const aligned = Math.abs(dz) <= ai.alignZ;
-
-    if (inRange && aligned && range === ai.attackRange) {
-      if (this.cooldown <= 0 && target.alive && !target.invincible) {
-        if (this.roll(9) < ai.heavyChance && this.canUse('heavy')) {
-          this.registerPress('heavy');
-          this.comboLeft = 0;
-        } else {
-          this.registerPress('attack');
-          this.comboLeft = this.roll(10) < ai.comboChance ? (ai.comboLength ?? 1) : 0;
-        }
-        this.cooldown = this.randInt(ai.attackCooldown, 11);
-      }
-      return; // hold position
-    }
-
-    // 5) Walk toward the chosen spot.
-    if (adx < ai.minRange) this.moveX = -side;
-    else if (Math.abs(wantX - f.x) > 6) this.moveX = Math.sign(wantX - f.x);
-    if (Math.abs(dz) > ai.alignZ * 0.5) this.moveZ = Math.sign(dz);
-    this.terrainSteer(target);
+    // The fight itself: explicit states, tokens from the director (ai/EnemyFSM.js).
+    fight(this, target);
   }
 
   // Ledges and pits (stage/Terrain.js): he never walks into a pit, never steps off a drop
@@ -472,6 +427,9 @@ export class EnemyBrain extends Controller {
 
   pickTarget() {
     const f = this.fighter;
+    // the director's split of the wave between the heroes (ai/CombatDirector.js)
+    const a = this.aggro;
+    if (a && a.alive && this.world.director && this.world.frame - this.wantAt <= 2) return a;
     let best = null;
     let bestDist = Infinity;
     for (const p of this.world.livingPlayers()) {

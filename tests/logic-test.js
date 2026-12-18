@@ -4807,7 +4807,7 @@ test('ascent: the bombardment: stones land near the hero, hurt both sides, never
   // an Ashen man standing right by him
   const e = createEnemy(world, 'grunt', 6930, 420);
   e.entering = false; e.controller = new Controller(); st.placeOnGround(e);
-  run(60 * 11, () => { p.health = p.stats.maxHealth; if (e.alive) { e.health = e.stats.maxHealth; e.x = p.x + 30; e.z = p.z; } });
+  run(60 * 11, () => { p.health = p.stats.maxHealth; p.x = 6900; p.z = 420; if (e.alive) { e.health = e.stats.maxHealth; e.x = p.x + 30; e.z = p.z; } });
   assert(launches.length >= 2 && launches.every((n) => n <= 2), `volleys of two (${launches})`);
   assert(land.length >= 3 && land.every((s) => Math.abs(s.x - p.x) < 260), `the stones come down near him (${land.map((s) => Math.round(s.x - p.x))})`);
   assert(hurtHero >= 1 && hurtFoe >= 1, `they hit whoever is under them (hero ${hurtHero}, Ashen ${hurtFoe})`);

@@ -16,6 +16,7 @@ import { installSkills } from '../combat/Skills.js';
 import { installRogue } from '../combat/RogueMoves.js';
 import { installStyle, tickStyle } from '../combat/Style.js';
 import { installExecutions } from '../combat/Executions.js';
+import { CombatDirector } from '../ai/CombatDirector.js';
 
 export class World {
   constructor({ seed } = {}) {
@@ -33,6 +34,7 @@ export class World {
     this.quakes = new Quakes(this);     // a boss's ground shockwaves (combat/Quake.js)
     this.storms = new Storms(this);     // Oryn's Stormcaller fields and strikes (combat/Storm.js)
     this.wraths = new Wraths(this);     // Rurik's Kingsfire and the King's Wrath (combat/Wrath.js)
+    this.director = new CombatDirector(this); // who may swing at whom, and when (ai/CombatDirector.js)
     this.frame = 0;
     // A boss making his entrance (stage/Stage.js spawnBoss): the whole field holds still
     // for `frames` ticks, all but the `keep` (the boss, his twin) walking in. See holdStill().
@@ -117,6 +119,7 @@ export class World {
   tick() {
     this.frame++;
     this.terrain?.update(); // lifts move, planks give way (stage/Terrain.js)
+    this.director.tick(); // attack tokens and aggro, before anyone moves (ai/CombatDirector.js)
     if (this.hold) {
       // (held: only the boss walks; the rest is a still picture, resumed where it stopped)
       for (const f of this.fighters) {

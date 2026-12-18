@@ -41,11 +41,23 @@ export function bowmanScript(brain, target) {
   const adx = Math.abs(dx);
   const side = Math.sign(dx) || f.facing;
   brain.facingHint = side;
-  // too close: the kick (the ordinary fight), or he slips back a step
-  if (adx < BOWMAN.tooClose) {
-    if (brain.roll(61 + world.frame % 7) < 0.03) brain.moveX = -side;
+  // too close: he backs away to shoot again (ai/aiProfiles.js ranged.backOff), keeping off
+  // the hero's line as he goes; only with nowhere left to back to does he stand and fight
+  // (the normal fight: the kick or the stock, ai/EnemyFSM.js selfDefense)
+  if (adx < BOWMAN.tooClose * brain.profile.backOff) {
+    if (adx < BOWMAN.tooClose * 0.5) return false; // (right on him: no turning his back)
+    const B = world.bounds;
+    const away = -side;
+    const cornered = away < 0 ? f.x < B.minX + 50 : f.x > B.maxX - 50;
+    if (!cornered) {
+      brain.moveX = away;
+      brain.moveZ = Math.abs(dz) < 24 ? (f.z < (B.minZ + B.maxZ) / 2 ? 0.5 : -0.5) : 0;
+      brain.terrainSteer(target);
+      if (brain.moveX) return true;
+    }
     return false;
   }
+
   const [near, far] = BOWMAN.range;
   if (adx < near) brain.moveX = -side;
   else if (adx > far) brain.moveX = side;
