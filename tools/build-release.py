@@ -38,7 +38,8 @@ DROP = [
 PACKS = {
     'sfx': ['assets/audio/sfx'],
     'ui': ['assets/ui/portraits', 'assets/ui/skilltree/icons'],
-    'env': ['assets/env/wood', 'assets/env/mine', 'assets/env/ascent'],
+    'env': ['assets/env/wood', 'assets/env/mine', 'assets/env/ascent', 'assets/env/village',
+            'assets/env/gates', 'assets/env/keep', 'assets/env/gallows', 'assets/env/props2'],
 }
 PACK_TYPES = {'.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg',
               '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp'}
@@ -284,6 +285,29 @@ def env_webp(path, rel):
         f.write(out.getvalue())
     return True
 
+# Character strips that were painted see-through already (the finisher poses: impaled,
+# throat, scruff, fly...) skip the cut-out above and would otherwise go lossless: 125 MB
+# on 18 December, over itch's 500 MB. Saved like the cut-outs instead: lossy colour, exact
+# alpha. Not the flee/cower strips (magenta markers) or the other exceptions in skip().
+def strip_webp(path, rel, quality):
+    if not rel.startswith(CUTOUT_DIRS) or skip(os.path.basename(rel), 1 << 30):
+        return False
+    src = open(path, 'rb').read()
+    if src[:4] != b'\x89PNG' or len(src) < 64 * 1024:
+        return False
+    with Image.open(io.BytesIO(src)) as im:
+        im.load()
+        if max(im.size) > 16383:
+            return False
+        img = im.convert('RGBA')
+    out = io.BytesIO()
+    img.save(out, 'WEBP', quality=quality, alpha_quality=100, method=4)
+    if out.tell() >= len(src) * 0.95:
+        return False
+    with open(path, 'wb') as f:
+        f.write(out.getvalue())
+    return True
+
 before = after = n = shrunk = webps = 0
 cutouts = 0
 for dirpath, _, files in os.walk(os.path.join(stage, 'assets')):
@@ -330,7 +354,7 @@ for dirpath, _, files in os.walk(os.path.join(stage, 'assets')):
         # relies on the same thing). Keeps the build under itch's 500 MB (2026-11-24).
         if not args.no_webp:
             try:
-                if env_webp(p, rel) or webp(p):
+                if env_webp(p, rel) or strip_webp(p, rel, max(args.quality, 88)) or webp(p):
                     webps += 1
             except Exception as e:
                 print(f'  kept {name} as PNG: {e}')

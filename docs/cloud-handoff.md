@@ -6,6 +6,12 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 18 December 2026 (cloud, thread "Save itch build-script fix to main", Nick "push"). ON MAIN. ITCH IS UP TO DATE with
+  main 8e259d9 (upload 21565703, 976 files / 461 MB). The PC's release-copy patch to tools/build-release.py
+  (Documents\ba-release-8e259d9) is now on main, so the next build fits without re-patching: PACKS 'env' also packs
+  assets/env/village, gates, keep, gallows, props2; and strip_webp() saves already see-through character strips
+  (the finisher poses: impaled, throat, scruff, fly) as lossy WebP with exact alpha instead of lossless (they were
+  125 MB). First try without it was 1148 files / 556 MB. If a build goes over again: add folders to PACKS.
 - 18 December 2026 (cloud, thread "Upgrade enemy AI to tactical brawler"). BRANCH claude/project-thread-ej878j, NOT on main yet (ask Nick).
   Enemy AI rebuilt as a group: new src/ai/ (aiProfiles.js = every tuning number, ms, per archetype + DIRECTOR;
   CombatDirector.js = attack tokens, max 2 melee men per hero, 320 ms gap between two men's swing starts, co-op
