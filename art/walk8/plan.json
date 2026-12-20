@@ -1,0 +1,146 @@
+{
+ "gs-0": {
+  "src": "rurik-ulricOath-walk2-strut.png",
+  "frame": 0,
+  "fw": 696,
+  "fh": 600,
+  "X0": 98,
+  "Y0": 60,
+  "SZ": 540
+ },
+ "gs-1": {
+  "src": "rurik-ulricOath-walk2-strut.png",
+  "frame": 1,
+  "fw": 696,
+  "fh": 600,
+  "X0": 98,
+  "Y0": 60,
+  "SZ": 540
+ },
+ "gs-2": {
+  "src": "rurik-ulricOath-walk2-strut.png",
+  "frame": 3,
+  "fw": 696,
+  "fh": 600,
+  "X0": 98,
+  "Y0": 60,
+  "SZ": 540
+ },
+ "gs-3": {
+  "src": "rurik-ulricOath-walk2-strut.png",
+  "frame": 4,
+  "fw": 696,
+  "fh": 600,
+  "X0": 98,
+  "Y0": 60,
+  "SZ": 540
+ },
+ "gs-4": {
+  "src": "rurik-ulricOath-walk2-strut.png",
+  "frame": 6,
+  "fw": 696,
+  "fh": 600,
+  "X0": 98,
+  "Y0": 60,
+  "SZ": 540
+ },
+ "gs-5": {
+  "src": "rurik-ulricOath-walk2-strut.png",
+  "frame": 7,
+  "fw": 696,
+  "fh": 600,
+  "X0": 98,
+  "Y0": 60,
+  "SZ": 540
+ },
+ "gs-6": {
+  "src": "rurik-ulricOath-walk2-strut.png",
+  "frame": 9,
+  "fw": 696,
+  "fh": 600,
+  "X0": 98,
+  "Y0": 60,
+  "SZ": 540
+ },
+ "gs-7": {
+  "src": "rurik-ulricOath-walk2-strut.png",
+  "frame": 10,
+  "fw": 696,
+  "fh": 600,
+  "X0": 98,
+  "Y0": 60,
+  "SZ": 540
+ },
+ "old-0": {
+  "src": "rurik-ulric-walk2.png",
+  "frame": 0,
+  "fw": 416,
+  "fh": 480,
+  "X0": -12,
+  "Y0": 60,
+  "SZ": 440
+ },
+ "old-1": {
+  "src": "rurik-ulric-walk2.png",
+  "frame": 1,
+  "fw": 416,
+  "fh": 480,
+  "X0": -12,
+  "Y0": 60,
+  "SZ": 440
+ },
+ "old-2": {
+  "src": "rurik-ulric-walk2.png",
+  "frame": 3,
+  "fw": 416,
+  "fh": 480,
+  "X0": -12,
+  "Y0": 60,
+  "SZ": 440
+ },
+ "old-3": {
+  "src": "rurik-ulric-walk2.png",
+  "frame": 4,
+  "fw": 416,
+  "fh": 480,
+  "X0": -12,
+  "Y0": 60,
+  "SZ": 440
+ },
+ "old-4": {
+  "src": "rurik-ulric-walk2.png",
+  "frame": 6,
+  "fw": 416,
+  "fh": 480,
+  "X0": -12,
+  "Y0": 60,
+  "SZ": 440
+ },
+ "old-5": {
+  "src": "rurik-ulric-walk2.png",
+  "frame": 7,
+  "fw": 416,
+  "fh": 480,
+  "X0": -12,
+  "Y0": 60,
+  "SZ": 440
+ },
+ "old-6": {
+  "src": "rurik-ulric-walk2.png",
+  "frame": 9,
+  "fw": 416,
+  "fh": 480,
+  "X0": -12,
+  "Y0": 60,
+  "SZ": 440
+ },
+ "old-7": {
+  "src": "rurik-ulric-walk2.png",
+  "frame": 10,
+  "fw": 416,
+  "fh": 480,
+  "X0": -12,
+  "Y0": 60,
+  "SZ": 440
+ }
+}
