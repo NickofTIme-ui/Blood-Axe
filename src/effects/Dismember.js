@@ -366,6 +366,8 @@ export class Dismember {
 
   add(chunk) {
     this.chunks.push(chunk);
+    // a burnt man's chunks stay burnt (effects/Burn.js inherit)
+    if (this.owner?.burn) this.scene.burning?.inherit(chunk, 'chunk', this.owner.burn);
     if (this.chunks.length > 140) {
       const old = this.chunks.find((c) => c.rested) ?? this.chunks[0];
       old.restTime = Math.max(old.restTime, this.restFrames);
@@ -452,6 +454,7 @@ export class Dismember {
       halfH: this.halfH, halfV: this.halfV, explode: this.explode,
     }[type];
     if (!fn) return false;
+    this.owner = e?.defender ?? null;
     const c = this.context(snap, e);
     c.look = this.woundLook(e, snap);
     fn.call(this, snap, e, c);

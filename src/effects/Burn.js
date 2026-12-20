@@ -270,6 +270,22 @@ export class Burning {
     return b;
   }
 
+  // A dead man's remains carry on exactly as burnt as he was (Nick, 2026-12-19: "when they
+  // die they don't stay burnt"): his corpse, the halves and pieces a kill cuts him into,
+  // and the chunks he's blown into all take over his burn, glowing or cold.
+  inherit(thing, kind, src) {
+    if (!src || src.heat <= 0.01) return null;
+    const b = this.rec(thing, kind);
+    Object.assign(b, { heat: Math.max(b.heat, src.heat), lit: src.lit, done: src.done, cool: src.cool, sustain: src.sustain || src.lit, seed: src.seed });
+    // (a piece dries a little as it cooks: start from the size it would have had, no jump)
+    if (kind === 'piece' && thing.img) {
+      const k = 1 - 0.05 * b.heat;
+      b.base = { x: thing.img.scaleX / k, y: thing.img.scaleY / k };
+    }
+    thing.burnRec = b;
+    return b;
+  }
+
   // Set something alight outright (killed by fire: it burns to the end where it falls).
   ignite(thing, kind, heat = 0.3) {
     const b = this.rec(thing, kind);
@@ -340,6 +356,7 @@ export class Burning {
 
       // the look: pieces and chunks are tinted here; fighters by their own view (f.burn)
       if (b.kind === 'piece') {
+        thing.burnRec = b; // (a jointed half draws its ragdoll with it: SpriteCut update)
         applyBurn(thing.img, b);
         if (!b.base) b.base = { x: thing.img.scaleX, y: thing.img.scaleY };
         const k = 1 - 0.05 * b.heat; // dries and tightens a little; never deforms

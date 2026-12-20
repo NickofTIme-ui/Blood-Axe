@@ -17,6 +17,7 @@
 
 import { landThud,playSfx } from '../core/Sfx.js';
 import { dyeImage } from '../view/dye.js';
+import { applyBurn } from './Burn.js';
 import { measure, measureCanvas } from '../view/frameMeasure.js';
 import { stepRigid, pieceHull, boxHull } from './Physics.js';
 import { RAGDOLL_GEAR, EXECUTION_GEAR, EXECUTION_HEAD } from '../data/ragdollGear.js';
@@ -81,6 +82,7 @@ export class SpriteCuts {
   // Returns { upper, lower } pieces; hides nothing itself (the view hides its sprite).
   split(view, cut, dir, options = {}) {
     const f = view.f;
+    this.owner = f; // (his burn carries over to what's left of him: add)
     const s = view.sprite;
     const sh = view.sheet;
     const res = sh.res;
@@ -381,6 +383,7 @@ export class SpriteCuts {
   // height. Returns the pieces (already flying); hides nothing itself.
   shatter(view, n, bx, bh, power = 1) {
     const f = view.f;
+    this.owner = f; // (his burn carries over to what's left of him: add)
     const s = view.sprite;
     const sh = view.sheet;
     const k = Math.abs(s.scaleY) || 1 / sh.res;
@@ -554,6 +557,7 @@ export class SpriteCuts {
   // Returns the pieces (already flying), or null if the picture can't be read.
   chunk(view, type, dir) {
     const f = view.f;
+    this.owner = f; // (his burn carries over to what's left of him: add)
     const s = view.sprite ?? view.img;
     if (!s?.frame) return null;
     const sh = view.sheet;
@@ -674,6 +678,8 @@ export class SpriteCuts {
 
   add(p) {
     p.cont = { alpha: 1 };
+    // burnt, he stays burnt in pieces (effects/Burn.js inherit); his weapon doesn't char
+    if (!p.weapon && this.owner?.burn) this.scene.burning?.inherit(p, 'piece', this.owner.burn);
     // the battlefield stays a mess: a body part lies ~24s, a scrap of him ~15s
     // (weapons, jointed halves and corpses set their own)
     p.life ??= p.gib ? PIECE_LIFE.gib : PIECE_LIFE.part;
@@ -802,6 +808,7 @@ export class SpriteCuts {
   // A dead man the game has cleared away (SpriteEnemyView.lingerCorpse): his body, as it
   // was last drawn, left lying a while as a picture, then faded.
   addCorpse(sprite, f) {
+    this.owner = f;
     try {
       const img = this.scene.add.image(sprite.x, sprite.y, sprite.texture.key, sprite.frame.name)
         .setOrigin(sprite.originX, sprite.originY).setScale(sprite.scaleX, sprite.scaleY)
@@ -1075,7 +1082,7 @@ export class SpriteCuts {
         p.cont.alpha = Math.max(0, 1 - (p.age - ((p.life??540)-60)) / 60);
         img.setAlpha(p.cont.alpha);
       }
-      p.rag?.look(p.z, p.cont.alpha, false, null, null);
+      p.rag?.look(p.z, p.cont.alpha, false, p.burnRec ?? null, p.burnRec ? applyBurn : null);
       if(p.flex)p.flex.draw();
     }
     const gone = this.pieces.filter((p) => p.age > (p.life??540));

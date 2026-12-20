@@ -570,13 +570,9 @@ export class SpriteEnemyView {
       dx = (Math.random() - 0.5) * 3;
       dy = Math.abs(Math.sin(fr * 0.6)) * -3;
     }
+    // (every body stays solid to the end, burnt ones too: when the game clears him away
+    // his body is left lying where he fell, still charred: lingerCorpse)
     let alpha = 1;
-    if (st === 'dead') {
-      const age = f.deadAge ?? fr; // (stops counting while the body is still burning)
-      // a burnt body fades as before; any other stays solid to the end: when the game
-      // clears him away his body is left lying where he fell (lingerCorpse)
-      if (f.burn?.heat > 0.3) alpha = Math.max(0, 1 - Math.max(0, age - 370) / 50);
-    }
     if (st === 'getup') alpha = fr % 4 < 2 ? 0.7 : 1;
 
     let face = P.visFacing; // flips back and forth during spins
@@ -833,7 +829,7 @@ export class SpriteEnemyView {
   // in the scene a while longer as a picture only (effects/SpriteCut.js 'corpse').
   lingerCorpse() {
     const f = this.f, s = this.sprite;
-    if (!f || f.state !== 'dead' || f.wallPin || f.burn?.heat > 0.3 || !s?.visible || s.alpha < 0.95) return;
+    if (!f || f.state !== 'dead' || f.wallPin || !s?.visible || s.alpha < 0.95) return;
     this.scene.cuts?.addCorpse?.(s, f);
   }
 
