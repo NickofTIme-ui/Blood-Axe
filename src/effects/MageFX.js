@@ -213,15 +213,16 @@ export class MageFX {
   staffShock(e, power = 1) {
     const d = e.defender;
     const g = this.scene.gore;
-    g.spark(e.x, e.z, e.h, 0xffb050, Math.round(5 * power));
-    g.spark(e.x, e.z, e.h, 0x9ab8ff, Math.round(7 * power));
+    // the storm crystal's colours: ice-blue and violet (2026-12-20, was the lantern's amber)
+    g.spark(e.x, e.z, e.h, 0xb070ff, Math.round(5 * power));
+    g.spark(e.x, e.z, e.h, 0x9ad8ff, Math.round(7 * power));
     const top = d.z - d.h - d.stats.body.h;
     for (let i = 0; i < Math.round(2 * power); i++) {
       const y0 = top + rand(10, d.stats.body.h * 0.8);
       const x0 = d.x + rand(-d.stats.body.w * 0.5, d.stats.body.w * 0.5);
-      this.bolt({ x: x0, y: y0 }, { x: x0 + rand(-26, 26), y: y0 + rand(-22, 22) }, d.z, false, 0.3);
+      this.bolt({ x: x0, y: y0 }, { x: x0 + rand(-26, 26), y: y0 + rand(-22, 22) }, d.z, false, 0.3, 'hammerbolts');
     }
-    this.paint('magezap', e.x, e.z - e.h, { h: 70 * power, depth: e.z + 2.5, fps: 34, from: 1, rot: rand(0, Math.PI * 2) });
+    if (!FX.hammerzap) this.paint('magezap', e.x, e.z - e.h, { h: 70 * power, depth: e.z + 2.5, fps: 34, from: 1, rot: rand(0, Math.PI * 2) });
     const fl = this.scene.add.image(e.x, e.z - e.h, 'soft').setTint(0x9ab8ff).setBlendMode(ADD()).setScale(0.4 * power).setDepth(e.z + 2);
     this.scene.tweens.add({ targets: fl, scale: 0.9 * power, alpha: 0, duration: 130, onComplete: () => fl.destroy() });
   }
@@ -233,10 +234,14 @@ export class MageFX {
     const a = e.attacker; const d = e.defender;
     const tip = this.staffTip(a);
     const hit = { x: e.x, y: e.z - e.h };
-    this.bolt(tip, hit, d.z, big, big ? 0.6 : 0.4);
-    if (big) this.bolt({ x: tip.x, y: tip.y - 6 }, { x: hit.x + rand(-18, 18), y: hit.y + rand(-14, 14) }, d.z, false, 0.35);
-    this.flashAt(hit, 0xe8f0ff, big ? 22 : 15);
-    this.scene.gore.spark(e.x, e.z, e.h, 0xe0e8ff, big ? 12 : 6);
+    this.bolt(tip, hit, d.z, big, big ? 0.6 : 0.4, 'hammerbolts');
+    if (big) this.bolt({ x: tip.x, y: tip.y - 6 }, { x: hit.x + rand(-18, 18), y: hit.y + rand(-14, 14) }, d.z, false, 0.35, 'hammerbolts');
+    // ChatGPT's painted discharge (art/hammer-fx/): a blue-white star and shock ring with
+    // violet arcs on him, and on the heavy blows the lightning bursting along the floor
+    this.paint('hammerzap', hit.x, hit.y, { h: big ? 170 : 115, depth: d.z + 2.6, rot: rand(-0.5, 0.5), flip: Math.random() < 0.5 });
+    if (big) this.paint('hammerslam', d.x, d.z + 4, { h: 130, oy: 1, depth: d.z + 1.3, flip: Math.random() < 0.5 });
+    this.flashAt(hit, 0xd8e8ff, big ? 22 : 15);
+    this.scene.gore.spark(e.x, e.z, e.h, 0xd0e4ff, big ? 12 : 6);
     this.scene.fx?.shake(big ? 6 : 2.5, big ? 10 : 6);
   }
 
@@ -531,8 +536,11 @@ export class MageFX {
 
   // A jagged lightning line a -> b (screen points), redrawn jagged every other frame
   // while it fades; forks off the main line.
-  bolt(a, b, z, charged, life = 1) {
-    if (FX.magebolts && Math.hypot(b.x - a.x, b.y - a.y) > 34) return this.paintedBolt(a, b, z, charged, life);
+  // key: which painted bolt sheet (the hammer's own blue-violet bolts, when they're in)
+  bolt(a, b, z, charged, life = 1, key = 'magebolts') {
+    const storm = key === 'hammerbolts'; // the hammer's arcs are ice-blue and violet, not amber
+    if (!FX[key]) key = 'magebolts';
+    if (FX[key] && Math.hypot(b.x - a.x, b.y - a.y) > 34) return this.paintedBolt(a, b, z, charged, life, key);
     const g = this.scene.add.graphics().setDepth(Math.max(z, 0) + 2).setBlendMode(ADD());
     const n = 12;
     const frames = Math.round((charged ? 14 : 10) * life);
@@ -549,7 +557,7 @@ export class MageFX {
       }
       pts.push(b);
       const w = (charged ? 1.5 : 1) * k;
-      for (const [width, color, alpha] of [[7 * w, 0xff7020, 0.25], [3.5 * w, 0xffc070, 0.75], [1.4 * w, 0xffffff, 1]]) {
+      for (const [width, color, alpha] of storm ? [[7 * w, 0x8040ff, 0.3], [3.5 * w, 0x70c8ff, 0.8], [1.4 * w, 0xffffff, 1]] : [[7 * w, 0xff7020, 0.25], [3.5 * w, 0xffc070, 0.75], [1.4 * w, 0xffffff, 1]]) {
         g.lineStyle(width, color, alpha * k);
         g.beginPath(); g.moveTo(pts[0].x, pts[0].y);
         for (const q of pts) g.lineTo(q.x, q.y);
@@ -562,7 +570,7 @@ export class MageFX {
         const l = rand(10, 26);
         const m = { x: s.x + Math.cos(ang) * l * 0.5 + rand(-4, 4), y: s.y + Math.sin(ang) * l * 0.5 + rand(-4, 4) };
         const e = { x: s.x + Math.cos(ang) * l, y: s.y + Math.sin(ang) * l };
-        g.lineStyle(1.3 * w, 0xffd090, 0.8 * k);
+        g.lineStyle(1.3 * w, storm ? 0xa0d8ff : 0xffd090, 0.8 * k);
         g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(m.x, m.y); g.lineTo(e.x, e.y); g.strokePath();
       }
     };
@@ -578,9 +586,9 @@ export class MageFX {
   // The painted bolt: one of the six bolts stretched from a to b, swapped for another
   // (and mirrored) every other frame so it writhes, thinning as it fades; a white core
   // line under it keeps short arcs readable.
-  paintedBolt(a, b, z, charged, life) {
+  paintedBolt(a, b, z, charged, life, key = 'magebolts') {
     const s = this.scene;
-    const P = FX.magebolts;
+    const P = FX[key];
     const len = Math.hypot(b.x - a.x, b.y - a.y);
     const rot = Math.atan2(b.y - a.y, b.x - a.x) - Math.PI / 2;
     // a bolt's painted width is about a quarter of its cell: aim for a set thickness on
@@ -815,9 +823,15 @@ export class MageFX {
   hammerIdle() {
     const tick = this.scene.world.frame ?? 0;
     for (const f of this.scene.world.fighters) {
-      if (f.stats?.archetype !== 'mage' || f.dead || f.hidden || (tick + (typeof f.id === 'number' ? f.id * 7 : 0)) % 23 !== 0 || Math.random() < 0.35) continue;
+      if (f.stats?.archetype !== 'mage' || f.dead || f.hidden || (tick + (typeof f.id === 'number' ? f.id * 7 : 0)) % 17 !== 0 || Math.random() < 0.25) continue;
       const p = this.scene.views?.get(f.id)?.staffTip?.();
       if (!p) continue;
+      if (FX.hammercrackle) {
+        // ChatGPT's painted crackle (art/hammer-fx/): a few frames of arcs round the crystal
+        const k = Math.floor(rand(0, FX.hammercrackle.count - 3));
+        this.paint('hammercrackle', p.x, p.y, { h: rand(52, 70), depth: f.z + 1.5, from: k, to: k + 3, fps: 22, rot: rand(0, Math.PI * 2), alpha: 0.95 });
+        continue;
+      }
       const a = rand(0, Math.PI * 2); const r = rand(10, 22);
       this.bolt({ x: p.x + rand(-4, 4), y: p.y + rand(-4, 4) }, { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r }, f.z + 1, false, 0.22);
     }

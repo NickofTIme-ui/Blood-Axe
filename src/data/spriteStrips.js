@@ -241,6 +241,15 @@ export const FX_STRIPS = {
   magebolts: { file: 'assets/fx/mage-bolts-strip.png', frames: 6, height: 360 },
   // a lightning hit bursting on a man: spark, star burst, ring, embers
   magezap: { file: 'assets/fx/mage-zap-strip.png', frames: 8, height: 160, fps: 24 },
+  // ORYN'S STORM HAMMER (ChatGPT 2026-12-20, art/hammer-fx/, cut by tools/hammer-fx/cut-glow.py):
+  // the crystal's discharge bursting on the man it hits (blue-white star, ring, violet arcs)
+  hammerzap: { file: 'assets/fx/mage-hammer-impact-strip.png', frames: 8, height: 160, fps: 26 },
+  // a heavy blow's lightning exploding along the floor, feet on the ground line
+  hammerslam: { file: 'assets/fx/mage-hammer-slam-strip.png', frames: 8, height: 120, fps: 20 },
+  // arcs crackling round the crystal in the hammer's head (the middle left dark for it)
+  hammercrackle: { file: 'assets/fx/mage-hammer-crackle-strip.png', frames: 8, height: 120, fps: 22 },
+  // six blue-violet bolts (vertical, top to bottom of the cell) for the hammer's discharges
+  hammerbolts: { file: 'assets/fx/mage-hammer-bolts-strip.png', frames: 6, height: 360 },
   // a sky strike's blast on the floor (solid: fire and its smoke), feet on the ground line
   magethunder: { file: 'assets/fx/mage-thunder-strip.png', frames: 8, height: 160, fps: 18 },
   // Meteor Drop's eruption of fire and rock on its ring of runes (solid)
