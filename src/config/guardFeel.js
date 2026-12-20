@@ -94,10 +94,22 @@ export const GUARD = {
   // a riposte that KILLS: a short slow-motion beat on the finishing blow
   riposteKillSlowmo: { scale: 0.3, ms: 240 },
 
+  // THE RIPOSTE KILLS (Nick 2026-12-19: "when a strike is parried your next swing is almost
+  // always a violent killshot with exception to really big guys and bosses. its a reward for
+  // parrying"): a riposte kills any man outright, with a big overkill so he comes apart,
+  // unless he's a boss, has this much health or more, or is drawn this much bigger.
+  riposteKill: { spareHealth: 125, spareSize: 1.25 },
+
   // NEAR BREAKING (view only): under this stamina share while guarding, a red vignette
   // pulses at the screen's edges (only for the local heroes' guards)
   dangerBelow: 0.15,
   dangerVignette: { alpha: 0.75, pulseMs: 260 },
+
+  // A HERO'S GUARD HOLDS a set number of blows (Nick 2026-12-19: "hold a block for 3 full
+  // hits then he gets stunned"): the 4th blocked blow in a row breaks it, whatever his stamina.
+  // The count starts over once no blow has landed on his guard for guardHitsResetMs.
+  playerGuardHits: 3,
+  guardHitsResetMs: 1500,
 
   guardBreakStunMs: 920,  // how long a broken guard leaves him open (was 55 ticks)
   strainBelow: 0.3,       // stamina share under which a held guard shows the strain
@@ -134,6 +146,12 @@ export const GUARD = {
     glowScale: 0.35,     // the rim light round a hero (parry window, strain, riposte): kept faint
     parryRing: { growTo: 2.4, ms: 220 },
     clashStar: { size: 0.6, ms: 110 },
+    // the painted hit-spark animations (view/GuardFX.js impact): px across on screen, frame time,
+    // and where in the frame the blow lands (x, y share; the burst flies off to the right of it)
+    impact: { block: 100, blockStrain: 115, enemyGuard: 70, parry: 120, guardBreak: 115, riposte: 135 },
+    impactAdd: false,   // true: the painted sparks add light (brighter, washes out on bright floors)
+    impactFrameMs: 40,
+    impactOrigin: { block: [0.17, 0.5], parry: [0.28, 0.55] },
     riposteGlintEveryMs: 260,
     stunOrbit: { count: 3, rx: 22, ry: 7, speed: 0.12 },
   },
@@ -171,6 +189,7 @@ GUARD.T = {
   parryHitstop: ticks(GUARD.hitstop.parryMs),
   guardBreakHitstop: ticks(GUARD.hitstop.guardBreakMs),
   guardKickExtraHitstop: ticks(GUARD.hitstop.guardKickExtraMs),
+  guardHitsReset: ticks(GUARD.guardHitsResetMs),
   guardBreakStun: ticks(GUARD.guardBreakStunMs),
 };
 
@@ -181,4 +200,22 @@ export function heroParry(id) {
     parryWindow: ticks(o.parryWindowMs ?? GUARD.parryWindowMs),
     parryWhiffRecovery: ticks(o.parryWhiffMs ?? GUARD.parryWhiffMs),
   };
+}
+
+// How much guard a fighter has left, 0..1 (drives the strain looks: tremble, hot sparks, the
+// Mage's cracks, the red edge, the stamina bar's throb). A hero's guard counts blows
+// (playerGuardHits); an enemy's runs on stamina.
+export function guardLeft(f) {
+  if (f.team === 'player') {
+    const frame = f.world?.frame ?? 0;
+    const hits = frame - (f.guardHitAt ?? -1e9) > GUARD.T.guardHitsReset ? 0 : (f.guardHits ?? 0);
+    return Math.max(0, 1 - hits / GUARD.playerGuardHits);
+  }
+  return f.stamina / Math.max(1, f.stats.maxStamina);
+}
+
+// Does a riposte kill this man outright? (not bosses, not the really big men)
+export function riposteKills(def) {
+  const s = def.stats, K = GUARD.riposteKill;
+  return !s.boss && !s.machine && s.maxHealth < K.spareHealth && (s.tuned?.size ?? 1) < K.spareSize;
 }

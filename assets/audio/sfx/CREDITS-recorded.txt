@@ -112,3 +112,7 @@ split-stab-1..2.mp3 (a man split in two), sword-stab-1..3.mp3 (sword hits)
     GOREStab_SwordStabGore 01/11, WEAPSwrd_SwordStab 01/11/17). No licence needed.
     Made by Nick himself (confirmed 2026-11-30): the game's own sounds, no licence needed.
     The two beds were cut to loop (last 3 s crossfaded into the first) and levelled.
+
+guard-thud.wav, parry-ring.wav, guard-clank.wav, guard-shatter.wav, riposte-crunch.wav (2026-12-19):
+  cut from "Medieval sound effects - Weapon impacts" by Still North Media (Ben Jaszczak & Brian Nelson),
+  CC0 (no credit required), https://opengameart.org/node/146863 . Made by tools/sfx-gen/guard-recorded.py.

@@ -1,4 +1,6 @@
 // guard.js — Synthesises the defence sounds (blocks, parries, ripostes, guard breaks, the
+// NOTE 2026-12-19: guard-thud, parry-ring, guard-clank, guard-shatter and riposte-crunch are now REAL
+// recordings made by tools/sfx-gen/guard-recorded.py (run it after this one, or keep only its output).
 // unblockable warning) into assets/audio/sfx/*.wav (Nick, 2026-12-18 block/parry overhaul).
 // Pure code, no samples: ours outright (free for commercial use, no credit). Seeded, so
 // running it again gives the same files. They are LAYERED in game with the recorded ones

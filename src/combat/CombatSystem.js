@@ -5,7 +5,7 @@
 // A move marked `unblockable` skips parry and block and always lands as a clean hit.
 
 import { SETTINGS } from '../config/settings.js';
-import { GUARD } from '../config/guardFeel.js';
+import { GUARD, guardLeft, riposteKills } from '../config/guardFeel.js';
 import { toWorldBox, overlaps, contactPoint } from './Boxes.js';
 import { movePhase, totalFrames } from './MoveRunner.js';
 import { chooseFatality, chooseMaim } from './Fatality.js';
@@ -213,7 +213,17 @@ export class CombatSystem {
         armMult(attacker) * (1 - def.stats.blockReduction) * armorDamageMultiplier(def.stats,move,ctx.kind);
       def.health = Math.max(1, def.health - chip); // chip damage can't kill
 
-      if (move.breaksGuard || def.stamina - guardDamage <= 0) {
+      // a hero's guard holds playerGuardHits blows in a row, the next one breaks it
+      // (config/guardFeel.js); an enemy's breaks when his stamina runs out
+      let breaks;
+      if (def.team === 'player') {
+        if (this.world.frame - (def.guardHitAt ?? -1e9) > GUARD.T.guardHitsReset) def.guardHits = 0;
+        def.guardHits = (def.guardHits ?? 0) + 1;
+        def.guardHitAt = this.world.frame;
+        breaks = def.guardHits > GUARD.playerGuardHits;
+        if (breaks) def.guardHits = 0;
+      } else breaks = move.breaksGuard || def.stamina - guardDamage <= 0;
+      if (breaks) {
         def.stamina = 0;
         def.staminaDelay = def.stats.staminaRegenDelay;
         def.fsm.change('guardBreak', { frames: GUARD.T.guardBreakStun });
@@ -240,7 +250,7 @@ export class CombatSystem {
         // a boss's or an armoured blow keeps coming: never a long jar, so he can roll out
         if (event.rebound === 'jolt') def.blockstun = Math.min(def.blockstun, GUARD.T.joltBlockstun);
       } else def.vx = dir * (move.knockback?.x ?? 60) * 0.5;
-      event.strain = def.stamina / Math.max(1, def.stats.maxStamina) < GUARD.strainBelow;
+      event.strain = guardLeft(def) < GUARD.strainBelow;
       bus.emit('block', event);
       return;
     }
@@ -274,6 +284,8 @@ export class CombatSystem {
     const plate = def.stats.plates ? plateCheck(this.world, attacker, def, move, ctx, { crit, superCrit }) : null;
     if (plate) damage *= plate.mult;
     if (sunder) damage = Math.max(damage, def.health + 1);
+    // the riposte after a parry: a violent killshot on any man short of the big ones (config/guardFeel.js)
+    if (riposte && attacker?.team === 'player' && riposteKills(def)) { damage = Math.max(damage, def.health + def.stats.maxHealth * 2); event.riposteKill = true; }
     // the Mage's THUNDER STAFF sets off the Static his staff left (combat/Mage.js)
     const S = attacker?.stats.kit?.static;
     const discharged = move.discharge && S ? staticOn(def, this.world.frame) : 0;

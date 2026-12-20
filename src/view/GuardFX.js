@@ -27,7 +27,7 @@
 // Camera kicks are added to the follow AFTER the camera has followed (followupdate) and
 // taken off again before the next follow, so they never drift the camera.
 
-import { GUARD } from '../config/guardFeel.js';
+import { GUARD, guardLeft } from '../config/guardFeel.js';
 import { DEPTH } from './depths.js';
 import { playSfx, PARRY, DK } from '../core/Sfx.js';
 import { voicePain } from '../core/Voices.js';
@@ -53,6 +53,43 @@ function canvasTex(scene, key, w, h, draw) {
   c.scale(R, R);
   draw(c, w, h);
   scene.textures.addCanvas(key, cv);
+}
+
+// THE PAINTED EFFECTS (ChatGPT, 2026-12-19, Nick: "have chat gpt do the art"): one atlas file
+// (assets/fx/guard-fx-atlas.png, cut by tools/cut-guard-fx.py; one file for itch's file limit).
+// block0-5 / parry0-5: a painted hit-spark animation, impact at the left of the frame, the burst
+// flying right. shardN, dust0-1, splinter, stun: the bits. Every piece is painted at 3x the size
+// it's drawn (R). Without the atlas, the code-drawn textures below stand in.
+export const GUARD_ATLAS = {
+  block0: [0, 0, 362, 362],
+  block1: [364, 0, 362, 362],
+  block2: [728, 0, 362, 362],
+  block3: [1092, 0, 362, 362],
+  block4: [1456, 0, 362, 362],
+  block5: [0, 364, 362, 362],
+  dust0: [978, 728, 192, 77],
+  dust1: [728, 728, 150, 98],
+  parry0: [364, 364, 362, 362],
+  parry1: [728, 364, 362, 362],
+  parry2: [1092, 364, 362, 362],
+  parry3: [1456, 364, 362, 362],
+  parry4: [0, 728, 362, 362],
+  parry5: [364, 728, 362, 362],
+  shard0: [1172, 728, 54, 70],
+  shard1: [1228, 728, 48, 69],
+  shard2: [1278, 728, 54, 39],
+  shard3: [1334, 728, 96, 32],
+  shard4: [1536, 728, 96, 28],
+  shard5: [1634, 728, 54, 28],
+  splinter: [1432, 728, 102, 29],
+  stun: [880, 728, 96, 92],
+};
+export const ATLAS_KEY = 'guard-fx-atlas';
+function addAtlasFrames(scene) {
+  if (!scene.textures.exists(ATLAS_KEY)) return false;
+  const tex = scene.textures.get(ATLAS_KEY);
+  for (const [name, [x, y, w, h]] of Object.entries(GUARD_ATLAS)) if (!tex.has(name)) tex.add(name, 0, x, y, w, h);
+  return Object.keys(GUARD_ATLAS).length > 0;
 }
 
 export function makeGuardTextures(scene) {
@@ -166,7 +203,10 @@ export class GuardFX {
   constructor(scene) {
     this.scene = scene;
     makeGuardTextures(scene);
+    this.painted = addAtlasFrames(scene);
+    this.shardFrames = Object.keys(GUARD_ATLAS).filter((k) => k.startsWith('shard'));
     this.bits = [];            // live particles
+    this.impacts = [];         // live painted hit-sparks
     this.kicks = [];           // live camera kicks
     this.applied = null;       // the offset put on the camera this frame (taken off next)
     this.guardHits = new Map(); // fighter id -> { at, dir, kind } (the hero's brace, the enemy's shudder)
@@ -200,6 +240,7 @@ export class GuardFX {
   destroy() {
     this.cam?.off?.('followupdate', this.onFollow);
     for (const b of this.bits) b.img.destroy();
+    for (const m of this.impacts) m.img.destroy();
     for (const s of this.stuns.values()) for (const i of s) i.destroy();
     for (const w of this.ward.values()) { w.img.destroy(); w.cracks.destroy(); }
     this.redWash.destroy();
@@ -218,7 +259,7 @@ export class GuardFX {
     let worst = 0;
     for (const f of fighters) {
       if (f.team !== 'player' || !f.alive || !GUARDING.has(f.state)) continue;
-      const share = f.stamina / Math.max(1, f.stats.maxStamina);
+      const share = guardLeft(f);
       if (share < GUARD.dangerBelow) worst = Math.max(worst, 1 - share / GUARD.dangerBelow);
     }
     const D = GUARD.dangerVignette;
@@ -254,7 +295,7 @@ export class GuardFX {
   }
 
   bit(o) {
-    const img = this.scene.add.image(o.x, o.y, o.tex).setDepth(o.depth ?? DEPTH.popups - 3).setTint(o.tint ?? 0xffffff);
+    const img = (o.frame ? this.scene.add.image(o.x, o.y, ATLAS_KEY, o.frame) : this.scene.add.image(o.x, o.y, o.tex)).setDepth(o.depth ?? DEPTH.popups - 3).setTint(o.tint ?? 0xffffff);
     if (o.add !== false) img.setBlendMode(ADD());
     if (o.origin) img.setOrigin(o.origin[0], o.origin[1]);
     img.setScale((o.scale ?? 1) * (o.tex === 'dot' ? 1 : K));
@@ -283,7 +324,7 @@ export class GuardFX {
   dust(x, z, n, dir, scale = 1) {
     for (let i = 0; i < n; i++) {
       this.bit({
-        tex: 'gfx-dust', x: x + rand(-6, 6), y: z - rand(0, 4), vx: dir * rand(40, 140), vy: rand(-40, -10), drag: 3,
+        tex: 'gfx-dust', frame: this.painted ? (Math.random() < 0.5 ? 'dust0' : 'dust1') : null, x: x + rand(-6, 6), y: z - rand(0, 4), vx: dir * rand(40, 140), vy: rand(-40, -10), drag: 3,
         scale: rand(0.35, 0.6) * V.dustScale * scale, grow: 1.6, tint: V.dust, add: false, alpha: rand(0.55, 0.8), life: rand(320, 520), depth: z + 0.5,
       });
     }
@@ -293,6 +334,19 @@ export class GuardFX {
     const img = this.scene.add.image(x, y, 'gfx-ring').setDepth(DEPTH.popups - 2).setBlendMode(ADD()).setTint(tint)
       .setScale(0.12 * scale * K, 0.12 * scale * squash * K).setFlipX(dir < 0);
     this.scene.tweens.add({ targets: img, scaleX: growTo * 0.3 * scale * V.ringScale * K, scaleY: growTo * 0.3 * scale * squash * V.ringScale * K, alpha: 0, duration: ms, ease: 'Cubic.easeOut', onComplete: () => img.destroy() });
+  }
+
+  // THE PAINTED HIT-SPARK (block / parry, 6 frames): impact at (x, y), the burst thrown `dir`
+  // (+1 right). width: px across on screen. Returns false without the atlas.
+  impact(kind, x, y, dir, { width = 90, tint = 0xffffff, frameMs = V.impactFrameMs, alpha = 1 } = {}) {
+    if (!this.painted || !GUARD_ATLAS[`${kind}0`]) return false;
+    const fw = GUARD_ATLAS[`${kind}0`][2];
+    const img = this.scene.add.image(x, y, ATLAS_KEY, `${kind}0`).setDepth(DEPTH.popups - 1).setTint(tint)
+      .setOrigin(dir < 0 ? 1 - V.impactOrigin[kind][0] : V.impactOrigin[kind][0], V.impactOrigin[kind][1]).setFlipX(dir < 0)
+      .setScale(width / fw).setAlpha(alpha).setAngle(rand(-8, 8));
+    if (V.impactAdd) img.setBlendMode(ADD());
+    this.impacts.push({ img, kind, t0: this.now(), frameMs });
+    return true;
   }
 
   star(x, y, { tint = 0xffffff, size = 1, ms = V.clashStar.ms, angle = 0 } = {}) {
@@ -313,7 +367,8 @@ export class GuardFX {
     for (let i = 0; i < n; i++) {
       const a = (dir > 0 ? 0 : Math.PI) + rand(-1.4, 1.4) - 0.5 * (dir > 0 ? 1 : -1);
       const v = rand(speed[0], speed[1]);
-      this.bit({ tex: 'gfx-shard', x: x + rand(-6, 6), y: y + rand(-8, 8), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, g: 1100, drag: 1.2,
+      const frame = this.painted && this.shardFrames.length ? this.shardFrames[Math.floor(Math.random() * this.shardFrames.length)] : null;
+      this.bit({ tex: 'gfx-shard', frame, x: x + rand(-6, 6), y: y + rand(-8, 8), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, g: 1100, drag: 1.2,
         scale: rand(0.45, 0.85), spin: rand(-14, 14), tint, add: false, life: rand(300, 460), floor });
     }
   }
@@ -377,7 +432,8 @@ export class GuardFX {
     this.guardHits.set(def.id, { at: this.now(), dir, strain: !!e.strain, kind: def.team === 'player' ? 'hero' : 'enemy' });
     if (def.team !== 'player') {
       // a hero's blow on an enemy's raised guard: cold, dull, going nowhere: kick him
-      this.sparks(e.x, y, 5, { dir: -dir, speed: [140, 320], spread: 1.6, tint: [V.enemyGuard, 0xffffff, 0x9aa8bc], scale: 0.7, life: [90, 180] });
+      if (!this.impact('block', e.x, y, -dir, { width: V.impact.enemyGuard, tint: V.enemyGuard, alpha: 0.85 }))
+        this.sparks(e.x, y, 5, { dir: -dir, speed: [140, 320], spread: 1.6, tint: [V.enemyGuard, 0xffffff, 0x9aa8bc], scale: 0.7, life: [90, 180] });
       this.glint(e.x, y, { tint: V.enemyGuard, size: 0.45, ms: 160 });
       if (att?.team === 'player') this.sound(GUARD.audio.enemyGuard, att);
       this.kick(-dir * 2, 0, 90);
@@ -389,7 +445,12 @@ export class GuardFX {
     const tint = strain ? [V.strainHot, V.strainEmber, V.sparkHot] : [V.sparkHot, V.sparkWarm, V.sparkEmber];
     const n = Math.round(V.blockSparks * (strain ? 1.6 : 1) * (id === 'warrior' ? 1.2 : id === 'rogue' ? 0.7 : 1));
     // sparks thrown back off the steel, the way the man came from (a fan, some low)
-    if (id !== 'mage') this.sparks(e.x, y, n, { dir: -dir, spread: strain ? 2.2 : 1.5, tint, scale: id === 'warrior' ? 1.1 : 0.85, floor: e.z });
+    if (id !== 'mage') {
+      // the painted hit-spark off the steel (a few loose sparks on top), else the code-drawn fan
+      if (this.impact('block', e.x, y, -dir, { width: strain ? V.impact.blockStrain : V.impact.block, tint: strain ? 0xffd2b0 : 0xffffff }))
+        this.sparks(e.x, y, Math.round(n * 0.35), { dir: -dir, spread: 1.6, tint, scale: 0.8, floor: e.z });
+      else this.sparks(e.x, y, n, { dir: -dir, spread: strain ? 2.2 : 1.5, tint, scale: id === 'warrior' ? 1.1 : 0.85, floor: e.z });
+    }
     else this.sparks(e.x, y, Math.round(n * 0.6), { dir: -dir, tint: [V.ward, 0xffe2a8, V.sparkHot], scale: 0.7, speed: [160, 380], floor: e.z });
     // planted heels digging in: dust off the back foot (Rurik heaviest)
     if (!def.stats.hover) this.dust(def.x - def.facing * 10, def.z, id === 'warrior' ? 3 : 2, dir, id === 'warrior' ? 1.1 : 0.8);
@@ -412,7 +473,7 @@ export class GuardFX {
       for (let i = 0; i < V.arrowSplinters; i++) {
         const a = (dir > 0 ? Math.PI : 0) + rand(-1.1, 1.1);
         const v = rand(160, 420);
-        this.bit({ tex: 'gfx-splinter', x: e.x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 140, g: 1000, drag: 1.4, spin: rand(-18, 18),
+        this.bit({ tex: 'gfx-splinter', frame: this.painted ? 'splinter' : null, x: e.x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 140, g: 1000, drag: 1.4, spin: rand(-18, 18),
           scale: rand(0.4, 0.8), add: false, life: rand(300, 520), floor: e.z });
       }
       this.star(e.x, y, { tint: 0xfff2d8, size: 0.6 });
@@ -424,9 +485,13 @@ export class GuardFX {
     }
     // freeze (the sim) — the clash star burning between them, a crescent of force thrown
     // back at him, a fast spray of hot steel
-    this.star(e.x, y, { tint: 0xfff6e6, size: 1.15 });
-    this.ring(e.x, y, -dir, { tint: 0xfff0d2 });
-    this.sparks(e.x, y, V.parrySparks, { dir: -dir, speed: [420, 900], spread: 1.9, up: 0.5, scale: 1.05, floor: e.z });
+    if (this.impact('parry', e.x, y, -dir, { width: V.impact.parry })) {
+      this.sparks(e.x, y, Math.round(V.parrySparks * 0.5), { dir: -dir, speed: [420, 900], spread: 1.9, up: 0.5, scale: 0.9, floor: e.z });
+    } else {
+      this.star(e.x, y, { tint: 0xfff6e6, size: 1.15 });
+      this.ring(e.x, y, -dir, { tint: 0xfff0d2 });
+      this.sparks(e.x, y, V.parrySparks, { dir: -dir, speed: [420, 900], spread: 1.9, up: 0.5, scale: 1.05, floor: e.z });
+    }
     this.sparks(e.x, y, Math.round(V.parrySparks * 0.35), { dir, speed: [200, 420], spread: 1.2, scale: 0.7, floor: e.z });
     this.camera('parry', -dir);
     this.rumble('parry', def, att);
@@ -449,11 +514,12 @@ export class GuardFX {
     const mage = def.stats.id === 'mage';
     this.shards(p.x, p.y, V.breakShards, dir, { tint: mage ? 0xffc98a : 0xffffff, floor: def.z });
     this.sparks(e.x, y, e.guardKick ? V.guardKickSparks : 12, { dir, speed: [300, 760], spread: 2.4, tint: [V.sparkHot, V.strainHot, V.sparkWarm], floor: def.z });
-    this.star(e.x, y, { tint: e.guardKick ? 0xfff2d8 : 0xffd2b0, size: e.guardKick ? 1.1 : 0.9 });
+    if (!this.impact('parry', e.x, y, dir, { width: V.impact.guardBreak, tint: e.guardKick ? 0xfff2d8 : 0xffc8a0 }))
+      this.star(e.x, y, { tint: e.guardKick ? 0xfff2d8 : 0xffd2b0, size: e.guardKick ? 1.1 : 0.9 });
     this.dust(def.x, def.z, 4, dir, 1.1);
     if (e.guardKick) {
       this.camera('guardKick', dir);
-      this.ring(e.x, y, dir, { tint: 0xffe6c0, scale: 1.1 });
+      if (!this.painted) this.ring(e.x, y, dir, { tint: 0xffe6c0, scale: 1.1 });
     } else this.camera('guardBreak', dir);
     this.rumble(def.team === 'player' ? 'guardBreakHero' : e.guardKick ? 'guardKick' : 'guardBreakEnemy', def, e.attacker);
     // a brief red wash when it's a hero's guard that went
@@ -472,8 +538,10 @@ export class GuardFX {
     const att = e.attacker;
     const dir = e.dir || 1;
     const y = e.z - e.h;
-    this.star(e.x, y, { tint: V.riposteGold, size: 1.35, ms: 200 });
-    this.ring(e.x, y, dir, { tint: V.riposteGold, scale: 1.2, ms: 300 });
+    if (!this.impact('parry', e.x, y, dir, { width: V.impact.riposte, tint: 0xffe2a8 })) {
+      this.star(e.x, y, { tint: V.riposteGold, size: 1.35, ms: 200 });
+      this.ring(e.x, y, dir, { tint: V.riposteGold, scale: 1.2, ms: 300 });
+    }
     this.sparks(e.x, y, 18, { dir, speed: [380, 880], spread: 1.8, tint: [V.sparkHot, V.riposteGold, V.sparkWarm], floor: e.z });
     this.camera('riposte', dir);
     this.rumble('riposte', att);
@@ -520,6 +588,13 @@ export class GuardFX {
     }
     const dt = Math.min(delta, 50) / 1000;
     this.updateBits(dt);
+    // the painted hit-sparks step through their frames by the clock (a hitch skips, never stalls)
+    for (let i = this.impacts.length - 1; i >= 0; i--) {
+      const m = this.impacts[i];
+      const k = Math.floor((this.now() - m.t0) / m.frameMs);
+      if (k > 5 || !m.img.active) { m.img.destroy(); this.impacts.splice(i, 1); continue; }
+      m.img.setFrame(`${m.kind}${k}`);
+    }
     const now = this.now();
     const fighters = this.scene.world?.fighters ?? [];
     for (const f of fighters) this.watch(f, now);
@@ -579,7 +654,7 @@ export class GuardFX {
       }
     } else this.nextGlint.delete(f.id);
     // a guard held under strain (stamina low): hot, erratic sparks crackle off it
-    if (GUARDING.has(st) && f.stamina / Math.max(1, f.stats.maxStamina) < GUARD.strainBelow) {
+    if (GUARDING.has(st) && guardLeft(f) < GUARD.strainBelow) {
       const due = this.nextStrain.get(f.id) ?? 0;
       if (now >= due) {
         this.nextStrain.set(f.id, now + rand(90, 220));
@@ -613,7 +688,9 @@ export class GuardFX {
     const O = V.stunOrbit;
     const stars = [];
     for (let i = 0; i < O.count; i++) {
-      stars.push(this.scene.add.image(f.x, f.z, 'gfx-star').setDepth(DEPTH.popups - 3).setBlendMode(ADD()).setTint(V.stun).setScale(0.2 * K));
+      stars.push(this.painted
+        ? this.scene.add.image(f.x, f.z, ATLAS_KEY, 'stun').setDepth(DEPTH.popups - 3).setScale(0.32 * (96 / Math.max(1, GUARD_ATLAS.stun?.[2] ?? 96)))
+        : this.scene.add.image(f.x, f.z, 'gfx-star').setDepth(DEPTH.popups - 3).setBlendMode(ADD()).setTint(V.stun).setScale(0.2 * K));
     }
     this.stuns.set(f.id, stars);
   }
@@ -654,7 +731,7 @@ export class GuardFX {
       w = { img, cracks, seed: Math.floor(Math.random() * 1e6), hitAt: -1e9, born: now, base: W ? 110 / W.fh : 0.55 * K, crackN: -1 };
       this.ward.set(f.id, w);
     }
-    const strain = 1 - f.stamina / Math.max(1, f.stats.maxStamina);
+    const strain = 1 - guardLeft(f);
     const hover = f.stats.hover ? f.stats.hover.height ?? 0 : 0;
     const x = f.x + f.facing * 30, y = f.z - f.h - hover - 70;
     const up = Math.min(1, (now - w.born) / 110);                 // the shimmer up

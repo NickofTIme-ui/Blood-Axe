@@ -59,6 +59,7 @@ export class BootScene extends Phaser.Scene {
     for(const side of ['foe','ally'])this.load.image(`dialogue-frame-${side}`,`assets/ui/dialogue/frame-${side}.png`); // the story's red / blue box paintings, cut to each box's size in view/DialogueBox.js
     this.load.image('executioner-banner','assets/ui/executioner-banner.png'); // the hangman's clock plaque (scenes/HUDScene.js)
     this.load.image('blood-ink-sheet','assets/fx/blood-ink-sheet.png');
+    this.load.image('guard-fx-atlas','assets/fx/guard-fx-atlas.png'); // ChatGPT-painted block/parry hit-sparks + bits (view/GuardFX.js GUARD_ATLAS)
     this.load.image('impale-puncture-rim', 'assets/fx/impale-puncture-rim.png');
     this.load.image('smear-gold', 'assets/fx/smear/smear-gold.png');   // Rurik's painted sword smears (view/PaintedSmear.js)
     this.load.image('smear-steel', 'assets/fx/smear/smear-steel.png');

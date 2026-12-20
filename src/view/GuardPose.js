@@ -12,7 +12,7 @@
 //   broken   guard caved: thrown back off his heels, a red flash, a reeling sway
 //   riposte  primed: a warm gold rim that throbs, the cue that the next strike is a crit
 
-import { GUARD } from '../config/guardFeel.js';
+import { GUARD, guardLeft } from '../config/guardFeel.js';
 
 const V = GUARD.vfx;
 const BRACE = {
@@ -42,7 +42,7 @@ export function guardPose(fx, f, now) {
   }
 
   // STRAIN: low stamina, guard up
-  const ratio = f.stamina / Math.max(1, f.stats.maxStamina);
+  const ratio = guardLeft(f);
   if ((st === 'block' || st === 'parry') && ratio < GUARD.strainBelow) {
     const k = 1 - ratio / GUARD.strainBelow; // 0 at the line, 1 empty
     out.lean += (Math.random() - 0.5) * (0.8 + 2.2 * k);

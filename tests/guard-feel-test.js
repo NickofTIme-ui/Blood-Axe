@@ -9,7 +9,7 @@ import { Controller } from '../src/core/Controller.js';
 import { Fighter } from '../src/entities/Fighter.js';
 import { CHARACTERS } from '../src/data/characters.js';
 import { ENEMIES } from '../src/data/enemies.js';
-import { GUARD } from '../src/config/guardFeel.js';
+import { GUARD, riposteKills } from '../src/config/guardFeel.js';
 
 SETTINGS.feel.critChance = 0;
 
@@ -118,6 +118,38 @@ test("a boss's blow on the guard only jars it briefly, and he can roll out mid-s
   t.p.controller.registerPress('dodge');
   t.run(2);
   assert(t.p.state === 'dodge', `rolled out (${t.p.state})`);
+});
+
+test("a hero's held guard takes 3 full blows whatever his stamina, the 4th breaks it", () => {
+  const t = setup({ hold: { block: true } });
+  t.p.fsm.change('block');
+  t.p.stamina = 1; // (nearly spent: before, the first blow broke it)
+  const blow = () => {
+    t.p.blockstun = 0; t.p.hitstop = 0; if (t.p.state !== 'block') t.p.fsm.change('block');
+    t.world.combat.resolve(t.d, t.p, t.d.stats.moves.light1 ?? Object.values(t.d.stats.moves)[0], { kind: 'melee', fromX: t.d.x, dir: -1, contact: { x: t.p.x + 20, h: 70 } });
+  };
+  for (let i = 0; i < GUARD.playerGuardHits; i++) { blow(); t.run(3); }
+  const breaks = () => t.log.filter((l) => l.e === 'guardBreak').length;
+  assert(t.log.filter((l) => l.e === 'block').length === 3 && breaks() === 0, `held 3 (${t.log.map((l) => l.e)})`);
+  blow();
+  assert(breaks() === 1 && t.p.state === 'guardBreak', `4th breaks (${t.p.state})`);
+  // and after a rest the count starts over
+  t.p.fsm.change('block'); t.p.guardHits = 2; t.p.guardHitAt = t.world.frame - GUARD.T.guardHitsReset - 1;
+  blow();
+  assert(t.p.guardHits === 1, `count reset (${t.p.guardHits})`);
+});
+
+test('the riposte after a parry kills a common man outright, not a boss or a big brute', () => {
+  assert(riposteKills({ stats: ENEMIES.grunt }) && riposteKills({ stats: ENEMIES.thrall }), 'grunt/thrall die');
+  assert(!riposteKills({ stats: ENEMIES.penitent }) && !riposteKills({ stats: ENEMIES.butcher }) && !riposteKills({ stats: { ...ENEMIES.grunt, boss: true } }), 'big men and bosses live');
+  const t = setup({ dummyScript: { 1: ['attack'] } });
+  t.d.stats = { ...t.d.stats, maxHealth: 100 }; t.d.health = 100;
+  t.p.controller.script = { 28: ['block'] };
+  t.run(40);
+  assert(t.p.riposte, 'riposte primed');
+  t.p.controller.registerPress('attack');
+  t.run(40);
+  assert(t.d.health <= 0, `killed (${t.d.health})`);
 });
 
 test('the riposte lunges in to reach a man thrown out of range, and lands', () => {

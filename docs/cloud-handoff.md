@@ -53,8 +53,12 @@ branch, or ChatGPT's work gets lost.
   for the itch build (was 976). Test: tests/guard-feel-test.js. ArenaScene.guardClash removed (GuardFX owns it).
   Polish pass: gamepad rumble per moment (GUARD.rumble), riposte kill slow-mo beat, red edge vignette pulse while a
   hero guards under 15% stamina (dangerBelow), Mage ward cracks thicker and kept inside the ward.
-  STILL TO DO: ChatGPT-painted effect strips to replace the canvas-drawn textures (Nick's ChatGPT image limit ran out
-  2026-12-18; resets ~11:30 PM New York).
+  2026-12-19 Nick playtest: a hero's guard now holds 3 blows in a row and breaks on the 4th whatever his stamina
+  (GUARD.playerGuardHits, guardLeft()); the riposte after a parry kills outright except bosses / big men
+  (riposteKills, GUARD.riposteKill); effects toned down; ChatGPT-painted hit-spark animations (block/parry, 6 frames)
+  + steel shards, dust, splinter, stun star in ONE atlas assets/fx/guard-fx-atlas.png (tools/cut-guard-fx.py,
+  GUARD_ATLAS in view/GuardFX.js, drawn with normal blend); 5 guard sounds now real CC0 recordings
+  (tools/sfx-gen/guard-recorded.py, Still North Media weapon impacts). Branch claude/project-thread-ouipww, awaiting Nick.
 - 18 December 2026 (cloud, thread "Save itch build-script fix to main", Nick "push"). ON MAIN. ITCH IS UP TO DATE with
   main 8e259d9 (upload 21565703, 976 files / 461 MB). The PC's release-copy patch to tools/build-release.py
   (Documents\ba-release-8e259d9) is now on main, so the next build fits without re-patching: PACKS 'env' also packs
