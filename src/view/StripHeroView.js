@@ -1,3 +1,4 @@
+import {ORYN_HAMMER_TIPS} from '../data/orynHammerTips.js';
 import {HERO_VISUAL_SCALE} from './depths.js';
 // StripHeroView.js — Draws a hero from painted strips alone (the Mage and the Rogue:
 // data/heroStrips.js). Same two methods as every other view: update() and destroy().
@@ -73,7 +74,8 @@ export class StripHeroView {
     const ref = this.frameFor();
     if (!ref) return null;
     const [strip, i] = ref.split(':');
-    const t = HERO_STRIPS[this.f.stats.id]?.strips[strip]?.tips?.[i];
+    // (Oryn's storm hammer: the crystal in its head, found in every repainted pose)
+    const t = (this.f.stats.id === 'mage' ? ORYN_HAMMER_TIPS[strip]?.[i] : null) ?? HERO_STRIPS[this.f.stats.id]?.strips[strip]?.tips?.[i];
     if (!t) return null;
     const s = this.sprite;
     const k = depthScale(this.f.z) * HERO_VISUAL_SCALE / this.sheet.res;

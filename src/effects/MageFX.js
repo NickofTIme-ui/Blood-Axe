@@ -807,6 +807,20 @@ export class MageFX {
 
   update() {
     for (const v of this.walls.values()) v.update();
+    this.hammerIdle();
+  }
+
+  // The storm hammer is never quite still: now and then a little violet arc licks off the
+  // crystal in its head (only where the pose marks the head: data/orynHammerTips.js).
+  hammerIdle() {
+    const tick = this.scene.world.frame ?? 0;
+    for (const f of this.scene.world.fighters) {
+      if (f.stats?.archetype !== 'mage' || f.dead || f.hidden || (tick + (typeof f.id === 'number' ? f.id * 7 : 0)) % 23 !== 0 || Math.random() < 0.35) continue;
+      const p = this.scene.views?.get(f.id)?.staffTip?.();
+      if (!p) continue;
+      const a = rand(0, Math.PI * 2); const r = rand(10, 22);
+      this.bolt({ x: p.x + rand(-4, 4), y: p.y + rand(-4, 4) }, { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r }, f.z + 1, false, 0.22);
+    }
   }
 
   // ------------------------------------------------------------ finishers
