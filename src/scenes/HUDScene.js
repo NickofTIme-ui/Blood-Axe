@@ -285,28 +285,15 @@ export class HUDScene extends Phaser.Scene {
     this.lift = D.onBottom ? D.alpha * D.height : 0;
   }
 
+  // A new section no longer flashes its name over the middle of the screen (THE MARKET SQUARE,
+  // the objective, the chapter line): Nick, 2026-12-20, "its fucking annoying and covers whats
+  // happening at the well". The objective is still kept for the pause screen; the card texts
+  // stay built but hidden (other code checks hud.card).
   sectionCard(index, section) {
-    const roman = ['I', 'II', 'III', 'IV', 'V', 'VI'][index] ?? `${index + 1}`;
-    this.card.setText(section.name);
-    epicFill(this.card, ['#ff7a5a', '#d0101a', '#5a0006']);
-    this.cardSub.setText(`${roman}  ·  ${section.objective}`);
-    if (this.arena.stage.data.id === 'shatteredAscent') {
-      this.card.setPosition(SETTINGS.width / 2, 110).setFontSize(30);
-      this.cardSub.setPosition(SETTINGS.width / 2, 142).setFontSize(15);
-    }
-    // (a section that teaches something says how, under the objective)
     this.objective = `${section.objective}${section.hint ? `\n${section.hint}` : ''}`;
     this.showGo(false);
-    const D = this.arena.stage.data;
-    const chapter = index === 0 && D.chapter && D.name ? `CHAPTER ${D.chapter}  ·  ${D.name}` : '';
-    this.cardTop.setText(chapter).setPosition(this.card.x, this.card.y - (D.id === 'shatteredAscent' ? 36 : 46));
     this.tweens.killTweensOf([this.card, this.cardSub, this.cardTop]);
-    this.cardTop.setAlpha(0);
-    for (const t of chapter ? [this.card, this.cardSub, this.cardTop] : [this.card, this.cardSub]) {
-      t.setAlpha(0).setScale(1.08);
-      this.tweens.add({ targets: t, alpha: 1, scale: 1, duration: 600, ease: 'Sine.easeOut' });
-      this.tweens.add({ targets: t, alpha: 0, delay: 2400, duration: 700 });
-    }
+    for (const t of [this.card, this.cardSub, this.cardTop]) t.setAlpha(0);
   }
 
   // King Hakon's name over the screen as he fights (stage/KingHakon.js): gold, not the
