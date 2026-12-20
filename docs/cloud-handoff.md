@@ -2881,3 +2881,16 @@ Nick (well screenshot, "MAMA!" / "LAST CHANCE!" plates): "the text boxes ... rea
 - Preview shots: /mnt/project-files/comic-shouts/ (harness over the well scene; full game boot OOMs in the cloud).
 
 - 20 December 2026 (cloud, thread "Tailor the story and fix inconsistencies"): greatsword combo V3 (ulricOath) repainted by ChatGPT with full-size Graveoath (tools/greatsword/combo-inputs.py + combo-finish.py, frames in art/greatsword/combo-out), new blade landmarks in src/data/rurikComboV3.js, blade fire re-baked (incl. idleHD). Mine plank platforms draw one painted duckboard deck (assets/env/mine/duckboard_1/3, tools/cut-duckboards.py). Soft big enemies still need a ChatGPT repaint (ESRGAN gave no gain).
+
+## Rurik one size + 8-pose walks + Graveoath swoosh (2026-12-20, branch claude/project-thread-wukbb4)
+- Sizes: every Rurik sheet measured against swingSweepV3 pose 0 from the feet; RURIK_SHEET_GROW
+  (src/data/spriteStrips.js) now 1.30 for the older sheets, 1.15 for the V2 swings + grab/neck,
+  1 for V3 and the idle repaint. The swing squash/stretch is off for Rurik (read as ballooning).
+- Walks: new 8-pose walk per sword (contact/down/passing/up x2, far leg darker), ChatGPT
+  per-frame repaints of the strut: art/walk8/ (inputs, prompts, raw results in out/),
+  tools/walk8/bake-walk8.py -> rurik-ulricOath-walk8.png / rurik-ulric-walk8.png (listed in
+  src/data/rurikIdle.js). Re-run tools/greatsword/fire/bake-blade-fire.py after changing them.
+- Sound: tools/sfx/make-graveoath-swoosh.py -> assets/audio/sfx/graveoath-swoosh-1..3.wav,
+  played on Rurik's swings while he holds Graveoath (ArenaScene attackStart).
+- Still the old gold sword on Graveoath sheets: cast, charge, chargeWalk, walkU/D/UD/DD, rolls,
+  slash, wrath, finThroat, finImpale, shoulder.

@@ -105,7 +105,7 @@ const V2_SCALE = 1.15;
 export const RURIK_SHEET_GROW = {
   base: OLD_SCALE,
   combo1: OLD_SCALE, combo2: OLD_SCALE, combo3: OLD_SCALE, slash: OLD_SCALE, cleave: OLD_SCALE,
-  walk2: OLD_SCALE, walkU: OLD_SCALE, walkD: OLD_SCALE, walkUD: OLD_SCALE, walkDD: OLD_SCALE,
+  walk2: OLD_SCALE, walk8: OLD_SCALE, walkU: OLD_SCALE, walkD: OLD_SCALE, walkUD: OLD_SCALE, walkDD: OLD_SCALE,
   sprint: 1.34, chargeWalk: OLD_SCALE, charge: OLD_SCALE, thrust: OLD_SCALE, launcher: OLD_SCALE,
   rollUp: OLD_SCALE, rollDown: OLD_SCALE, kick: OLD_SCALE, shoulder: OLD_SCALE, wrath: OLD_SCALE,
   cast: OLD_SCALE, block: OLD_SCALE, hurt: OLD_SCALE, leapsmash: OLD_SCALE, air: OLD_SCALE,
@@ -129,7 +129,13 @@ export const ANIM_OVERRIDES = {
     // keys: where each pose sits in the cycle, from how far the planted foot has slid back, so
     // the foot on the ground stays put while he moves over it (view/MarchCycle.js);
     // sink: an eased weight drop on each footfall (view/SpriteFighterView.js).
-    walk: { needs: ['walk2'], frames: seq('walk2', [0, 1, 2, 3, 4, 6, 7, 8, 9, 10]), fps: 11, loop: true, march: true, stride: 120, sink: 2.2, keys: [0, 0.092, 0.189, 0.282, 0.38, 0.5, 0.561, 0.614, 0.768, 0.88] },
+    // (the strut, kept for reference: replaced by the 8-pose walk below)
+    // walk: { needs: ['walk2'], frames: seq('walk2', [0, 1, 2, 3, 4, 6, 7, 8, 9, 10]), fps: 11, loop: true, march: true, stride: 120, sink: 2.2, keys: [0, 0.092, 0.189, 0.282, 0.38, 0.5, 0.561, 0.614, 0.768, 0.88] },
+    // THE 8-POSE WALK (Nick 2026-12-20 spec, ChatGPT per-frame repaint of the strut: data/rurikIdle.js):
+    // contact, down, passing, up, then the same on the other leg, the far leg painted darker.
+    // Keys are the strut poses' own (each was repainted from strut pose 0,1,3,4,6,7,9,10), so
+    // the planted foot stays put at the same stride. Both swords have one (data/rurikIdle.js).
+    walk: { needs: ['walk8'], frames: seq('walk8', [0, 1, 2, 3, 4, 5, 6, 7]), fps: 10, loop: true, march: true, stride: 120, sink: 2.6, keys: [0, 0.092, 0.282, 0.38, 0.5, 0.561, 0.768, 0.88] },
     walkU: { needs: ['walkU'], frames: seq('walkU', [0, 1, 2, 3, 4, 5, 6, 7]), fps: 11, loop: true, march: true },
     walkD: { needs: ['walkD'], frames: seq('walkD', [0, 1, 2, 3, 4, 5, 6, 7]), fps: 11, loop: true, march: true },
     walkUD: { needs: ['walkUD'], frames: seq('walkUD', [0, 1, 2, 3, 4, 5, 6, 7, 8]), fps: 11, loop: true, march: true },
