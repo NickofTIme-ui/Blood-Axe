@@ -25,6 +25,7 @@ import { applyBurn, unBurn } from '../effects/Burn.js';
 
 // how much bigger the painted lying pose is drawn than the rest of his strips
 const LYING_GROW = 1.15;
+const FEAR_GROW = 1.12; // (fleeing and cowering poses)
 import { IMPALE, THROAT } from '../combat/Finisher.js';
 // yoked: past this much of the lift he's drawn with his painted overhead struggle, laid flat
 const GRAB_FLAT = 0.7; // (the shock of being seized holds for most of the hoist)
@@ -636,12 +637,15 @@ export class SpriteEnemyView {
     if (kneel && kneel.row < this.sheet.fh) { s.setCrop(0, 0, this.sheet.fw, kneel.row); this.cropped = true; }
     else if (this.cropped) { s.setCrop(); this.cropped = false; }
     let k = depthScale(f.z) / this.res * (f.stats?.size ?? 1); // (a boss can be drawn bigger: makeBoss)
-    // lying flat (dead, or knocked down), a man read smaller than he stands (Nick 2026-12-19:
-    // "increase the size a bit"): the painted lying pose is drawn bigger, from his anchor
-    if (A?.lying && this.lastRef === A.lying.frames[0]) {
-      this.lyingT = Math.min(1, (this.lyingT ?? 0) + 0.15); // (eased in over a few frames, no pop)
-      k *= 1 + (LYING_GROW - 1) * this.lyingT;
-    } else this.lyingT = 0;
+    // poses that read smaller than he stands get drawn a bit bigger, from his anchor (Nick
+    // 2026-12-19, "increase the size a bit"): lying flat (dead, or knocked down), and his
+    // fear poses (fleeing hurt, cowering: flee*/cower* strips). Eased, never a pop.
+    const strip = this.lastRef?.split(':')[0] ?? '';
+    const want = A?.lying && this.lastRef === A.lying.frames[0] ? LYING_GROW
+      : /^(flee|cower)/.test(strip) ? FEAR_GROW : 1;
+    this.growK = (this.growK ?? want) + (want - (this.growK ?? want)) * 0.2;
+    if (Math.abs(this.growK - want) < 0.002) this.growK = want;
+    k *= this.growK;
     s.setPosition(f.x + dx * f.facing, f.z - f.h + dy).setDepth(f.z);
     if(this.impaleRelease){
       const fade=Math.max(0,1-(tick-this.impaleRelease.tick)/10);
