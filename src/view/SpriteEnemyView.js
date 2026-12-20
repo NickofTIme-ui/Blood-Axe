@@ -796,7 +796,16 @@ export class SpriteEnemyView {
   prepareCut() {
     const ref = this.A.lying?.frames[0];
     this.cutLying = !!ref && this.lastRef === ref;
-    if (!this.cutLying) return;
+    if (!this.cutLying) {
+      // his hit and knocked-flying poses fling an arm up: cut from those, the half that
+      // lands on its back lies there with the arm sticking straight up (Nick 2026-12-19:
+      // "don't like the arm sticking up when they die"). Cut from his stance instead:
+      // arms down at his sides, so what's left of him lies flat.
+      const A = this.A;
+      const flung = [A?.hit?.frames[0], A?.air?.frames[0]].filter(Boolean);
+      if (A?.idle && flung.includes(this.lastRef)) this.setFrameRef(A.idle.frames[0]);
+      return;
+    }
     const f = this.f;
     const k = depthScale(f.z) / this.res * (f.stats?.size ?? 1);
     this.sprite.setVisible(true).setPosition(f.x, f.z - f.h).setScale(k * this.puppet.visFacing, k).setAngle(0).setAlpha(1);
