@@ -29,7 +29,19 @@ def hammer_mask(O, N):
     H, W = oa.shape; yy, xx = np.mgrid[0:H, 0:W]; Q = np.stack([xx - c[0], yy - c[1]], -1)
     t = Q @ v; dist = np.abs(Q @ nrm)
     near = dist < 10
-    tt = t[(ch2 | big) & near]
+    # (the haft's extent: walk out along the line from the main change while a warm
+    #  wood/bronze pixel sits on the line in either frame, gaps up to 6 px; so it stops
+    #  where the staff ends, not at blue robe or beard further down the same line)
+    warm = (((O[..., 0] > O[..., 2] + 12) & (oa > 0.5)) | ((N[..., 0] > N[..., 2] + 12) & (na > 0.5))) & (dist < 4)
+    tb = t[big & near]; lo, hi = (tb.min(), tb.max()) if len(tb) else (0, 0)
+    tw = np.round(t[warm]).astype(int); have = set(tw.tolist())
+    k = int(hi); gap = 0
+    while gap <= 6 and k < 800: k += 1; gap = 0 if k in have else gap + 1
+    hi = max(hi, k - gap)
+    k = int(lo); gap = 0
+    while gap <= 6 and k > -800: k -= 1; gap = 0 if k in have else gap + 1
+    lo = min(lo, k + gap)
+    tt = np.array([lo, hi])
     corridor = near & (t > tt.min() - 4) & (t < tt.max() + 4)
     seed = corridor | big
     # changes close to the staff (the hands on it, the head's flanges, old charms) belong
