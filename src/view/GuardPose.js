@@ -86,7 +86,7 @@ export function rimGlow(sprite, glow) {
   if (glow && glow.strength > 0.05) {
     if (!sprite.guardGlow) sprite.guardGlow = fx.addGlow(glow.color, 2, 0, false, 0.1, 10);
     sprite.guardGlow.color = glow.color;
-    sprite.guardGlow.outerStrength = glow.strength;
+    sprite.guardGlow.outerStrength = glow.strength * (V.glowScale ?? 1);
   } else if (sprite.guardGlow) {
     fx.remove(sprite.guardGlow);
     sprite.guardGlow = null;

@@ -129,10 +129,11 @@ export const GUARD = {
     wardCrack: 0xfff0c8,
     stun: 0xffd890,
     // particle counts and sizes (x1 = the old spark size)
-    blockSparks: 10, parrySparks: 26, breakShards: 10, arrowSplinters: 12, guardKickSparks: 20,
-    sparkScale: 1, dustScale: 1, ringScale: 1,
-    parryRing: { growTo: 3.4, ms: 260 },
-    clashStar: { size: 1.0, ms: 150 },
+    blockSparks: 6, parrySparks: 12, breakShards: 7, arrowSplinters: 10, guardKickSparks: 10,
+    sparkScale: 0.6, dustScale: 1, ringScale: 1,
+    glowScale: 0.35,     // the rim light round a hero (parry window, strain, riposte): kept faint
+    parryRing: { growTo: 2.4, ms: 220 },
+    clashStar: { size: 0.6, ms: 110 },
     riposteGlintEveryMs: 260,
     stunOrbit: { count: 3, rx: 22, ry: 7, speed: 0.12 },
   },
