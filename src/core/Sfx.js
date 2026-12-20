@@ -67,6 +67,11 @@ export const SFX = {
   second: 'assets/audio/sfx/combo-second.mp3',     // 2nd swing of the light combo (the return)
   finisher: 'assets/audio/sfx/combo-finisher.mp3', // 3rd swing of the light combo (the overhand)
   heavySwing: 'assets/audio/sfx/heavy-swing.mp3',  // heavy two-handed swing (on the button press)
+  // Graveoath's swing (Nick 2026-12-20): deep whoom + the edge's wind-cut + a gritty low tail,
+  // three takes (tools/sfx/make-graveoath-swoosh.py), under every greatsword swing
+  graveoath1: 'assets/audio/sfx/graveoath-swoosh-1.wav',
+  graveoath2: 'assets/audio/sfx/graveoath-swoosh-2.wav',
+  graveoath3: 'assets/audio/sfx/graveoath-swoosh-3.wav',
   // a man going over a cliff or into a pit (not into water): one picked at random per fall
   fallScream1: 'assets/audio/sfx/fall-scream-1.mp3',
   fallScream2: 'assets/audio/sfx/fall-scream-2.mp3',

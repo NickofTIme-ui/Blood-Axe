@@ -87,24 +87,29 @@ Object.assign(CHARACTER_STRIPS.ulricOath, {
 const seq = (strip, ids) => ids.map((i) => `${strip}:${i}`);
 
 // RURIK'S SIZE, POSE TO POSE (Nick 2026-12-07 "shrinks a little" standing, 2026-12-08
-// "shrinks when he runs too ... check all his potential shrinking moments"). His painted
-// swings (swingCrossV2/ReturnV2/ChopV2, and the V3 combo drawn at their size) came out bigger than every older sheet, which were
-// all compiled at one scale (tools/compile-hero-hd.mjs): so each older sheet is drawn 8%
-// bigger, from the feet (view/SpriteFighterView.js, eased across pose changes). The sprint
-// is folded forward and read smaller still beside his stance, so it gets a bit more.
+// "shrinks when he runs too", 2026-12-20 "again the sizing of rurik from standing idle to
+// swinging changes ... get everything tightened up"). One body size for every pose: the V3
+// combo's (rurikComboV3.js) and the repainted ready stance's (idleHD, rurikIdle.js), which
+// are drawn as they are. Measured 2026-12-20 by laying each family's coil/ready pose over
+// the sweep's first pose from the feet (heads, shoulders and stance width lined up): every
+// older sheet (one compile scale, tools/compile-hero-hd.mjs) x1.30, the V2 painted swings and
+// the grab/neck grip painted at their size x1.15. The sprint is folded forward and reads
+// smaller beside his stance, so it gets 3% more. Grown from the feet (view/SpriteFighterView.js,
+// eased across pose changes); the HD sheets are 2x, so even x1.34 draws at 0.67 of the
+// texture: no blur. Left at 1: V3, idleHD, the throat cut and the hold painted with the man in
+// it, the impale (lined up with the man). A sheet not listed (a new one) is drawn as it is:
+// lay it over swingSweepV3 pose 0 before adding it.
 // 'base' = the old main sheet (numbered frames) the old sword still uses for jumps, hits.
-// Left at 1: the painted swings (the size the rest is matched to), the grab and neck grip,
-// the throat cut and the hold painted with the man in it (already drawn at the swings' size,
-// and lined up with the man), the impale (lined up with the man on the blade). A sheet not
-// listed (a new one) is drawn as it is: measure it against swingCrossV2 before adding it.
-const OLD_SCALE = 1.08;
+const OLD_SCALE = 1.30;
+const V2_SCALE = 1.15;
 export const RURIK_SHEET_GROW = {
   base: OLD_SCALE,
   combo1: OLD_SCALE, combo2: OLD_SCALE, combo3: OLD_SCALE, slash: OLD_SCALE, cleave: OLD_SCALE,
   walk2: OLD_SCALE, walkU: OLD_SCALE, walkD: OLD_SCALE, walkUD: OLD_SCALE, walkDD: OLD_SCALE,
-  sprint: 1.12, chargeWalk: OLD_SCALE, charge: OLD_SCALE, thrust: OLD_SCALE, launcher: OLD_SCALE,
+  sprint: 1.34, chargeWalk: OLD_SCALE, charge: OLD_SCALE, thrust: OLD_SCALE, launcher: OLD_SCALE,
   rollUp: OLD_SCALE, rollDown: OLD_SCALE, kick: OLD_SCALE, shoulder: OLD_SCALE, wrath: OLD_SCALE,
   cast: OLD_SCALE, block: OLD_SCALE, hurt: OLD_SCALE, leapsmash: OLD_SCALE, air: OLD_SCALE,
+  swingCrossV2: V2_SCALE, swingReturnV2: V2_SCALE, swingChopV2: V2_SCALE, grab: V2_SCALE, neck: V2_SCALE,
 };
 
 export const ANIM_OVERRIDES = {
