@@ -1,0 +1,32 @@
+# Inputs for repainting Rurik's combo V3 swings with Graveoath (design 3): each frame of the
+# ulricOath swingCrossV2 / swingReturnV2 / swingChopV2 sheets with the master sword laid along
+# its old sword (guard on the old hilt, pointing at the old tip, a little longer), cropped
+# (98, 40, 500 square) and scaled to 1254 on white: what ChatGPT edits.
+import json, math
+from PIL import Image
+H = json.load(open('/tmp/hero_hd.json'))
+M = Image.open('art/greatsword/master-sword-hd.png').convert('RGBA')
+GX, GY, TX = 71, 38, 247
+CROP = (98, 40, 598, 540)
+plan = {}
+for name in ['swingCrossV2', 'swingReturnV2', 'swingChopV2']:
+    sh = next(s for s in H['sheets'] if s['key'] == 'ulricOath' and s['name'] == name)
+    sheet = Image.open(sh['file']).convert('RGBA')
+    for i, sw in enumerate(sh['swords']):
+        fr = sheet.crop(((i % sh['cols']) * sh['fw'], (i // sh['cols']) * sh['fh'], (i % sh['cols'] + 1) * sh['fw'], (i // sh['cols'] + 1) * sh['fh']))
+        hx, hy, tx, ty = sw['hilt']['x'], sw['hilt']['y'], sw['tip']['x'], sw['tip']['y']
+        L = math.hypot(tx - hx, ty - hy) * 1.12
+        ang = math.degrees(math.atan2(ty - hy, tx - hx))
+        k = L / (TX - GX)
+        m = M.resize((round(M.width * k), round(M.height * k)), Image.LANCZOS)
+        gx, gy = GX * k, GY * k
+        P = int(max(m.size) * 2.4)
+        cv = Image.new('RGBA', (P, P)); cv.alpha_composite(m, (round(P / 2 - gx), round(P / 2 - gy)))
+        cv = cv.rotate(-ang, resample=Image.BICUBIC, center=(P / 2, P / 2))
+        out = Image.new('RGBA', fr.size, (255, 255, 255, 255)); out.alpha_composite(fr)
+        out.alpha_composite(cv, (round(hx - P / 2), round(hy - P / 2))) if 0 else out.paste(cv, (round(hx - P / 2), round(hy - P / 2)), cv)
+        key = f'{name}-{i:02d}'
+        out.convert('RGB').crop(CROP).resize((1254, 1254), Image.LANCZOS).save(f'art/greatsword/combo-in/{key}.png')
+        plan[key] = {'sheet': name, 'frame': i, 'crop': CROP, 'hilt': [hx, hy], 'tip': [hx + L * math.cos(math.radians(ang)), hy + L * math.sin(math.radians(ang))]}
+json.dump(plan, open('art/greatsword/combo-in/plan.json', 'w'), indent=1)
+print(len(plan))
