@@ -15,7 +15,7 @@ from blade import blade_mask
 ROOT=os.path.abspath(os.path.join(HERE,'..','..','..'))
 def sheets():
     out=[]
-    for f,var in [('src/data/heroHdAssets.js','HERO_HD'),('src/data/rurikComboV3.js','RURIK_COMBO_V3_SHEETS')]:
+    for f,var in [('src/data/heroHdAssets.js','HERO_HD'),('src/data/rurikComboV3.js','RURIK_COMBO_V3_SHEETS'),('src/data/rurikIdle.js','RURIK_IDLE_SHEETS')]:
         t=open(os.path.join(ROOT,f)).read()
         m=re.search(r'export const '+var+r'\s*=\s*(.*?);\s*$',t,re.M|re.S); j=json.loads(m.group(1).split('\n')[0].rstrip(';'))
         out+= j['sheets'] if isinstance(j,dict) else j

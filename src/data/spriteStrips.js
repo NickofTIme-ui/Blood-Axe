@@ -186,6 +186,8 @@ ANIM_OVERRIDES.ulricOath = {
   // Firebolt: wind-up (draw back, coil), then the throw and the follow-through (SpriteFighterView
   // 'cast': two wind-up frames, then the rest across the recovery)
   cast: { needs: ['cast'], frames: seq('cast', [1, 2, 3, 4, 5]) },
+  // his ready stance repainted at the swings' size (Nick 2026-12-20 "tiny", "balloons": data/rurikIdle.js)
+  idle: { needs: ['idleHD'], frames: seq('idleHD', [0]), fps: 1, loop: true, breathe: true },
   jump: { needs: ['air'], rise: seq('air', [1]), fall: seq('air', [3]), crouch: seq('air', [0]), peak: seq('air', [2]) },
   airAttack: { needs: ['air'], phases: { startup: seq('air', [4, 5]), active: seq('air', [6]), recovery: seq('air', [7]) } },
   block: { needs: ['block'], frames: seq('block', [2]), fps: 1, loop: true, raise: seq('block', [1]), impact: seq('block', [3]) },
