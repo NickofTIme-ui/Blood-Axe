@@ -21,8 +21,13 @@ from scipy import ndimage
 lab, nl = ndimage.label(al < 0.5); sizes = ndimage.sum(np.ones_like(al), lab, range(1, nl + 1))
 edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])))
 keep = np.zeros(nl + 1, bool)
+oldBig = np.asarray(O_full.resize((S*2, S*2), Image.NEAREST)).astype(float)
+oldA = oldBig[..., 3] > 128
+solid = ndimage.mean((oldA & (oldBig[..., :3].min(-1) > 140)).astype(float), lab, range(1, nl + 1))  # old was pale and painted there too (beard, highlights)
 for i, sz in enumerate(sizes, 1):
-    if i not in edge and sz < 900: keep[i] = True
+    # (only where the old frame was painted there too: a gap that was background, say
+    #  between his raised arms where the old staff crossed, stays see-through)
+    if i not in edge and sz < 900 and solid[i - 1] > 0.3: keep[i] = True
 al = np.where(keep[lab], 1.0, al)
 rgb = np.where(al[..., None] > 0.05, (a - 255 * (1 - al[..., None])) / np.maximum(al[..., None], 0.05), a).clip(0, 255)
 raw = Image.fromarray(np.dstack([rgb, al * 255]).astype(np.uint8), 'RGBA').resize((S, S), Image.LANCZOS)
@@ -33,9 +38,9 @@ O = body(O_full); best = None
 def place(s, dx, dy):
     big = raw.resize((round(S*s), round(S*s)), Image.LANCZOS)
     fr = Image.new('RGBA', (S, S)); fr.paste(big, (round(S/2 - S/2*s + dx), round(S/2 - S/2*s + dy)), big); return fr
-for s in np.arange(0.95, 1.06, 0.01):
-    for dx in range(-12, 13, 2):
-        for dy in range(-12, 13, 2):
+for s in np.arange(0.98, 1.025, 0.01):
+    for dx in range(-4, 5, 2):
+        for dy in range(-4, 5, 2):
             B = body(place(s, dx, dy)); v = (O & B).sum() / max(1, (O | B).sum())
             if best is None or v > best[0]: best = (v, s, dx, dy)
 v, s, dx, dy = best
@@ -58,5 +63,11 @@ target = detail(O_full); bestim = fr
 for p in range(10, 140, 10):
     if detail(bestim) >= target * 0.99: break
     alpha = fr.split()[3]; bestim = fr.filter(ImageFilter.UnsharpMask(radius=1, percent=p, threshold=2)); bestim.putalpha(alpha)
+# keep his original painted body; take only the hammer and the hands on it from ChatGPT
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from blend import hammer_mask
+m = hammer_mask(np.array(O_full).astype(float), np.array(fr).astype(float))[..., None]
+res = np.array(O_full).astype(float) * (1 - m) + np.array(bestim).astype(float) * m
+bestim = Image.fromarray(res.clip(0, 255).astype(np.uint8), 'RGBA')
 bestim.save(out)
 print(f'{sheet}-{idx:02d} iou {v:.3f} scale {s:.2f} dx {dx} dy {dy} detail {detail(fr):.1f}->{detail(bestim):.1f} target {target:.1f}')
