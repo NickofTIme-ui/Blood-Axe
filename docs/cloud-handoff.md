@@ -6,6 +6,15 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 20 December 2026 (cloud, thread "Smash in dead enemies' heads"). Nick: "make this guy's head smashed in, more brutal".
+  SKULL CRUSHED (headPop) no longer pops the head off whole. On the 15 kinds with a painted kneel + EXECUTION_HEAD
+  outline, the blow drives him to his knees (SpriteEnemyView.crushKneel), his own head pixels are squashed into his
+  shoulders with a torn crater (meat, brain, skull splinters, blood down the face: effects/HeadCrush.js, code-only on
+  his painted pixels, same sharpness), he kneels ~1 s pumping blood then folds over limp and lies with it stove in
+  (Gore.crushKill, SpriteCut.crushOnto). Mage sentence headPop crushes the kneeling man the same way. Kinds without a
+  kneel: the head bursts into torn lumps of its own picture (Gore.burstHead, SpriteCut.burst). Bone-crack + crunch sfx
+  and camera punch. More skull crushes: blunt 4/7/9 (none 0.5), cleave high 2 / else 0.5, slash high+hard 1.5,
+  crush 3 (Fatality.js). Overhead chop still always halfV. Not checked in-game by Claude (Nick testing himself).
 - 18 December 2026 (cloud, thread "Fix dialogue text overflowing boxes"). Nick: "all the words dont fit the boxes ... KEEP IT SHARP".
   view/DialogueBox.js: one text size per box (full 13, compact 11; only past 5 / 4 rows a size smaller, never under
   12 / 10) and the box grows TALLER to fit instead of shrinking words to 9 px or spilling over the frame. The painted

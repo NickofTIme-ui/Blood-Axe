@@ -24,6 +24,7 @@ import { cutPlane, spritePoint, cutDistance } from './CutGeometry.js';
 import { FlexibleCut } from '../view/FlexibleCut.js';
 import { FleshChain } from './FleshChain.js';
 import { SplitSeam } from './SplitSeam.js';
+import { crushHeadPixels } from './HeadCrush.js';
 
 const GRAVITY = 1700;
 
@@ -617,6 +618,54 @@ export class SpriteCuts {
         vh = rand(160, 320);
       }
       this.launch(p, vx, vh, rand(-9, 9));
+      p.rest = thick * 0.45;
+      out.push(p);
+    }
+    return out;
+  }
+
+  // SKULL CRUSHED (effects/Gore.js crushKill): the head piece put back on the kneeling
+  // body's picture, caved in (effects/HeadCrush.js), along the hand-measured outline of his
+  // head in that kneel. Changes `lower`'s own texture; false if it couldn't.
+  crushOnto(lower, upper, outline) {
+    try {
+      const T = this.scene.textures;
+      if (!lower?.tex || !upper?.tex || !T.exists(lower.tex) || !T.exists(upper.tex)) return false;
+      const lc = T.get(lower.tex).getSourceImage(), uc = T.get(upper.tex).getSourceImage();
+      const W = lc.width, H = lc.height;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(lc, 0, 0); g.drawImage(uc, 0, 0);
+      const img = g.getImageData(0, 0, W, H);
+      if (!crushHeadPixels(img, outline, (Math.random() * 1e6) | 0)) return false;
+      const lg = lc.getContext('2d');
+      lg.clearRect(0, 0, W, H); lg.putImageData(img, 0, 0);
+      T.get(lower.tex).refresh();
+      lower.hull = null;
+      return true;
+    } catch { return false; }
+  }
+
+  // A cut piece (a head that bursts: effects/Gore.js burstHead) torn into about `n` lumps
+  // of its own picture, thrown up and out the way the blow went. Returns the lumps.
+  burst(piece, n, dir, dye = null) {
+    const T = this.scene.textures;
+    if (!piece?.tex || !T.exists(piece.tex)) return [];
+    const cells = this.tear(T.getFrame(piece.tex), n, { rough: 1.6, torn: 2, soot: false, crumble: 0.2, dim: 0.75 });
+    if (!cells?.length) return [];
+    const img = piece.img;
+    const out = [];
+    for (const c of cells) {
+      // (the piece's picture is the whole frame: from its pixels to the world, as it's drawn)
+      const lx = (c.cx - img.displayOriginX) * img.scaleX, ly = (c.cy - img.displayOriginY) * img.scaleY;
+      const cs = Math.cos(img.rotation), sn = Math.sin(img.rotation);
+      const x = img.x + lx * cs - ly * sn, y = img.y + lx * sn + ly * cs;
+      const im = this.scene.add.image(x, y, c.key).setOrigin(c.ox / c.w, c.oy / c.h).setScale(img.scaleX, img.scaleY).setRotation(img.rotation).setDepth(piece.z);
+      dyeImage(this.scene, im, dye);
+      const k = Math.abs(img.scaleY) || 1, thick = Math.min(c.w, c.h) * k;
+      const p = this.add({ img: im, tex: c.key, x, z: piece.z + rand(-4, 4), h: Math.max(thick, piece.z - y), mode: 'fly', rot: img.rotation, spin: 0, face: piece.face, k, dir,
+        edge: thick * 0.75, rest: thick * 0.45, bleed: Math.floor(rand(40, 90)), bleedDir: 1, pump: 0.45, age: 0, bandOff: { x: 0, y: 0 }, gib: true });
+      this.launch(p, dir * rand(40, 180) + rand(-80, 80), rand(260, 520), rand(-14, 14));
       p.rest = thick * 0.45;
       out.push(p);
     }

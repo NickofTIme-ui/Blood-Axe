@@ -309,6 +309,8 @@ export class Gore {
     // into fewer, bigger pieces, thrown the way the blow was going
     if (type === 'explode') return this.blowApart(view, e, { pieces: 9, power: 0.95, push: dir * 140 });
     if (e.sentence && cut === 'neck' && e.body) return this.sentenceCut(view, e, type, dir);
+    // SKULL CRUSHED: the head caved in where it sits, never popped off whole (Nick 2026-12-20)
+    if (type === 'headPop' && this.crushKill(view, e, dir)) return true;
     // a body cut through (waist, head to groin, the legs) comes apart in torn CHUNKS that
     // tumble and settle, not two long clean slices (Nick 2026-12-06; SpriteCut.chunk)
     if (['halfH', 'halfV', 'limbs'].includes(type) && this.chunkKill(type, view, e, dir)) return true;
@@ -321,7 +323,7 @@ export class Gore {
     view.cutAway = true;
     view.hideAll();
     if (type === 'decap') cuts.launch(upper, dir * rand(180, 420), rand(380, 520), dir * rand(9, 16));
-    else if (type === 'headPop') cuts.launch(upper, dir * rand(-40, 60), rand(620, 760), dir * rand(4, 9));
+    else if (type === 'headPop') this.burstHead(view, upper, dir); // (no painted kneel to crush him in: the head bursts)
     else if (type === 'halfH') cuts.launch(upper, dir * rand(160, 320), rand(260, 380), dir * rand(5, 9));
     else if (type === 'halfV') {
       const face=Math.sign(view.sprite.scaleX)||f.facing;
@@ -340,6 +342,55 @@ export class Gore {
     view.ragdollCut?.(type, upper, lower); // (what's left of him flops: view/Ragdoll.js)
     this.burst(f.x, f.z, mid, dir, Math.round(60 * this.amount), 1.6);
     return true;
+  }
+
+  // SKULL CRUSHED on a man with a painted kneel (Nick 2026-12-20: "make this guy's head
+  // smashed in, to make the game feel more brutal"): the blow hammers him down onto his
+  // knees with his skull caved in (effects/HeadCrush.js: his own painted head squashed into
+  // his shoulders, the crown torn open, brain and splinters of bone in it, blood running
+  // down his face). He kneels a long moment, the wound pumping, then folds over limp and
+  // lies there with his head stove in. Skull, brain and an eye are thrown out of it.
+  // False if he can't be crushed like that (no painted kneel, off the ground, lying).
+  crushKill(view, e, dir) {
+    const cuts = this.scene.cuts;
+    const outline = view.crushKneel?.();
+    if (!outline) return false;
+    const f = view.f;
+    const { upper, lower } = cuts.split(view, 'neck', dir);
+    view.cutAway = true;
+    view.hideAll();
+    // the head goes back on the kneeling body, caved in
+    if (!cuts.crushOnto(lower, upper, outline)) cuts.launch(upper, dir * rand(-15, 25), rand(660, 740), rand(-6, 6));
+    else { upper.img.setVisible(false); upper.age = (upper.life ?? 540) + 1; upper.bleed = 0; }
+    // (a beat longer on his knees than a beheaded man: the wreck of his head is the picture)
+    lower.stand = 58; lower.bleed = 360;
+    // what the blow drove out of it
+    const D = this.dismemberer;
+    const skin = f.stats.look?.skin;
+    D.skin = typeof skin === 'number' ? `#${skin.toString(16).padStart(6, '0')}` : (skin ?? '#b06a48');
+    const hx = f.x + dir * 4, hy = f.z - f.h - f.stats.body.h * 0.62;
+    D.bits(hx, hy, f.z, ['skullBit', 'skullBit', 'skullBit', 'meat2', 'meat1', 'eyeball', 'sinew'], 8, 0.75, dir);
+    for (let i = 0; i < 3; i++) this.burst(hx, f.z, f.z - hy, dir * (i - 1 || 1), Math.round(40 * this.amount), 1.3);
+    this.mist(hx, f.z, f.z - hy, 10);
+    // spattered on the ground in front of him
+    this.scene.time.delayedCall(260, () => {
+      if (!this.decalsLive) return;
+      for (let i = 0; i < 5; i++) this.splat(f.x + dir * rand(6, 60), f.z + rand(-5, 5), rand(1.4, 3.2), 0.75);
+    });
+    return true;
+  }
+
+  // SKULL CRUSHED on a man who can't be knelt (no painted kneel): his head bursts apart
+  // where it was, torn into lumps of his own picture, instead of flying off whole.
+  burstHead(view, upper, dir) {
+    const cuts = this.scene.cuts;
+    const f = view.f;
+    const parts = cuts.burst?.(upper, 5, dir, f.dye) ?? [];
+    if (!parts.length) { cuts.launch(upper, dir * rand(-40, 60), rand(620, 760), dir * rand(4, 9)); return; }
+    upper.img.setVisible(false); upper.age = (upper.life ?? 540) + 1; upper.bleed = 0;
+    const hy = f.z - f.h - f.stats.body.h * 0.85;
+    this.dismemberer.bits(f.x, hy, f.z, ['skullBit', 'skullBit', 'meat2', 'eyeball'], 5, 0.9, dir);
+    this.mist(f.x, f.z, f.z - hy, 8);
   }
 
   // Torn to chunks (cutSprite, and the war hounds: onKill): the pieces fly, the inside of
@@ -378,7 +429,14 @@ export class Gore {
     view.hideAll();
     const face = upper.face;
     const head = type === 'headPop' ? 'pop' : e.head;
-    if (head === 'roll') { cuts.launch(upper, -dir * rand(80, 120), rand(220, 280), -dir * rand(4, 7)); upper.roll = 0.975; } // (back to the executioner's feet)
+    // the Mage's staff on a kneeling man: his skull caved in where he kneels (crushKill)
+    const outline = type === 'headPop' ? view.crushOutline?.() : null;
+    if (outline && cuts.crushOnto(lower, upper, outline)) {
+      upper.img.setVisible(false); upper.age = (upper.life ?? 540) + 1; upper.bleed = 0;
+      const hy = f.z - f.h - f.stats.body.h * 0.62;
+      this.dismemberer.bits(f.x, hy, f.z, ['skullBit', 'skullBit', 'meat2', 'eyeball', 'sinew'], 6, 0.7, dir);
+      this.mist(f.x, f.z, f.z - hy, 8);
+    } else if (head === 'roll') { cuts.launch(upper, -dir * rand(80, 120), rand(220, 280), -dir * rand(4, 7)); upper.roll = 0.975; } // (back to the executioner's feet)
     else if (head === 'pop') cuts.launch(upper, dir * rand(-15, 25), rand(660, 740), rand(-6, 6));
     else if (head === 'drop') { cuts.launch(upper, face * rand(25, 45), rand(70, 120), face * rand(2, 3.5)); upper.roll = 0.93; } // (tips off in front of his knees)
     else if (head === 'skid') { cuts.launch(upper, dir * rand(360, 440), rand(110, 160), dir * rand(12, 18)); upper.roll = 0.985; }

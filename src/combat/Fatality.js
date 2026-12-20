@@ -6,7 +6,7 @@
 //   cleave   heavy blade        -> cut in half at the waist
 //   chop     overhead blade     -> split down the middle
 //   pierce   stabs, knives      -> limbs, the odd head
-//   blunt    staffs, maces      -> heads burst
+//   blunt    staffs, maces      -> skulls caved in (SKULL CRUSHED: effects/HeadCrush.js)
 //   fire / crush / explosive    -> blown to pieces
 //
 // "Hard enough" = power. Weak finishing blows lop off a limb; strong ones cut people
@@ -53,7 +53,7 @@ export function chooseFatality({ cut = 'slash', damage = 10, overkill = 0, count
     case 'crush':
       add('explode', hard ? 8 : 3);
       add('limbs', 2);
-      add('headPop', cut === 'crush' ? 2 : 0);
+      add('headPop', cut === 'crush' ? 3 : 0);
       break;
     case 'chop':
       // An overhead blade travels down the body, never across its waist/neck.
@@ -64,12 +64,14 @@ export function chooseFatality({ cut = 'slash', damage = 10, overkill = 0, count
       add('decap', high ? 6 : 2.5);
       add('limbs', 2);
       add('halfV', brutal ? 4 : hard ? 3 : 1.5);
+      add('headPop', high ? 2 : 0.5); // (the heavy blade's flat caves his skull in: Nick 2026-12-20 "more brutal")
       break;
     case 'slash':
       add('decap', high ? 8 : 4);
       add('limbs', 3);
       add('halfH', brutal ? 4 : hard ? 2.5 : 0.5);
       add('halfV', brutal ? 2.5 : hard ? 1.5 : 0.6);
+      add('headPop', high && hard ? 1.5 : 0);
       break;
     case 'pierce':
       add('limbs', 3);
@@ -77,10 +79,10 @@ export function chooseFatality({ cut = 'slash', damage = 10, overkill = 0, count
       add('none', 1.5);
       break;
     case 'blunt':
-      add('headPop', brutal ? 7 : hard ? 5 : 2.5);
+      add('headPop', brutal ? 9 : hard ? 7 : 4);
       add('limbs', 2);
       add('explode', brutal ? 2 : 0);
-      add('none', 1);
+      add('none', 0.5);
       break;
     default:
       add('none', 3);

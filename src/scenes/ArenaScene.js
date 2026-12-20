@@ -790,7 +790,7 @@ export class ArenaScene extends Phaser.Scene {
     const label = FATALITY_LABELS[e.fatality];
     if (label && !e.sentence) this.popup(e.defender.x, e.z - e.defender.stats.body.h - 40, label, '#ff2a1a', 26); // (a sentence says its own word)
     const cam = this.cameras.main;
-    if (['halfH', 'halfV', 'explode', 'decap'].includes(e.fatality)) {
+    if (['halfH', 'halfV', 'explode', 'decap', 'headPop'].includes(e.fatality)) {
       cam.zoomTo(this.baseZoom * 1.07, 90, 'Quad.easeOut', true);
       this.time.delayedCall(260, () => cam.zoomTo(this.baseZoom, 380, 'Quad.easeInOut', true));
     }
@@ -800,6 +800,11 @@ export class ArenaScene extends Phaser.Scene {
     if (e.fatality === 'halfV') playSfx(this, 'splitGore', { volume: 0.85, spread: 80, minGapMs: 60 }); // split top to bottom: the guts too
     if (e.fatality === 'decap') playSfx(this, [['headOff', 1], ['limbOff', 1]], { volume: 0.9, spread: 80, minGapMs: 60 });
     if (e.fatality === 'limbs') playSfx(this, 'limbOff', { volume: 0.9, spread: 80, minGapMs: 60 });
+    if (e.fatality === 'headPop') { // a skull caved in: the crack of bone and the wet crunch under it
+      playSfx(this, 'dkBone', { volume: 0.95, spread: 60, minGapMs: 60 });
+      playSfx(this, 'impaleKick', { volume: 0.8, spread: 80, minGapMs: 60 });
+      this.fx?.shake?.(5, 10);
+    }
   }
 
   // ------------------------------------------------------------ the stage

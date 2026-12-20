@@ -18,6 +18,7 @@ import { drawSmear, smearSparks } from './Smear.js';
 import { ImpaledRig } from './ImpaledRig.js';
 import { Ragdoll } from './Ragdoll.js';
 import { depthScale } from './depths.js';
+import { EXECUTION_HEAD } from '../data/ragdollGear.js';
 import { hangSprite } from './SnareHang.js';
 import { Heading, headingAnim } from './Heading.js';
 import { applyBurn, unBurn } from '../effects/Burn.js';
@@ -758,6 +759,31 @@ export class SpriteEnemyView {
       // hanging off the standing picture would be a second pair)
       this.scene.cuts?.dropLoose(piece);
     }
+  }
+
+  // SKULL CRUSHED (effects/Gore.js crushKill): the blow drives him down onto his knees in
+  // his painted kneel, the one with his head outlined (data/ragdollGear.js EXECUTION_HEAD),
+  // so the head can be caved in exactly where it is. False if he has no such kneel, or
+  // isn't on the ground, or is lying: then his head is burst off instead.
+  crushKneel() {
+    const f = this.f;
+    const id = this.sheet?.key?.replace(/^enemy-/, '');
+    const outlines = EXECUTION_HEAD[id];
+    if (!outlines || !this.A?.kneel || this.cutLying || Math.abs(f.h - (f.floor ?? 0)) > 6) return null;
+    const refs = ['kneel:1', 'kneel:2'].filter((r) => outlines[r]);
+    if (!refs.length) return null;
+    const ref = refs[Math.floor(Math.random() * refs.length)];
+    this.setFrameRef(ref);
+    const k = depthScale(f.z) / this.res * (f.stats?.size ?? 1);
+    if (this.cropped) { this.sprite.setCrop(); this.cropped = false; }
+    this.sprite.setVisible(true).setPosition(f.x, f.z - f.h).setScale(k * this.puppet.visFacing, k).setAngle(0).setAlpha(1);
+    this.kneelCut = { sink: 0, row: this.sheet.fh };
+    return outlines[ref];
+  }
+
+  // The outline of his head in the kneel he's in now, if it was measured (sentences).
+  crushOutline() {
+    return this.kneelCut ? EXECUTION_HEAD[this.sheet?.key?.replace(/^enemy-/, '')]?.[this.lastRef] ?? null : null;
   }
 
   // A blow is about to cut him up (effects/Gore.js cutSprite): lying in his painted
