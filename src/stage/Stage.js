@@ -204,7 +204,7 @@ const GRIEF = { damage: 1.3, speed: 1.2 };
 
 // Footprints of the solid things in the street (half width, half depth, height): the
 // breakables by kind, the painted clutter by kind (its half width a share of its drawn w).
-const SOLID_PROPS = { barrel: 0.42, crate: 0.46, urn: 0.42, chest: 0.46, bell: 0.3, lamppost: 0.3, haycart: 0.42, fence: 0.48, stall: 0.48, trestle: 0.48, rack: 0.46, handcart: 0.44, pine: 0.4 }; // (pine: Gallows Wood's, standing; Nick 2026-11-15: you walked through them)
+const SOLID_PROPS = { barrel: 0.42, crate: 0.46, urn: 0.42, chest: 0.46, bell: 0.3, lamppost: 0.3, haycart: 0.42, fence: 0.48, stall: 0.48, trestle: 0.48, rack: 0.46, handcart: 0.44, pine: 0.4 }; // (pine: Gallows Wood's; its own trunk/stump box, Stage.pineFoot. Nick 2026-11-15/2026-12-20: you walked through them)
 const SOLID_DEPTH = 9; // px each side of a prop's foot line
 const SOLID_DEEP = { haycart: 16, stall: 14, handcart: 14, trestle: 12 }; // (a cart is deeper than a barrel)
 // SMASHING THINGS (Nick, 2026-11-02: "if a guy gets knocked flying into barrels it all
@@ -229,6 +229,10 @@ const LAMP = { fall: 30, reach: 150, oil: 260, oilW: 76, oilD: 30, cart: 720 };
 // the lane; Nick 2026-12-16: "no roll", so they only crack and burst.)
 const TUMBLE = { off: 3.2, shake: 1.6 };
 const DECOR_FOOT = { signpost: { w: 0.18, d: 6, h: 140 }, lantern: { w: 0.18, d: 6, h: 140 }, debris: { w: 0.36, d: 10, h: 40 }, debris2: { w: 0.36, d: 10, h: 40 } };
+// the notched pine's trunk/stump footprint (Stage.pineFoot): px from its foot either side
+// (front: the side the notch faces, the way it falls), each side of its foot line, and the
+// stump's height once the trunk's down
+const PINE_STUMP = { front: 53, back: 40, d: 14, h: 118 };
 const SOLID_EDGE = 6; // how close a man gets to one (px)
 
 export class Stage {
@@ -1407,6 +1411,7 @@ export class Stage {
   // A prop knocked flying, broken, or hung on the back wall isn't one.
   solidAt(x, z, h) {
     for (const pr of this.props) {
+      if (pr.kind === 'pine') { const r = this.pineFoot(pr, x, z, h); if (r) return r; continue; }
       const k = SOLID_PROPS[pr.kind];
       if (!k || pr.broken || pr.fly || pr.lift || pr.escaped || pr.fall || pr.tumble) continue;
       const y = pr.y ?? 0;
@@ -1418,6 +1423,23 @@ export class Stage {
       if (h >= d.top - STEP) continue;
       if (Math.abs(x - d.x) < d.hw + SOLID_EDGE && Math.abs(z - d.z) < d.hd + SOLID_EDGE) return { soft: true, x0: d.x - d.hw, x1: d.x + d.hw, z0: d.z - d.hd, z1: d.z + d.hd };
     }
+    return null;
+  }
+
+  // Gallows Wood's notched pine: its trunk standing, and once it's chopped, its stump (roots and
+  // the foot of the trunk, up to the notch) still stands where it was. Nick, 2026-12-20: "you can
+  // walk through the tree" (the stump). The box is the painted trunk's width just above the
+  // roots (view/WoodTrapsView.js: trap_pine_stump at 430/720, mirrored when it falls right),
+  // not the old narrow 22px one; too tall to step over, a jump clears it.
+  pineFoot(pr, x, z, h) {
+    if (pr.fly || pr.lift || pr.escaped) return null;
+    const y = pr.y ?? 0;
+    const top = pr.broken ? PINE_STUMP.h : pr.h;
+    if (h >= y + top - STEP || h + 60 < y) return null;
+    const flip = (pr.fellDir ?? 1) > 0;
+    const x0 = pr.x - (flip ? PINE_STUMP.back : PINE_STUMP.front); const x1 = pr.x + (flip ? PINE_STUMP.front : PINE_STUMP.back);
+    const z0 = pr.z - PINE_STUMP.d; const z1 = pr.z + PINE_STUMP.d;
+    if (x > x0 - SOLID_EDGE && x < x1 + SOLID_EDGE && z > z0 - SOLID_EDGE && z < z1 + SOLID_EDGE) return { soft: true, prop: pr, x0, x1, z0, z1 };
     return null;
   }
 

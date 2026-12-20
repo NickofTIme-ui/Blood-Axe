@@ -3666,6 +3666,28 @@ test('wood traps: the notched pine is no bridge till it is chopped down; it crus
   assert(!e.alive || e.health <= 0, 'the man under it is crushed');
 });
 
+test('wood traps: the notched pine\'s stump stays solid once it is chopped (Nick 2026-12-20: "you can walk through the tree")', () => {
+  for (const k of [0, 1]) {
+    const pines = woodSetup(0, { x: 300, z: 470 }).st.props.filter((q) => q.kind === 'pine');
+    const pr = pines[k];
+    if (!pr) continue;
+    const sec = pr.section ?? 0;
+    for (const side of [-1, 1]) {
+      const { p, st, c, run } = woodSetup(sec, { x: pr.x + side * 130, z: pr.z });
+      const pine = st.props.find((q) => q.kind === 'pine' && q.x === pr.x);
+      st.breakProp(pine, pine.fellDir ?? 1);
+      run(TRAPS.pine.fall + 4);
+      assert(st.solidAt(pine.x, pine.z, 0)?.prop === pine, 'the stump is solid where it stands');
+      p.x = pine.x + side * 130; p.z = pine.z; p.vx = 0;
+      c.hold = side < 0 ? { right: true } : { left: true };
+      run(120);
+      const past = side < 0 ? p.x > pine.x - 30 : p.x < pine.x + 30;
+      assert(!past || Math.abs(p.z - pine.z) >= 14, `walking into it a hero edges round it, not through it (pine ${k}, from the ${side < 0 ? 'left' : 'right'}: at ${Math.round(p.x - pine.x)}, ${Math.round(p.z - pine.z)})`);
+      assert(!st.solidAt(pine.x, pine.z, 130), 'a jump clears it');
+    }
+  }
+});
+
 test('wood traps: a snare holds a hero till he mashes free, and springs only once', () => {
   const t = STAGE_WOOD.traps.find((q) => q.type === 'snare');
   const { p, st, c, run } = woodSetup(1, { x: t.x, z: t.z });

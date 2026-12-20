@@ -6,6 +6,11 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 20 December 2026 (cloud, thread "Make the felled pine stump solid"). Nick: "you can walk through the tree" (Gallows Wood
+  notched pine's stump). Once chopped, a pine prop was `broken` so Stage.solidAt let everyone through its stump. Now
+  Stage.pineFoot gives both notched pines (stream x700, convoy x6980) a solid box standing and chopped: the painted
+  trunk's width (53 px on the notch side, 40 behind, 14 deep), stump 118 tall (a jump clears it). Walkers edge round
+  it like other props. New logic test; Nick said push without running npm test.
 - 20 December 2026 (cloud, thread "Smash in dead enemies' heads"). Nick: "make this guy's head smashed in, more brutal".
   SKULL CRUSHED (headPop) no longer pops the head off whole. On the 15 kinds with a painted kneel + EXECUTION_HEAD
   outline, the blow drives him to his knees (SpriteEnemyView.crushKneel), his own head pixels are squashed into his
