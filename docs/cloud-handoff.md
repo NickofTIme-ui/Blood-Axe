@@ -6,6 +6,11 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 20 December 2026 (cloud, thread "Strengthen the Mage's force push"). Nick: "mages force push basic needs to be
+  stronger, also the delay between force pushes needs to be shortened". characters.js mage kit.force: tap push damage
+  7 -> 12, reach 190 -> 225, cone 70 -> 80 deg, throw 640/260 -> 840/310, brute shove 260 -> 400 (stagger 34 -> 40),
+  cooldown 90 -> 45 frames (1.5 s -> 0.75 s). Full-charge multipliers trimmed a touch (2.2/1.6/1.3 -> 2.0/1.45/1.25)
+  so the held push still stands out without going absurd. Brutes (160+ health) still only stagger on a tap.
 - 20 December 2026 (cloud, thread "Make the felled pine stump solid"). Nick: "you can walk through the tree" (Gallows Wood
   notched pine's stump). Once chopped, a pine prop was `broken` so Stage.solidAt let everyone through its stump. Now
   Stage.pineFoot gives both notched pines (stream x700, convoy x6980) a solid box standing and chopped: the painted
