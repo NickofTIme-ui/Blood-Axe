@@ -28,6 +28,10 @@ const ADD = () => Phaser.BlendModes.ADD;
 export const MAGE_SOUNDS = {
   staffSwing: [['swingAlt', { volume: 0.45, pitch: -350 }]],
   staffImpact: [['kick', { volume: 0.55, pitch: 250 }]],
+  // the STORM HAMMER (Nick 2026-12-20: "a badass Lightning staff hammer, a magical blunt
+  // weapon"): iron meeting a man, a deep thud under it and a crack of thunder
+  hammerImpact: [['kick', { volume: 0.8, pitch: -350 }], ['guardThud', { volume: 0.55, pitch: -500, minGapMs: 60 }], ['elecThunder', { volume: 0.22, pitch: 500, minGapMs: 120 }]],
+  hammerBig: [['kick', { volume: 1, pitch: -900 }], ['dkBone', { volume: 0.45, pitch: -200, minGapMs: 120 }], ['elecThunder', { volume: 0.45, pitch: 100, minGapMs: 200 }]],
   staffBlock: [['block', { volume: 0.7, pitch: -450 }]],
   magicBlock: [['block', { volume: 0.5, pitch: 900 }], [REC.mageSpell, { volume: 0.35, pitch: 300 }]],
   boltCharge: [['fireWhoosh', { volume: 0.25, pitch: 900 }], [REC.mageSpell, { volume: 0.4, minGapMs: 200 }]], // force blast / rupture build-up (not electric)
@@ -129,9 +133,11 @@ export class MageFX {
       if (STAFF_FX.includes(fx)) {
         // every staff blow lands with a crackle: the man jolts, sparks of the lantern's fire
         // and the staff's blue light burst off him, little arcs lick over him
-        this.sound(fx === 'jab' ? 'jab' : 'staffImpact', e.attacker);
+        const big = fx === 'pulse' || fx === 'vault' || fx === 'thunderStaff' || fx === 'updraft';
+        this.sound(big ? 'hammerBig' : 'hammerImpact', e.attacker);
         this.sound('staffShock', e.attacker);
-        this.staffShock(e, fx === 'pulse' || fx === 'vault' || fx === 'thunderStaff' ? 1.6 : 1);
+        this.staffShock(e, big ? 1.6 : 1);
+        this.hammerCrack(e, big);
         if (fx === 'pulse') this.pulse(e.attacker.x + e.attacker.facing * 60, e.attacker.z, 2, 0xb8a8ff, 80);
         if (fx === 'thunderStaff') this.thunderStaff(e);
       }
@@ -218,6 +224,20 @@ export class MageFX {
     this.paint('magezap', e.x, e.z - e.h, { h: 70 * power, depth: e.z + 2.5, fps: 34, from: 1, rot: rand(0, Math.PI * 2) });
     const fl = this.scene.add.image(e.x, e.z - e.h, 'soft').setTint(0x9ab8ff).setBlendMode(ADD()).setScale(0.4 * power).setDepth(e.z + 2);
     this.scene.tweens.add({ targets: fl, scale: 0.9 * power, alpha: 0, duration: 130, onComplete: () => fl.destroy() });
+  }
+
+  // The storm hammer's head landing: the storm crystal in it discharges into the man (a
+  // forked bolt from the head to him), a white crack of light at the contact and a ring
+  // of sparks thrown off the iron. Heavier blows shake the screen.
+  hammerCrack(e, big) {
+    const a = e.attacker; const d = e.defender;
+    const tip = this.staffTip(a);
+    const hit = { x: e.x, y: e.z - e.h };
+    this.bolt(tip, hit, d.z, big, big ? 0.6 : 0.4);
+    if (big) this.bolt({ x: tip.x, y: tip.y - 6 }, { x: hit.x + rand(-18, 18), y: hit.y + rand(-14, 14) }, d.z, false, 0.35);
+    this.flashAt(hit, 0xe8f0ff, big ? 22 : 15);
+    this.scene.gore.spark(e.x, e.z, e.h, 0xe0e8ff, big ? 12 : 6);
+    this.scene.fx?.shake(big ? 6 : 2.5, big ? 10 : 6);
   }
 
   // Y, Y, X: the lightning comes down through the staff onto him.

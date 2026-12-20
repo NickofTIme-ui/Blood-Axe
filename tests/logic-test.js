@@ -1398,13 +1398,13 @@ test('mage: Y, Y, then X brings the lightning down through the staff (Thunder St
   assert(['knockdown', 'getup'].includes(t.es[0].state), `floored (${t.es[0].state})`);
 });
 
-test('mage: tap forward + X is the lantern jab: long reach, draws blood', () => {
+test('mage: tap forward + X is the hammer ram: long reach, the iron face caves him in', () => {
   const t = mageSetup({ script: { 1: ['right', 'attack'] }, hold: (n) => (n < 3 ? { right: true } : {}), foes: [[715]] });
   const states = new Set(); let cut = null;
   t.world.events.on('hit', (e) => { cut = e.move.cut; });
   for (let i = 0; i < 20; i++) { t.world.tick(); states.add(t.p.state); }
   assert(states.has('jab'), `jab (${[...states]})`);
-  assert(cut === 'pierce', `it pierces (${cut})`);
+  assert(cut === 'blunt', `the hammer's face: blunt (${cut})`);
   const plain = mageSetup({ script: { 1: ['attack'] }, foes: [[680]] });
   plain.run(3);
   assert(plain.p.state === 'light1', `no flick: the normal swing (${plain.p.state})`);

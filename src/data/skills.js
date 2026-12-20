@@ -216,7 +216,7 @@ SKILL_TREES.mage = {
         },
         {
           id: 'stoneSpikes', name: 'Stone Spikes', cost: 4, tier: 2, req: ['liveWire'], kind: 'active',
-          text: 'NEW MOVE: D-pad DOWN (H). The staff into the floor, and a line of stone spikes bursts out along the ground ahead, throwing every man it reaches into the air. 30 mana. Also out of your combo.',
+          text: 'NEW MOVE: D-pad DOWN (H). The hammer into the floor, and a line of stone spikes bursts out along the ground ahead, throwing every man it reaches into the air. 30 mana. Also out of your combo.',
           apply(s) {
             s.skills.stoneSpikes = true;
             for (const k of ['light1', 'light2', 'light3', 'jab', 'twirlEnd']) {

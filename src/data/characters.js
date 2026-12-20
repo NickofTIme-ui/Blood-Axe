@@ -235,7 +235,7 @@ export const CHARACTERS = {
     id: 'mage',
     name: 'Oryn',
     className: 'Mage',
-    description: 'War sorcerer. Floats, blinks, chains lightning through crowds and splits the field with barriers. Frail up close.',
+    description: 'War sorcerer with a storm hammer. Floats, blinks, chains lightning through crowds and splits the field with barriers. Frail up close.',
     archetype: 'mage', // (view, sounds and finishers pick his own versions by this)
     // a beaten boss's sentence (stage/Sentence.js): no blade, so the staff's spinning slam,
     // full on the skull
@@ -271,15 +271,17 @@ export const CHARACTERS = {
     charge: { holdFrames: 14, fullFrames: 30, minLevel: 0.4 },
 
     moves: {
-      // the staff, as a real weapon: two-handed, long reach, blunt
-      // Every staff blow crackles: a blue-violet arc off the lantern (smear, palette
+      // the STORM HAMMER (Nick 2026-12-20): a long staff with an iron war-hammer head round
+      // a caged storm crystal. Two-handed, long reach, blunt, and heavier than the old staff:
+      // each blow holds a beat longer on contact and shakes a little more.
+      // Every hammer blow crackles: a blue-violet arc off the crystal (smear, palette
       // 'arcane'), a shock through the man it lands on, and a STATIC mark (`static`:
       // marks added; combat/Mage.js) that his chain lightning sets off.
       light1: { // fast horizontal strike
         cut: 'blunt', fx: 'staff', static: 1,
         startup: 5, active: 3, recovery: 11,
-        damage: 8, hitstun: 22, hitstop: 7, shake: 2,
-        knockback: { x: 150, y: 0 }, guardDamage: 9, lunge: 60,
+        damage: 9, hitstun: 22, hitstop: 9, shake: 3,
+        knockback: { x: 170, y: 0 }, guardDamage: 11, lunge: 60,
         hitbox: { x: 6, y: 34, w: 84, h: 44 },
         smear: { arc: [-60, 40], r: 84, cx: 0, cy: 70, w: 26, palette: 'arcane' },
         chains: [
@@ -291,8 +293,8 @@ export const CHARACTERS = {
       light2: { // reverse sweep
         cut: 'blunt', fx: 'staff', static: 1,
         startup: 5, active: 3, recovery: 12,
-        damage: 9, hitstun: 22, hitstop: 8, shake: 3,
-        knockback: { x: 170, y: 0 }, guardDamage: 10, lunge: 60,
+        damage: 10, hitstun: 22, hitstop: 10, shake: 4,
+        knockback: { x: 190, y: 0 }, guardDamage: 12, lunge: 60,
         hitbox: { x: 6, y: 26, w: 86, h: 52 },
         smear: { arc: [70, -50], r: 84, cx: 0, cy: 66, w: 26, palette: 'arcane' },
         chains: [
@@ -332,8 +334,8 @@ export const CHARACTERS = {
       light3: {
         cut: 'blunt', fx: 'pulse', static: 2, bowl: true,
         startup: 10, active: 4, recovery: 20,
-        damage: 15, hitstun: 26, hitstop: 12, shake: 7,
-        knockback: { x: 520, y: 320 }, knockdown: true, guardDamage: 20, lunge: 90,
+        damage: 17, hitstun: 26, hitstop: 14, shake: 9,
+        knockback: { x: 560, y: 340 }, knockdown: true, guardDamage: 26, lunge: 90,
         hitbox: { x: 0, y: 0, w: 100, h: 70, depth: 30 },
         smear: { arc: [-150, 80], r: 92, cx: 4, cy: 74, w: 34, heavy: true, palette: 'arcane' },
         cancels: [{ from: 16, to: 34, into: ['dodge', 'kick', 'magic'] }],
@@ -357,18 +359,18 @@ export const CHARACTERS = {
         hitbox: { x: 0, y: 0, w: 0, h: 0 },
         cancels: [{ from: 18, to: 31, into: ['dodge', 'attack', 'block'] }],
       },
-      air: { // a downward staff chop out of the levitation
+      air: { // a downward hammer chop out of the levitation
         cut: 'blunt', fx: 'staff', static: 1,
         smear: { arc: [-120, 90], r: 80, cx: 4, cy: 64, w: 28, palette: 'arcane' },
         startup: 4, active: 12, recovery: 0,
-        damage: 9, hitstun: 20, hitstop: 5, shake: 1,
+        damage: 10, hitstun: 20, hitstop: 7, shake: 2,
         knockback: { x: 130, y: 0 }, guardDamage: 9,
         hitbox: { x: 0, y: -10, w: 70, h: 60 },
       },
-      // TAP FORWARD + X: the LANTERN JAB. The spiked iron cage on the staff's head driven
-      // into him like a spear: long reach, it draws blood, and it pins him in place.
+      // TAP FORWARD + X: the HAMMER RAM (was the lantern jab). The hammer's iron face driven
+      // straight into him: long reach, it caves him in, and it pins him in place.
       jab: {
-        cut: 'pierce', fx: 'jab', static: 1,
+        cut: 'blunt', fx: 'jab', static: 1,
         startup: 6, active: 3, recovery: 15,
         damage: 12, hitstun: 30, hitstop: 9, shake: 3,
         knockback: { x: 90, y: 0 }, guardDamage: 14, lunge: 150,

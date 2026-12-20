@@ -68,10 +68,10 @@ export const LESSONS = {
   // ORYN (characters.js mage)
   mage: [
     MOVE,
-    { id: 'combo', name: 'STAFF COMBO', keys: ['attack', 'attack', 'attack'], done: { moves: ['light3'] } },
-    { id: 'bolt', name: 'CHAIN LIGHTNING', keys: ['heavy'], hint: 'Hit him with the staff first', done: { moves: ['bolt'] } },
-    { id: 'thunder', name: 'THUNDER STAFF', keys: ['heavy', 'heavy', 'attack'], done: { moves: ['thunder'] } },
-    { id: 'twirl', name: 'STAFF TWIRL', keys: ['hold:attack'], hint: 'Arrows glance off it', done: { moves: ['twirl'] } },
+    { id: 'combo', name: 'HAMMER COMBO', keys: ['attack', 'attack', 'attack'], done: { moves: ['light3'] } },
+    { id: 'bolt', name: 'CHAIN LIGHTNING', keys: ['heavy'], hint: 'Hit him with the hammer first', done: { moves: ['bolt'] } },
+    { id: 'thunder', name: 'THUNDER HAMMER', keys: ['heavy', 'heavy', 'attack'], done: { moves: ['thunder'] } },
+    { id: 'twirl', name: 'HAMMER TWIRL', keys: ['hold:attack'], hint: 'Arrows glance off it', done: { moves: ['twirl'] } },
     { id: 'force', name: 'FORCE BLAST', keys: ['kick'], hint: 'Hold it for a stronger push', done: { moves: ['force'] } },
     { id: 'blink', name: 'BLINK', keys: ['dodge'], done: { moves: ['blink'] } },
     BLOCK,
