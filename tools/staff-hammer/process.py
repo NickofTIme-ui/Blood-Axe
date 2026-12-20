@@ -7,13 +7,23 @@ import sys, numpy as np
 from PIL import Image, ImageFilter
 src, sheet, idx, out = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
 S = 480
-orig = Image.open(f'assets/sprites/heroes-hd/oryn-mage-{sheet}.png').convert('RGBA').crop((idx*416, 0, idx*416+416, 480))
+import os
+orig = Image.open(os.environ.get('ORYN_OLD') or f'assets/sprites/heroes-hd/oryn-mage-{sheet}.png').convert('RGBA').crop((idx*416, 0, idx*416+416, 480))
 O_full = Image.new('RGBA', (S, S)); O_full.alpha_composite(orig, (32, 0))
 g = Image.open(src).convert('RGB')
 if len(sys.argv) > 5:
     q = int(sys.argv[5]); W, H = g.size; g = g.crop(((q % 2) * W // 2, (q // 2) * H // 2, (q % 2 + 1) * W // 2, (q // 2 + 1) * H // 2))
 g = g.resize((S*2, S*2), Image.LANCZOS)
 a = np.array(g).astype(np.float32); d = 255 - a.min(2); al = np.clip((d - 10) / 30, 0, 1)
+# white bits INSIDE him (beard, highlights) are not background: near-white pockets that don't
+# reach the edge and are small stay solid (big enclosed pockets are real gaps, e.g. arm/body)
+from scipy import ndimage
+lab, nl = ndimage.label(al < 0.5); sizes = ndimage.sum(np.ones_like(al), lab, range(1, nl + 1))
+edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])))
+keep = np.zeros(nl + 1, bool)
+for i, sz in enumerate(sizes, 1):
+    if i not in edge and sz < 900: keep[i] = True
+al = np.where(keep[lab], 1.0, al)
 rgb = np.where(al[..., None] > 0.05, (a - 255 * (1 - al[..., None])) / np.maximum(al[..., None], 0.05), a).clip(0, 255)
 raw = Image.fromarray(np.dstack([rgb, al * 255]).astype(np.uint8), 'RGBA').resize((S, S), Image.LANCZOS)
 def body(im):
