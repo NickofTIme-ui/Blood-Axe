@@ -2854,3 +2854,4 @@ Nick: "when someone's burnt they just look DIM, it's a horrible feature".
 - applyBurn/unBurn: unBurn puts the normal pipeline back (hit flash on a burning man, Ragdoll tint-fill). Canvas renderer: old tint, darker stops.
 - Comparison: /mnt/project-files/burnt-look/burnt-before-after.jpg.
 - Follow-up (2026-12-19, Nick "when they die they don't stay burnt", a burnt grunt's body turned back green): burnt remains now keep the burn. Burning.inherit copies a man's burn onto his left-behind corpse (SpriteCut.addCorpse), every half/piece a kill cuts him into (SpriteCut split/shatter/chunk -> add) and his doll chunks (Dismember.run -> add); jointed ragdoll halves draw charred too. Burnt bodies no longer fade out early: they linger like any corpse.
+- Lying pose drawn 15% bigger (SpriteEnemyView LYING_GROW, eased in), Nick 2026-12-19 "increase the size a bit" (dead bodies looked small). Corpse copies keep it.

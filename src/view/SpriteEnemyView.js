@@ -22,6 +22,9 @@ import { EXECUTION_HEAD } from '../data/ragdollGear.js';
 import { hangSprite } from './SnareHang.js';
 import { Heading, headingAnim } from './Heading.js';
 import { applyBurn, unBurn } from '../effects/Burn.js';
+
+// how much bigger the painted lying pose is drawn than the rest of his strips
+const LYING_GROW = 1.15;
 import { IMPALE, THROAT } from '../combat/Finisher.js';
 // yoked: past this much of the lift he's drawn with his painted overhead struggle, laid flat
 const GRAB_FLAT = 0.7; // (the shock of being seized holds for most of the hoist)
@@ -632,7 +635,13 @@ export class SpriteEnemyView {
     this.kneelCut = kneel; // (effects/SpriteCut.js cuts him where he kneels)
     if (kneel && kneel.row < this.sheet.fh) { s.setCrop(0, 0, this.sheet.fw, kneel.row); this.cropped = true; }
     else if (this.cropped) { s.setCrop(); this.cropped = false; }
-    const k = depthScale(f.z) / this.res * (f.stats?.size ?? 1); // (a boss can be drawn bigger: makeBoss)
+    let k = depthScale(f.z) / this.res * (f.stats?.size ?? 1); // (a boss can be drawn bigger: makeBoss)
+    // lying flat (dead, or knocked down), a man read smaller than he stands (Nick 2026-12-19:
+    // "increase the size a bit"): the painted lying pose is drawn bigger, from his anchor
+    if (A?.lying && this.lastRef === A.lying.frames[0]) {
+      this.lyingT = Math.min(1, (this.lyingT ?? 0) + 0.15); // (eased in over a few frames, no pop)
+      k *= 1 + (LYING_GROW - 1) * this.lyingT;
+    } else this.lyingT = 0;
     s.setPosition(f.x + dx * f.facing, f.z - f.h + dy).setDepth(f.z);
     if(this.impaleRelease){
       const fade=Math.max(0,1-(tick-this.impaleRelease.tick)/10);
