@@ -2862,3 +2862,7 @@ Nick: "when someone's burnt they just look DIM, it's a horrible feature".
 - Lying pose drawn 15% bigger (SpriteEnemyView LYING_GROW, eased in), Nick 2026-12-19 "increase the size a bit" (dead bodies looked small). Corpse copies keep it.
 - No arm sticking up on dead halves (Nick 2026-12-19): SpriteEnemyView.prepareCut swaps the hit / knocked-flying frame (arm flung up) for his stance frame before a kill cuts him, so the half that lands on its back lies flat.
 - Fleeing/cowering (hurt runner) poses drawn 12% bigger (SpriteEnemyView FEAR_GROW; one eased growK for lying + fear), Nick 2026-12-19 screenshot of a one-armed grunt running: "increase size a bit in this state".
+
+## Rurik's greatsword idle repainted (2026-12-20, ON MAIN f3c8168)
+- Nick: "he's tiny ... his swing balloons his size". The old ulricOath idle (combo1 pose 0, upscaled 416x480 art) was ~24% smaller than the V3 swings. ChatGPT repainted the same pose at full detail on the swings' 696x600 canvas (feet 348,462): assets/sprites/heroes-hd/rurik-ulricOath-idleHD.png, registered in src/data/rurikIdle.js, used by ANIM_OVERRIDES.ulricOath.idle, no grow factor. Inputs + raw: art/idle/. Old-sword (ulric) idle unchanged.
+- bake-blade-fire.py now also reads rurikIdle.js; re-run it after any ulricOath sheet change.
