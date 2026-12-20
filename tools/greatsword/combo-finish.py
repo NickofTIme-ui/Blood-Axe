@@ -17,7 +17,7 @@ class _MB: pass
 mb = _MB(); _ns = {}
 exec(open('tools/greatsword/match-blade.py').read().split('if __name__')[0], _ns); mb.match = _ns['match']
 swords = {}
-for name in ['swingSweepV3', 'swingBackV3', 'swingFinishV3']:
+for name in (sys.argv[1:] or ['swingSweepV3', 'swingBackV3', 'swingFinishV3']):
     sh = next(s for s in H['sheets'] if s['key'] == 'ulricOath' and s['name'] == name)
     path = sh['file']; W, Hh, cols = sh['fw'], sh['fh'], sh['cols']
     sheet = Image.open(path).convert('RGBA'); out = sheet.copy(); sw = []
@@ -38,4 +38,4 @@ for name in ['swingSweepV3', 'swingBackV3', 'swingFinishV3']:
         print('  blade match', round(v, 2), [round(hx), round(hy), round(tx), round(ty)])
         sw.append({'hilt': {'x': round(hx, 1), 'y': round(hy, 1)}, 'tip': {'x': round(tx, 1), 'y': round(ty, 1)}} if v > 0.35 else {'hilt': {'x': plan[key]['hilt'][0], 'y': plan[key]['hilt'][1]}, 'tip': {'x': round(plan[key]['tip'][0], 1), 'y': round(plan[key]['tip'][1], 1)}})
     out.save(path, optimize=True); swords[name] = sw
-json.dump(swords, open('/tmp/sw/combo-swords.json', 'w'))
+json.dump(swords, open('/tmp/sw/combo-swords-' + '-'.join(swords) + '.json', 'w'))
