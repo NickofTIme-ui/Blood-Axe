@@ -1,0 +1,7 @@
+Use image generation directly (no code, no cropping) and return the WHOLE frame as ONE image.
+Image 1 is one animation frame of Oryn, the storm mage from my 2D pixel-art brawler. Image 2 is his NEW weapon, a lightning staff-hammer.
+Edit image 1: replace his old lantern staff (the twisted wooden staff with the spiked blue lantern-cage on top) with the staff-hammer from image 2.
+- The new haft follows exactly the same line, angle and position as the old staff. The hammer head (iron faces, caged blue storm crystal, violet lightning arcs) sits where the old lantern was, turned to match that angle; the bronze butt spike sits where the old staff's lower end was. Same overall length as the old staff.
+- His hands stay exactly where they are and grip the new haft naturally, fingers wrapped round it. No extra hands or arms.
+- Remove every trace of the old lantern cage, its chains and dangling charms from the staff. (The small lanterns on his belt stay.)
+- Everything else stays IDENTICAL: pose, face, beard, hood, robes, boots, belt, size and framing. Same detailed painted pixel-art style, same crisp sharpness, plain flat white background, same canvas size.
