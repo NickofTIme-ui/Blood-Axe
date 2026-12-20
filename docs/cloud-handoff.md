@@ -6,6 +6,11 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 20 December 2026 (cloud, thread "Strengthen the Mage's force push"). Nick: "mages force push basic needs to be
+  stronger, also the delay between force pushes needs to be shortened". characters.js mage kit.force: tap push damage
+  7 -> 12, reach 190 -> 225, cone 70 -> 80 deg, throw 640/260 -> 840/310, brute shove 260 -> 400 (stagger 34 -> 40),
+  cooldown 90 -> 45 frames (1.5 s -> 0.75 s). Full-charge multipliers trimmed a touch (2.2/1.6/1.3 -> 2.0/1.45/1.25)
+  so the held push still stands out without going absurd. Brutes (160+ health) still only stagger on a tap.
 - 20 December 2026 (cloud, thread "Make the felled pine stump solid"). Nick: "you can walk through the tree" (Gallows Wood
   notched pine's stump). Once chopped, a pine prop was `broken` so Stage.solidAt let everyone through its stump. Now
   Stage.pineFoot gives both notched pines (stream x700, convoy x6980) a solid box standing and chopped: the painted
@@ -2868,6 +2873,7 @@ Nick: "i want the Mage to get a badass Lightning staff hammer a magical blunt we
 - Art: all 188 Oryn poses (29 heroes-hd/oryn-mage-*.png sheets) repainted by ChatGPT, 4 poses per image (tools/staff-hammer/make-grids.py -> art/staff-hammer/grid-in/, runner tools/staff-hammer-runner.js, prompt art/staff-hammer/prompt.txt). tools/staff-hammer/finalize.py keys + aligns each pose and keeps his ORIGINAL painted body: only the hammer and the hands on it come from ChatGPT (blend.py: changed pixels near a RANSAC-fitted haft line). Old sheets in art/staff-hammer/old/. Same 416x480 cells, so heroHdAssets needs nothing.
 - tools/staff-hammer/tips.py -> src/data/orynHammerTips.js: the crystal's spot in every pose; StripHeroView.staffTip uses it, so chain lightning, charge orbs and hit cracks come out of the hammer head.
 - Feel (data/characters.js mage moves): staff blows hit a little harder with longer hitstop/shake; the lantern jab is now the HAMMER RAM (cut blunt, so skull crushes). effects/MageFX.js: hammerImpact/hammerBig sounds (thud + thunder), hammerCrack (bolt from the head into the man, flash, sparks, shake), hammerIdle (small arcs licking off the head). Tutorial: HAMMER COMBO / THUNDER HAMMER / HAMMER TWIRL.
+- Lightning FX (Nick "lighting effects needs to be improved use gpt"): 4 ChatGPT sheets (art/hammer-fx/raw, prompts.json) cut by tools/hammer-fx/cut-glow.py + cut-bolts.py into FX strips hammerzap (hit burst), hammerslam (heavy blows, floor), hammercrackle (idle arcs round the crystal), hammerbolts (blue-violet bolts; MageFX.bolt takes a sheet key). All drawn additively.
 
 ## Rurik's greatsword idle repainted (2026-12-20, ON MAIN f3c8168)
 - Nick: "he's tiny ... his swing balloons his size". The old ulricOath idle (combo1 pose 0, upscaled 416x480 art) was ~24% smaller than the V3 swings. ChatGPT repainted the same pose at full detail on the swings' 696x600 canvas (feet 348,462): assets/sprites/heroes-hd/rurik-ulricOath-idleHD.png, registered in src/data/rurikIdle.js, used by ANIM_OVERRIDES.ulricOath.idle, no grow factor. Inputs + raw: art/idle/. Old-sword (ulric) idle unchanged.
