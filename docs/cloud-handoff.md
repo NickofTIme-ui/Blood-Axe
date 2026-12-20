@@ -2866,3 +2866,10 @@ Nick: "when someone's burnt they just look DIM, it's a horrible feature".
 ## Rurik's greatsword idle repainted (2026-12-20, ON MAIN f3c8168)
 - Nick: "he's tiny ... his swing balloons his size". The old ulricOath idle (combo1 pose 0, upscaled 416x480 art) was ~24% smaller than the V3 swings. ChatGPT repainted the same pose at full detail on the swings' 696x600 canvas (feet 348,462): assets/sprites/heroes-hd/rurik-ulricOath-idleHD.png, registered in src/data/rurikIdle.js, used by ANIM_OVERRIDES.ulricOath.idle, no grow factor. Inputs + raw: art/idle/. Old-sword (ulric) idle unchanged.
 - bake-blade-fire.py now also reads rurikIdle.js; re-run it after any ulricOath sheet change.
+
+## Street shouts are comic-book words, no parchment boxes (2026-12-20, not on itch)
+Nick (well screenshot, "MAMA!" / "LAST CHANCE!" plates): "the text boxes ... really block the action ... comic book style words not text box ... emote what's happening ... ........ HHEEEELP!!! being animated and starting with the H then going through the words".
+- view/ShoutPlate.js rewritten (same API, so every caller changed at once: NpcView field shouts/help cries, WellRescueView, MillRescueView, StableMasterView). No plate: each letter is its own Text in the Bangers comic font (assets/fonts/Bangers.woff2, OFL, @font-face in index.html, preloaded in fonts.js), thick ink outline + hard drop shadow + gradient fill, drawn at 2x render resolution so the pop stays sharp.
+- Letters pop in one at a time, big to small with overshoot, each cocked at its own angle. Mood read from the words (shoutMood): panic (help/mama/please... : "....." lead-in dots, cry word stretched + 1.4x bigger "HHEEEELP!!!", pale yellow, trembling), threat (red-ink callers: fire-to-blood, slams in, leans, shakes), alarm (other '!' lines: hot yellow, bobbing), talk (no '!': smaller cream words easing in word by word).
+- HUD avoidance / two-shouts-don't-overlap placement kept from the old plate.
+- Preview shots: /mnt/project-files/comic-shouts/ (harness over the well scene; full game boot OOMs in the cloud).
