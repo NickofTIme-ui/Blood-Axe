@@ -995,6 +995,21 @@ export class TerrainView {
     const key = artKey('mine', 'planks_rotten');
     const depth = yTop1 - yTop0;
     const w = x1 - x0;
+    // ONE painted rotten deck (assets/env/mine/duckboard_1/3.png, ChatGPT 2026-12-20): the
+    // slices of pit-prop timber below read as the same plank stamped over and over (Nick's
+    // inconsistency sweep, 2026-12-18)
+    const deck = artKey('mine', b.x0 % 2 ? 'duckboard_3' : 'duckboard_1');
+    if (this.scene.textures.exists(deck)) {
+      v.arts ??= [];
+      const img = v.arts[0] ??= this.scene.add.image(0, 0, deck).setOrigin(0.5, 0);
+      const k = this.mine ? 1 : 0.8; // (cooler and darker away from the mine's torches)
+      const c = Phaser.Display.Color.GetColor(Math.round(245 * k), Math.round(212 * k), Math.round(170 * k)); // (in the torchlight)
+      img.setTexture(deck).setPosition((x0 + x1) / 2, yTop0 - depth * 0.06).setDisplaySize(w * 1.1, depth * 1.2)
+        .setFlipX(!!(b.x0 % 3 === 0)).setTint(c).setDepth(b.z0 - 0.5).setVisible(true); // (behind whoever stands on it)
+      for (let i = 1; i < v.arts.length; i++) v.arts[i].setVisible(false);
+      top.setVisible(false);
+      front.clear().setVisible(false);
+    } else {
     // short lengths of the squared pit-prop timber (timber_bridge.png, cropped) laid side by side
     // across the gap, back to front like a duckboard, a shade greener and darker than the
     // river's sound timber: rotten (one length per 22 of depth, the back ones darker)
@@ -1021,12 +1036,13 @@ export class TerrainView {
     for (let i = rows; i < v.arts.length; i++) v.arts[i].setVisible(false);
     top.setVisible(false);
     front.clear().setVisible(false);
+    }
     // (the mine: torchlight caught along the boards' front edge, where you land)
     if (this.mine) {
       v.lip ??= this.scene.add.graphics();
       v.lip.clear().setDepth(b.z1 + 0.62).setVisible(true).setBlendMode(Phaser.BlendModes.ADD);
       raggedLine(v.lip, x0 + 2, x1 - 2, yTop1 - 2, 0xd08a40, 0.55, 2, b.x0 + 3);
-      v.lip.fillStyle(0xb06a28, 0.16).fillRect(x0 + 2, yTop0 + 2, w - 4, depth - 4);
+      if (!this.scene.textures.exists(deck)) v.lip.fillStyle(0xb06a28, 0.16).fillRect(x0 + 2, yTop0 + 2, w - 4, depth - 4);
     }
     const pk = artKey('mine', 'timber_bridge');
     if (b.top > 0 && this.scene.textures.exists(pk)) {

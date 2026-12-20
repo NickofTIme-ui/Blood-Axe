@@ -2863,8 +2863,21 @@ Nick: "when someone's burnt they just look DIM, it's a horrible feature".
 - No arm sticking up on dead halves (Nick 2026-12-19): SpriteEnemyView.prepareCut swaps the hit / knocked-flying frame (arm flung up) for his stance frame before a kill cuts him, so the half that lands on its back lies flat.
 - Fleeing/cowering (hurt runner) poses drawn 12% bigger (SpriteEnemyView FEAR_GROW; one eased growK for lying + fear), Nick 2026-12-19 screenshot of a one-armed grunt running: "increase size a bit in this state".
 
-## Oryn's storm hammer (2026-12-20, branch claude/project-thread-jzohb8, not on itch)
+## Oryn's storm hammer (2026-12-20, ON MAIN, not on itch)
 Nick: "i want the Mage to get a badass Lightning staff hammer a magical blunt weapon". He picked design 1 of four (iron hammer head round a caged blue storm crystal, violet arcs; /mnt/project-files/mage-staff-hammer/).
 - Art: all 188 Oryn poses (29 heroes-hd/oryn-mage-*.png sheets) repainted by ChatGPT, 4 poses per image (tools/staff-hammer/make-grids.py -> art/staff-hammer/grid-in/, runner tools/staff-hammer-runner.js, prompt art/staff-hammer/prompt.txt). tools/staff-hammer/finalize.py keys + aligns each pose and keeps his ORIGINAL painted body: only the hammer and the hands on it come from ChatGPT (blend.py: changed pixels near a RANSAC-fitted haft line). Old sheets in art/staff-hammer/old/. Same 416x480 cells, so heroHdAssets needs nothing.
 - tools/staff-hammer/tips.py -> src/data/orynHammerTips.js: the crystal's spot in every pose; StripHeroView.staffTip uses it, so chain lightning, charge orbs and hit cracks come out of the hammer head.
 - Feel (data/characters.js mage moves): staff blows hit a little harder with longer hitstop/shake; the lantern jab is now the HAMMER RAM (cut blunt, so skull crushes). effects/MageFX.js: hammerImpact/hammerBig sounds (thud + thunder), hammerCrack (bolt from the head into the man, flash, sparks, shake), hammerIdle (small arcs licking off the head). Tutorial: HAMMER COMBO / THUNDER HAMMER / HAMMER TWIRL.
+
+## Rurik's greatsword idle repainted (2026-12-20, ON MAIN f3c8168)
+- Nick: "he's tiny ... his swing balloons his size". The old ulricOath idle (combo1 pose 0, upscaled 416x480 art) was ~24% smaller than the V3 swings. ChatGPT repainted the same pose at full detail on the swings' 696x600 canvas (feet 348,462): assets/sprites/heroes-hd/rurik-ulricOath-idleHD.png, registered in src/data/rurikIdle.js, used by ANIM_OVERRIDES.ulricOath.idle, no grow factor. Inputs + raw: art/idle/. Old-sword (ulric) idle unchanged.
+- bake-blade-fire.py now also reads rurikIdle.js; re-run it after any ulricOath sheet change.
+
+## Street shouts are comic-book words, no parchment boxes (2026-12-20, not on itch)
+Nick (well screenshot, "MAMA!" / "LAST CHANCE!" plates): "the text boxes ... really block the action ... comic book style words not text box ... emote what's happening ... ........ HHEEEELP!!! being animated and starting with the H then going through the words".
+- view/ShoutPlate.js rewritten (same API, so every caller changed at once: NpcView field shouts/help cries, WellRescueView, MillRescueView, StableMasterView). No plate: each letter is its own Text in the Bangers comic font (assets/fonts/Bangers.woff2, OFL, @font-face in index.html, preloaded in fonts.js), thick ink outline + hard drop shadow + gradient fill, drawn at 2x render resolution so the pop stays sharp.
+- Letters pop in one at a time, big to small with overshoot, each cocked at its own angle. Mood read from the words (shoutMood): panic (help/mama/please... : "....." lead-in dots, cry word stretched + 1.4x bigger "HHEEEELP!!!", pale yellow, trembling), threat (red-ink callers: fire-to-blood, slams in, leans, shakes), alarm (other '!' lines: hot yellow, bobbing), talk (no '!': smaller cream words easing in word by word).
+- HUD avoidance / two-shouts-don't-overlap placement kept from the old plate.
+- Preview shots: /mnt/project-files/comic-shouts/ (harness over the well scene; full game boot OOMs in the cloud).
+
+- 20 December 2026 (cloud, thread "Tailor the story and fix inconsistencies"): greatsword combo V3 (ulricOath) repainted by ChatGPT with full-size Graveoath (tools/greatsword/combo-inputs.py + combo-finish.py, frames in art/greatsword/combo-out), new blade landmarks in src/data/rurikComboV3.js, blade fire re-baked (incl. idleHD). Mine plank platforms draw one painted duckboard deck (assets/env/mine/duckboard_1/3, tools/cut-duckboards.py). Soft big enemies still need a ChatGPT repaint (ESRGAN gave no gain).
