@@ -18,7 +18,7 @@ for name in ['swingSweepV3', 'swingBackV3', 'swingFinishV3']:
     for i, sw in enumerate(sh['swords']):
         fr = sheet.crop(((i % sh['cols']) * sh['fw'], (i // sh['cols']) * sh['fh'], (i % sh['cols'] + 1) * sh['fw'], (i // sh['cols'] + 1) * sh['fh']))
         hx, hy, tx, ty = sw['hilt']['x'], sw['hilt']['y'], sw['tip']['x'], sw['tip']['y']
-        L = min(FULL, math.hypot(tx - hx, ty - hy) * FULL / OLD)  # Graveoath's real size (Nick 2026-12-20: "the sword is small")
+        L = min(FULL, max(FULL * 0.85, math.hypot(tx - hx, ty - hy) * FULL / OLD))  # (never a short blade: Nick, "small in the first frame and last")  # Graveoath's real size (Nick 2026-12-20: "the sword is small")
         ang = math.degrees(math.atan2(ty - hy, tx - hx))
         # (a blade pointed at the viewer is short in the picture: shortened along its length
         # only, as wide as a blade side-on, so it reads foreshortened and not a toy sword)
