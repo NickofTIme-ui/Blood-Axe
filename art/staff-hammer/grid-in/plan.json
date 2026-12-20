@@ -1,0 +1,470 @@
+{
+"air-g0": {
+"sheet": "air",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"air-g1": {
+"sheet": "air",
+"frames": [
+4,
+5
+]
+},
+"blink-g0": {
+"sheet": "blink",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"blink-g1": {
+"sheet": "blink",
+"frames": [
+4,
+5
+]
+},
+"block-g0": {
+"sheet": "block",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"block-g1": {
+"sheet": "block",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"bolt-g0": {
+"sheet": "bolt",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"bolt-g1": {
+"sheet": "bolt",
+"frames": [
+4,
+5
+]
+},
+"combo1-g0": {
+"sheet": "combo1",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"combo1-g1": {
+"sheet": "combo1",
+"frames": [
+4
+]
+},
+"combo2-g0": {
+"sheet": "combo2",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"combo2-g1": {
+"sheet": "combo2",
+"frames": [
+4
+]
+},
+"combo3-g0": {
+"sheet": "combo3",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"combo3-g1": {
+"sheet": "combo3",
+"frames": [
+4
+]
+},
+"dash-g0": {
+"sheet": "dash",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"dash-g1": {
+"sheet": "dash",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"finEmbers-g0": {
+"sheet": "finEmbers",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"finEmbers-g1": {
+"sheet": "finEmbers",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"finRupture-g0": {
+"sheet": "finRupture",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"finRupture-g1": {
+"sheet": "finRupture",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"finSpires-g0": {
+"sheet": "finSpires",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"finSpires-g1": {
+"sheet": "finSpires",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"finStorm-g0": {
+"sheet": "finStorm",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"finStorm-g1": {
+"sheet": "finStorm",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"force-g0": {
+"sheet": "force",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"force-g1": {
+"sheet": "force",
+"frames": [
+4
+]
+},
+"grab-g0": {
+"sheet": "grab",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"grab-g1": {
+"sheet": "grab",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"hover-g0": {
+"sheet": "hover",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"hover-g1": {
+"sheet": "hover",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"hoverD-g0": {
+"sheet": "hoverD",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"hoverD-g1": {
+"sheet": "hoverD",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"hoverU-g0": {
+"sheet": "hoverU",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"hoverU-g1": {
+"sheet": "hoverU",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"idle-g0": {
+"sheet": "idle",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"idle-g1": {
+"sheet": "idle",
+"frames": [
+4,
+5
+]
+},
+"jab-g0": {
+"sheet": "jab",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"jab-g1": {
+"sheet": "jab",
+"frames": [
+4,
+5
+]
+},
+"levitate-g0": {
+"sheet": "levitate",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"meteor-g0": {
+"sheet": "meteor",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"react-g0": {
+"sheet": "react",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"react-g1": {
+"sheet": "react",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"skyfall-g0": {
+"sheet": "skyfall",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"skyfall-g1": {
+"sheet": "skyfall",
+"frames": [
+4,
+5
+]
+},
+"spikes-g0": {
+"sheet": "spikes",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"spikes-g1": {
+"sheet": "spikes",
+"frames": [
+4,
+5
+]
+},
+"thunder-g0": {
+"sheet": "thunder",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"thunder-g1": {
+"sheet": "thunder",
+"frames": [
+4,
+5
+]
+},
+"twirl-g0": {
+"sheet": "twirl",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"twirl-g1": {
+"sheet": "twirl",
+"frames": [
+4,
+5
+]
+},
+"updraft-g0": {
+"sheet": "updraft",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"updraft-g1": {
+"sheet": "updraft",
+"frames": [
+4,
+5
+]
+},
+"vault-g0": {
+"sheet": "vault",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"vault-g1": {
+"sheet": "vault",
+"frames": [
+4,
+5
+]
+},
+"ward-g0": {
+"sheet": "ward",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"ward-g1": {
+"sheet": "ward",
+"frames": [
+4,
+5
+]
+}
+}

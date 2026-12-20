@@ -13,7 +13,7 @@ window.__run=async()=>{
    for(let tries=0;tries<5;tries++){const nc=[...document.querySelectorAll('button,a')].find(e=>(e.getAttribute('aria-label')||e.innerText||'').trim()==='New chat'); if(nc) nc.click(); await sl(3500); if(location.pathname==='/'&&![...document.querySelectorAll('main img')].length) break;}
    if(location.pathname!=='/') throw 'nonew';
    const seen=new Set([...document.querySelectorAll('main img')].map(x=>x.src));
-   const f1=await load(base+'in/'+k+'.png?v='+(window.__v||1),'frame.png'), f2=await load(base+(window.__master||'master-1-raw.png')+'?v=1','hammer.png');
+   const f1=await load(base+(window.__dir||'in/')+k+'.png?v='+(window.__v||1),'frame.png'), f2=await load(base+(window.__master||'master-1-raw.png')+'?v=1','hammer.png');
    const ins=[...document.querySelectorAll('input[type=file]')].filter(x=>(x.accept||'').includes('image')&&x.multiple);const t=ins[ins.length-1];
    const dt=new DataTransfer();dt.items.add(f1);dt.items.add(f2);t.files=dt.files;t.dispatchEvent(new Event('change',{bubbles:true}));
    await sl(8000);
