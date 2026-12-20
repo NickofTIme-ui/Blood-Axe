@@ -1,15 +1,16 @@
 # Inputs for repainting Rurik's combo V3 swings with Graveoath (design 3): each frame of the
-# ulricOath swingCrossV2 / swingReturnV2 / swingChopV2 sheets with the master sword laid along
+# ulricOath swingSweepV3 / swingBackV3 / swingFinishV3 sheets (the live combo) with the master sword laid along
 # its old sword (guard on the old hilt, pointing at the old tip, a little longer), cropped
 # (98, 40, 500 square) and scaled to 1254 on white: what ChatGPT edits.
 import json, math
 from PIL import Image
-H = json.load(open('/tmp/hero_hd.json'))
+H = {'sheets': json.load(open('/tmp/v3.json'))}  # node: RURIK_COMBO_V3_SHEETS of src/data/rurikComboV3.js
 M = Image.open('art/greatsword/master-sword-hd.png').convert('RGBA')
 GX, GY, TX = 71, 38, 247
 CROP = (98, 40, 598, 540)
 plan = {}
-for name in ['swingCrossV2', 'swingReturnV2', 'swingChopV2']:
+K0 = 0.78  # a side-on blade's scale (the long-blade poses: ~150 px guard to tip)
+for name in ['swingSweepV3', 'swingBackV3', 'swingFinishV3']:
     sh = next(s for s in H['sheets'] if s['key'] == 'ulricOath' and s['name'] == name)
     sheet = Image.open(sh['file']).convert('RGBA')
     for i, sw in enumerate(sh['swords']):
@@ -17,9 +18,11 @@ for name in ['swingCrossV2', 'swingReturnV2', 'swingChopV2']:
         hx, hy, tx, ty = sw['hilt']['x'], sw['hilt']['y'], sw['tip']['x'], sw['tip']['y']
         L = math.hypot(tx - hx, ty - hy) * 1.12
         ang = math.degrees(math.atan2(ty - hy, tx - hx))
-        k = L / (TX - GX)
-        m = M.resize((round(M.width * k), round(M.height * k)), Image.LANCZOS)
-        gx, gy = GX * k, GY * k
+        # (a blade pointed at the viewer is short in the picture: shortened along its length
+        # only, as wide as a blade side-on, so it reads foreshortened and not a toy sword)
+        k = L / (TX - GX); kw = max(k, K0)
+        m = M.resize((round(M.width * k), round(M.height * kw)), Image.LANCZOS)
+        gx, gy = GX * k, GY * kw
         P = int(max(m.size) * 2.4)
         cv = Image.new('RGBA', (P, P)); cv.alpha_composite(m, (round(P / 2 - gx), round(P / 2 - gy)))
         cv = cv.rotate(-ang, resample=Image.BICUBIC, center=(P / 2, P / 2))
