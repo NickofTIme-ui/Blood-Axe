@@ -1,7 +1,7 @@
 // HUDScene.js — Everything drawn on top of the arena, kept OFF the action:
 //
 //   top-left       the hero's knight-armour health / stamina / magic bars (view/hudArt.js)
-//   top-centre     the call-out banner (WAVE 2, DECAPITATED!, STRIKE! x3, GUARD BREAK...)
+//   top-centre     the call-out banner (WAVE 2, GO, SAVED, boss names: view/CalloutBanner.js)
 //   top-right      the combo counter and style rank
 //   bottom strip   name + health of every enemy currently on screen
 //
@@ -23,20 +23,13 @@ import { StyleMeter } from '../view/StyleMeter.js';
 import { DialogueBox } from '../view/DialogueBox.js';
 import { PauseMenu } from '../view/PauseMenu.js';
 import { AbilityNotice } from '../view/AbilityNotice.js';
+import { CalloutBanner } from '../view/CalloutBanner.js';
 import { TutorialCard } from '../view/TutorialCard.js';
 import { RankStamp } from '../view/RankStamp.js';
 import { levelRank } from '../progression/LevelRank.js';
 
 const SERIF = FONT.ui;
 
-// call-out colour -> the gradient it's painted with (top to bottom)
-function calloutStops(color) {
-  const c = color.toLowerCase();
-  if (c === '#ffffff') return ['#ffffff', '#c8ccd8', '#6a6e7a'];          // steel (PARRY)
-  if (c === '#ffd24a' || c === '#e0c080') return ['#fff2b0', '#e0a530', '#6a3c08']; // gold
-  if (c === '#ff9a30') return ['#ffd9a0', '#f07a18', '#6a2004'];          // ember (GUARD BREAK)
-  return ['#ff7a5a', '#d0101a', '#3d0004'];                                // blood
-}
 const MAX_ENEMY_BARS = 4;
 
 
@@ -74,10 +67,7 @@ export class HUDScene extends Phaser.Scene {
     const chrome = this.children.list.slice(first).filter((o) => o !== this.downText && o !== this.waitText);
 
     // call-out banner (top centre)
-    this.banner = this.add.text(SETTINGS.width / 2, 36, '', {
-      fontFamily: FONT.display, fontSize: '24px', color: '#ff2a1a', fontStyle: 'normal', align: 'center',
-    }).setOrigin(0.5).setStroke('#0a0000', 5).setAlpha(0);
-    this.banner.setLetterSpacing?.(2);
+    this.banner = new CalloutBanner(this, SETTINGS.width / 2, 36); // (view/CalloutBanner.js)
     this.abilityNotice = new AbilityNotice(this); // NEW ABILITY plaque (arena.newAbility)
     // THE PRACTICE YARD: the move to try and its buttons (view/TutorialCard.js)
     this.tutorialCard = this.arena.stageData?.practice ? new TutorialCard(this, this.arena) : null;
@@ -494,13 +484,8 @@ export class HUDScene extends Phaser.Scene {
   }
 
   callout(text, color = '#ff2a1a', size = 24) {
-    const b = this.banner;
-    if (!b?.active) return; // (the HUD is between runs: a restart is in progress)
-    this.tweens.killTweensOf(b);
-    b.setText(text).setFontSize(size + 4).setAlpha(1).setScale(1.35);
-    epicFill(b, calloutStops(color));
-    this.tweens.add({ targets: b, scale: 1, duration: 140, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: b, alpha: 0, delay: 750, duration: 450 });
+    if (!this.banner?.active) return; // (the HUD is between runs: a restart is in progress)
+    this.banner.callout(text, color, size);
   }
 
   // ------------------------------------------------------------ enemy strip (bottom)

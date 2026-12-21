@@ -2925,3 +2925,7 @@ Nick on the letter-by-letter shouts: "horrible, just have the mother say Someone
   RIPOSTE!, PARRY!, THROAT CUT!, EXECUTION xN, BURNED!/CRUSHED! ...); ArenaScene.callout drops
   them, so every caller is covered. Shake/sound/gore unchanged. Info words (GO, RUN!, boss
   names, SAVED, super-move names, hints) still show. tests/kill-words-test.js. Don't re-add.
+- Remaining call-outs restyled (Nick "improve the look and quality of the remaining words"):
+  src/view/CalloutBanner.js. Cinzel 700 in a metal gradient (gold/steel/ember/blood/shadow/ash
+  by colour), dark stroke, soft smoked band, gold rule + diamond each side, rise-in, hold by
+  length, lift-out; long lines shrink to fit. Not Bangers (that's the villager shouts' face).
