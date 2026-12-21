@@ -1122,7 +1122,7 @@ export class MageFX {
   }
 
   // A spire of black basalt bursting up under a man and through him (FX.magespire: four
-  // painted spires, each a needle out of a collar of upheaved slabs). Its collar bursts out
+  // painted spires bristling with stone thorns, out of a collar of upheaved slabs). Its collar bursts out
   // of the floor at once and the shaft drives up out of it (shown from the tip down, so it
   // comes out of the ground, never stretched), the point standing well above his back.
   // It rises with him (combat/Mage.js spires: liftH) and stays until the shatter; his
@@ -1139,7 +1139,7 @@ export class MageFX {
     const k = full / art.fh;
     const fr = `f${Math.floor(Math.random() * art.count)}`;
     const flip = Math.random() < 0.5;
-    const COLLAR = 0.16; // (the bottom of each painting is its collar of slabs)
+    const COLLAR = 0.07; // (the bottom of each painting is its collar of slabs)
     const shaft = s.add.image(x, z + 6, art.key, fr).setOrigin(0.5, 1).setScale(k).setFlipX(flip).setDepth(z - 0.4);
     const collar = s.add.image(x, z + 6, art.key, fr).setOrigin(0.5, 1).setScale(k * 0.6).setFlipX(flip).setDepth(z + 0.6)
       .setCrop(0, art.fh * (1 - COLLAR), art.fw, art.fh * COLLAR);

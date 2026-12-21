@@ -247,9 +247,9 @@ export const FX_STRIPS = {
   spikedwallRed: { file: 'assets/fx/spikedwall-red-strip.png', frames: 6, height: 300, bg: 'magenta' },
   // IMPALING SPIRES' own stone (Nick 2026-12-21 "the rock that comes from the ground needs way
   // better art"; ChatGPT, art/spire-finisher/, cut by tools/cut-spire-art.py, transparent):
-  // 4 black basalt spires, each a needle bursting out of a collar of upheaved slabs; 12 pieces
+  // 4 black basalt spires bristling with stone thorns, each bursting out of a collar of upheaved slabs; 12 pieces
   // of them for the shatter; 3 ember-lit floor cracks (thin end at the staff); 6 blood runs
-  magespire: { file: 'assets/fx/mage-spire-strip.png', frames: 4, height: 560 },
+  magespire: { file: 'assets/fx/mage-spire-strip.png', frames: 4, height: 900 },
   spirechunks: { file: 'assets/fx/mage-spire-chunks.png', frames: 12, columns: 4, rows: 3, height: 96 },
   spirefissure: { file: 'assets/fx/mage-spire-fissure.png', frames: 3, columns: 1, rows: 3, height: 120 },
   spireblood: { file: 'assets/fx/mage-spire-blood.png', frames: 6, height: 300 },

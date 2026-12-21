@@ -72,11 +72,17 @@ def pack(imgs, cols, rows, align):
 
 
 def main():
-    rgba = key(SRC / 'rs-spires-1.png')
-    lab, boxes = pieces(rgba, 20000)
-    boxes.sort(key=lambda b: b[2])
-    spires = [crop(rgba, lab, b) for b in boxes]
+    # (Nick 2026-12-21 "i like it spiky but high quality and resolution": the thorned
+    # spires, two to a tall portrait so each is ~1450 px tall; rs-spires-1 was the smooth set)
+    spires = []
+    for name in ('rs-spiky-a.png', 'rs-spiky-b.png'):
+        rgba = key(SRC / name)
+        lab, boxes = pieces(rgba, 20000)
+        boxes.sort(key=lambda b: b[2])
+        spires += [crop(rgba, lab, b) for b in boxes]
     assert len(spires) == 4, len(spires)
+    h = max(i.height for i in spires)  # (all to one height, so they read as one set)
+    spires = [i.resize((round(i.width * h / i.height), h), Image.LANCZOS) for i in spires]
     pack(spires, 4, 1, 'bottom').save(OUT / 'mage-spire-strip.png')
 
     rgba = key(SRC / 'rs-chunks-1.png')

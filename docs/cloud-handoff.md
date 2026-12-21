@@ -11,7 +11,8 @@ branch, or ChatGPT's work gets lost.
   stretched tall, a code-drawn line for the floor crack and flat blood rectangles. New ChatGPT art (art/spire-finisher/,
   cut by tools/cut-spire-art.py, FX_STRIPS magespire/spirechunks/spirefissure/spireblood): 4 black basalt spires with
   ember cracks bursting from a collar of upheaved slabs, 12 basalt pieces for the shatter rubble, 3 torn ember-lit floor
-  cracks, 6 painted blood runs. MageFX.spire: the collar pops out of the floor and the shaft drives up out of it (cropped
+  cracks, 6 painted blood runs. Nick then: "i like it spiky but high quality and resolution": spires repainted bristling
+  with thorns, two per 1024x1536 portrait (rs-spiky-a/b, ~1450 px tall each), imported at 900 px. MageFX.spire: the collar pops out of the floor and the shaft drives up out of it (cropped
   from the tip down, never stretched), blood runs uncovered down the stone; spireFissure lays the painted crack from
   the staff to the runner, tearing open; spireShatter throws the painted pieces (MageFX.chip; Gore.spawn takes `frame`).
   Timing unchanged. Not checked in-game by Claude (cloud headless ran out of memory booting).
