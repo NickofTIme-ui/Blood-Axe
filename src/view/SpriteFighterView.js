@@ -307,6 +307,10 @@ export class SpriteFighterView {
       out.lean*=st==='light3'?.18:.5;
       out.push*=.65;
     }
+    // Rurik's painted poses carry the swing's weight themselves: squashing and stretching
+    // them read as him ballooning in and out of every swing (Nick 2026-12-20), so his body
+    // keeps one size; only the lean, push and sink remain.
+    if (this.key === 'ulric' || this.key === 'ulricOath') { out.sx = 1; out.sy = 1; }
     return out;
   }
 

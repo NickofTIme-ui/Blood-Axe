@@ -483,13 +483,15 @@ export const CHARACTERS = {
       twirl: { every: 8, maxFrames: 90, minFrames: 16, speed: 0.35 },
       // FORCE BLAST — the cone of invisible force
       force: {
-        damage: 7, radius: 190, angle: 70,   // degrees, full cone width (damage x magicMult)
-        knockback: 640, lift: 260,           // launch speed of a normal man
+        // (Nick 2026-12-20 "basic needs to be stronger ... delay shortened": was 7 dmg, 190
+        // reach, 70deg, 640/260 throw, 260 brute shove, 90 cooldown)
+        damage: 12, radius: 225, angle: 80,  // degrees, full cone width (damage x magicMult)
+        knockback: 840, lift: 310,           // launch speed of a normal man
         heavyHealth: 160,                    // max health from which a man only staggers
-        staggerFrames: 34, heavyKnockback: 260,
-        cooldown: 90,                        // frames before it can be used again (mana: moves.kick.manaCost)
+        staggerFrames: 40, heavyKnockback: 400,
+        cooldown: 45,                        // frames before it can be used again (mana: moves.kick.manaCost)
         // hold kick to build it: released (or full) it's this much stronger at full charge
-        charge: { maxFrames: 40, fullFrames: 34, damage: 2.2, knockback: 1.6, radius: 1.3, floorsBrutes: true },
+        charge: { maxFrames: 40, fullFrames: 34, damage: 2.0, knockback: 1.45, radius: 1.25, floorsBrutes: true },
       },
       // BLINK — teleport in place of the roll
       blink: {

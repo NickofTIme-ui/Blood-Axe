@@ -351,6 +351,15 @@ export class ArenaScene extends Phaser.Scene {
       const vol = state === 'heavy' || state === 'thrust' || state === 'sunder' ? 0.8 : state === 'light3' ? 0.7 : 0.6;
       playSfx(this, key, { volume: vol * loud, spread: state === 'heavy' ? 100 : 150, minGapMs: 40 });
     });
+    // Graveoath (Rurik's greatsword, once his father gives it him): every swing carries the
+    // blade's own swoosh under the usual swing sound, heavier on the big moves
+    const GRAVEOATH = [['graveoath1', 1], ['graveoath2', 1], ['graveoath3', 1]];
+    const GRAVEOATH_LOUD = { light1: 0.75, light2: 0.75, light3: 0.9, airAttack: 0.75, heavy: 1, thrust: 0.9, launcher: 0.9, sunder: 1 };
+    ev.on('attackStart', ({ fighter, state }) => {
+      const v = GRAVEOATH_LOUD[state];
+      if (!v || fighter.stats.sprite !== 'ulricOath') return;
+      playSfx(this, GRAVEOATH, { volume: v * (fighter.team === 'player' ? 1 : 0.4), pitch: state === 'heavy' || state === 'sunder' ? -250 : 0, spread: 120, minGapMs: 60 });
+    });
     ev.on('attackStart', ({ fighter, state }) => {
       if (state === 'airAttack') playSfx(this, [['whiff', 2], ['swingAlt', 1], ...NICK_SWINGS], { volume: fighter.team === 'player' ? 0.6 : 0.25 });
     });
