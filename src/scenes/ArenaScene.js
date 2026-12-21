@@ -55,6 +55,7 @@ import { sharedProgress } from '../progression/Progress.js';
 import { CHARACTERS } from '../data/characters.js';
 import { WAVES, BAD_GUYS, ENEMIES } from '../data/enemies.js';
 import { FATALITY_LABELS } from '../combat/Fatality.js';
+import { isKillWord } from '../combat/killWords.js';
 import {AscentDestruction} from '../view/AscentDestruction.js';
 import {AscentFarewellView} from '../view/AscentFarewellView.js';
 import { playMusic, playCue, stopMusic, toggleMute, currentMusic } from '../core/Music.js';
@@ -2268,6 +2269,7 @@ export class ArenaScene extends Phaser.Scene {
 
   // Call-outs go to the HUD banner at the top of the screen — never over the action.
   callout(text, color, size) {
+    if (isKillWord(text)) return; // no CRITICAL! / SKULL CRUSHED! words (Nick 2026-12-21, combat/killWords.js)
     this.scene.get('HUD')?.callout?.(text, color, size);
   }
 

@@ -2918,3 +2918,10 @@ Nick: "the comic book font is Fugly, and badly implemented, its big and covers t
 
 ## Well: only Mira's "SOMEONE HELP!!", plain shout words (2026-12-21, not on itch)
 Nick on the letter-by-letter shouts: "horrible, just have the mother say Someone HELP!! nothing else". stage/WellRescue.js cry() now says WELL_LINES.mira once, when the well fight starts; the butcher's and stalker's barks still run (timing, tests) but view/WellRescueView.js draws none of them. view/ShoutPlate.js: no letter animation, no "..." or stretched words, just small MedievalSharp words with an ink edge and a quick fade in (all other street shouts too).
+
+## No kill words on screen (2026-12-21, cloud)
+- Nick: "i dont like the game displays the words like critical and skull crushed ect, pointless."
+  src/combat/killWords.js lists the hit/kill words (CRITICAL!, SKULL CRUSHED!, DECAPITATED!,
+  RIPOSTE!, PARRY!, THROAT CUT!, EXECUTION xN, BURNED!/CRUSHED! ...); ArenaScene.callout drops
+  them, so every caller is covered. Shake/sound/gore unchanged. Info words (GO, RUN!, boss
+  names, SAVED, super-move names, hints) still show. tests/kill-words-test.js. Don't re-add.
