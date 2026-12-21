@@ -18,6 +18,7 @@ import { DEPTH } from '../view/depths.js';
 import { playSfx, DK, REC } from '../core/Sfx.js';
 import { FX } from '../view/stripImporter.js';
 import { cutPieces } from '../view/envArt.js';
+import { MAGE_FINISHERS } from '../combat/Mage.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const ADD = () => Phaser.BlendModes.ADD;
@@ -1046,17 +1047,51 @@ export class MageFX {
     });
   }
 
-  // IMPALING SPIRES: the split running across the floor from the staff to a runner
+  // IMPALING SPIRES: the split running across the floor from the staff to a runner. Painted
+  // (FX.spirefissure: a torn, ember-lit crack, thin at the staff's end) and laid along the
+  // floor from the staff to his feet, tearing open from the staff outward; the old drawn
+  // line only while the strip is missing.
   spireFissure(f, v) {
-    const g = this.scene.add.graphics().setDepth(DEPTH.decals + 3);
+    const s = this.scene;
     const from = { x: f.x + f.facing * 20, z: f.z };
+    const art = FX.spirefissure;
+    if (art) {
+      const dx = v.x - from.x; const dz = (v.z - from.z) * 0.9;
+      const len = Math.max(40, Math.hypot(dx, dz) + 24);
+      const img = s.add.image(from.x, from.z + 2, art.key, `f${Math.floor(Math.random() * art.count)}`)
+        .setOrigin(0, 0.5).setDepth(DEPTH.decals + 3);
+      const k = len / art.fw;
+      const tall = Math.min(34, Math.max(16, len * 0.12)); // (flat on the floor: squat, not to scale)
+      img.setScale(k, tall / art.fh).setRotation(Math.atan2(dz, dx));
+      if (Math.random() < 0.5) img.setFlipY(true);
+      const glow = s.add.image(from.x, from.z + 2, art.key, img.frame.name).setOrigin(0, 0.5)
+        .setDepth(DEPTH.decals + 3.1).setBlendMode(ADD()).setScale(img.scaleX, img.scaleY)
+        .setRotation(img.rotation).setFlipY(img.flipY).setTint(0xff7a30).setAlpha(0);
+      s.everyTick(150, (t) => {
+        if (!img.active) return false;
+        // torn open from the staff to him in ~10 frames, smouldering, then cooling away
+        const reach = Math.min(1, t / 10);
+        img.setCrop(0, 0, art.fw * reach, art.fh);
+        glow.setCrop(0, 0, art.fw * reach, art.fh);
+        glow.setAlpha(t < 14 ? 0.55 * reach : Math.max(0, 0.55 - (t - 14) / 60));
+        img.setAlpha(t > 110 ? (150 - t) / 40 : 1);
+        if (t % 2 === 0 && reach < 1) {
+          const px = from.x + dx * reach; const pz = from.z + (v.z - from.z) * reach;
+          this.chip(px, pz, 4, rand(120, 260), 0.35);
+        }
+        if (t >= 149) { img.destroy(); glow.destroy(); }
+        return true;
+      });
+      return;
+    }
+    const g = s.add.graphics().setDepth(DEPTH.decals + 3);
     const pts = [];
     const n = 10;
     for (let i = 0; i <= n; i++) {
       const k = i / n;
       pts.push({ x: from.x + (v.x - from.x) * k + (i && i < n ? rand(-6, 6) : 0), z: from.z + (v.z - from.z) * k + (i && i < n ? rand(-4, 4) : 0), w: 5 - k * 2 });
     }
-    this.scene.everyTick(150, (t) => {
+    s.everyTick(150, (t) => {
       if (!g.active) return false;
       const reach = Math.min(n, Math.floor(t / 1.6));
       const fade = t > 110 ? (150 - t) / 40 : 1;
@@ -1066,83 +1101,123 @@ export class MageFX {
         g.lineStyle(pts[i].w, 0x050202, 0.95 * fade).lineBetween(pts[i - 1].x, pts[i - 1].z, pts[i].x, pts[i].z);
         g.lineStyle(1, 0xff8a30, 0.55 * fade).lineBetween(pts[i - 1].x, pts[i - 1].z, pts[i].x, pts[i].z); // (lit from below)
       }
-      if (t % 3 === 0 && reach < n) this.scene.gore.spark(pts[reach].x, pts[reach].z, 2, 0x8a7a60, 4);
+      if (t % 3 === 0 && reach < n) s.gore.spark(pts[reach].x, pts[reach].z, 2, 0x8a7a60, 4);
       if (t >= 149) g.destroy();
       return true;
     });
   }
 
-  // A spire of the wall's own stone bursting up under a man and through him: the painted
-  // wall slab (FX_STRIPS.spikedwall when it's painted, else earthwall), drawn narrow and
-  // tall behind his body so its point stands out above his shoulders, blood running down
-  // it. It rises with him (combat/Mage.js spires: liftH) and stays until the shatter.
+  // a flying piece of spire stone: one of the painted basalt pieces (FX.spirechunks) when
+  // they're in, else the drawn grey chip. `size` = how many px across it flies.
+  chip(x, z, h, vh, size = 1, vx = rand(-180, 180)) {
+    const s = this.scene;
+    const C = FX.spirechunks;
+    if (C) {
+      const px = rand(7, 14) * size * 1.6;
+      s.gore.spawn({ x, z, h, vx, vz: rand(-40, 40), vh, tint: 0xffffff, scale: px / C.fh, decal: false, life: 46, texture: C.key, frame: `f${Math.floor(Math.random() * C.count)}`, spin: rand(-12, 12) });
+    } else {
+      rockChipTex(s);
+      s.gore.spawn({ x, z, h, vx, vz: rand(-40, 40), vh, tint: pick(CHIPS), scale: rand(0.7, 1.5) * size, decal: false, life: 40, texture: 'rockchip', spin: rand(-14, 14) });
+    }
+  }
+
+  // A spire of black basalt bursting up under a man and through him (FX.magespire: four
+  // painted spires, each a needle out of a collar of upheaved slabs). Its collar bursts out
+  // of the floor at once and the shaft drives up out of it (shown from the tip down, so it
+  // comes out of the ground, never stretched), the point standing well above his back.
+  // It rises with him (combat/Mage.js spires: liftH) and stays until the shatter; his
+  // blood runs down it (FX.spireblood, painted runs uncovered from the wound down).
+  // (Nick 2026-12-21: the old one was the spiked wall's slab squeezed thin and tall.)
   spire(v) {
     const s = this.scene;
-    rockChipTex(s);
-    const art = FX.spikedwall ?? FX.earthwall ?? null;
+    const art = FX.magespire;
+    if (!art) return this.spireDrawn(v);
     const x = v.x; const z = v.z;
     const H = v.stats.body.h;
-    const sp = { v, x, z, k: 0, gone: false, run: 0 };
-    if (art) {
-      const fi = Math.floor(Math.random() * art.count);
-      sp.img = s.add.image(x, z + 4, art.key, `f${fi}`).setOrigin(0.5, 1).setDepth(z - 0.4);
-      if (Math.random() < 0.5) sp.img.setFlipX(true);
-      if (art === FX.spikedwall && FX.spikedwallRed) sp.red = s.add.image(x, z + 4, FX.spikedwallRed.key, `f${fi % FX.spikedwallRed.count}`).setOrigin(0.5, 1).setDepth(z - 0.39).setFlipX(sp.img.flipX).setAlpha(0);
+    const F = MAGE_FINISHERS.spires;
+    const full = F.height + H * 1.55; // (its point well above his back at the top of the ride)
+    const k = full / art.fh;
+    const fr = `f${Math.floor(Math.random() * art.count)}`;
+    const flip = Math.random() < 0.5;
+    const COLLAR = 0.16; // (the bottom of each painting is its collar of slabs)
+    const shaft = s.add.image(x, z + 6, art.key, fr).setOrigin(0.5, 1).setScale(k).setFlipX(flip).setDepth(z - 0.4);
+    const collar = s.add.image(x, z + 6, art.key, fr).setOrigin(0.5, 1).setScale(k * 0.6).setFlipX(flip).setDepth(z + 0.6)
+      .setCrop(0, art.fh * (1 - COLLAR), art.fw, art.fh * COLLAR);
+    // a hot flash where it breaks the floor
+    const glow = s.add.image(x, z + 2, 'soft').setTint(0xff7a30).setBlendMode(ADD()).setDepth(z + 0.7).setScale(1.4, 0.5).setAlpha(0.8);
+    const sp = { v, x, z, gone: false, run: 0, imgs: [shaft, collar, glow], t: 0 };
+    const B = FX.spireblood;
+    if (B) {
+      sp.blood = [0, 1].map((i) => s.add.image(x + (i ? 5 : -6) * (flip ? -1 : 1), 0, B.key, `f${Math.floor(Math.random() * B.count)}`)
+        .setOrigin(0.5, 0).setDepth(z - 0.38).setAlpha(0.92).setFlipX(Math.random() < 0.5));
+      sp.imgs.push(...sp.blood);
     }
-    sp.g = s.add.graphics().setDepth(z - 0.35);
     (this.spires ??= new Map()).set(v.id, sp);
-    // rock and grit bursting out of the floor round it
-    for (let i = 0; i < 14; i++) s.gore.spawn({ x: x + rand(-18, 18), z: z + rand(-4, 4), h: 4, vx: rand(-180, 180), vz: rand(-40, 40), vh: rand(200, 520), tint: pick(CHIPS), scale: rand(0.7, 1.5), decal: false, life: 40, texture: 'rockchip', spin: rand(-14, 14) });
+    // slabs and grit bursting out of the floor round it
+    for (let i = 0; i < 16; i++) this.chip(x + rand(-20, 20), z + rand(-4, 4), 4, rand(220, 560), rand(0.7, 1.4));
     for (let i = 0; i < 3; i++) this.dustAt(x + rand(-16, 16), z, rand(30, 44));
     s.everyTick(400, (t) => {
-      if (sp.gone || !sp.g.active) return false;
-      // the point stands a little above where his chest is now (he rides up it)
-      const top = v.h + H * 1.5; // (its point bursts out well above his back)
-      sp.k = Math.min(1, sp.k + 0.22);
-      const h = Math.max(8, top * (1 - (1 - sp.k) ** 3));
-      const w = Math.max(22, H * 0.34);
-      const ww = art === FX.spikedwall ? w * 2.8 : w * 1.25; // (the spiked slabs are half spikes)
-      sp.img?.setPosition(x, z + 4).setDisplaySize(ww, h + 4);
-      sp.red?.setPosition(x, z + 4).setDisplaySize(ww, h + 4).setAlpha(Math.min(1, sp.run * 2.5));
-      const g = sp.g.clear();
-      if (!sp.img) {
-        // (no painted slab loaded: a jagged black-stone spike)
-        g.fillStyle(0x15171a, 1).fillTriangle(x - w / 2, z + 4, x + w / 2, z + 4, x + rand(-1, 1), z - h);
-        g.fillStyle(0x3a3f44, 1).fillTriangle(x - w / 2 + 3, z + 4, x, z + 4, x, z - h + 4);
-      }
-      // blood running down the stone from where he's run through
-      if (v.health <= 0) {
-        sp.run = Math.min(1, sp.run + 0.012);
-        const from = z - v.h - H * 0.5;
-        const len = (z - from) * sp.run;
-        for (const [dx, ww, a] of [[-w * 0.18, 3, 0.85], [w * 0.05, 4.5, 0.9], [w * 0.22, 2.5, 0.7]]) {
-          g.fillStyle(0x4a0604, a).fillRect(x + dx - ww / 2, from, ww, len);
-          g.fillStyle(0x8a1410, a * 0.6).fillRect(x + dx - ww / 4, from, ww / 2, len * 0.85);
+      if (sp.gone || !shaft.active) return false;
+      // up out of the ground in ~6 frames, hard, then a settle
+      const e = Math.min(1, (t + 1) / 6);
+      const up = 1 - (1 - e) ** 3;
+      const shown = art.fh * up;
+      shaft.setCrop(0, 0, art.fw, shown).setPosition(x + (t < 8 ? rand(-1.5, 1.5) : 0), z + 6 + (art.fh - shown) * k);
+      collar.setScale(k * Math.min(1, 0.6 + t * 0.12));
+      glow.setAlpha(Math.max(0, 0.8 - t * 0.05));
+      // blood from where he's run through, uncovered down the stone
+      if (sp.blood && v.health <= 0) {
+        sp.run = Math.min(1, sp.run + 0.014);
+        const from = z + 6 - Math.max(20, v.h + H * 0.45);
+        const len = (z + 6 - from) * 0.95;
+        for (const b of sp.blood) {
+          const bk = len / B.fh;
+          b.setScale(bk * 0.55, bk).setY(from).setCrop(0, 0, B.fw, B.fh * sp.run);
         }
-        if (t % 9 === 0) s.gore.spawn({ x: x + rand(-6, 6), z, h: v.h + H * 0.45, vx: rand(-20, 20), vz: 0, vh: rand(-20, 30), tint: 0x7a0806, scale: rand(0.2, 0.4), life: 50 });
+        if (t % 10 === 0) s.gore.spawn({ x: x + rand(-5, 5), z, h: v.h + H * 0.45, vx: rand(-20, 20), vz: 0, vh: rand(-20, 30), tint: 0x7a0806, scale: rand(0.2, 0.4), life: 50 });
       }
       return true;
     });
   }
 
-  // The fist closes: every spire bursts into rubble and drops what's on it.
+  // (the old drawn spike, only while the painted spires are missing)
+  spireDrawn(v) {
+    const s = this.scene;
+    const x = v.x; const z = v.z;
+    const H = v.stats.body.h;
+    const sp = { v, x, z, k: 0, gone: false, imgs: [] };
+    sp.g = s.add.graphics().setDepth(z - 0.35);
+    sp.imgs.push(sp.g);
+    (this.spires ??= new Map()).set(v.id, sp);
+    for (let i = 0; i < 14; i++) this.chip(x + rand(-18, 18), z + rand(-4, 4), 4, rand(200, 520));
+    s.everyTick(400, () => {
+      if (sp.gone || !sp.g.active) return false;
+      const top = v.h + H * 1.5;
+      sp.k = Math.min(1, sp.k + 0.22);
+      const h = Math.max(8, top * (1 - (1 - sp.k) ** 3));
+      const w = Math.max(22, H * 0.34);
+      sp.g.clear().fillStyle(0x15171a, 1).fillTriangle(x - w / 2, z + 4, x + w / 2, z + 4, x, z - h);
+      return true;
+    });
+  }
+
+  // The fist closes: every spire bursts into rubble (the painted pieces) and drops what's on it.
   spireShatter(v) {
     const s = this.scene;
     const sp = this.spires?.get(v.id);
     if (!sp) return;
     this.spires.delete(v.id);
     sp.gone = true;
-    const top = v.h + v.stats.body.h;
-    for (let i = 0; i < 26; i++) {
+    const top = v.h + v.stats.body.h * 1.4;
+    for (let i = 0; i < 30; i++) {
       const h = rand(4, top);
-      s.gore.spawn({ x: sp.x + rand(-14, 14), z: sp.z + rand(-4, 4), h, vx: rand(-260, 260), vz: rand(-50, 50), vh: rand(80, 360), tint: pick(CHIPS), scale: rand(0.8, 1.9), decal: false, life: 50, texture: 'rockchip', spin: rand(-16, 16) });
+      // big pieces from low down, splinters off the top
+      this.chip(sp.x + rand(-14, 14), sp.z + rand(-4, 4), h, rand(80, 380), h < top * 0.4 ? rand(1.2, 2.2) : rand(0.7, 1.4), rand(-280, 280));
     }
-    for (let i = 0; i < 4; i++) this.dustAt(sp.x + rand(-20, 20), sp.z, rand(36, 54), rand(10, top * 0.7));
+    for (let i = 0; i < 5; i++) this.dustAt(sp.x + rand(-20, 20), sp.z, rand(36, 58), rand(10, top * 0.7));
     s.gore.burst(v.x, v.z, v.h + v.stats.body.h * 0.5, 0, 30, 1.2);
     s.gore.splat?.(v.x + rand(-10, 10), v.z + 2, 2.6, 0.8);
-    sp.img?.destroy();
-    sp.red?.destroy();
-    sp.g.destroy();
+    for (const img of sp.imgs) img.destroy();
   }
 
   // a cloud of grey dust (the spires)

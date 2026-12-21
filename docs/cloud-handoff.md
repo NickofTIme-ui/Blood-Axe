@@ -6,6 +6,15 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 21 December 2026 (cloud, thread "Repaint the Mage's rising rock finisher"). Nick: "the mages X finnisher the rock that
+  comes from the ground needs way better art" (IMPALING SPIRES). It used the spiked wall's slab squeezed thin and
+  stretched tall, a code-drawn line for the floor crack and flat blood rectangles. New ChatGPT art (art/spire-finisher/,
+  cut by tools/cut-spire-art.py, FX_STRIPS magespire/spirechunks/spirefissure/spireblood): 4 black basalt spires with
+  ember cracks bursting from a collar of upheaved slabs, 12 basalt pieces for the shatter rubble, 3 torn ember-lit floor
+  cracks, 6 painted blood runs. MageFX.spire: the collar pops out of the floor and the shaft drives up out of it (cropped
+  from the tip down, never stretched), blood runs uncovered down the stone; spireFissure lays the painted crack from
+  the staff to the runner, tearing open; spireShatter throws the painted pieces (MageFX.chip; Gore.spawn takes `frame`).
+  Timing unchanged. Not checked in-game by Claude (cloud headless ran out of memory booting).
 - 20 December 2026 (cloud, thread "Strengthen the Mage's force push"). Nick: "mages force push basic needs to be
   stronger, also the delay between force pushes needs to be shortened". characters.js mage kit.force: tap push damage
   7 -> 12, reach 190 -> 225, cone 70 -> 80 deg, throw 640/260 -> 840/310, brute shove 260 -> 400 (stagger 34 -> 40),

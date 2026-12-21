@@ -123,7 +123,7 @@ export class Gore {
 
   // ------------------------------------------------------------ spawning
 
-  spawn({ x, z, h, vx, vz, vh, tint, scale, texture = 'dot', decal = true, life = 999, spin = 0, material = null }) {
+  spawn({ x, z, h, vx, vz, vh, tint, scale, texture = 'dot', frame, decal = true, life = 999, spin = 0, material = null }) {
     if (texture === SQUARE) ({ texture, tint, scale } = this.paintedBit(material, tint, scale, life));
     if (this.drops.length >= SETTINGS.gore.maxDrops) {
       const old = this.drops.shift();
@@ -135,7 +135,7 @@ export class Gore {
     // droplet at its own shape: round head leading, tail trailing, turning with its arc
     // as gravity bends it, a little longer while it is fast. Mostly small, a few big.)
     const fast=blood&&Math.hypot(vx,vh)>260;
-    const img = this.scene.add.image(x, z - h, blood?'blood-ink-sheet':texture,blood?(fast?'ink-drop':'ink-bead'):undefined).setTint(blood?0xffffff:tint).setScale(scale);
+    const img = this.scene.add.image(x, z - h, blood?'blood-ink-sheet':texture,blood?(fast?'ink-drop':'ink-bead'):frame).setTint(blood?0xffffff:tint).setScale(scale);
     const thick=blood?(Math.random()<0.12?rand(7,11):rand(2.6,6))*Math.max(0.45,scale):0;
     const d={ img, x, z, h, vx, vz, vh, scale, decal, life, spin, material, blood, thick, aspect: fast?520/168:240/168 };
     if(blood){img.setFlipX(true);this.shapeDrop(d);}
