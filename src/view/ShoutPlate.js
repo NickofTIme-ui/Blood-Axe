@@ -1,18 +1,18 @@
 // ShoutPlate.js — A shout in the street (a villager's cry for help, the stable master's
-// alarm, the butcher's and hangman's threats) as COMIC-BOOK WORDS: no box, just big inked
-// letters that burst in one at a time over the speaker's head and act out how it's said.
+// alarm, the butcher's and hangman's threats) as bare inked words over the speaker's head:
+// no box, the letters come in one at a time and act out how it's said.
 //
-// Nick (2026-12-20, the well's "MAMA!" and "LAST CHANCE!" plates): "the text boxes coming up
-// here really block the action ... comic book style words not text box and try to emote
-// what's happening ... like ........ HHEEEELP!!! being animated and starting with the H then
-// going through the words". So each shout is read for its mood (shoutMood) and played:
-//   panic   a victim's cry: trailing dots first, the cry word stretched (HHEEEELP!!!), pale
-//           yellow letters that tremble the whole time they're up
-//   threat  a brute's (red ink callers): fire-to-blood letters that SLAM in big and lean in,
-//           shaking with his rage
-//   alarm   a warning ("THE STABLES ON FIRE!"): hot yellow letters that bob like a call
-//   talk    a calm line (no '!'): smaller cream words that ease in word by word
-// Letters are drawn at twice the render resolution, so the pop from big stays sharp.
+// Nick (2026-12-20, the well's "MAMA!" and "LAST CHANCE!" plates): "the text boxes ... really
+// block the action ... emote what's happening ... like ........ HHEEEELP!!! being animated and
+// starting with the H". First try was a big comic font; Nick 2026-12-21: "the comic book font
+// is Fugly ... its big and covers the action". So: the game's own MedievalSharp, small, with a
+// thin ink edge and only a light touch of motion. Each shout is read for its mood (shoutMood):
+//   panic   a victim's cry: "..." first, the cry word drawn out a little (HHEEELP!!!) and a
+//           touch bigger, pale gold letters with a slight tremble
+//   threat  a brute's (red ink callers): ember-to-blood letters that drop in and lean
+//   alarm   a warning ("THE STABLES ON FIRE!"): warm yellow, a gentle bob
+//   talk    a calm line (no '!'): small cream words easing in word by word
+// Letters are drawn at twice the render resolution, so the pop-in stays sharp.
 //
 // Placement is as before (Nick's second level 1 review, 2026-11-03): the words are slid
 // inside the camera's view, pushed below the HUD's corner and the objective banner, and two
@@ -22,6 +22,7 @@
 // and only lends its words and depth.
 
 import { SETTINGS } from '../config/settings.js';
+import { FONT } from './fonts.js';
 
 // the HUD's corners, as fractions of the view (health bars and the tally top left, the
 // objective banner top middle)
@@ -31,14 +32,14 @@ const EDGE = 0.012; // (a little air between the words and the screen's edge)
 
 export const INK = { dark: '#2a160a', red: '#7a1408' };
 
-export const COMIC_FONT = "'Bangers', 'Impact', 'Arial Black', sans-serif";
+
 
 // how each mood looks and moves
 const MOODS = {
-  panic:  { size: 27, fill: ['#fffbe0', '#ffe27a', '#f0a020'], stroke: '#14080a', every: 2.2, dot: 7, pop: 1.9, lean: 0,    tremble: 1.3, bob: 0,   tilt: 7, wrap: 280 },
-  threat: { size: 29, fill: ['#ffd9a0', '#ff6a1e', '#a30d0d'], stroke: '#0c0404', every: 1.8, dot: 6, pop: 2.4, lean: -0.12, tremble: 0.9, bob: 0,   tilt: 5, wrap: 300 },
-  alarm:  { size: 26, fill: ['#fff6c8', '#ffc83a', '#e06a10'], stroke: '#140a04', every: 1.8, dot: 6, pop: 1.8, lean: 0,    tremble: 0.4, bob: 2.2, tilt: 5, wrap: 300 },
-  talk:   { size: 19, fill: ['#fff8e8', '#f0dfbc', '#cdb488'], stroke: '#120a06', every: 5,   dot: 6, pop: 1.35, lean: 0,   tremble: 0,   bob: 0,   tilt: 0, wrap: 300, byWord: true },
+  panic:  { size: 16, fill: ['#fff6dc', '#f3d98e', '#d9a548'], stroke: '#120806', every: 2.2, dot: 7, pop: 1.5, lean: 0,     tremble: 0.6, bob: 0,   tilt: 2.5, wrap: 220 },
+  threat: { size: 17, fill: ['#ffd2a0', '#e8622a', '#9e1a12'], stroke: '#0c0404', every: 1.8, dot: 6, pop: 1.6, lean: -0.06, tremble: 0.4, bob: 0,   tilt: 2,   wrap: 230 },
+  alarm:  { size: 15, fill: ['#fff2cc', '#f2c35a', '#d07a22'], stroke: '#140a04', every: 1.8, dot: 6, pop: 1.4, lean: 0,     tremble: 0.2, bob: 1,   tilt: 2,   wrap: 230 },
+  talk:   { size: 13, fill: ['#fff6e4', '#eedcb8', '#cfb68a'], stroke: '#120a06', every: 5,   dot: 6, pop: 1.2, lean: 0,     tremble: 0,   bob: 0,   tilt: 0,   wrap: 230, byWord: true },
 };
 
 // a victim's cry words, which get stretched (HELP -> HHEEEELP!!!)
@@ -66,11 +67,11 @@ export function performShout(text, mood) {
     let out = w[0] + w[0];
     let held = false;
     for (const ch of w.slice(1)) {
-      if (!held && /[AEIOU]/i.test(ch)) { out += ch.repeat(4); held = true; } else out += ch;
+      if (!held && /[AEIOU]/i.test(ch)) { out += ch.repeat(3); held = true; } else out += ch;
     }
     s = BIG + out + '!!!' + BIG + s.slice(m[0].length);
   }
-  return '.....' + s;
+  return '...' + s;
 }
 
 export class ShoutPlate {
@@ -106,12 +107,12 @@ export class ShoutPlate {
     const said = performShout(words, this.mood);
     const RS = SETTINGS.renderScale ?? 1;
     const style = {
-      fontFamily: COMIC_FONT, fontSize: `${M.size}px`, color: '#ffffff',
-      stroke: M.stroke, strokeThickness: Math.round(M.size * 0.22), resolution: RS * 2,
+      fontFamily: FONT.display, fontSize: `${M.size}px`, color: '#ffffff',
+      stroke: M.stroke, strokeThickness: Math.max(3, Math.round(M.size * 0.2)), resolution: RS * 2,
       padding: { x: 4, y: 4 },
     };
     // measure with scratch texts: the cry word (marked by performShout) is set bigger
-    const bigStyle = { ...style, fontSize: `${Math.round(M.size * 1.4)}px`, strokeThickness: Math.round(M.size * 1.4 * 0.22) };
+    const bigStyle = { ...style, fontSize: `${Math.round(M.size * 1.25)}px`, strokeThickness: Math.max(3, Math.round(M.size * 1.25 * 0.2)) };
     const probe = this.scene.add.text(0, 0, 'M', style).setVisible(false);
     const probeBig = this.scene.add.text(0, 0, 'M', bigStyle).setVisible(false);
     const cache = new Map();
@@ -142,7 +143,7 @@ export class ShoutPlate {
         const carry = line.splice(lastSpace); carry.shift(); lines.push(carry); lastSpace = -1;
       }
     }
-    const heightOf = (line) => (line.some((x) => x.big) ? 1.4 : 1) * M.size * 1.02;
+    const heightOf = (line) => (line.some((x) => x.big) ? 1.25 : 1) * M.size * 1.1;
     this.w = Math.max(...lines.map(lineWidth)) + style.strokeThickness;
     this.h = lines.reduce((a, l) => a + heightOf(l), 0) + style.strokeThickness;
     probe.destroy(); probeBig.destroy();
@@ -160,13 +161,13 @@ export class ShoutPlate {
         const g = obj.context.createLinearGradient(0, 0, 0, obj.canvas.height / (style.resolution || 1));
         M.fill.forEach((c, i) => g.addColorStop(i / (M.fill.length - 1), c));
         obj.setFill(g);
-        obj.setShadow(3, 4, 'rgba(0,0,0,0.75)', 0, true, true);
+        obj.setShadow(1, 2, 'rgba(0,0,0,0.7)', 2, true, true);
         this.root.add(obj);
         // a held letter (the run of E's) comes quicker than a fresh one; the lead-in dots slow
         const prev = this.letters[this.letters.length - 1];
         t += dot ? M.dot : (prev && prev.u === u ? M.every * 0.6 : M.every);
         // the small words line up on the cry word's baseline
-        const base = big ? 0 : (lh - M.size * 1.02) * 0.32;
+        const base = big ? 0 : (lh - M.size * 1.1) * 0.32;
         this.letters.push({
           obj, u, at: t, x: x + uw / 2, y: y + base, k: k++, big,
           tilt: M.tilt ? ((k * 37) % 11 - 5) / 5 * M.tilt : 0,  // each letter cocked its own way
@@ -233,7 +234,7 @@ export class ShoutPlate {
       const p = Math.min(1, since / 7);
       const s = p < 1 ? M.pop + (1 - M.pop) * easeOutBack(p) : 1;
       let dx = 0, dy = 0;
-      const tr = M.tremble * (l.big ? 1.6 : 1); // (the cry word shakes hardest)
+      const tr = M.tremble * (l.big ? 1.5 : 1); // (the cry word shakes hardest)
       if (tr) { // a fresh offset every other frame, steady between (jitter, not blur)
         const n = Math.floor(a / 2) * 7 + l.k * 13;
         dx = (hash(n) - 0.5) * 2 * tr; dy = (hash(n + 3) - 0.5) * 2 * tr;

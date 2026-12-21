@@ -1,2 +1,0 @@
-Bangers by Vernon Adams. Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers).
-Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org). Taken from @fontsource/bangers 5.3.1.

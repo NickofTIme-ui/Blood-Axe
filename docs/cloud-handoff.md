@@ -2912,3 +2912,6 @@ Nick (well screenshot, "MAMA!" / "LAST CHANCE!" plates): "the text boxes ... rea
   played on Rurik's swings while he holds Graveoath (ArenaScene attackStart).
 - Still the old gold sword on Graveoath sheets: cast, charge, chargeWalk, walkU/D/UD/DD, rolls,
   slash, wrath, finThroat, finImpale, shoulder.
+
+## Street shouts: small medieval lettering, comic font dropped (2026-12-21, not on itch)
+Nick: "the comic book font is Fugly, and badly implemented, its big and covers the action". view/ShoutPlate.js now uses the game's own MedievalSharp (Bangers font removed), sizes roughly halved (talk 13, alarm 15, panic 16, threat 17; cry word 1.25x), thinner ink edge + soft shadow, gentler pop/tilt/tremble, "..." lead-in and a shorter stretch (HHEEELP!!!). Shots: /mnt/project-files/comic-shouts/v2-*.jpg.
