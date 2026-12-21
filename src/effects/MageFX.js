@@ -818,22 +818,63 @@ export class MageFX {
     this.hammerIdle();
   }
 
-  // The storm hammer is never quite still: now and then a little violet arc licks off the
-  // crystal in its head (only where the pose marks the head: data/orynHammerTips.js).
+  // The storm hammer is never quite still: wild arcs crackle round the crystal in its head
+  // (only where the pose marks the head: data/orynHammerTips.js). Nick 2026-12-21: they must
+  // stay ON the head as he moves (no trail left behind) and never repeat a pattern. So each
+  // mage keeps two crackle sprites pinned to the head every frame, each on its own random
+  // clock: a random painted frame, angle, mirror, size and brightness for 1-3 frames, then
+  // dark for a random spell; now and then a surge flares both and spits a short bolt.
   hammerIdle() {
-    const tick = this.scene.world.frame ?? 0;
+    const P = FX.hammercrackle;
+    this.crackles ??= new Map();
+    const seen = new Set();
     for (const f of this.scene.world.fighters) {
-      if (f.stats?.archetype !== 'mage' || f.dead || f.hidden || (tick + (typeof f.id === 'number' ? f.id * 7 : 0)) % 17 !== 0 || Math.random() < 0.25) continue;
-      const p = this.scene.views?.get(f.id)?.staffTip?.();
-      if (!p) continue;
-      if (FX.hammercrackle) {
-        // ChatGPT's painted crackle (art/hammer-fx/): a few frames of arcs round the crystal
-        const k = Math.floor(rand(0, FX.hammercrackle.count - 3));
-        this.paint('hammercrackle', p.x, p.y, { h: rand(52, 70), depth: f.z + 1.5, from: k, to: k + 3, fps: 22, rot: rand(0, Math.PI * 2), alpha: 0.95 });
+      if (f.stats?.archetype !== 'mage') continue;
+      seen.add(f);
+      let c = this.crackles.get(f);
+      const p = !f.dead && !f.hidden ? this.scene.views?.get(f.id)?.staffTip?.() : null;
+      if (!P) {
+        // no painted sheet: the old code arcs, now and then
+        if (p && Math.random() < 0.05) {
+          const a = rand(0, Math.PI * 2); const r = rand(10, 22);
+          this.bolt({ x: p.x, y: p.y }, { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r }, f.z + 1, false, 0.22, 'hammerbolts');
+        }
         continue;
       }
-      const a = rand(0, Math.PI * 2); const r = rand(10, 22);
-      this.bolt({ x: p.x + rand(-4, 4), y: p.y + rand(-4, 4) }, { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r }, f.z + 1, false, 0.22);
+      if (!c) {
+        c = [0, 1].map(() => ({ img: this.scene.add.image(0, 0, P.key, 'f0').setBlendMode(ADD()).setVisible(false), t: Math.floor(rand(0, 12)) }));
+        this.crackles.set(f, c);
+      }
+      const surge = p && Math.random() < 0.012;
+      for (const q of c) {
+        if (!q.img.active) continue;
+        if (!p) { q.img.setVisible(false); continue; }
+        q.img.setPosition(p.x + rand(-1.5, 1.5), p.y + rand(-1.5, 1.5)).setDepth(f.z + 1.5);
+        if (--q.t > 0 && !surge) continue;
+        const on = surge || Math.random() < 0.55;
+        if (on) {
+          const h = surge ? rand(74, 96) : rand(34, 64);
+          q.img.setFrame(`f${Math.floor(Math.random() * P.count)}`).setVisible(true)
+            .setRotation(rand(0, Math.PI * 2)).setFlipX(Math.random() < 0.5).setFlipY(Math.random() < 0.5)
+            .setScale((h / P.fh) * rand(0.85, 1.15), h / P.fh)
+            .setAlpha(surge ? 1 : rand(0.55, 1));
+          q.t = surge ? 3 : 1 + Math.floor(Math.random() * 3);
+        } else {
+          q.img.setVisible(false);
+          q.t = 1 + Math.floor(Math.random() * (Math.random() < 0.3 ? 14 : 5));
+        }
+      }
+      if (surge) {
+        const a = rand(0, Math.PI * 2); const r = rand(36, 64);
+        this.bolt(p, { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r * 0.8 }, f.z + 1, false, 0.3, 'hammerbolts');
+        this.flashAt(p, 0xc8d8ff, 9);
+      }
+    }
+    // a mage gone from the fight takes his crackle with him
+    for (const [f, c] of this.crackles) {
+      if (seen.has(f)) continue;
+      for (const q of c) q.img.destroy();
+      this.crackles.delete(f);
     }
   }
 
