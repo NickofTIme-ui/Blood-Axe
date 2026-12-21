@@ -27,6 +27,7 @@ export function installHeroHd(scene){
  const heroes={};for(const key of ['mage','rogue']){
   const anims={};for(const[name,a]of Object.entries(HERO_ANIMS[key]))if((a.needs??[]).every(n=>have[key].has(n)))anims[name]=a;
   if(anims.idleStrip){anims.idle=anims.idleStrip;delete anims.idleStrip;}
+  for(const k of Object.keys(anims))if(k.endsWith('Smash')){anims[k.slice(0,-5)]=anims[k];delete anims[k];} // Oryn's warhammer swings (data/heroStrips.js)
   heroes[key]={key:`hero-${key}`,anims,res:2,fw:416,fh:480,ax:208,ay:460};
  }
  return heroes;

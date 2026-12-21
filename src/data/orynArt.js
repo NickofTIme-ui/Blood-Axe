@@ -20,4 +20,11 @@ export const ORYN_SHEETS = [
   sheet('thunder', 6),   // THUNDER STAFF: ready, whirled up behind, raised blazing, smashed down, planted, ready
   sheet('spikes', 6),    // STONE SPIKES: ready, staff lifted foot down, driven in, leaning on it, hand swept along the floor, pulled free
   sheet('air', 6),       // IN THE AIR: chop raised, chop down, palm gathered, palm thrust down (DOWNBURST), staff raised, staff pointed down (FALLING BULWARK)
+  // THE WARHAMMER SWINGS (Nick 2026-12-21 "swinging a magical heavy warhammer ... delivering
+  // big blows"): his 3-hit combo repainted by ChatGPT (art/hammer-swings/, fitted by
+  // tools/hammer-swings/fit.py + build.py), both hands at the foot of the haft. Wider cells
+  // (696 x 480, boots on x 348, y 458) so the hammer has room to swing.
+  { ...sheet('smash1', 5), fw: 696 }, // SWEEP: wound back, whipping round, IMPACT, carried past, hauled up
+  { ...sheet('smash2', 5), fw: 696 }, // UPPERCUT: low in front, dragged low behind, IMPACT rising, overhead, guard
+  { ...sheet('smash3', 5), fw: 696 }, // OVERHEAD SLAM: raised, cocked behind the head, coming over, IMPACT on the floor, heaved up
 ];

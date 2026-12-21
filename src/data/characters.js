@@ -277,32 +277,32 @@ export const CHARACTERS = {
       // Every hammer blow crackles: a blue-violet arc off the crystal (smear, palette
       // 'arcane'), a shock through the man it lands on, and a STATIC mark (`static`:
       // marks added; combat/Mage.js) that his chain lightning sets off.
-      light1: { // fast horizontal strike
+      light1: { // HAMMER SWEEP: wound back over the shoulder, whipped round flat into him (2026-12-21: heavier)
         cut: 'blunt', fx: 'staff', static: 1,
-        startup: 5, active: 3, recovery: 11,
+        startup: 9, active: 3, recovery: 14,
         damage: 9, hitstun: 22, hitstop: 9, shake: 3,
         knockback: { x: 170, y: 0 }, guardDamage: 11, lunge: 60,
         hitbox: { x: 6, y: 34, w: 84, h: 44 },
         smear: { arc: [-60, 40], r: 84, cx: 0, cy: 70, w: 26, palette: 'arcane' },
         chains: [
-          { button: 'attack', next: 'light2', from: 6, to: 19 },
-          { button: 'heavy', next: 'heavy', from: 9, to: 19 },
+          { button: 'attack', next: 'light2', from: 10, to: 26 },
+          { button: 'heavy', next: 'heavy', from: 13, to: 26 },
         ],
-        cancels: [{ from: 9, to: 19, into: ['dodge', 'block', 'kick', 'magic'] }],
+        cancels: [{ from: 13, to: 26, into: ['dodge', 'block', 'kick', 'magic'] }],
       },
-      light2: { // reverse sweep
+      light2: { // HAMMER UPPERCUT: dragged low behind him, ripped up through him
         cut: 'blunt', fx: 'staff', static: 1,
-        startup: 5, active: 3, recovery: 12,
+        startup: 8, active: 3, recovery: 15,
         damage: 10, hitstun: 22, hitstop: 10, shake: 4,
         knockback: { x: 190, y: 0 }, guardDamage: 12, lunge: 60,
         hitbox: { x: 6, y: 26, w: 86, h: 52 },
         smear: { arc: [70, -50], r: 84, cx: 0, cy: 66, w: 26, palette: 'arcane' },
         chains: [
-          { button: 'attack', next: 'light3', from: 6, to: 20 },
-          { button: 'heavy', next: 'heavy', from: 9, to: 20 },
-          { button: 'kick', next: 'updraft', from: 9, to: 20 }, // X, X, RT: the UPDRAFT
+          { button: 'attack', next: 'light3', from: 9, to: 26 },
+          { button: 'heavy', next: 'heavy', from: 12, to: 26 },
+          { button: 'kick', next: 'updraft', from: 12, to: 26 }, // X, X, RT: the UPDRAFT
         ],
-        cancels: [{ from: 9, to: 20, into: ['dodge', 'block', 'kick', 'magic'] }],
+        cancels: [{ from: 12, to: 26, into: ['dodge', 'block', 'kick', 'magic'] }],
       },
       // X, X, RT: the UPDRAFT (his launcher, as Rurik's Rising Cleave). The staff sweeps up
       // from the floor and a column of wind under the man throws him high; jump after him,
@@ -331,14 +331,14 @@ export const CHARACTERS = {
       },
       // spinning slam that lets out a pressure pulse: it sends men FLYING (bowling over
       // whoever is behind, into walls and onto his spiked wall)
-      light3: {
+      light3: { // OVERHEAD SLAM: raised, cocked behind his head, brought down into the floor
         cut: 'blunt', fx: 'pulse', static: 2, bowl: true,
-        startup: 10, active: 4, recovery: 20,
+        startup: 15, active: 4, recovery: 24,
         damage: 17, hitstun: 26, hitstop: 14, shake: 9,
         knockback: { x: 560, y: 340 }, knockdown: true, guardDamage: 26, lunge: 90,
         hitbox: { x: 0, y: 0, w: 100, h: 70, depth: 30 },
         smear: { arc: [-150, 80], r: 92, cx: 4, cy: 74, w: 34, heavy: true, palette: 'arcane' },
-        cancels: [{ from: 16, to: 34, into: ['dodge', 'kick', 'magic'] }],
+        cancels: [{ from: 21, to: 43, into: ['dodge', 'kick', 'magic'] }],
       },
       // CHAIN LIGHTNING (the 'bolt' state). The frame data of the cast; the bolt itself
       // is `kit.bolt`.

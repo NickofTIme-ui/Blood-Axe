@@ -116,9 +116,14 @@ export const HERO_ANIMS = {
     // guard round, 4 hit in the body, 5 hit in the head, 6 falling, 7 dead)
     block: { needs: ['block'], frames: seq('block', [0, 1]) },
     death: { needs: ['block'], frames: seq('block', [6, 7]) },
+    // the warhammer combo (data/orynArt.js smash1-3, 2026-12-21): an entry named <anim>Smash
+    // takes over <anim> once its sheet is in (view/heroHd.js); the staff combo is the fallback
     light1: swing(seq('combo1', [0, 1]), seq('combo1', [2]), seq('combo1', [3, 4])),
     light2: swing(seq('combo2', [0, 1]), seq('combo2', [2]), seq('combo2', [3, 4])),
     light3: swing(seq('combo3', [0, 1, 2]), seq('combo3', [3]), seq('combo3', [3, 3, 4])),
+    light1Smash: { needs: ['smash1'], ...swing(seq('smash1', [0, 0, 1]), seq('smash1', [2]), seq('smash1', [2, 3, 3, 4])) },
+    light2Smash: { needs: ['smash2'], ...swing(seq('smash2', [0, 1, 1]), seq('smash2', [2]), seq('smash2', [2, 3, 3, 4])) },
+    light3Smash: { needs: ['smash3'], ...swing(seq('smash3', [0, 1, 1, 2]), seq('smash3', [3]), seq('smash3', [3, 3, 3, 4])) },
     // the air chop: his own air strip (26 Nov 2026), staff raised behind the head, chopped down
     airAttack: { needs: ['air'], ...swing(seq('air', [0]), seq('air', [1]), seq('air', [1])) },
     bolt: { frames: seq('bolt', [0, 1, 2, 3, 4, 5]) },
@@ -135,6 +140,7 @@ export const HERO_ANIMS = {
     jab: { needs: ['jab'], ...swing(seq('jab', [0, 1]), seq('jab', [2, 3]), seq('jab', [4, 5])) },
     twirl: { needs: ['twirl'], frames: seq('twirl', [0, 1, 2, 3, 4, 5]), fps: 18, loop: true },
     twirlEnd: swing(seq('combo3', [2]), seq('combo3', [3]), seq('combo3', [3, 4])),
+    twirlEndSmash: { needs: ['smash3'], ...swing(seq('smash3', [2]), seq('smash3', [3]), seq('smash3', [3, 4])) },
     // the pole-vault kick: the run in, the staff planted, up on it; the flying kick; down
     shoulder: { needs: ['vault'], ...swing(seq('vault', [0, 1, 2]), seq('vault', [3]), seq('vault', [4, 5])) },
     // Y, Y, X: the thunder staff (the spinning slam, charged)
