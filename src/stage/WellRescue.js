@@ -44,8 +44,10 @@ export const WELL_RESCUE = {
     beat: 34,     // frames each struggle pose is held, about
   },
 };
-// the butcher's taunts and Mira's cries (shouts over their heads, the fight goes on)
+// the butcher's taunts and Mira's cries. Only Mira's one cry is shown (Nick 2026-12-21);
+// the men's lines still drive the scene's timing but are not drawn (view/WellRescueView.js)
 export const WELL_LINES = {
+  mira: 'SOMEONE HELP!!',
   start: 'ONE STEP CLOSER AND THE PUP DROWNS!',
   slip: ['HE\u2019S SLIPPING, OATHKEEPER!', 'HEAR HIM SQUEAL?', 'LAST CHANCE!'],
   throw: 'DOWN HE GOES!',
@@ -70,7 +72,7 @@ export class WellRescue {
   reset(first = false) {
     const n = this.npc;
     this.phase = 'held'; // held -> falling | thrown -> back | hauling -> hug -> done
-    this.clock = 0; this.age = 0; this.slips = 0; this.bark = null;
+    this.clock = 0; this.age = 0; this.slips = 0; this.bark = null; this.cried = false;
     this.butcher = this.grip = null; this.butcherBrain = this.gripBrain = null; this.shoved = false; this.freeAt = null; this.jolt = 0; this.shoveAt = null; this.hostage = null; this.gripBark = null; this.shoveT = 0;
     if (!n) return;
     if (!first && this.stage.story.isRescued(n.id)) { this.phase = 'done'; n.split = false; return; }
@@ -84,7 +86,13 @@ export class WellRescue {
   get live() { return this.phase === 'held'; }
 
   say(text, life = 150) { this.bark = { text, age: 0, life }; }
-  cry(text, life = 150) { const n = this.npc; n.helpText = text; n.helpAge = life; n.helpCalled = true; }
+  // Mira's one cry (Nick 2026-12-21: "just have the mother say Someone HELP!! nothing else"):
+  // said once, when the fight at the well starts; every later cry is left unsaid
+  cry(text, life = 150) {
+    if (this.cried) return;
+    this.cried = true;
+    const n = this.npc; n.helpText = WELL_LINES.mira; n.helpAge = Math.max(life, 150); n.helpCalled = true;
+  }
 
   // the square's men, once they're standing at their posts: the butcher at the well, and the
   // man nearest Mira (he has her by the hood)
@@ -164,7 +172,7 @@ export class WellRescue {
     const fight = st.index === si && st.fightOn && !st.story.holding && !st.world.hold;
     if (fight) {
       this.clock++;
-      if (this.clock === 1) { this.say(WELL_LINES.start, 180); st.world.events.emit('wellRescueStart'); st.world.events.emit('millWarning', { text: 'SAVE THE BOY!' }); }
+      if (this.clock === 1) { this.say(WELL_LINES.start, 180); this.cry(WELL_LINES.mira, 180); st.world.events.emit('wellRescueStart'); st.world.events.emit('millWarning', { text: 'SAVE THE BOY!' }); }
       const k = D.slip.indexOf(this.clock);
       if (k >= 0) { this.slips = k + 1; this.jolt = 24; this.say(WELL_LINES.slip[k] ?? WELL_LINES.slip.at(-1), 160); this.cry(k % 2 ? WELL_LINES.miraHeld : WELL_LINES.boy, 120); st.world.events.emit('wellSlip', { slips: this.slips }); if (this.hostage) this.hostage.yank = this.D.hostage.yank; }
       if (this.clock >= D.throw) { this.throwBoy(); return; }

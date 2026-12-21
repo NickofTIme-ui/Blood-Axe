@@ -1,17 +1,11 @@
 // ShoutPlate.js — A shout in the street (a villager's cry for help, the stable master's
-// alarm, the butcher's and hangman's threats) as bare inked words over the speaker's head:
-// no box, the letters come in one at a time and act out how it's said.
+// alarm, the hangman's threats) as bare inked words over the speaker's head: no box.
 //
-// Nick (2026-12-20, the well's "MAMA!" and "LAST CHANCE!" plates): "the text boxes ... really
-// block the action ... emote what's happening ... like ........ HHEEEELP!!! being animated and
-// starting with the H". First try was a big comic font; Nick 2026-12-21: "the comic book font
-// is Fugly ... its big and covers the action". So: the game's own MedievalSharp, small, with a
-// thin ink edge and only a light touch of motion. Each shout is read for its mood (shoutMood):
-//   panic   a victim's cry: "..." first, the cry word drawn out a little (HHEEELP!!!) and a
-//           touch bigger, pale gold letters with a slight tremble
-//   threat  a brute's (red ink callers): ember-to-blood letters that drop in and lean
-//   alarm   a warning ("THE STABLES ON FIRE!"): warm yellow, a gentle bob
-//   talk    a calm line (no '!'): small cream words easing in word by word
+// History: parchment plates blocked the action (Nick 2026-12-20); a big animated comic font
+// was "Fugly ... covers the action" and the toned-down letter-by-letter version "horrible"
+// (Nick 2026-12-21). So now: plain words in the game's own MedievalSharp, small, thin ink
+// edge, a quick fade in, no letter animation, no stretched words. The tint still follows the
+// mood (shoutMood): pale gold cries, ember-red threats, warm-yellow alarms, cream talk.
 // Letters are drawn at twice the render resolution, so the pop-in stays sharp.
 //
 // Placement is as before (Nick's second level 1 review, 2026-11-03): the words are slid
@@ -36,16 +30,16 @@ export const INK = { dark: '#2a160a', red: '#7a1408' };
 
 // how each mood looks and moves
 const MOODS = {
-  panic:  { size: 16, fill: ['#fff6dc', '#f3d98e', '#d9a548'], stroke: '#120806', every: 2.2, dot: 7, pop: 1.5, lean: 0,     tremble: 0.6, bob: 0,   tilt: 2.5, wrap: 220 },
-  threat: { size: 17, fill: ['#ffd2a0', '#e8622a', '#9e1a12'], stroke: '#0c0404', every: 1.8, dot: 6, pop: 1.6, lean: -0.06, tremble: 0.4, bob: 0,   tilt: 2,   wrap: 230 },
-  alarm:  { size: 15, fill: ['#fff2cc', '#f2c35a', '#d07a22'], stroke: '#140a04', every: 1.8, dot: 6, pop: 1.4, lean: 0,     tremble: 0.2, bob: 1,   tilt: 2,   wrap: 230 },
-  talk:   { size: 13, fill: ['#fff6e4', '#eedcb8', '#cfb68a'], stroke: '#120a06', every: 5,   dot: 6, pop: 1.2, lean: 0,     tremble: 0,   bob: 0,   tilt: 0,   wrap: 230, byWord: true },
+  panic:  { size: 16, fill: ['#fff6dc', '#f3d98e', '#d9a548'], stroke: '#120806' },
+  threat: { size: 16, fill: ['#ffd2a0', '#e8622a', '#9e1a12'], stroke: '#0c0404' },
+  alarm:  { size: 15, fill: ['#fff2cc', '#f2c35a', '#d07a22'], stroke: '#140a04' },
+  talk:   { size: 13, fill: ['#fff6e4', '#eedcb8', '#cfb68a'], stroke: '#120a06' },
 };
+for (const m of Object.values(MOODS)) Object.assign(m, { every: 0, dot: 0, pop: 1, lean: 0, tremble: 0, bob: 0, tilt: 0, wrap: 230, byWord: true });
 
 // a victim's cry words, which get stretched (HELP -> HHEEEELP!!!)
 // (marks the cry word in a performed shout: it's set bigger)
 export const BIG = '\u0001';
-const CRIES = new Set(['HELP', 'MAMA', 'MAMMA', 'NO', 'PLEASE', 'HURRY', 'RURIK', 'PAPA', 'MOTHER', 'FATHER', 'SAVE']);
 const PANIC_WORDS = /\b(HELP|MAMA|PAPA|PLEASE|HURRY|SAVE|TRAPPED|GET (ME|US|THEM|OFF)|CUT (ME|THE)|MY BOY|LET (HIM|HER|ME) GO)\b/i;
 
 // The mood a shout is played in. red: the caller inks it red (a brute's taunt)
@@ -58,20 +52,8 @@ export function shoutMood(text, red = false) {
 
 // The words as they're performed: a panic cry trails in with dots and its cry word is
 // drawn out, vowels held and the bang tripled (Nick's "........ HHEEEELP!!!")
-export function performShout(text, mood) {
-  let s = String(text ?? '').trim();
-  if (mood !== 'panic') return s;
-  const m = s.match(/^([A-Za-z]+)(!*)/);
-  if (m && CRIES.has(m[1].toUpperCase())) {
-    const w = m[1];
-    let out = w[0] + w[0];
-    let held = false;
-    for (const ch of w.slice(1)) {
-      if (!held && /[AEIOU]/i.test(ch)) { out += ch.repeat(3); held = true; } else out += ch;
-    }
-    s = BIG + out + '!!!' + BIG + s.slice(m[0].length);
-  }
-  return '...' + s;
+export function performShout(text) {
+  return String(text ?? '').trim();
 }
 
 export class ShoutPlate {
@@ -120,7 +102,7 @@ export class ShoutPlate {
       const key = (big ? '1' : '0') + u;
       if (!cache.has(key)) {
         const st = big ? bigStyle : style, pr = big ? probeBig : probe;
-        if (/^\s+$/.test(u)) cache.set(key, u.length * M.size * 0.3);
+        if (/^\s+$/.test(u)) cache.set(key, u.length * M.size * 0.2);
         else { pr.setText(u); cache.set(key, pr.width - st.padding.x * 2 - st.strokeThickness * (M.byWord ? 0.4 : 0.55)); }
       }
       return cache.get(key);
@@ -243,7 +225,7 @@ export class ShoutPlate {
       const leanX = M.lean ? (l.y + this.h / 2) * M.lean : 0; // (threats lean in at the top)
       l.obj.setPosition(l.x + dx + leanX, l.y + dy + l.rise)
         .setScale(s).setAngle(l.tilt * (p < 1 ? 1 + (1 - p) * 1.5 : 1))
-        .setAlpha(Math.min(1, since / 3));
+        .setAlpha(Math.min(1, (since + 1) / 6));
     }
   }
 

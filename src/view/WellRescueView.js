@@ -33,14 +33,14 @@ export class WellRescueView {
     if (gr?.alive && r.npc?.hostage && SPRITES['mira-held']) {
       const v = this.scene.views.get(gr.id); v?.sprite?.setVisible(false); v?.puppet?.root?.setVisible(false);
     }
-    const gb = r.gripBark, on2 = !!gb && !!gr?.alive && !this.stage.story.holding;
+    const gb = r.gripBark, on2 = false; // (the men say nothing on screen: Nick 2026-12-21, only Mira's cry)
     this.plate2.setVisible(on2);
     if (on2) {
       const pop = Math.min(1, gb.age / 8), fade = Math.min(1, (gb.life - gb.age) / 20);
       this.shout2.setText(gb.text).setScale(0.8 + 0.2 * pop);
       this.plate2.place(gr.x + Math.sin(gb.age * 1.3) * 1.5, gr.z - gr.h - 150, { alpha: fade });
     }
-    const on = !!b && !!f?.alive && !this.stage.story.holding;
+    const on = false && !!b && !!f?.alive; // (the butcher's taunts aren't drawn either)
     this.plate.setVisible(on);
     if (on) {
       const pop = Math.min(1, b.age / 8), fade = Math.min(1, (b.life - b.age) / 20), shake = r.live ? Math.sin(b.age * 1.3) * 1.5 : 0;
