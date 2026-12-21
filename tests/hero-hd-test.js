@@ -45,7 +45,9 @@ for(const key of ['ulric','ulricOath']){
 }
 for(const key of ['mage','rogue']){
  assert.equal(heroes[key].res,2);refs(heroes[key].anims,key,'installed animations');
- for(const name of Object.keys(HERO_ANIMS[key]))if(name!=='idleStrip'&&!HERO_ANIMS[key][name].pending)assert.ok(heroes[key].anims[name],`${key}/${name}: animation missing`);
+ for(const name of Object.keys(HERO_ANIMS[key]))if(name!=='idleStrip'&&!name.endsWith('Smash')&&!HERO_ANIMS[key][name].pending)assert.ok(heroes[key].anims[name],`${key}/${name}: animation missing`);
 }
+// Oryn's warhammer swings take over his combo once their sheets are in
+for(const n of ['light1','light2','light3','twirlEnd'])assert.ok(JSON.stringify(heroes.mage.anims[n]).includes('smash'),`mage/${n}: should swing the warhammer (smash sheets)`);
 console.log(`HD heroes: ${runtime.length} runtime strips; all atlas crops, animation references, sword landmarks and foot anchors valid.`);
 

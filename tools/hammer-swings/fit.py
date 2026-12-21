@@ -34,7 +34,10 @@ if ni > 1:
     drop = np.isin(labi, [i + 1 for i, s in enumerate(si) if s < 60 and i + 1 != big])
     al = np.where(drop, 0, al)
 rgb = np.where(al[..., None] > 0.05, (a - 255 * (1 - al[..., None])) / np.maximum(al[..., None], 0.05), a).clip(0, 255)
-im = Image.fromarray(np.dstack([rgb, al * 255]).astype(np.uint8), 'RGBA').resize((S, S), Image.LANCZOS)
+# per-pose size trims, where ChatGPT drew him a little bigger than the rest (by eye, head and hood)
+SCALE = {'c3-1': 0.92}
+sz = round(S * SCALE.get(key, 1))
+im = Image.fromarray(np.dstack([rgb, al * 255]).astype(np.uint8), 'RGBA').resize((sz, sz), Image.LANCZOS)
 A = np.asarray(im)[..., 3]
 ys = np.nonzero(A.max(1) > 128)[0]
 bot = ys.max()
@@ -53,7 +56,7 @@ def detail(x):
     return lap[m].mean() if m.any() else 0
 target = detail(old)
 best = cell
-for amt in (0, 40, 80, 120, 160, 200):
+for amt in range(0, 200, 5):
     t = cell if amt == 0 else Image.merge('RGBA', (*cell.convert('RGB').filter(ImageFilter.UnsharpMask(1.2, amt, 2)).split(), cell.split()[3]))
     if detail(t) <= target * 1.02:
         best = t
