@@ -50,6 +50,7 @@ import { TerrainView } from '../view/TerrainView.js';
 import { STAGES, ARENAS, nextLevel } from '../data/stages.js';
 import { NpcView } from '../view/NpcView.js';
 import { FireLight } from '../view/FireLight.js';
+import { GroundCopies } from '../view/GroundCopies.js';
 import { SpeakerMarker } from '../view/SpeakerMarker.js';
 import { sharedProgress } from '../progression/Progress.js';
 import { CHARACTERS } from '../data/characters.js';
@@ -533,6 +534,8 @@ export class ArenaScene extends Phaser.Scene {
     if (this.stageData.king) this.setupKing(this.world.events); // (King Hakon in the square: stage/KingHakon.js)
     // Stage-authored firelight and lantern reflections on painted fighters.
     this.fireLight = this.stageData.firelight || this.stageData.lanternLight || this.stageData.lanternPosts?.length ? new FireLight(this, this.stage) : null;
+    // the fighters' cast shadows, and their reflections in water (view/GroundCopies.js)
+    this.groundCopies = new GroundCopies(this, this.stage, this.terrainView?.waterShapes);
     // the wood's drizzle, ground fog, lantern pools and foreground ferns (view/WoodWeather.js)
     this.woodWeather = this.stageData.weather === 'drizzle' ? new WoodWeather(this, this.stage) : null;
     this.speakerMarker = this.stage.story ? new SpeakerMarker(this) : null; // over whoever is talking
@@ -2030,6 +2033,7 @@ export class ArenaScene extends Phaser.Scene {
     this.liftShadows();
     this.terrainView?.update();
     this.npcView?.update();
+    this.groundCopies?.update();
     this.ascentFarewell?.update();
     this.kingView?.draw(this.stage.king);
     this.speakerMarker?.update();
