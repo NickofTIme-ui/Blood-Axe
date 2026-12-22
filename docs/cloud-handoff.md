@@ -6,6 +6,9 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 21 December 2026 (cloud, thread "Improve graphics without new art"). Nick: "remove this art its terrible" (the dead
+  woman with the spilled turnip basket, third figure of assets/env/bodies.png). NpcView.drawBodies now skips her and her
+  dried blood in every level (7 spots); the other five fallen villagers stay. Not checked in-game by Claude.
 - 21 December 2026 (cloud, thread "Repaint the Mage's rising rock finisher"). Nick: "the mages X finnisher the rock that
   comes from the ground needs way better art" (IMPALING SPIRES). It used the spiked wall's slab squeezed thin and
   stretched tall, a code-drawn line for the floor crack and flat blood rectangles. New ChatGPT art (art/spire-finisher/,
