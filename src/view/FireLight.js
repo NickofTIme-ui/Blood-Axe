@@ -38,7 +38,7 @@ export class FireLight {
 
   // how much fire falls on a spot, and which way it comes from
   lightAt(x, z, height = 0) {
-    let best = 0, dir = 0;
+    let best = 0, dir = 0, bx = 0, bz = 0;
     const take = (lx, lz, r, k, sourceHeight) => {
       const dx = x - lx;
       if (Math.abs(dx) >= r) return;
@@ -47,7 +47,7 @@ export class FireLight {
       const dist = Math.hypot(dx, dz, dh);
       if (dist >= r) return;
       const v = k * (1 - dist / r) ** 1.5;
-      if (v > best) { best = v; dir = Math.sign(dx) || 1; }
+      if (v > best) { best = v; dir = Math.sign(dx) || 1; bx = dx; bz = z - lz; }
     };
     for (const l of this.lights) take(l.x, l.z, l.r, l.k, l.height);
     const hazards = this.lightHazards ? this.stage.hazards : null;
@@ -56,7 +56,7 @@ export class FireLight {
       const burst = this.stage.firePhase?.(hz) === 'burst';
       take(hz.x, hz.z, burst ? 300 : 220, burst ? 1 : 0.55);
     }
-    return { v: best, dir };
+    return { v: best, dir, dx: bx, dz: bz }; // (dx, dz: from the light to the spot, for view/GroundCopies.js)
   }
 
   update() {

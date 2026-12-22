@@ -458,6 +458,7 @@ export class TerrainView {
   layWater(P, x0, x1, top, bottom, depth, shape) {
     const s = this.scene;
     const w = (x1 - x0) / P.frac;
+    (this.waterShapes ??= []).push({ pts: shape, depth }); // (what men are mirrored in: view/GroundCopies.js)
     s.add.image((x0 + x1) / 2, top, P.key).setOrigin(0.5, 0).setDisplaySize(w, bottom - top).setDepth(depth);
     if (!s.textures.exists('water-src')) return;
     const flow = s.add.tileSprite(x0 - (w - (x1 - x0)) * 0.1, top, (x1 - x0) + (w - (x1 - x0)) * 0.2, bottom - top, 'water-src').setOrigin(0).setTileScale(0.32)

@@ -6,6 +6,13 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 22 December 2026 (cloud, thread "Improve graphics without new art"). Nick picked three no-new-art upgrades ("go"):
+  (1) cast shadows and (2) reflections, both view/GroundCopies.js: copies of each man's current frame, laid flat away from
+  the nearest fire (FireLight.lightAt now also gives dx/dz) or the level's sky (SKY_SHADOW), and mirrored in the painted
+  streams, the ford, puddles (cut to their outlines, TerrainView.waterShapes) and faintly on wet ground (WET: wood, keep).
+  On a ledge the shadow shortens near the front edge. (3) postGrade.js: contrast-adaptive sharpen (SHARPEN 0.5) + a hair
+  of grain against banding. ?noground turns off 1-2, ?nofx the grade and sharpen. Checked in-game in the cloud in levels
+  1, 2, 4, 6; not levels 3 and 5, and not frame rate on a real graphics card. New test: tests/ground-copies-test.js.
 - 21 December 2026 (cloud, thread "Improve graphics without new art"). Nick: "remove this art its terrible" (the dead
   woman with the spilled turnip basket, third figure of assets/env/bodies.png). NpcView.drawBodies now skips her and her
   dried blood in every level (7 spots); the other five fallen villagers stay. Not checked in-game by Claude.

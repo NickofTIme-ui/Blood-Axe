@@ -4,6 +4,8 @@
 //   * a gentle colour grade per level (data below) so each level has its own air: warm
 //     smoke in the village, damp green-grey in the wood, cold blue up the ascent...
 //     Kept SUBTLE on purpose: a strong red filter was tried before and Nick rejected it.
+//   * a contrast-adaptive sharpen and a hair of grain (Nick, 2026-12-22): softer art reads
+//     crisper, and smoke and fog don't band
 //   * a soft vignette that settles the eye on the middle of the lane
 // Arena camera only (the HUD, title and cutaway scenes are untouched). WebGL only; on the
 // canvas renderer nothing changes. ?nofx in the address turns it off (to compare).
@@ -14,7 +16,11 @@ const PIPE = 'OathGrade';
 
 const FRAG = `
 #define SHADER_NAME OATH_GRADE_FS
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 uniform sampler2D uMainSampler;
 uniform vec2 uPx;        // one glow step, in texture coordinates
 uniform float uBloom;    // glow strength
@@ -24,6 +30,7 @@ uniform float uContrast;
 uniform vec3 uGain;
 uniform vec3 uLift;
 uniform float uVig;
+uniform float uSharp;    // sharpening, 0 = none
 varying vec2 outTexCoord;
 
 vec3 bright(vec2 uv) {
@@ -36,6 +43,17 @@ void main() {
   vec2 uv = outTexCoord;
   vec4 src = texture2D(uMainSampler, uv);
   vec3 c = src.rgb;
+  // sharpen: each pixel pushed away from its four neighbours, most where the detail is soft
+  // and hardly at all at a hard edge, so outlines never grow a halo (contrast-adaptive)
+  vec2 px = uPx;
+  vec3 n = texture2D(uMainSampler, uv + vec2(0.0, px.y)).rgb;
+  vec3 s = texture2D(uMainSampler, uv - vec2(0.0, px.y)).rgb;
+  vec3 e = texture2D(uMainSampler, uv + vec2(px.x, 0.0)).rgb;
+  vec3 w = texture2D(uMainSampler, uv - vec2(px.x, 0.0)).rgb;
+  vec3 mn = min(c, min(min(n, s), min(e, w)));
+  vec3 mx = max(c, max(max(n, s), max(e, w)));
+  vec3 k = -0.2 * uSharp * sqrt(clamp(min(mn, 1.0 - mx) / max(mx, vec3(0.001)), 0.0, 1.0));
+  c = clamp((c + (n + s + e + w) * k) / (1.0 + 4.0 * k), 0.0, 1.0);
   // glow: two rings of taps round the pixel (12 + 12), the far ring weaker
   vec3 g = vec3(0.0);
   for (int i = 0; i < 12; i++) {
@@ -53,6 +71,9 @@ void main() {
   // vignette (wider than tall, like the screen)
   vec2 q = (uv - 0.5) * vec2(1.0, 0.8);
   c *= 1.0 - uVig * smoothstep(0.32, 0.72, length(q));
+  // a grain finer than one step of colour, so smoke and fog fade without bands
+  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+  c += grain / 255.0;
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), src.a);
 }
 `;
@@ -69,17 +90,20 @@ export const GRADES = {
   keep: { bloom: 1.04, thresh: 0.62, sat: 0.9, contrast: 1.08, gain: [0.99, 0.98, 1.02], lift: [0.006, 0.0, 0.012], vig: 0.24 },    // the black keep: drained, cold
 };
 
+// How hard the finished picture is sharpened (0..1), all levels.
+const SHARPEN = 0.5;
+
 let PipeClass = null;
 function pipelineClass() {
   if (PipeClass) return PipeClass;
   PipeClass = class OathGrade extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline {
-    constructor(game) { super({ game, name: PIPE, fragShader: FRAG }); this.grade = GRADES.default; }
+    constructor(game) { super({ game, name: PIPE, fragShader: FRAG }); this.grade = GRADES.default; this.sharp = SHARPEN; }
     onPreRender() {
       const G = this.grade; const rs = SETTINGS.renderScale ?? 2;
       this.set2f('uPx', rs / 2 / this.renderer.width, rs / 2 / this.renderer.height);
       this.set1f('uBloom', G.bloom); this.set1f('uThresh', G.thresh);
       this.set1f('uSat', G.sat); this.set1f('uContrast', G.contrast);
-      this.set3f('uGain', ...G.gain); this.set3f('uLift', ...G.lift); this.set1f('uVig', G.vig);
+      this.set3f('uGain', ...G.gain); this.set3f('uLift', ...G.lift); this.set1f('uVig', G.vig); this.set1f('uSharp', this.sharp);
     }
   };
   return PipeClass;
