@@ -1206,6 +1206,9 @@ export class NpcView {
     // (and three more, so the same three don't lie all down the street: bodies2.png)
     const kinds = painted && cutPieces(s, 'bodies2-src', ['body-3', 'body-4', 'body-5']) ? 6 : 3;
     for (const b of list) {
+      // (the woman with the spilled turnip basket, body-2, is gone everywhere: Nick,
+      // 2026-12-22, "remove this art its terrible". Her spots stay empty.)
+      if (painted && b.pose % kinds === 2) continue;
       const g = s.add.graphics().setDepth(DEPTH.decals + 1);
       g.fillStyle(0x4a0606, 0.6).fillEllipse(b.x + 6, b.z + 2, 60, 12); // dried blood
       if (painted) {
