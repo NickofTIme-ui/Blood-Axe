@@ -100,6 +100,15 @@ const seq = (strip, ids) => ids.map((i) => `${strip}:${i}`);
 // it, the impale (lined up with the man). A sheet not listed (a new one) is drawn as it is:
 // lay it over swingSweepV3 pose 0 before adding it.
 // 'base' = the old main sheet (numbered frames) the old sword still uses for jumps, hits.
+// HOW BIG HE IS (Nick 2026-12-22 "rurik is a giant now ... a big hero say 6 foot 5 but not
+// gigantic"). The table below only makes his poses match each other, at the V3 combo's body
+// size, and that left him about 155 world px tall mid-walk beside a 103 px grunt.
+// RURIK_SIZE brings every pose down together, from the feet: about 127 px, a head over the
+// (hunched) grunts and level with the gladiator. To resize him, change this one number.
+// Skipped: the finishers that are lined up with, or painted with, the victim. They were never
+// grown, so they already sit close to this size. Still sharp: the sheets are 2x.
+export const RURIK_SIZE = 0.82;
+export const RURIK_SIZE_SKIP = (strip) => strip.startsWith('pair_') || ['finCut', 'finThroat', 'finImpale'].includes(strip);
 const OLD_SCALE = 1.30;
 const V2_SCALE = 1.15;
 export const RURIK_SHEET_GROW = {

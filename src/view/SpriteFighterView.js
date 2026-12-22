@@ -30,7 +30,7 @@ import { SUNDER } from '../combat/Juggle.js';
 import { GRAB } from '../combat/Grab.js';
 import { dyeImage } from './dye.js';
 import { DYED } from '../data/throatArt.js';
-import { RURIK_SHEET_GROW } from '../data/spriteStrips.js';
+import { RURIK_SHEET_GROW, RURIK_SIZE, RURIK_SIZE_SKIP } from '../data/spriteStrips.js';
 import { PROP_LIGHT, propLight } from './propGround.js';
 
 const ATTACKS = ['light1', 'light2', 'light3', 'launcher', 'heavy', 'airAttack', 'kick', 'thrust', 'spin', 'shoulder'];
@@ -374,7 +374,7 @@ export class SpriteFighterView {
     if (this.key !== 'ulric' && this.key !== 'ulricOath') return 1;
     const ref = this.lastFrameRef;
     const strip = typeof ref === 'string' ? ref.split(':')[0] : 'base';
-    return RURIK_SHEET_GROW[strip] ?? 1;
+    return (RURIK_SHEET_GROW[strip] ?? 1) * (RURIK_SIZE_SKIP(strip) ? 1 : RURIK_SIZE);
   }
 
   // the blade landmarks of the pose on screen (data/heroHdAssets.js swords)

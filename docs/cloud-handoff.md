@@ -2932,3 +2932,11 @@ Nick on the letter-by-letter shouts: "horrible, just have the mother say Someone
   src/view/CalloutBanner.js. Cinzel 700 in a metal gradient (gold/steel/ember/blood/shadow/ash
   by colour), dark stroke, soft smoked band, gold rule + diamond each side, rise-in, hold by
   length, lift-out; long lines shrink to fit. Not Bangers (that's the villager shouts' face).
+
+## Rurik's size: a big 6'5" man, not a giant (2026-12-22, cloud, not on itch)
+Nick: "rurik is a giant now ... a big hero say 6 foot 5". The 12-20 one-size pass matched every
+pose to the V3 combo, the biggest art he has. src/data/spriteStrips.js RURIK_SIZE (0.82) now brings
+all his poses down together (mid-walk about 155 -> 127 world px; grunt 103, gladiator 126). To
+resize him change that one number, not RURIK_SHEET_GROW (that only matches sheets to each other).
+Art files untouched, still paint new poses at the V3 / idleHD size. The throat and impale
+finishers (RURIK_SIZE_SKIP) stay as they were, lined up with the victim. Walk stride kept at 120.
