@@ -29,7 +29,13 @@ def key(rgb):
         big = tuple(slice(max(0, b.start - 4), b.stop + 4) for b in box); blob = lab[big] == i
         ring = nd.binary_dilation(blob, iterations=4) & ~nd.binary_dilation(blob, iterations=1)
         around = np.median(sat[big][ring]); flat = np.percentile(d[big][blob], 90) < 5
-        if size[i] > 150 or around > .45 or (flat and around > .28): out[big] |= blob
+        if size[i] > 150 or around > .45 or (flat and size[i] > 12 and around > .4): out[big] |= blob
+    # the off-white dregs of gaps between strands of hair and the cape's tatters
+    lab, n = nd.label((d < 45) & (sat < .12) & ~out)
+    for i, box in enumerate(nd.find_objects(lab), 1):
+        big = tuple(slice(max(0, b.start - 4), b.stop + 4) for b in box); blob = lab[big] == i
+        ring = nd.binary_dilation(blob, iterations=4) & ~nd.binary_dilation(blob, iterations=1) & ~out[big]
+        if blob.sum() > 5 and ring.any() and np.median(sat[big][ring]) > .58: out[big] |= blob
     near = nd.binary_dilation(out, iterations=3)
     al = np.where(out, 0, np.where(near, np.clip((d - 8) / 60, 0, 1), 1))
     k = np.maximum(al[..., None], .08)
@@ -37,6 +43,11 @@ def key(rgb):
     # colour under the clear pixels: the nearest painted one (no white creeping in on resize)
     idx = nd.distance_transform_edt(al < .5, return_indices=True, return_distances=False)
     col = np.where(al[..., None] < .5, col[idx[0], idx[1]], col)
+    # no pale rim: an edge pixel lighter than the paint just inside it takes that paint's colour
+    dist = nd.distance_transform_edt(al > .5)
+    idx = nd.distance_transform_edt(dist < 3, return_indices=True, return_distances=False)
+    inner = col[idx[0], idx[1]]; rim = (dist < 3) & (col.mean(2) > inner.mean(2) + 18)
+    col = np.where(rim[..., None], inner, col)
     lab, n = nd.label(al > .3)                      # drop crumbs
     size = np.bincount(lab.ravel()); al[(lab > 0) & (size[lab] < 60)] = 0
     return np.dstack([col, al * 255]).round().astype(np.uint8)
@@ -87,7 +98,7 @@ def main():
         done.append(Image.fromarray(A.clip(0, 255).round().astype(np.uint8), 'RGBA'))
     d0 = np.mean([detail(f) for f in done]); amt = 0
     sharp = lambda f, p: (lambda q: (q.putalpha(f.getchannel('A')), q)[1])(f.convert('RGB').filter(ImageFilter.UnsharpMask(1, p, 2)).convert('RGBA')) if p else f
-    while amt < 120 and np.mean([detail(sharp(f, amt)) for f in done]) < rd * .98: amt += 10
+    while amt < 20 and np.mean([detail(sharp(f, amt)) for f in done]) < rd * .98: amt += 10
     for i, f in enumerate(done):
         f = sharp(f, amt); sheet.paste(f, (i % cols * FW, i // cols * FH))
         ys, xs = np.nonzero(np.asarray(f)[..., 3] > 128); print('\n', i, 'box', xs.min(), ys.min(), xs.max(), ys.max())

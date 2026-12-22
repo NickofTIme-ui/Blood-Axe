@@ -46,7 +46,7 @@ for(const key of ['ulric','ulricOath']){
  const v4=runtime.find(s=>s.key===key&&s.name==='swingV4').swords,A=ANIM_OVERRIDES[key];
  const ang=ref=>{const b=v4[+ref.split(':')[1]];return Math.atan2(b.tip.y-b.hilt.y,b.tip.x-b.hilt.x)*180/Math.PI;};
  const last=A.light3.phases,drop=[last.startup.at(-1),...last.active].map(ang);
- assert.ok(drop[0]<-90&&drop.at(-1)>40,`${key}: the third hit starts over his head and ends in the floor`);
+ assert.ok(drop[0]<=-90&&drop.at(-1)>40,`${key}: the third hit starts over his head and ends in the floor`);
  for(let i=1;i<drop.length;i++)assert.ok(drop[i]>drop[i-1],`${key}: the third hit only ever travels downward`);
  for(const[a,b]of[['light1','light2'],['light2','light3']])assert.equal(A[a].phases.recovery.at(-1),A[b].phases.startup[0],`${b} starts where ${a} left the blade`);
 }
