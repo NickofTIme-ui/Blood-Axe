@@ -2940,3 +2940,9 @@ all his poses down together (mid-walk about 155 -> 127 world px; grunt 103, glad
 resize him change that one number, not RURIK_SHEET_GROW (that only matches sheets to each other).
 Art files untouched, still paint new poses at the V3 / idleHD size. The throat and impale
 finishers (RURIK_SIZE_SKIP) stay as they were, lined up with the victim. Walk stride kept at 120.
+
+## Rurik's combo and walk, repainted (22 Dec 2026)
+- X X X is one unbroken blade path in the plane of the screen (src/data/rurikCombo.js, swingV4): down in front, ripped back up, then lifted overhead and straight down, north to south. Eight poses per sword, replacing the three V3 strips.
+- Grip: Nick's note to ChatGPT was "look up on the internet how a guy holds a sword". Both hands are repainted from longsword photos and old fencing plates: near hand behind the crossguard, far hand by the pommel, handle in line with the blade. Tell ChatGPT to look up real references in every animation prompt.
+- Walk: 12 even poses (walk12) on a computed gait, checked against walking plates; he sinks a few pixels onto the landing foot. The stride (WALK_STRIDE in spriteStrips.js) matches the painted step, so boots do not slide.
+- Tools: tools/rurik-poses/ (guide.js draws the pose guides, bake-grid.py cuts ChatGPT's 2x2 grids, match-blade.py and glove-hand.py tidy the walk, build-combo-data.py writes the blade lines). Re-run tools/greatsword/fire/bake-blade-fire.py after any ulricOath sheet change.

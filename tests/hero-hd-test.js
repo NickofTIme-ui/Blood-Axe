@@ -8,14 +8,14 @@ import {GRAB_SHEETS} from '../src/data/grabArt.js';
 import {VEXA_SHEETS} from '../src/data/vexaArt.js';
 import {THROAT_SHEETS} from '../src/data/throatArt.js';
 import {ORYN_SHEETS} from '../src/data/orynArt.js';
-import {RURIK_COMBO_V3_SHEETS} from '../src/data/rurikComboV3.js';
+import {RURIK_COMBO_SHEETS} from '../src/data/rurikCombo.js';
 import {RURIK_IDLE_SHEETS} from '../src/data/rurikIdle.js';
 
 // Validate the actual shipping PNGs and loader registrations, rather than source proofs.
-const runtime=[...HERO_HD.sheets,...GRAB_SHEETS,...VEXA_SHEETS,...THROAT_SHEETS,...ORYN_SHEETS,...RURIK_COMBO_V3_SHEETS,...RURIK_IDLE_SHEETS].filter(s=>s.baseFirst==null); // (the grab and throw: data/grabArt.js)
+const runtime=[...HERO_HD.sheets,...GRAB_SHEETS,...VEXA_SHEETS,...THROAT_SHEETS,...ORYN_SHEETS,...RURIK_COMBO_SHEETS,...RURIK_IDLE_SHEETS].filter(s=>s.baseFirst==null); // (the grab and throw: data/grabArt.js)
 const textures=new Map(),loaded=new Map();
 function size(file){const b=fs.readFileSync(file);assert.equal(b.toString('hex',0,8),'89504e470d0a1a0a',file);return [b.readUInt32BE(16),b.readUInt32BE(20)];}
-for(const s of [...HERO_HD.sheets,...GRAB_SHEETS,...VEXA_SHEETS,...THROAT_SHEETS,...ORYN_SHEETS,...RURIK_COMBO_V3_SHEETS,...RURIK_IDLE_SHEETS,HERO_HD.base]){
+for(const s of [...HERO_HD.sheets,...GRAB_SHEETS,...VEXA_SHEETS,...THROAT_SHEETS,...ORYN_SHEETS,...RURIK_COMBO_SHEETS,...RURIK_IDLE_SHEETS,HERO_HD.base]){
  const [w,h]=size(s.file);
  assert.equal(w,s.fw*s.cols,`${s.file}: atlas width`);
  assert.equal(h,s.fh*Math.ceil(s.frames/s.cols),`${s.file}: atlas height`);
@@ -35,13 +35,20 @@ function refs(value,key,label){
 for(const key of ['ulric','ulricOath']){
  const meta=metadata[`${key}-data`];assert.equal(meta.visualRes,2);
  for(const [name,a]of Object.entries(ANIM_OVERRIDES[key])){assert.equal(meta.anims[name],a,`${key}/${name}: override silently skipped`);refs(a,key,name);}
- for(const name of ['swingCrossV2','swingReturnV2','swingChopV2','swingSweepV3','swingBackV3','swingFinishV3']){
+ for(const name of ['swingCrossV2','swingReturnV2','swingChopV2','swingV4']){
   const sheet=runtime.find(s=>s.key===key&&s.name===name);assert.equal(sheet.swords.length,sheet.frames,`${key}/${name}: blade landmarks incomplete`);
   for(const blade of sheet.swords)for(const p of [blade.hilt,blade.tip])assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<sheet.fw&&p.y>=0&&p.y<sheet.fh,`${key}/${name}: blade outside pose`);
   assert.ok(Math.abs(sheet.originY*sheet.fh-460)<1e-6,'Wide/downward blades must preserve the foot anchor');
  }
  const chop=runtime.find(s=>s.key===key&&s.name==='swingChopV2').swords[3];
  assert.ok(chop.tip.y-chop.hilt.y>100&&Math.abs(chop.tip.x-chop.hilt.x)<45,'Third strike must point down');
+ // the live combo (data/rurikCombo.js): one unbroken blade path, the last hit straight down
+ const v4=runtime.find(s=>s.key===key&&s.name==='swingV4').swords,A=ANIM_OVERRIDES[key];
+ const ang=ref=>{const b=v4[+ref.split(':')[1]];return Math.atan2(b.tip.y-b.hilt.y,b.tip.x-b.hilt.x)*180/Math.PI;};
+ const last=A.light3.phases,drop=[last.startup.at(-1),...last.active].map(ang);
+ assert.ok(drop[0]<-90&&drop.at(-1)>40,`${key}: the third hit starts over his head and ends in the floor`);
+ for(let i=1;i<drop.length;i++)assert.ok(drop[i]>drop[i-1],`${key}: the third hit only ever travels downward`);
+ for(const[a,b]of[['light1','light2'],['light2','light3']])assert.equal(A[a].phases.recovery.at(-1),A[b].phases.startup[0],`${b} starts where ${a} left the blade`);
 }
 for(const key of ['mage','rogue']){
  assert.equal(heroes[key].res,2);refs(heroes[key].anims,key,'installed animations');

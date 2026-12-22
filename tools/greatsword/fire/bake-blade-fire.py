@@ -5,7 +5,7 @@
 #    drawn additively over the pose by view/BladeFire.js
 #  - src/data/bladeFire.js: per pose [guardX, guardY, tipX, tipY, halfWidth] (sheet px)
 #    where the painted flames and embers ride.
-# Usage: python3 -I tools/greatsword/fire/bake-blade-fire.py [--check out.png]
+# Usage: python3 -I tools/greatsword/fire/bake-blade-fire.py [--check out.png] [--only swingV4,walk12] (the other sheets keep their lines)
 import json, re, sys, os, math
 import numpy as np
 from PIL import Image
@@ -15,7 +15,7 @@ from blade import blade_mask
 ROOT=os.path.abspath(os.path.join(HERE,'..','..','..'))
 def sheets():
     out=[]
-    for f,var in [('src/data/heroHdAssets.js','HERO_HD'),('src/data/rurikComboV3.js','RURIK_COMBO_V3_SHEETS'),('src/data/rurikIdle.js','RURIK_IDLE_SHEETS')]:
+    for f,var in [('src/data/heroHdAssets.js','HERO_HD'),('src/data/rurikCombo.js','RURIK_COMBO_SHEETS'),('src/data/rurikIdle.js','RURIK_IDLE_SHEETS')]:
         t=open(os.path.join(ROOT,f)).read()
         m=re.search(r'export const '+var+r'\s*=\s*(.*?);\s*$',t,re.M|re.S); j=json.loads(m.group(1).split('\n')[0].rstrip(';'))
         out+= j['sheets'] if isinstance(j,dict) else j
@@ -88,8 +88,12 @@ def glow(fr,B,tt):
     return out.astype(np.uint8)
 def main():
     check='--check' in sys.argv
-    data={}; thumbs=[]
+    data={}; thumbs=[]; only=sys.argv[sys.argv.index('--only')+1].split(',') if '--only' in sys.argv else None
+    if only:
+        had=json.loads(re.search(r'BLADE_FIRE=(.*);',open(os.path.join(ROOT,'src/data/bladeFire.js')).read())[1])
+        data={s['name']:had.get(s['name']) for s in sheets()}
     for s in sheets():
+        if only and s['name'] not in only: continue
         im=Image.open(os.path.join(ROOT,s['file'])).convert('RGBA')
         G=Image.new('RGBA',im.size,(0,0,0,0)); blades=[]
         for i in range(s['frames']):

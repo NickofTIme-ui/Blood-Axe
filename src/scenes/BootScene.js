@@ -24,7 +24,7 @@ import { introFinished } from '../core/StartupIntro.js';
 import {HERO_HD} from '../data/heroHdAssets.js';
 import {preloadHeroHd,installHeroHd} from '../view/heroHd.js';
 import {preloadBladeFire,installBladeFire} from '../view/BladeFire.js';
-import {RURIK_COMBO_V3_SHEETS} from '../data/rurikComboV3.js';
+import {RURIK_COMBO_SHEETS} from '../data/rurikCombo.js';
 import {RURIK_IDLE_SHEETS} from '../data/rurikIdle.js';
 import { preloadSkillTreeArt } from '../data/skillTreeArt.js';
 import { scaleGearCoords } from '../data/ragdollGear.js';
@@ -392,7 +392,7 @@ export class BootScene extends Phaser.Scene {
     }
     this.registry.set('enemySprites', await this.buildEnemyStrips(src));
     this.registry.set('heroSprites', installHeroHd(this));
-    installBladeFire(this, [...HERO_HD.sheets, ...RURIK_COMBO_V3_SHEETS, ...RURIK_IDLE_SHEETS].filter(s => s.key === 'ulricOath' && s.baseFirst == null));
+    installBladeFire(this, [...HERO_HD.sheets, ...RURIK_COMBO_SHEETS, ...RURIK_IDLE_SHEETS].filter(s => s.key === 'ulricOath' && s.baseFirst == null));
     for (const [name, s] of Object.entries(FX_STRIPS)) {
       const img = src(`fxsrc-${name}`);
       if (!img) continue;

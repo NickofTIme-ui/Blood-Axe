@@ -12,7 +12,7 @@
 // Attack animations use { phases: { startup: [...], active: [...], recovery: [...] } }.
 
 import { installRurikCombo } from './rurikComboArt.js';
-import { installRurikComboV3 } from './rurikComboV3.js';
+import { installRurikComboPoses } from './rurikCombo.js';
 
 export const CHARACTER_STRIPS = {
   ulric: {
@@ -89,7 +89,7 @@ const seq = (strip, ids) => ids.map((i) => `${strip}:${i}`);
 // RURIK'S SIZE, POSE TO POSE (Nick 2026-12-07 "shrinks a little" standing, 2026-12-08
 // "shrinks when he runs too", 2026-12-20 "again the sizing of rurik from standing idle to
 // swinging changes ... get everything tightened up"). One body size for every pose: the V3
-// combo's (rurikComboV3.js) and the repainted ready stance's (idleHD, rurikIdle.js), which
+// combo's (now V4, same size) (rurikCombo.js) and the repainted ready stance's (idleHD, rurikIdle.js), which
 // are drawn as they are. Measured 2026-12-20 by laying each family's coil/ready pose over
 // the sweep's first pose from the feet (heads, shoulders and stance width lined up): every
 // older sheet (one compile scale, tools/compile-hero-hd.mjs) x1.30, the V2 painted swings and
@@ -108,13 +108,15 @@ const seq = (strip, ids) => ids.map((i) => `${strip}:${i}`);
 // Skipped: the finishers that are lined up with, or painted with, the victim. They were never
 // grown, so they already sit close to this size. Still sharp: the sheets are 2x.
 export const RURIK_SIZE = 0.82;
+// his walk's stride in world px: 290 sheet px of painted step (measured on the planted boots) at 2x sheets and his size (HERO_VISUAL_SCALE 1.05)
+const WALK_STRIDE = Math.round(290 / 2 * 1.05 * RURIK_SIZE);
 export const RURIK_SIZE_SKIP = (strip) => strip.startsWith('pair_') || ['finCut', 'finThroat', 'finImpale'].includes(strip);
 const OLD_SCALE = 1.30;
 const V2_SCALE = 1.15;
 export const RURIK_SHEET_GROW = {
   base: OLD_SCALE,
   combo1: OLD_SCALE, combo2: OLD_SCALE, combo3: OLD_SCALE, slash: OLD_SCALE, cleave: OLD_SCALE,
-  walk2: OLD_SCALE, walk8: OLD_SCALE, walkU: OLD_SCALE, walkD: OLD_SCALE, walkUD: OLD_SCALE, walkDD: OLD_SCALE,
+  walk2: OLD_SCALE, walkU: OLD_SCALE, walkD: OLD_SCALE, walkUD: OLD_SCALE, walkDD: OLD_SCALE,
   sprint: 1.34, chargeWalk: OLD_SCALE, charge: OLD_SCALE, thrust: OLD_SCALE, launcher: OLD_SCALE,
   rollUp: OLD_SCALE, rollDown: OLD_SCALE, kick: OLD_SCALE, shoulder: OLD_SCALE, wrath: OLD_SCALE,
   cast: OLD_SCALE, block: OLD_SCALE, hurt: OLD_SCALE, leapsmash: OLD_SCALE, air: OLD_SCALE,
@@ -140,11 +142,11 @@ export const ANIM_OVERRIDES = {
     // sink: an eased weight drop on each footfall (view/SpriteFighterView.js).
     // (the strut, kept for reference: replaced by the 8-pose walk below)
     // walk: { needs: ['walk2'], frames: seq('walk2', [0, 1, 2, 3, 4, 6, 7, 8, 9, 10]), fps: 11, loop: true, march: true, stride: 120, sink: 2.2, keys: [0, 0.092, 0.189, 0.282, 0.38, 0.5, 0.561, 0.614, 0.768, 0.88] },
-    // THE 8-POSE WALK (Nick 2026-12-20 spec, ChatGPT per-frame repaint of the strut: data/rurikIdle.js):
-    // contact, down, passing, up, then the same on the other leg, the far leg painted darker.
-    // Keys are the strut poses' own (each was repainted from strut pose 0,1,3,4,6,7,9,10), so
-    // the planted foot stays put at the same stride. Both swords have one (data/rurikIdle.js).
-    walk: { needs: ['walk8'], frames: seq('walk8', [0, 1, 2, 3, 4, 5, 6, 7]), fps: 10, loop: true, march: true, stride: 120, sink: 2.6, keys: [0, 0.092, 0.282, 0.38, 0.5, 0.561, 0.768, 0.88] },
+    // THE 12-POSE WALK (Nick 2026-12-22 "his walk must be good"): painted over a computed gait,
+    // the poses evenly spaced through the cycle, so no keys (data/rurikIdle.js). stride is the
+    // ground the painted foot itself covers in a cycle at his size on screen (290 sheet px):
+    // it follows RURIK_SIZE, or his feet would slide.
+    walk: { needs: ['walk12'], frames: seq('walk12', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]), fps: 12, loop: true, march: true, stride: WALK_STRIDE, sink: 0.8 },
     walkU: { needs: ['walkU'], frames: seq('walkU', [0, 1, 2, 3, 4, 5, 6, 7]), fps: 11, loop: true, march: true },
     walkD: { needs: ['walkD'], frames: seq('walkD', [0, 1, 2, 3, 4, 5, 6, 7]), fps: 11, loop: true, march: true },
     walkUD: { needs: ['walkUD'], frames: seq('walkUD', [0, 1, 2, 3, 4, 5, 6, 7, 8]), fps: 11, loop: true, march: true },
@@ -223,7 +225,7 @@ ANIM_OVERRIDES.ulricOath = {
 };
 
 installRurikCombo(CHARACTER_STRIPS,ANIM_OVERRIDES);
-installRurikComboV3(ANIM_OVERRIDES); // (the third set replaces it where painted: data/rurikComboV3.js)
+installRurikComboPoses(ANIM_OVERRIDES); // (the third set replaces it where painted: data/rurikCombo.js)
 
 // Effects strips: equal cells, trimmed and scaled to `height` px.
 export const FX_STRIPS = {

@@ -122,13 +122,13 @@ export const CHARACTERS = {
         ],
         cancels: [{ from: 12, to: 26, into: ['dodge', 'block', 'kick'] }],
       },
-      light3: { // 3rd tap: overhand — over the top and down, knocks them flat
+      light3: { // 3rd tap: the OVERHEAD CHOP — lifted over his head, then straight down, north to south, into the floor
         cut: 'chop',
-        startup: 12, active: 4, recovery: 24,
+        startup: 12, active: 6, recovery: 22, // (six frames: each of the chop's three painted poses shows)
         damage: 21, hitstun: 26, hitstop: 13, shake: 8,
         knockback: { x: 300, y: 320 }, knockdown: true, guardDamage: 22, lunge: 110,
         hitbox: { x: 6, y: 10, w: 82, h: 84 },
-        smear: { arc: [-155, 75], r: 80, cx: 6, cy: 70, w: 36 },
+        smear: { arc: [-90, 70], r: 80, cx: 6, cy: 70, w: 36 },
         cancels: [{ from: 20, to: 40, into: ['dodge', 'kick'] }],
       },
       heavy: { // brutal downward cleave

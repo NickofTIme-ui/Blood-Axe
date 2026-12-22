@@ -5,12 +5,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { BLADE_FIRE } from '../src/data/bladeFire.js';
 import { HERO_HD } from '../src/data/heroHdAssets.js';
-import { RURIK_COMBO_V3_SHEETS } from '../src/data/rurikComboV3.js';
+import { RURIK_COMBO_SHEETS } from '../src/data/rurikCombo.js';
 
 globalThis.Phaser = { BlendModes: { ADD: 1 }, Textures: { FilterMode: { LINEAR: 0 } } };
 const { BladeFire, blazePower } = await import('../src/view/BladeFire.js');
 
-const sheets = [...HERO_HD.sheets, ...RURIK_COMBO_V3_SHEETS].filter(s => s.key === 'ulricOath' && s.baseFirst == null);
+const sheets = [...HERO_HD.sheets, ...RURIK_COMBO_SHEETS].filter(s => s.key === 'ulricOath' && s.baseFirst == null);
 for (const s of sheets) {
   const d = BLADE_FIRE[s.name];
   assert.ok(d, `fire baked for ${s.name}`);
