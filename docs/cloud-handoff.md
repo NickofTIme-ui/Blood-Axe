@@ -6,6 +6,11 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 23 December 2026 (cloud, thread "Stop fire sound during scenes"). Nick: "the fire sound keeps playing during this
+  scene ... the burning sound from the background of the village". The arena keeps updating behind the Black Keep
+  cutaway, the epilogue and the father/son painted stills, so core/FireAmbience.js's village bed played on. It now
+  fades to silence while `leaving`, `cutawayOn`, `birthrightActive` or the 'Birthright' still scene is up (was 30% under
+  the church farewell); LevelAmbience rain/river also go silent under `cutawayOn`. Test in tests/ambience-test.js.
 - 23 December 2026 (cloud, thread "Fix line across the sky"). Nick: "theres a line in the sky" (level 1, camera up on the
   roofs). Cause: StageView's per-section darkness (black rectangles, `mood` 0.15, depth floor+3, over sky, smoke and back
   wall) began at world y -40, so its hard top edge showed across the sky whenever the camera climbed (the new sharpen made
