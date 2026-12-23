@@ -34,10 +34,19 @@ def key(img, was=None):
     inner = ndimage.distance_transform_edt(al > 0.95) > 2
     if inner.any():
         ix = ndimage.distance_transform_edt(~inner, return_distances=False, return_indices=True)
-        near = ndimage.distance_transform_edt(~inner) < 5
-        pale = a.min(2) > a[ix[0], ix[1]].min(2) + 18
+        near = ndimage.distance_transform_edt(~inner) < 7
+        pale = a.min(2) > a[ix[0], ix[1]].min(2) + 8
         rim = (al > 0) & ~inner & near & pale
         a = np.where(rim[..., None], a[ix[0], ix[1]], a)
+    # wisps of hair and cloak too thin to have solid paint behind them: the white mixed into
+    # them taken out (their nearest full-coloured pixel, see-through as far as they were white)
+    mn = a.min(2); full = (al > 0.5) & (mn < 85)
+    if full.any():
+        d, ix = ndimage.distance_transform_edt(~full, return_indices=True); ref = a[ix[0], ix[1]]
+        sat = (ref.max(2) - ref.min(2)) / (ref.max(2) + 1)
+        wisp = (al > 0) & (mn > 105) & (d < 7) & (sat > 0.45) & (ref.max(2) > 60) & (ndimage.distance_transform_edt(al > 0.05) < 7) & (a[..., 1] - a[..., 2] < 40)
+        al = np.where(wisp, al * np.clip((255 - mn) / (255 - ref.min(2)), 0, 1), al)
+        a = np.where(wisp[..., None], ref, a)
     return np.dstack([a, al * 255])
 
 def resize(A, s):
