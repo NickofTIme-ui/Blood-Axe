@@ -38,6 +38,10 @@ for (const locked of [false,true]) {
   for(let i=0;i<300;i++)ambience.update(1000/60);
   assert.ok(volume<0.001,'No fire crackle under the Black Keep cutaway / epilogue');
   scene.cutawayOn=false;
+  scene.scene={isActive:(k)=>k==='Birthright'};
+  for(let i=0;i<300;i++)ambience.update(1000/60);
+  assert.ok(volume<0.001,'No fire crackle under the painted father/son stills');
+  scene.scene={isActive:()=>false};
   for(let i=0;i<300;i++)ambience.update(1000/60);
   assert.ok(volume>0.3,'Fire comes back after the scene');
   scene.leaving=true;
