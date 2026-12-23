@@ -1,0 +1,13 @@
+Use image generation directly (no code, no cropping) and return ONE square image.
+Image 1 is a 3x3 grid of Vexa, the assassin from my 2D pixel-art brawler, drawn nine times in the same pose. Image 2 shows her weapon, the BLOODTETHER: two barbed harpoon daggers on dark steel chains wrapped round her forearm bracers.
+Redraw image 1 as a 3x3 sprite sheet of nine NEW action poses, one per cell, read left to right, top to bottom. She always faces RIGHT except in cell 9. Side view, full body, same woman, same outfit, same head and body size as image 1, same painted pixel-art style, equally crisp. Look up on the internet how rope dart and chain whip performers throw and pull, and use their real body mechanics.
+1. Wind-up: weight on the back foot, lead arm drawn far back past her hip ready to hurl the dagger.
+2. The throw: a long lunge, lead arm whipped straight out to the right at shoulder height, the dagger already gone from that hand (open fingers, chain loops round the bracer).
+3. Chain taut: braced wide and low, leaning back, BOTH fists gripping in front of her chest, pointing right, no dagger in the lead hand; the other dagger hangs from her rear wrist.
+4. The yank: twisting hard away, both fists hauled back to her rear hip, hair and cloak swinging with the effort.
+5. Pulled through the air: body stretched out low and nearly flat, flying to the right, lead fist forward, rear hand cocked back with a dagger.
+6. The stab: arrived in a deep lunge, rear hand driving a dagger forward to the right at chest height.
+7. Ripping it free: shoulders turned, dagger torn back and up, chain swinging loose.
+8. Upside down at the top of a somersault: head down, legs tucked above, one arm slashing a dagger down below her head.
+9. Landed: low crouch facing LEFT, one hand on the ground, dagger held ready.
+Rules: exactly two arms and two legs each time. Do not draw any chain stretching away from her: where the thrown chain leaves her fist, stop it at the fist (the game draws the rest). Only the short loops on her forearms and small slack bits. No enemies, no effects, no motion trails, no text or numbers. Plain flat white background, every figure fully inside its own cell with clear space round it, feet on the same level within each row.
