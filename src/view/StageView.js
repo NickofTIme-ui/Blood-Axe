@@ -767,13 +767,17 @@ export class StageView {
       // darkness over the back wall and floor (not the fighters)
       // (it stops short of the next section: the two moods are blended across the join below,
       // so no hard vertical edge shows against the sky)
+      // (it reaches far up past anything the camera can show: it began at y -40, so when the
+      // camera climbed with you onto the roofs its top edge ruled a dark line straight across
+      // the sky and the smoke; Nick, 2026-12-23: "theres a line in the sky")
+      const DARK_TOP = -2000;
       const BLEND = 160;
       const i = this.stage.sections.indexOf(sec);
       const next = this.stage.sections[i + 1];
       const mood = sec.mood ?? 0.15;
       const from = sec.x0 + (i > 0 ? BLEND : 0);
       const to = sec.x1 - (next ? BLEND : 0);
-      scene.add.rectangle(from, -40, to - from, H + 80, 0x000000, mood).setOrigin(0).setDepth(DEPTH.floor + 3);
+      scene.add.rectangle(from, DARK_TOP, to - from, H + 40 - DARK_TOP, 0x000000, mood).setOrigin(0).setDepth(DEPTH.floor + 3);
       if (next) {
         const g = scene.add.graphics().setDepth(DEPTH.floor + 3);
         const n = 40;
@@ -781,7 +785,7 @@ export class StageView {
         for (let k = 0; k < n; k++) {
           const t = (k + 0.5) / n;
           const e = t * t * (3 - 2 * t);
-          g.fillStyle(0x000000, mood + ((next.mood ?? 0.15) - mood) * e).fillRect(sec.x1 - BLEND + k * w, -40, w, H + 80);
+          g.fillStyle(0x000000, mood + ((next.mood ?? 0.15) - mood) * e).fillRect(sec.x1 - BLEND + k * w, DARK_TOP, w, H + 40 - DARK_TOP);
         }
       }
       // the section's light: big soft pools along the back wall

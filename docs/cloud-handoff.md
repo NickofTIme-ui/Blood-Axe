@@ -6,6 +6,11 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 23 December 2026 (cloud, thread "Fix line across the sky"). Nick: "theres a line in the sky" (level 1, camera up on the
+  roofs). Cause: StageView's per-section darkness (black rectangles, `mood` 0.15, depth floor+3, over sky, smoke and back
+  wall) began at world y -40, so its hard top edge showed across the sky whenever the camera climbed (the new sharpen made
+  it plainer). Now it starts at y -2000 (DARK_TOP), above anything the camera shows, in every level. Checked in-game in
+  the market square and roofs with the camera forced up: no step left in the sky.
 - 22 December 2026 (cloud, thread "Improve graphics without new art"). Nick picked three no-new-art upgrades ("go"):
   (1) cast shadows and (2) reflections, both view/GroundCopies.js: copies of each man's current frame, laid flat away from
   the nearest fire (FireLight.lightAt now also gives dx/dz) or the level's sky (SKY_SHADOW), and mirrored in the painted
