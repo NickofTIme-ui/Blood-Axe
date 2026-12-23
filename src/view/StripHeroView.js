@@ -1,4 +1,5 @@
 import {ORYN_HAMMER_TIPS} from '../data/orynHammerTips.js';
+import { walkStride, posesFor } from './FootContact.js';
 import {HERO_VISUAL_SCALE} from './depths.js';
 // StripHeroView.js — Draws a hero from painted strips alone (the Mage and the Rogue:
 // data/heroStrips.js). Same two methods as every other view: update() and destroy().
@@ -114,6 +115,22 @@ export class StripHeroView {
         // sprinting (side on): its own strip when drawn, else the run played faster
         if (f.sprinting && this.heading.dir === 'side' && A.sprint) return loop(A.sprint);
         const w = headingAnim(A, this.heading.dir);
+        // the feet planted (Nick 2026-12-23): her steps played over the ground she covers, one
+        // cycle per stride of her painted legs (view/FootContact.js); a run's strides are longer
+        // than her boots measured apart (both are off the ground between them)
+        if (!f.stats.hover) {
+          const run = /^run/.test(String(A.walk?.frames?.[0] ?? ''));
+          const stride = (walkStride(this.scene, A.walk, (strip) => `${this.sheet.key}-${strip}`) ?? 0) * (run ? 1.4 : 1);
+          const last = this.walkFrom; this.walkFrom = { x: f.x, z: f.z, tick };
+          if (stride && last && last.tick !== tick) {
+            const n = w.frames.length;
+            const dist = Math.hypot(f.x - last.x, (f.z - last.z) * (f.stats.walkSpeed / (f.stats.depthSpeed || f.stats.walkSpeed)));
+            const k = depthScale(f.z) * HERO_VISUAL_SCALE / this.sheet.res;
+            const back = f.vx * f.facing < -5 ? -1 : 1;
+            if (dist < 40) this.walkT = (this.walkT ?? 0) + posesFor(dist, n, stride, k) * back;
+          }
+          if (stride) { const n = w.frames.length; return w.frames[((Math.floor(this.walkT ?? 0) % n) + n) % n]; }
+        }
         return loop(f.sprinting ? { ...w, fps: w.fps * 1.5 } : w);
       }
       case 'block':

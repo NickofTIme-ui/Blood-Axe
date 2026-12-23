@@ -53,6 +53,7 @@ import { STAGES, ARENAS, nextLevel } from '../data/stages.js';
 import { NpcView } from '../view/NpcView.js';
 import { FireLight } from '../view/FireLight.js';
 import { GroundCopies } from '../view/GroundCopies.js';
+import { FootContact } from '../view/FootContact.js';
 import { SpeakerMarker } from '../view/SpeakerMarker.js';
 import { sharedProgress } from '../progression/Progress.js';
 import { CHARACTERS } from '../data/characters.js';
@@ -537,6 +538,8 @@ export class ArenaScene extends Phaser.Scene {
     this.fireLight = this.stageData.firelight || this.stageData.lanternLight || this.stageData.lanternPosts?.length ? new FireLight(this, this.stage) : null;
     // the fighters' cast shadows, and their reflections in water (view/GroundCopies.js)
     this.groundCopies = new GroundCopies(this, this.stage, this.terrainView?.waterShapes);
+    // feet planted: contact spots, footfalls, prints, splashes, the settle (view/FootContact.js)
+    this.footContact = new FootContact(this, this.stage);
     // the wood's drizzle, ground fog, lantern pools and foreground ferns (view/WoodWeather.js)
     this.woodWeather = this.stageData.weather === 'drizzle' ? new WoodWeather(this, this.stage) : null;
     // the level's own light on everyone (view/LevelLight.js), and the air round them: floor light,
@@ -2038,6 +2041,7 @@ export class ArenaScene extends Phaser.Scene {
     this.liftShadows();
     this.terrainView?.update();
     this.npcView?.update();
+    this.footContact?.update(); // (before the shadows: it can move a pose onto the ground line)
     this.groundCopies?.update();
     this.levelLight?.update();
     this.levelAir?.update(this.paused);
