@@ -568,7 +568,7 @@ export const CHARACTERS = {
     id: 'rogue',
     name: 'Vexa',
     className: 'Rogue',
-    description: 'The fastest killer alive. Slips every blow, mines the field, vaults off allies and rains steel from above. Light armour.',
+    description: 'The fastest killer alive. Bloodtether, her twin blades on chains, hooks a man from afar. She drags him in, or flies to him. Light armour.',
     archetype: 'rogue',
     // a beaten boss's sentence (stage/Sentence.js): the spinning double-blade cross, both
     // daggers through the neck at once

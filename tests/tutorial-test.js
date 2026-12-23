@@ -44,7 +44,7 @@ assert.ok(STAGE_PRACTICE.practice);
 // ------------------------------------------------------------ the lessons
 const SPECIAL = ['stick', 'down', '+', '>'];
 for (const [hero, list] of Object.entries({ ...LESSONS, basics: BASICS })) {
-  assert.ok(list.length >= 8 && list.length <= 16, `${hero}: short (${list.length} lessons)`);
+  assert.ok(list.length >= 8 && list.length <= 17, `${hero}: short (${list.length} lessons)`);
   assert.equal(list[0].id, 'move', `${hero}: starts with moving`);
   assert.equal(new Set(list.map((l) => l.id)).size, list.length, `${hero}: lesson ids unique`);
   for (const l of list) {
@@ -106,7 +106,7 @@ function teach(hero) {
     run(w, st, 20);
     run(w, st, 240, () => ['idle', 'walk'].includes(p.state)); // (back on his feet: the sparring man may have floored him)
     c.mx = c.mz = 0; c.hold = {};
-    const gap = L.id === 'knife' ? 250 : ['shoulder', 'rush'].includes(L.id) ? 260 : 46;
+    const gap = L.id === 'knife' || L.id === 'tether' ? 250 : ['shoulder', 'rush'].includes(L.id) ? 260 : 46;
     if (!['move', 'sprint', 'block'].includes(L.id)) near(gap);
     const keys = L.keys.filter((k) => k !== '+' && k !== '>');
     if (L.id === 'block') {
