@@ -230,7 +230,7 @@ export class FootContact {
     const { s, f } = m;
     const fp = poseFeet(this.scene, s.texture.key, s.frame.name);
     let M = this.men.get(s);
-    if (!M) { M = { down: [], settle: 0, last: -99, bloody: 0, foot: 0 }; this.men.set(s, M); }
+    if (!M) { M = { down: [], settle: 0, last: -99, bloody: 0, foot: 0, at: null, went: false }; this.men.set(s, M); }
     if (!fp?.feet.length) { M.down = []; return; }
     const floor = Math.max(0, m.floor);
     const ground = m.z - floor;
@@ -271,7 +271,8 @@ export class FootContact {
       const sp = this.spot();
       const w = Math.max(6, ft.w * FEET.spotWide);
       sp.setPosition(ft.x, ground + 0.5).setDisplaySize(w, w * 0.32).setAlpha(FEET.spot * k * s.alpha).setDepth(dz);
-      const lipCol = LIP[surf === 'blood' && SOFT[this.theme] ? SOFT[this.theme] : surf];
+      const soft = LIP[surf === 'blood' && SOFT[this.theme] ? SOFT[this.theme] : surf];
+      const lipCol = soft != null ? this.groundColour(ft.x, ground) ?? soft : null;
       if (lipCol != null && ft.lift < 1.5 && floor <= 0) {
         const L = this.lip();
         const lw = ft.w * 1.35; const lh = Math.max(3, ft.w * 0.16);
@@ -281,13 +282,17 @@ export class FootContact {
     }
 
     // 4. footfalls: a boot down now that wasn't down near here a moment ago
-    const moving = f ? (f.state === 'walk' || f.state === 'run' || f.state === 'bossEntrance') && Math.hypot(f.vx ?? 0, f.vz ?? 0) > 15 : m.moving;
+    // (really going somewhere: pushing against a wall or a log is no step)
+    const moved = M.at ? Math.hypot(m.x - M.at.x, m.z - M.at.z) : 0;
+    if (M.at?.tick !== tick) { M.went = moved > 0.15; M.at = { x: m.x, z: m.z, tick }; }
+    const moving = M.went && (f ? f.state === 'walk' || f.state === 'run' || f.state === 'bossEntrance' : m.moving);
     const down = feet.filter((ft) => ft.lift <= FEET.plant && ft.lift > -6);
     if (moving && M.down.length) {
       const near = Math.max(7, m.tall * 0.07);
       for (const ft of down) {
         if (M.down.some((x) => Math.abs(x - ft.x) < near)) continue;
-        if (tick - M.last < 6) break;
+        if (tick - M.last < 6 || Math.abs(ft.x - (M.lastX ?? -1e9)) < near) break; // (the same boot again)
+        M.lastX = ft.x;
         M.last = tick;
         this.footfall(m, M, ft, surf, floor);
         break;
@@ -323,6 +328,28 @@ export class FootContact {
         if (m.tall >= FEET.shakeTall) s.fx?.shake?.(1.2, 5);
       }
     }
+  }
+
+  // The colour the ground really shows just in front of a boot (lit, fogged, wet), read off
+  // the screen now and then and kept per patch of floor: the lip over the boot is that, so it
+  // blends in whatever the light and the mist are doing there. Null until read.
+  groundColour(x, y) {
+    const key = `${Math.round(x / 40)},${Math.round(y / 14)}`;
+    const now = this.scene.time.now;
+    let c = (this.ground ??= new Map()).get(key);
+    if (c && now - c.t < 4000) return c.col;
+    const r = this.scene.sys.renderer; const cam = this.scene.cameras.main;
+    if (!r?.snapshotPixel || this.reading || now - (this.lastRead ?? 0) < 120) return c?.col ?? null;
+    const sx = Math.round((x - cam.worldView.x) * cam.zoom); const sy = Math.round((y + 9 - cam.worldView.y) * cam.zoom);
+    if (sx < 0 || sy < 0 || sx >= r.width || sy >= r.height) return c?.col ?? null;
+    this.reading = true; this.lastRead = now;
+    try {
+      r.snapshotPixel(sx, sy, (col) => {
+        this.reading = false;
+        if (col?.color != null) this.ground.set(key, { col: col.color & 0xffffff, t: this.scene.time.now });
+      });
+    } catch { this.reading = false; }
+    return c?.col ?? null;
   }
 
   spot() {
