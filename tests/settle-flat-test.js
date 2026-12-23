@@ -132,3 +132,29 @@ console.log(`Settle-flat checks passed: ${rigid} rigid pieces and ${chains} join
   assert.equal(Math.round(f.x), 7600, 'a corpse left behind is dragged to the new wall');
 }
 console.log('left-behind bodies stay put: ok');
+
+// A jointed half that knows its drawn outline (view/FlexibleCut.js shape/ends) and has
+// come to rest propped up (Nick 2026-12-23: a hunched top half sat up on its head with
+// its cut end in the air and the guts hanging down from it) slumps down flat: its
+// outline ends up much lower, and its cut end down by the floor.
+{
+  // a bent top half: the cut at the top, then down to the head on the floor, with a wide
+  // back (each joint carries a broad box of outline) holding it up
+  const c = new FleshChain([{ x: 100, y: 330 }, { x: 120, y: 360 }, { x: 140, y: 390 }]);
+  c.skid = true; c.bounce = 0.28;
+  const box = (pts) => pts.flatMap((p, i) => i ? [-1, 1].flatMap((s) => [{ x: (p.x + pts[i - 1].x) / 2 + s * 18, y: (p.y + pts[i - 1].y) / 2 - 8 }, { x: (p.x + pts[i - 1].x) / 2 + s * 4, y: (p.y + pts[i - 1].y) / 2 + 8 }]) : []);
+  c.shape = (pts = c.points) => box(pts).concat(pts.map((p) => ({ x: p.x, y: p.y + 6 })));
+  c.ends = (pts = c.points) => [pts[0], pts.at(-1)];
+  const tall = () => { const ys = c.shape().map((q) => q.y); return Math.max(...ys) - Math.min(...ys); };
+  const lift = () => { const ys = c.shape().map((q) => q.y); return Math.max(...ys) - c.points[0].y; };
+  // (held up as it lies: the floor props it on its broad back, as the drawn outline does in game)
+  const t0 = tall();
+  c.down = 12;
+  assert.ok(c.standing(), 'a half propped up on its back is taken for lying flat');
+  assert.ok(c.lay, 'no way down found for a propped half');
+  for (let t = 0; t < 60 && c.lay.t < 1; t++) c.layDown();
+  assert.ok(tall() < t0 * 0.7, `the propped half still stands ${Math.round(tall())}px tall (was ${Math.round(t0)})`);
+  assert.ok(lift() < 20, `its cut end still ${Math.round(lift())}px up off the floor`);
+  for (let i = 1; i < c.points.length; i++) assert.ok(Math.abs(Math.hypot(c.points[i].x - c.points[i - 1].x, c.points[i].y - c.points[i - 1].y) - c.lengths[i - 1]) < 0.5, 'slumping stretched the joints');
+}
+console.log('propped-up halves slump flat: ok');
