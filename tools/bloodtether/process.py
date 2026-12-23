@@ -24,9 +24,12 @@ def key(img, was=None):
         if was is not None:                   # see-through before (inside a chain loop, under an arm): still see-through
             sh = ndimage.mean(was, lab, range(1, n+1)); mn = ndimage.mean(a.min(2), lab, range(1, n+1))
             for i in range(1, n+1): k[i] &= not (sh[i-1] < 0.4 and mn[i-1] > 225 and sz[i-1] > 12)
-        fill = k[lab]
-        ix = ndimage.distance_transform_edt(al < 0.9, return_distances=False, return_indices=True)
-        a = np.where(fill[..., None], a[ix[0], ix[1]], a); al = np.where(fill, 1, al)
+        white = np.r_[False, (ndimage.mean(a.min(2), lab, range(1, n+1)) > 222) & (sz > 8)]
+        for m, solid, grow in ((k & ~white, al >= 0.9, 0), (k & white, (al >= 0.9) & (a.min(2) <= 95), 2)):
+            fill = m[lab]                     # (a white gap takes solid paint and its pale edge goes too; a glint just its neighbours)
+            if grow: fill = ndimage.binary_dilation(fill, iterations=grow) & (a.min(2) > 95)
+            ix = ndimage.distance_transform_edt(~solid, return_distances=False, return_indices=True)
+            a = np.where(fill[..., None], a[ix[0], ix[1]], a); al = np.where(fill, 1, al)
     lab, n = ndimage.label(al > 0.3)          # specks, and bits of the next cell
     if n:
         sz = ndimage.sum(np.ones_like(al), lab, range(1, n+1)); al = np.where(np.isin(lab, 1+np.nonzero(sz > 60)[0]), al, 0)
