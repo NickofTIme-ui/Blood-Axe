@@ -1,0 +1,554 @@
+{
+"air-g0": {
+"sheet": "air",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"air-g1": {
+"sheet": "air",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"airattack-g0": {
+"sheet": "airattack",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"airattack-g1": {
+"sheet": "airattack",
+"frames": [
+4,
+5
+]
+},
+"backstab-g0": {
+"sheet": "backstab",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"backstab-g1": {
+"sheet": "backstab",
+"frames": [
+4,
+5
+]
+},
+"block-g0": {
+"sheet": "block",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"block-g1": {
+"sheet": "block",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"breath-g0": {
+"sheet": "breath",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"breath-g1": {
+"sheet": "breath",
+"frames": [
+4,
+5
+]
+},
+"combo1-g0": {
+"sheet": "combo1",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"combo2-g0": {
+"sheet": "combo2",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"combo3-g0": {
+"sheet": "combo3",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"combo4-g0": {
+"sheet": "combo4",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"cuts-g0": {
+"sheet": "cuts",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"cuts-g1": {
+"sheet": "cuts",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"dive-g0": {
+"sheet": "dive",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"dive-g1": {
+"sheet": "dive",
+"frames": [
+4,
+5
+]
+},
+"dodge-g0": {
+"sheet": "dodge",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"dodge-g1": {
+"sheet": "dodge",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"fade-g0": {
+"sheet": "fade",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"fade-g1": {
+"sheet": "fade",
+"frames": [
+4,
+5
+]
+},
+"finLotus-g0": {
+"sheet": "finLotus",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"finLotus-g1": {
+"sheet": "finLotus",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"finPhantom-g0": {
+"sheet": "finPhantom",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"finPhantom-g1": {
+"sheet": "finPhantom",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"finScarlet-g0": {
+"sheet": "finScarlet",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"finScarlet-g1": {
+"sheet": "finScarlet",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"flip-g0": {
+"sheet": "flip",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"flip-g1": {
+"sheet": "flip",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"grab-g0": {
+"sheet": "grab",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"grab-g1": {
+"sheet": "grab",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"idle-g0": {
+"sheet": "idle",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"idle-g1": {
+"sheet": "idle",
+"frames": [
+4,
+5
+]
+},
+"jump-g0": {
+"sheet": "jump",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"kick-g0": {
+"sheet": "kick",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"knifethrow-g0": {
+"sheet": "knifethrow",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"knifethrow-g1": {
+"sheet": "knifethrow",
+"frames": [
+4,
+5
+]
+},
+"moves-g0": {
+"sheet": "moves",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"moves-g1": {
+"sheet": "moves",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"moves2-g0": {
+"sheet": "moves2",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"moves2-g1": {
+"sheet": "moves2",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"night-g0": {
+"sheet": "night",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"night-g1": {
+"sheet": "night",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"react-g0": {
+"sheet": "react",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"react-g1": {
+"sheet": "react",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"rollDown-g0": {
+"sheet": "rollDown",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"rollDown-g1": {
+"sheet": "rollDown",
+"frames": [
+4,
+5
+]
+},
+"rollUp-g0": {
+"sheet": "rollUp",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"rollUp-g1": {
+"sheet": "rollUp",
+"frames": [
+4,
+5
+]
+},
+"roundhouse-g0": {
+"sheet": "roundhouse",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"roundhouse-g1": {
+"sheet": "roundhouse",
+"frames": [
+4,
+5
+]
+},
+"run-g0": {
+"sheet": "run",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"run-g1": {
+"sheet": "run",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"runD-g0": {
+"sheet": "runD",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"runD-g1": {
+"sheet": "runD",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"runU-g0": {
+"sheet": "runU",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"runU-g1": {
+"sheet": "runU",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"rush-g0": {
+"sheet": "rush",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"rush-g1": {
+"sheet": "rush",
+"frames": [
+4,
+5
+]
+},
+"sprint-g0": {
+"sheet": "sprint",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"sprint-g1": {
+"sheet": "sprint",
+"frames": [
+4,
+5,
+6,
+7
+]
+},
+"viper-g0": {
+"sheet": "viper",
+"frames": [
+0,
+1,
+2,
+3
+]
+},
+"viper-g1": {
+"sheet": "viper",
+"frames": [
+4,
+5
+]
+}
+}
