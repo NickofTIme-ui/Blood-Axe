@@ -161,10 +161,10 @@ export class RogueFX {
     ev.on('tetherMiss', ({ fighter: f }) => this.sound('tetherMiss', f));
     ev.on('tetherPull', ({ fighter: f, kind }) => {
       this.sound(kind === 'yank' ? 'tetherYank' : 'tetherReel', f);
-      this.afterimages(f, kind === 'yank' ? 1 : 3, CRIMSON);
+      this.dust(f.x, f.z, kind === 'yank' ? 5 : 9);
     });
     ev.on('tetherStab', ({ fighter: f }) => { this.sound('stab', f); scene.fx.shake(3, 6); });
-    ev.on('tetherLand', ({ fighter: f }) => { this.dust(f.x, f.z, 8); this.afterimages(f, 2, VIOLET); });
+    ev.on('tetherLand', ({ fighter: f }) => { this.dust(f.x, f.z, 10); });
     ev.on('fallingStar', ({ fighter: f }) => { this.sound('vaultLaunch', f); this.afterimages(f, 4, CRIMSON); });
   }
 
@@ -371,7 +371,7 @@ export class RogueFX {
       if (reach < L * 0.6) { this.hideTether(v); continue; }
       const aim = Math.atan2(tip.y - hand.y, tip.x - hand.x);
       // in a man the blade is buried to the guard: the grip stands out of him
-      const inHim = !!T.victim;
+      const inHim = !!T.victim && !T.free;
       const bury = inHim ? 0.52 : 1;
       const end = { x: tip.x - Math.cos(aim) * L * bury, y: tip.y - Math.sin(aim) * L * bury };
       const B = FX.tetherblade;
@@ -388,7 +388,7 @@ export class RogueFX {
         return { x: hand.x + dx * u + nx * w, y: hand.y + dy * u + ny * w + Math.sin(u * Math.PI) * sag };
       };
       const C = FX.tetherchain;
-      const step = 8.6 * k;                   // one repeat of the painted links
+      const step = 10.5 * k;                  // one repeat of the painted links
       const n = Math.max(1, Math.round(len / step));
       let a = at(0);
       for (let i = 0; i < n; i++) {

@@ -774,21 +774,21 @@ export const CHARACTERS = {
         heavyHealth: 160,                    // this much health and he's too heavy to yank
         yankFrames: 11, yankStop: 46, yankLift: 26,  // GET OVER HERE
         reelFrames: 10, reelStop: 44, reelLift: 30,  // REEL IN
-        flipFrames: 24, flipPast: 48, flipOver: 40,  // FLIP OVER: lands this far past him, this high over his head
+        flipFrames: 24, flipPast: 62, flipOver: 40,  // FLIP OVER: lands this far past him, this high over his head
         cancelAfter: 6, recovery: 16,        // after the stab: when she can act, when she's done
         hook: {   // the blade sinking in
           cut: 'pierce', fx: 'dagger',
-          damage: 5, hitstun: 30, hitstop: 4, shake: 1,
+          damage: 5, hitstun: 30, hitstop: 2, shake: 1,
           knockback: { x: 0, y: 0 }, guardDamage: 10,
         },
         stab: {   // the other blade, on arrival (yank or reel)
           cut: 'pierce', fx: 'dagger',
-          damage: 16, hitstun: 28, hitstop: 7, shake: 3,
+          damage: 16, hitstun: 28, hitstop: 4, shake: 3,
           knockback: { x: 90, y: 0 }, guardDamage: 18,
         },
         flipCut: { // the cut from the air over his head
           cut: 'slash', fx: 'dagger',
-          damage: 14, hitstun: 34, hitstop: 6, shake: 2,
+          damage: 14, hitstun: 34, hitstop: 3, shake: 2,
           knockback: { x: 0, y: 0 }, guardDamage: 18,
         },
       },

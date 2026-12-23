@@ -211,16 +211,21 @@ export function tetherStates({ tryActions, stopMoving, friction }) {
             f.flipping = t; // (the view turns her over: t 0..1)
             if (!lost) {
               pin(v, 30);
-              T.tip = { x: v.x, z: v.z, h: v.h + v.stats.body.h * 0.6 };
+              if (!T.cut) T.tip = { x: v.x, z: v.z, h: v.h + v.stats.body.h * 0.6 };
             }
             // the cut from above as she passes over his head
             if (!T.cut && t >= 0.5) {
               T.cut = true;
-              T.len = 0; // (the blade tears free: the chain is wound back as she turns)
+              T.free = { at: since, ...T.tip }; // (the blade tears free: the chain is wound back as she turns)
               if (!lost) {
                 strike(f, v, K.flipCut, v.x);
                 w.events.emit('tetherStab', { fighter: f, victim: v, kind: 'flip' });
               }
+            }
+            if (T.free) {
+              const hand = tetherHand(f);
+              const k = Math.max(0, 1 - (since - T.free.at) / K.retract);
+              T.tip = { x: hand.x + (T.free.x - hand.x) * k, z: hand.z + (T.free.z - hand.z) * k, h: hand.h + (T.free.h - hand.h) * k };
             }
             if (since >= K.flipFrames) {
               f.h = f.floor ?? 0; f.vh = 0;
