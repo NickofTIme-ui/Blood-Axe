@@ -27,7 +27,7 @@ print('panel', panel.size, 'recess in cut px', [round((RECESS[0] - PANEL_CROP[0]
 
 # portraits: a crop the recess's shape, face in the upper middle, at 2x+ the recess size
 rw, rh = RECESS[2] - RECESS[0], RECESS[3] - RECESS[1]
-FACE = {'warrior': ('rurik', 0, 0), 'rogue': ('vexa', 0, 0), 'mage': ('oryn', -60, 0)}  # (name, dx, dy) nudges
+FACE = {'warrior': ('rurik', -60, 0), 'rogue': ('vexa', 0, 0), 'mage': ('oryn', -60, 0)}  # (name, dx, dy) nudges
 for hero, (name, dx, dy) in FACE.items():
     im = Image.open(SRC / f'portrait-{name}.png').convert('RGB')
     cw = 1040
