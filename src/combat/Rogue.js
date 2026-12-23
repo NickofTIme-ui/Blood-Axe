@@ -2,6 +2,7 @@
 // Her buttons map to these states through stats.states (fighterStates.js stateFor):
 //
 //   heavy        -> viper   VIPER STRIKE: tiny crouch, burst through the enemy, strike in passing
+//                           nobody that close but a man further off = BLOODTETHER hook (Bloodtether.js)
 //   kick         -> rkick   crescent kick; down+kick = low sweep; nobody in reach = KNIFE throw
 //                           kick again once the crescent kick lands = SPINNING ROUNDHOUSE
 //   magic        -> mine    drop a WIDOW MINE without breaking stride (combat/Mine.js);
@@ -17,6 +18,8 @@
 // LOTUS, kick SCARLET SKY — each for one, two or three runners.
 //
 // Every outcome uses the world's dice or none, so online games stay in step.
+
+import { wantsTether } from './Bloodtether.js';
 
 const kitOf = (f) => f.stats.kit;
 const clampX = (w, x) => Math.max(w.bounds.minX, Math.min(w.bounds.maxX, x));
@@ -100,6 +103,9 @@ export function rogueStates({ tryActions, stopMoving, friction, faceInput, makeA
       enter(f) {
         stopMoving(f);
         faceInput(f);
+        // BLOODTETHER (combat/Bloodtether.js): nobody in the strike's reach but a man further
+        // off, and the hook ready = the chain dagger flies at him instead
+        if (wantsTether(f)) return f.fsm.change('tether');
         f.startMove({ ...f.stats.moves.heavy, maxTargets: kitOf(f).viper.maxTargets });
         f.world.events.emit('attackStart', { fighter: f, state: 'viper', move: f.move });
       },

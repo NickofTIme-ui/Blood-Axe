@@ -576,7 +576,7 @@ export const CHARACTERS = {
     body: { w: 36, h: 92 }, // (her hurtbox matches the picture: petite, under a grunt's 96)
     look: { color: 0x4a2a5e, accent: 0xb0b8c0, skin: 0xd2a07a },
     // the buttons her kit replaces (fighterStates.js stateFor):
-    //   heavy = VIPER STRIKE, kick = crescent kick / knife throw at range / sweep (down),
+    //   heavy = VIPER STRIKE (a man out of its reach: BLOODTETHER hook), kick = crescent kick / knife throw at range / sweep (down),
     //   magic = WIDOW MINE (dropped on the move), in the air: kick = SHURIKEN FAN,
     //   heavy = FALLING VIPER; jump at a teammate = ALLY VAULT
     states: { heavy: 'viper', kick: 'rkick', cast: 'mine', airKick: 'fan', airHeavy: 'dive' },
@@ -761,6 +761,35 @@ export const CHARACTERS = {
           count: 1, speed: 940, lifetime: 40, y: 58, w: 14, h: 14,
           damage: 9, hitstun: 18, hitstop: 3, shake: 0, // (was 4: Nick, 2026-11-14, "does no damage")
           knockback: { x: 60, y: 0 }, guardDamage: 6, pierce: false, color: 0xd8dde4,
+        },
+      },
+      // BLOODTETHER (Nick, 2026-12-23): her daggers on chains (combat/Bloodtether.js).
+      // HEAVY with nobody in VIPER STRIKE's reach but a man further off throws one.
+      tether: {
+        minRange: 200, range: 460, depth: 60, // who can be hooked (px ahead / either side in depth)
+        cost: 14, cooldown: 70,              // stamina; frames before the next hook
+        startup: 6, speed: 1700,             // wind-up frames; the blade's flight (px/s)
+        retract: 8,                          // frames to wind the chain back in
+        choose: 14,                          // frames hooked in which attack/heavy/jump picks the pull
+        heavyHealth: 160,                    // this much health and he's too heavy to yank
+        yankFrames: 11, yankStop: 46, yankLift: 26,  // GET OVER HERE
+        reelFrames: 10, reelStop: 44, reelLift: 30,  // REEL IN
+        flipFrames: 24, flipPast: 48, flipOver: 40,  // FLIP OVER: lands this far past him, this high over his head
+        cancelAfter: 6, recovery: 16,        // after the stab: when she can act, when she's done
+        hook: {   // the blade sinking in
+          cut: 'pierce', fx: 'dagger',
+          damage: 5, hitstun: 30, hitstop: 4, shake: 1,
+          knockback: { x: 0, y: 0 }, guardDamage: 10,
+        },
+        stab: {   // the other blade, on arrival (yank or reel)
+          cut: 'pierce', fx: 'dagger',
+          damage: 16, hitstun: 28, hitstop: 7, shake: 3,
+          knockback: { x: 90, y: 0 }, guardDamage: 18,
+        },
+        flipCut: { // the cut from the air over his head
+          cut: 'slash', fx: 'dagger',
+          damage: 14, hitstun: 34, hitstop: 6, shake: 2,
+          knockback: { x: 0, y: 0 }, guardDamage: 18,
         },
       },
       // WIDOW MINE

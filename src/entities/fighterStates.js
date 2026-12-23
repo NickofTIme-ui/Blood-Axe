@@ -18,6 +18,7 @@ import { skillStates, plungeReady } from '../combat/Skills.js';
 import { JUGGLE, SUNDER, juggleLand, airMoveFor } from '../combat/Juggle.js';
 import { GRAB, grabStates, grabTarget, thrownLand } from '../combat/Grab.js';
 import { rogueMoveStates, wantsFade, nightbladeState, skullStep } from '../combat/RogueMoves.js';
+import { tetherStates } from '../combat/Bloodtether.js';
 
 const FEEL = SETTINGS.feel;
 
@@ -233,7 +234,7 @@ export function tryActions(f, allowed = null) {
 const CANCELLABLE = new Set([
   'light1', 'light2', 'light3', 'light4', 'launcher', 'heavy', 'kick', 'shoulder', 'spin',
   'charge', 'thrust', 'cast', 'bolt', 'force', 'ward', 'jab', 'twirl', 'twirlEnd', 'thunder', 'viper', 'rkick', 'sweep', 'knife',
-  'mine', 'kingcast', 'kingsfire', 'rush', 'smoke',
+  'mine', 'kingcast', 'kingsfire', 'rush', 'smoke', 'tether',
 ]);
 export function actionCancel(f) {
   if (f.team !== 'player' || !f.grounded || !CANCELLABLE.has(f.state)) return false;
@@ -1123,5 +1124,6 @@ Object.assign(FIGHTER_STATES, mageStates({ tryActions, stopMoving, friction, fac
 // ...and the Rogue's (combat/Rogue.js)
 Object.assign(FIGHTER_STATES, rogueStates({ tryActions, stopMoving, friction, faceInput, makeAttackState }));
 Object.assign(FIGHTER_STATES, rogueMoveStates({ tryActions, stopMoving, friction, faceInput })); // (Vexa's second set: combat/RogueMoves.js)
+Object.assign(FIGHTER_STATES, tetherStates({ tryActions, stopMoving, friction })); // (Vexa's BLOODTETHER chain daggers: combat/Bloodtether.js)
 Object.assign(FIGHTER_STATES, grabStates({ stopMoving, friction })); // (grab and throw: combat/Grab.js)
 Object.assign(FIGHTER_STATES, skillStates({ tryActions, stopMoving, friction, movePhase, faceInput, aimTurn, inWindow })); // (the skill tree's moves: combat/Skills.js)

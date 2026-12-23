@@ -243,6 +243,19 @@ export class StripHeroView {
       // ---- the Rogue's kit (combat/Rogue.js)
       case 'knife': return spread(A.knife.frames, fr / (K.knife.startup + K.knife.recovery));
       case 'mine': return A.mine.frames[0];
+      case 'tether': { // the Bloodtether (combat/Bloodtether.js)
+        const C = A.tether; const T = f.tether; const KT = K.tether;
+        if (!C || !T) return (A.knife ?? A.idle).frames[0];
+        const t = fr - T.at;
+        switch (T.phase) {
+          case 'throw': return spread(C.throw, t / Math.max(1, KT.startup));
+          case 'fly': case 'hooked': case 'back': return C.held[0];
+          case 'yank': return C.haul[0];
+          case 'reel': return C.fly[0];
+          case 'flip': return spread(C.flip, f.flipping ?? 0);
+          default: return T.stabAt != null && t < 4 ? C.stab[0] : spread(C.stab, t / Math.max(1, KT.recovery));
+        }
+      }
       case 'vault': return A.vault.frames[0];
       case 'fan': return A.fan.frames[0];
       case 'dive': {

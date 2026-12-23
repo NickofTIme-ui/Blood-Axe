@@ -62,6 +62,12 @@ export const ROGUE_SOUNDS = {
   night: [['rogueNight', { volume: 0.9 }]],
   nightCut: [[REC.vexaSlice, { volume: 0.8, minGapMs: 0 }], ['rogueStab', { volume: 0.5, minGapMs: 0 }], ['rogueSwish2', { volume: 0.5, minGapMs: 0 }]],
   skullStep: [['kick', { volume: 0.5, pitch: 400 }]],
+  // the Bloodtether: the blade whipped out on its chain, sinking in, the chain hauled
+  tetherThrow: [[DK.whooshLong, { volume: 0.75, pitch: 500 }], [REC.vexaSteel, { volume: 0.5, pitch: 0 }]],
+  tetherHook: [['rogueStab', { volume: 0.7, minGapMs: 0 }], [DK.body, { volume: 0.5, pitch: 200 }]],
+  tetherMiss: [[REC.vexaSteel, { volume: 0.4, pitch: -300 }]],
+  tetherYank: [[REC.vexaAttack, { volume: 0.7, minGapMs: 250 }], [DK.whooshLong, { volume: 0.8, pitch: -200 }]],
+  tetherReel: [['rogueFlourish', { volume: 0.7, pitch: -200 }], [DK.whooshLong, { volume: 0.6, pitch: 200 }]],
 };
 
 export class RogueFX {
@@ -69,6 +75,7 @@ export class RogueFX {
     this.scene = scene;
     this.mines = new Map();
     this.marks = new Map(); // exposed enemy -> marker
+    this.tethers = new Map(); // Vexa -> her chain (drawTethers)
     const ev = scene.world.events;
     const isRogue = (f) => f?.stats?.archetype === 'rogue';
 
@@ -147,6 +154,16 @@ export class RogueFX {
       this.streak({ x: from.x, y: from.z - from.h - from.stats.body.h }, { x: to.x, y: to.z - to.h - to.stats.body.h }, Math.max(from.z, to.z));
     });
     ev.on('skullStep', ({ fighter: f, victim: v }) => { this.sound('skullStep', f); scene.gore.spark(v.x, v.z, v.h + v.stats.body.h, 0xd8d0c0, 5); });
+    // the Bloodtether (combat/Bloodtether.js)
+    ev.on('tetherThrow', ({ fighter: f }) => this.sound('tetherThrow', f));
+    ev.on('tetherHook', ({ fighter: f, x, z, h }) => { this.sound('tetherHook', f); scene.gore.spark(x, z, h, 0xe8eef8, 6); scene.fx.shake(2, 5); });
+    ev.on('tetherMiss', ({ fighter: f }) => this.sound('tetherMiss', f));
+    ev.on('tetherPull', ({ fighter: f, kind }) => {
+      this.sound(kind === 'yank' ? 'tetherYank' : 'tetherReel', f);
+      this.afterimages(f, kind === 'yank' ? 1 : 3, CRIMSON);
+    });
+    ev.on('tetherStab', ({ fighter: f }) => { this.sound('stab', f); scene.fx.shake(3, 6); });
+    ev.on('tetherLand', ({ fighter: f }) => { this.dust(f.x, f.z, 8); this.afterimages(f, 2, VIOLET); });
     ev.on('fallingStar', ({ fighter: f }) => { this.sound('vaultLaunch', f); this.afterimages(f, 4, CRIMSON); });
   }
 
@@ -306,6 +323,7 @@ export class RogueFX {
   }
 
   update() {
+    this.drawTethers();
     for (const v of this.mines.values()) v.update();
     for (const [e, g] of this.marks) {
       if (!(e.exposed > 0) || !e.alive || e.removeMe) { g.destroy(); this.marks.delete(e); continue; }
@@ -324,6 +342,56 @@ export class RogueFX {
       g.fillStyle(VIOLET, 0.9 * k).fillTriangle(x - 5, y, x + 5, y, x, y + 8);
       g.fillStyle(0xffffff, k).fillRect(x - 0.6, y - 4, 1.2, 8);
     }
+  }
+
+  // ------------------------------------------------------------ the Bloodtether
+
+  // Her chain dagger in flight or in a man (combat/Bloodtether.js): the chain from her hand
+  // to the blade, link by link, sagging while it's slack and drawn straight while it pulls.
+  drawTethers() {
+    const s = this.scene;
+    for (const f of s.world.fighters) {
+      const T = f.tether;
+      let g = this.tethers.get(f);
+      if (!T || T.phase === 'throw' || f.hidden) { g?.clear(); continue; }
+      if (!g) { g = s.add.graphics(); this.tethers.set(f, g); }
+      const hand = { x: f.x + f.facing * 16, y: f.z - f.h - 56 };
+      const tip = { x: T.tip.x, y: T.tip.z - T.tip.h };
+      const dx = tip.x - hand.x; const dy = tip.y - hand.y;
+      const len = Math.hypot(dx, dy);
+      g.clear().setDepth(Math.max(f.z, T.tip.z) + 0.5);
+      if (len < 4) continue;
+      const taut = T.phase === 'yank' || T.phase === 'reel' || T.phase === 'flip' || T.phase === 'fly';
+      const sag = taut ? 0 : Math.min(18, len * 0.08);
+      const at = (t) => ({ x: hand.x + dx * t, y: hand.y + dy * t + Math.sin(t * Math.PI) * sag });
+      const n = Math.max(2, Math.floor(len / 5));
+      for (let i = 0; i < n; i++) {
+        const a = at(i / n); const b = at((i + 1) / n);
+        const ang = Math.atan2(b.y - a.y, b.x - a.x);
+        const cx = (a.x + b.x) / 2; const cy = (a.y + b.y) / 2;
+        const ca = Math.cos(ang); const sa = Math.sin(ang);
+        // alternate links: one seen flat (an oval), the next edge on (a bar)
+        if (i % 2 === 0) {
+          g.lineStyle(1.6, 0x1c1a1e, 1).strokeEllipse(cx, cy, 6.2, 3.6);
+          g.lineStyle(0.8, 0x9a96a0, 1).strokeEllipse(cx, cy - 0.4, 5, 2.6);
+        } else {
+          g.lineStyle(2.2, 0x1c1a1e, 1).lineBetween(cx - ca * 3.4, cy - sa * 3.4, cx + ca * 3.4, cy + sa * 3.4);
+          g.lineStyle(0.9, 0xb4b0ba, 1).lineBetween(cx - ca * 2.6, cy - sa * 2.6 - 0.5, cx + ca * 2.6, cy + sa * 2.6 - 0.5);
+        }
+      }
+      // the blade at the end (in a man it's buried: only the hilt shows)
+      if (!T.victim) {
+        const ang = Math.atan2(dy, dx);
+        const ca = Math.cos(ang); const sa = Math.sin(ang);
+        const p = (u, v) => [tip.x + ca * u - sa * v, tip.y + sa * u + ca * v];
+        g.fillStyle(0x1c1a1e, 1).fillTriangle(...p(-4, -3.2), ...p(-4, 3.2), ...p(12, 0));
+        g.fillStyle(0xd8dce4, 1).fillTriangle(...p(-3, -2.2), ...p(-3, 2.2), ...p(10.5, 0));
+        g.fillStyle(0x8a5a2a, 1).fillRect(tip.x - ca * 7 - 1.5, tip.y - sa * 7 - 1.5, 3, 3);
+      } else {
+        g.fillStyle(0x8a5a2a, 1).fillCircle(tip.x, tip.y, 2);
+      }
+    }
+    for (const [f, g] of this.tethers) if (!f.tether && !s.world.fighters.includes(f)) { g.destroy(); this.tethers.delete(f); }
   }
 
   // ------------------------------------------------------------ finishers
@@ -408,7 +476,8 @@ export class RogueFX {
   destroy() {
     for (const v of this.mines.values()) v.destroy();
     for (const g of this.marks.values()) g.destroy();
-    this.mines.clear(); this.marks.clear();
+    for (const g of this.tethers.values()) g.destroy();
+    this.mines.clear(); this.marks.clear(); this.tethers.clear();
     this.night?.destroy();
   }
 }
