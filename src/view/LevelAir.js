@@ -210,8 +210,8 @@ export class LevelAir {
     if (f.x < cam.left - 60 || f.x > cam.right + 60) return;
     for (let i = 0; i < n; i++) {
       const spread = n > 1 ? rand(-16, 16) * size : rand(-5, 5);
-      const img = s.add.image(f.x + spread, y - rand(0, 4), 'soft').setTint(G.tint).setAlpha(G.a * rand(0.7, 1))
-        .setScale(rand(0.16, 0.28) * size * G.size, rand(0.1, 0.18) * size * G.size).setDepth(f.z + 0.6);
+      const img = s.add.image(f.x + spread, y - rand(0, 4), 'soft').setTint(G.tint).setAlpha(Math.min(0.75, G.a * rand(1.1, 1.6)))
+        .setScale(rand(0.3, 0.46) * size * G.size, rand(0.17, 0.27) * size * G.size).setDepth(f.z + 0.6);
       s.tweens.add({
         targets: img, x: img.x + spread * 0.9, y: img.y - rand(0.4, 1) * G.rise * size, scaleX: img.scaleX * 2.3, scaleY: img.scaleY * 2.3, alpha: 0,
         duration: rand(320, 560), ease: 'Quad.easeOut', onComplete: () => img.destroy(),
