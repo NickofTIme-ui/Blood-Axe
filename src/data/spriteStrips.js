@@ -308,6 +308,10 @@ export const FX_STRIPS = {
   shuriken: { file: 'assets/fx/rogue-shuriken.png', frames: 1, height: 64, bg: 'magenta' },
   // one throwing knife, side-on, point to the right
   throwknife: { file: 'assets/fx/rogue-knife.png', frames: 1, height: 32, bg: 'magenta' },
+  // the BLOODTETHER (23 Dec, ChatGPT; effects/RogueFX.js drawTethers): one repeat of its chain
+  // (half an edge-on link, a face-on one, half an edge-on), and the harpoon dagger, point right
+  tetherchain: { file: 'assets/fx/bloodtether-chain.png', frames: 1, height: 24, bg: 'magenta' },
+  tetherblade: { file: 'assets/fx/bloodtether-blade.png', frames: 1, height: 44, bg: 'magenta' },
   // the Mark of Death sigil that hangs over an EXPOSED man
   deathmark: { file: 'assets/fx/death-mark.png', frames: 1, height: 64, bg: 'magenta' },
 };

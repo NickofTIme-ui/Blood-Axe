@@ -20,7 +20,29 @@ export const VEXA_SHEETS = [
   sheet('airattack', 6), // JUMP ATTACK (26 Nov): take-off, tucked, lead cut, crossing cut, through, dropping
   sheet('dive', 6),      // DIVE: turning over, diving daggers first, nearly down, the strike on one knee, crouch, guard
   sheet('fade', 6),      // FADE: leaning away, gliding back, wrapped in the cloak, sliding in, coiled, guard
+  sheet('tether', 9),    // BLOODTETHER (23 Dec): wind-up, thrown, chain taut, the yank, flying in, the stab, ripped free, upside down over him, landed
   sheet('kick', 4),
   sheet('jump', 4),       // JUMP (14 Dec, ChatGPT): crouched to spring, rising, tucked at the top, dropping       // FRONT KICK (14 Dec, ChatGPT): guard, knee chambered, the kick, leg down
   sheet('knifethrow', 6), // KNIFE THROW: guard, the draw from the thigh, wound up by the ear, the throw, through, guard
 ];
+
+// Which pose of the 'tether' sheet each beat of the Bloodtether shows (combat/Bloodtether.js),
+// or null for the somersault either side of the cut from above (her 'flip' sheet). The chain
+// is drawn to the hand of that pose, so the view and the chain both ask here.
+export function tetherPose(f) {
+  const T = f.tether;
+  const t = f.fsm.frame - T.at;
+  switch (T.phase) {
+    case 'throw': return 0;
+    case 'fly': return 1;
+    case 'back': return 2;
+    case 'hooked': return t < 3 ? 1 : 2;
+    case 'yank': return 3;
+    case 'reel': return 4;
+    case 'flip': return f.flipping > 0.38 && f.flipping < 0.66 ? 7 : null;
+    default: return T.kind === 'flip' ? 8 : t < 7 ? 5 : 6;
+  }
+}
+// The hand on the chain in each pose: world px ahead of her, and up from her feet
+// (printed by tools/bloodtether/bake-poses.py).
+export const TETHER_HANDS = [[-41, 52], [62, 70], [20, 67], [-28, 54], [56, 68], [3, 40], [-38, 96], [-17, 75], [43, 45]];

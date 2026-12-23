@@ -8,7 +8,8 @@
 // circles. Sounds reuse the game's samples, pitched and layered, until she gets her own
 // recordings (ROGUE_SOUNDS is the one place to swap them).
 
-import { DEPTH } from '../view/depths.js';
+import { DEPTH, depthScale, HERO_VISUAL_SCALE } from '../view/depths.js';
+import { tetherPose, TETHER_HANDS } from '../data/vexaArt.js';
 import { SETTINGS } from '../config/settings.js';
 import { softTex } from './Gore.js';
 import { playSfx, fleshBite, DK, REC } from '../core/Sfx.js';
@@ -346,53 +347,66 @@ export class RogueFX {
 
   // ------------------------------------------------------------ the Bloodtether
 
-  // Her chain dagger in flight or in a man (combat/Bloodtether.js): the chain from her hand
-  // to the blade, link by link, sagging while it's slack and drawn straight while it pulls.
+  // Her chain dagger in flight or in a man (combat/Bloodtether.js): painted links from the
+  // hand of the pose she is in to the pommel of the blade. It snakes as it flies out, snaps
+  // straight when it bites, and hangs in a curve when it is wound back empty.
   drawTethers() {
     const s = this.scene;
     for (const f of s.world.fighters) {
       const T = f.tether;
-      let g = this.tethers.get(f);
-      if (!T || T.phase === 'throw' || f.hidden) { g?.clear(); continue; }
-      if (!g) { g = s.add.graphics(); this.tethers.set(f, g); }
-      const hand = { x: f.x + f.facing * 16, y: f.z - f.h - 56 };
+      let v = this.tethers.get(f);
+      if (!T || T.phase === 'throw' || f.hidden || !FX.tetherchain || !FX.tetherblade) { if (v) this.hideTether(v); continue; }
+      if (!v) {
+        v = { links: [], blade: s.add.image(0, 0, FX.tetherblade.key, 'f0').setOrigin(0.04, 0.5) };
+        this.tethers.set(f, v);
+      }
+      const k = depthScale(f.z) * HERO_VISUAL_SCALE;
+      const [ox, oh] = TETHER_HANDS[tetherPose(f) ?? 7];
+      const hand = { x: f.x + ox * f.facing * k, y: f.z - f.h - oh * k };
       const tip = { x: T.tip.x, y: T.tip.z - T.tip.h };
-      const dx = tip.x - hand.x; const dy = tip.y - hand.y;
-      const len = Math.hypot(dx, dy);
-      g.clear().setDepth(Math.max(f.z, T.tip.z) + 0.5);
-      if (len < 4) continue;
-      const taut = T.phase === 'yank' || T.phase === 'reel' || T.phase === 'flip' || T.phase === 'fly';
-      const sag = taut ? 0 : Math.min(18, len * 0.08);
-      const at = (t) => ({ x: hand.x + dx * t, y: hand.y + dy * t + Math.sin(t * Math.PI) * sag });
-      const n = Math.max(2, Math.floor(len / 5));
+      const depth = Math.max(f.z, T.tip.z) + 0.6;
+      const t = f.fsm.frame - T.at;
+      const L = 34 * k;                       // the dagger's length
+      const reach = Math.hypot(tip.x - hand.x, tip.y - hand.y);
+      if (reach < L * 0.6) { this.hideTether(v); continue; }
+      const aim = Math.atan2(tip.y - hand.y, tip.x - hand.x);
+      // in a man the blade is buried to the guard: the grip stands out of him
+      const inHim = !!T.victim;
+      const bury = inHim ? 0.52 : 1;
+      const end = { x: tip.x - Math.cos(aim) * L * bury, y: tip.y - Math.sin(aim) * L * bury };
+      const B = FX.tetherblade;
+      v.blade.setVisible(true).setPosition(end.x, end.y).setRotation(aim).setDepth(depth).setScale(L / B.fw);
+      if (inHim) v.blade.setCrop(0, 0, B.fw * bury, B.fh); else v.blade.setCrop();
+      // the chain's shape: sideways of the straight line from hand to pommel
+      const dx = end.x - hand.x; const dy = end.y - hand.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len; const ny = dx / len;
+      const snake = T.phase === 'fly' ? Math.min(9, len * 0.05) : T.phase === 'hooked' ? 5 * Math.exp(-t * 0.35) : 0;
+      const sag = T.phase === 'back' || T.phase === 'recover' ? Math.min(26, len * 0.14) : 0;
+      const at = (u) => {
+        const w = Math.sin(u * Math.PI) * snake * Math.sin(u * 13 - f.fsm.frame * 1.1);
+        return { x: hand.x + dx * u + nx * w, y: hand.y + dy * u + ny * w + Math.sin(u * Math.PI) * sag };
+      };
+      const C = FX.tetherchain;
+      const step = 8.6 * k;                   // one repeat of the painted links
+      const n = Math.max(1, Math.round(len / step));
+      let a = at(0);
       for (let i = 0; i < n; i++) {
-        const a = at(i / n); const b = at((i + 1) / n);
-        const ang = Math.atan2(b.y - a.y, b.x - a.x);
-        const cx = (a.x + b.x) / 2; const cy = (a.y + b.y) / 2;
-        const ca = Math.cos(ang); const sa = Math.sin(ang);
-        // alternate links: one seen flat (an oval), the next edge on (a bar)
-        if (i % 2 === 0) {
-          g.lineStyle(1.6, 0x1c1a1e, 1).strokeEllipse(cx, cy, 6.2, 3.6);
-          g.lineStyle(0.8, 0x9a96a0, 1).strokeEllipse(cx, cy - 0.4, 5, 2.6);
-        } else {
-          g.lineStyle(2.2, 0x1c1a1e, 1).lineBetween(cx - ca * 3.4, cy - sa * 3.4, cx + ca * 3.4, cy + sa * 3.4);
-          g.lineStyle(0.9, 0xb4b0ba, 1).lineBetween(cx - ca * 2.6, cy - sa * 2.6 - 0.5, cx + ca * 2.6, cy + sa * 2.6 - 0.5);
-        }
+        const b = at((i + 1) / n);
+        const g = v.links[i] ??= s.add.image(0, 0, C.key, 'f0');
+        const d = Math.hypot(b.x - a.x, b.y - a.y);
+        g.setVisible(true).setPosition((a.x + b.x) / 2, (a.y + b.y) / 2).setRotation(Math.atan2(b.y - a.y, b.x - a.x))
+          .setDepth(depth - 0.05).setScale((d + 0.15) / C.fw, step / C.fw);
+        a = b;
       }
-      // the blade at the end (in a man it's buried: only the hilt shows)
-      if (!T.victim) {
-        const ang = Math.atan2(dy, dx);
-        const ca = Math.cos(ang); const sa = Math.sin(ang);
-        const p = (u, v) => [tip.x + ca * u - sa * v, tip.y + sa * u + ca * v];
-        g.fillStyle(0x1c1a1e, 1).fillTriangle(...p(-4, -3.2), ...p(-4, 3.2), ...p(12, 0));
-        g.fillStyle(0xd8dce4, 1).fillTriangle(...p(-3, -2.2), ...p(-3, 2.2), ...p(10.5, 0));
-        g.fillStyle(0x8a5a2a, 1).fillRect(tip.x - ca * 7 - 1.5, tip.y - sa * 7 - 1.5, 3, 3);
-      } else {
-        g.fillStyle(0x8a5a2a, 1).fillCircle(tip.x, tip.y, 2);
-      }
+      for (let i = n; i < v.links.length; i++) v.links[i].setVisible(false);
     }
-    for (const [f, g] of this.tethers) if (!f.tether && !s.world.fighters.includes(f)) { g.destroy(); this.tethers.delete(f); }
+    for (const [f, v] of this.tethers) if (!s.world.fighters.includes(f)) { this.dropTether(v); this.tethers.delete(f); }
   }
+
+  hideTether(v) { v.blade.setVisible(false); for (const g of v.links) g.setVisible(false); }
+
+  dropTether(v) { v.blade.destroy(); for (const g of v.links) g.destroy(); }
 
   // ------------------------------------------------------------ finishers
 
@@ -476,7 +490,7 @@ export class RogueFX {
   destroy() {
     for (const v of this.mines.values()) v.destroy();
     for (const g of this.marks.values()) g.destroy();
-    for (const g of this.tethers.values()) g.destroy();
+    for (const v of this.tethers.values()) this.dropTether(v);
     this.mines.clear(); this.marks.clear(); this.tethers.clear();
     this.night?.destroy();
   }

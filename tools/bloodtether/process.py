@@ -12,7 +12,7 @@ from scipy import ndimage
 W = 340; OLD = 'art/bloodtether/old'; LIVE = 'assets/sprites/heroes-hd'; OUT = 'art/bloodtether/out'
 P = json.load(open('art/bloodtether/grid-in/plan.json'))
 
-def key(img):
+def key(img, was=None):
     a = np.asarray(img.convert('RGB')).astype(np.float32); d = 255 - a.min(2)
     al = np.clip((d - 12) / 40, 0, 1)
     lab, n = ndimage.label(al < 0.9)          # small pale pockets inside her: painted over from beside them
@@ -20,7 +20,11 @@ def key(img):
         sz = ndimage.sum(np.ones_like(al), lab, range(1, n+1)); edge = np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]])
         k = np.zeros(n+1, bool)
         for i, z in enumerate(sz, 1): k[i] = i not in edge and z < 140
-        k[0] = False; fill = k[lab]
+        k[0] = False
+        if was is not None:                   # see-through before (inside a chain loop, under an arm): still see-through
+            sh = ndimage.mean(was, lab, range(1, n+1)); mn = ndimage.mean(a.min(2), lab, range(1, n+1))
+            for i in range(1, n+1): k[i] &= not (sh[i-1] < 0.4 and mn[i-1] > 225 and sz[i-1] > 12)
+        fill = k[lab]
         ix = ndimage.distance_transform_edt(al < 0.9, return_distances=False, return_indices=True)
         a = np.where(fill[..., None], a[ix[0], ix[1]], a); al = np.where(fill, 1, al)
     lab, n = ndimage.label(al > 0.3)          # specks, and bits of the next cell
@@ -62,7 +66,10 @@ def one(job):
         v = F[10:51, 10:51]; k = np.unravel_index(v.argmax(), v.shape); iou = v.max() / (o.sum() + m.sum() - v.max())
         if iou > best[0]: best = (iou, s, 30-(k[1]+10), 30-(k[0]+10))
     iou, s, dx, dy = best
-    N = resize(K, s)
+    # her old silhouette in this cell's pixels, to settle the pockets
+    q = (W-s)//2; big = np.zeros((W+80, W+80), bool); big[40:40+W, 40:40+W] = o
+    was = np.asarray(Image.fromarray(big[40+q+dy:40+q+dy+s, 40+q+dx:40+q+dx+s]).resize((K.shape[1], K.shape[0]))).astype(float)
+    N = resize(key(c, was), s)
     for c3 in range(3):                       # her old colours, gently
         a = N[..., c3][N[..., 3] > 200]; b = O[..., c3][o]; N[..., c3] = (N[..., c3] - a.mean()) * (0.6 * b.std() / a.std() + 0.4) + a.mean() + (b.mean() - a.mean()) * 0.7
     N = N.clip(0, 255); target = detail(O); d0 = detail(N); R = N

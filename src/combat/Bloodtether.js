@@ -51,7 +51,7 @@ export function wantsTether(f) {
 export const tooHeavy = (f, v) => !!(v.stats.boss || v.stats.machine || v.stats.maxHealth >= kitOf(f).tether.heavyHealth);
 
 // Her hand, where the chain leaves her (world units: x, z, h).
-export const tetherHand = (f) => ({ x: f.x + f.facing * 16, z: f.z, h: f.h + 56 });
+export const tetherHand = (f) => ({ x: f.x + f.facing * 40, z: f.z, h: f.h + 66 });
 
 // Hold him where the chain has him: staggered, still, for as long as she needs.
 function pin(v, frames) {
@@ -87,7 +87,7 @@ export function tetherStates({ tryActions, stopMoving, friction }) {
         const w = f.world;
         const c = f.controller;
         const since = frame - T.at;
-        const to = (phase) => { T.phase = phase; T.at = frame; };
+        const to = (phase) => { T.phase = phase; T.at = frame; T.end = { ...T.tip }; };
         const v = T.victim;
         const lost = v && (!v.alive || v.removeMe || GONE.includes(v.state));
 
@@ -129,11 +129,11 @@ export function tetherStates({ tryActions, stopMoving, friction }) {
             break;
           }
           case 'back': { // reeled back in, empty
+            T.victim = null;
             stopMoving(f);
             const hand = tetherHand(f);
             const k = Math.max(0, 1 - since / K.retract);
-            T.tip = { x: hand.x + (T.tip.x - hand.x) * k, z: hand.z + (T.tip.z - hand.z) * k, h: hand.h + (T.tip.h - hand.h) * k };
-            T.len *= k;
+            T.tip = { x: hand.x + (T.end.x - hand.x) * k, z: hand.z + (T.end.z - hand.z) * k, h: hand.h + (T.end.h - hand.h) * k };
             if (since >= K.retract) { f.tether = null; return f.fsm.change('idle'); }
             break;
           }
@@ -150,6 +150,7 @@ export function tetherStates({ tryActions, stopMoving, friction }) {
             if (T.choice || since >= K.choose) {
               let ch = T.choice ?? 'yank';
               if (ch === 'yank' && tooHeavy(f, v)) ch = 'reel';
+              T.kind = ch;
               T.from = { x: f.x, z: f.z, vx: v.x, vz: v.z };
               to(ch);
               w.events.emit('tetherPull', { fighter: f, victim: v, kind: ch });
@@ -241,7 +242,7 @@ export function tetherStates({ tryActions, stopMoving, friction }) {
             T.victim = null;
             const hand = tetherHand(f);
             const k = Math.max(0, 1 - since / K.retract);
-            T.tip = { x: hand.x + (T.tip.x - hand.x) * k, z: hand.z + (T.tip.z - hand.z) * k, h: hand.h + (T.tip.h - hand.h) * k };
+            T.tip = { x: hand.x + (T.end.x - hand.x) * k, z: hand.z + (T.end.z - hand.z) * k, h: hand.h + (T.end.h - hand.h) * k };
             if (since >= K.cancelAfter && tryActions(f)) return;
             if (since >= K.recovery) { f.tether = null; return f.fsm.change('idle'); }
             break;

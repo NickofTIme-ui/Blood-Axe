@@ -196,9 +196,9 @@ export const HERO_ANIMS = {
     // (spread over startup + recovery, 3 + 6 frames: the throw pose lands on frame 3, as the knife leaves)
     knife: { needs: ['knifethrow'], frames: seq('knifethrow', [1, 2, 3, 4, 4, 5]) },
     mine: { needs: ['moves2'], frames: seq('moves2', [4, 5]) },
-    // the BLOODTETHER (combat/Bloodtether.js), on borrowed poses until her own are painted:
-    // the throw, the chain held taut, the yank (wound back), the flight in, the stab, the flip over
-    tether: { needs: ['knifethrow', 'backstab', 'rush', 'flip'], throw: seq('knifethrow', [1, 2, 3]), held: seq('knifethrow', [4]), haul: seq('backstab', [1]), fly: seq('rush', [1]), stab: seq('backstab', [2, 3, 4, 5]), flip: seq('flip', [0, 1, 2, 3, 4, 5, 6, 7]) },
+    // the BLOODTETHER (combat/Bloodtether.js), her own strip (23 Dec; which pose when: tetherPose
+    // in data/vexaArt.js) with her somersault either side of the cut from above
+    tether: { needs: ['tether', 'flip'], poses: seq('tether', [0, 1, 2, 3, 4, 5, 6, 7, 8]), flip: seq('flip', [0, 1, 2, 3, 4, 5, 6, 7]) },
     dodge: { frames: seq('dodge', [0, 1, 2, 3]) },
     dodgeBack: { frames: seq('dodge', [4, 5, 6, 7]) },
     // rolling up / down the lane: the shoulder roll seen from behind and from the front
