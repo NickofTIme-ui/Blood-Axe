@@ -117,7 +117,7 @@ export class LevelAmbience {
   update(delta) {
     if (!this.snd && !this.water) return;
     const s = this.scene;
-    const duck = s.leaving ? 0 : s.birthrightActive ? 0.3 : 1;
+    const duck = s.leaving || s.cutawayOn ? 0 : s.birthrightActive ? 0.3 : 1;
     const k = Math.min(1, Math.min(delta, 100) / 1000 / EASE);
     const gain = (SETTINGS.audio.sfx ?? 0.8) * (SETTINGS.audio.ambience ?? 1);
     try {

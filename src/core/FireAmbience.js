@@ -85,7 +85,12 @@ export class FireAmbience {
 
   update(delta) {
     if (!this.snd) return;
-    const target = this.scene.leaving ? 0 : Math.max(BED * this.bed(), NEAR * this.presence(), ROOF * this.roofPresence()) * (this.scene.birthrightActive ? 0.3 : 1);
+    // silent under a story scene that covers the screen: the Black Keep cutaway, the
+    // epilogue, and the painted father/son stills (scenes/BirthrightScene.js). The arena
+    // keeps running behind them, but Nick (2026-12-22) wants no village crackle over them
+    const s = this.scene;
+    const quiet = s.leaving || s.cutawayOn || s.birthrightActive || !!s.scene?.isActive?.('Birthright');
+    const target = quiet ? 0 : Math.max(BED * this.bed(), NEAR * this.presence(), ROOF * this.roofPresence());
     const k = Math.min(1, Math.min(delta, 100) / 1000 / EASE);
     this.level += (target - this.level) * k;
     try { this.snd.setVolume((SETTINGS.audio.sfx ?? 0.8) * (SETTINGS.audio.fireAmbience ?? 1) * this.level); } catch { this.destroy(); }

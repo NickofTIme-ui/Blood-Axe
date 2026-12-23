@@ -235,7 +235,7 @@ export const CHARACTERS = {
     id: 'mage',
     name: 'Oryn',
     className: 'Mage',
-    description: 'War sorcerer with a storm hammer. Floats, blinks, chains lightning through crowds and splits the field with barriers. Frail up close.',
+    description: 'War sorcerer who wields the Thundermaul. Floats, blinks, chains lightning through crowds and splits the field with barriers. Frail up close.',
     archetype: 'mage', // (view, sounds and finishers pick his own versions by this)
     // a beaten boss's sentence (stage/Sentence.js): no blade, so the staff's spinning slam,
     // full on the skull
