@@ -20,6 +20,11 @@ branch, or ChatGPT's work gets lost.
   starts the code; keys and clicks don't wait. Nick ("remove these unhelpful fluff"): the controls hint lines are gone
   from the title, hero select, pause menu and online menu (build time too); pause subtitle now THE OATHKEEPERS.
   New test: tests/dev-code-test.js. Not checked in-game by Claude.
+- 23 December 2026 (cloud, thread "Add Mage's hammer to character select"). Nick: "fix the mages art in character select
+  to have his weapon, and we need a name for his electric battlehammer". The hammer is named THUNDERMAUL (Nick's pick).
+  ChatGPT repainted assets/ui/hero-mage-hd.png (standing figure) and Oryn's bust (original in project files
+  select-box-art/originals/portrait-oryn.png, old one kept as portrait-oryn-old-staff.png) with it; bust re-cut by
+  tools/cut-select-art.py (mage crop dx -60 so the hammer head shows). Select blurb names the Thundermaul.
 - 22 December 2026 (cloud, thread "Improve graphics without new art"). Nick picked three no-new-art upgrades ("go"):
   (1) cast shadows and (2) reflections, both view/GroundCopies.js: copies of each man's current frame, laid flat away from
   the nearest fire (FireLight.lightAt now also gives dx/dz) or the level's sky (SKY_SHADOW), and mirrored in the painted
