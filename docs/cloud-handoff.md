@@ -2967,3 +2967,15 @@ finishers (RURIK_SIZE_SKIP) stay as they were, lined up with the victim. Walk st
 - Grip: Nick's note to ChatGPT was "look up on the internet how a guy holds a sword". Both hands are repainted from longsword photos and old fencing plates: near hand behind the crossguard, far hand by the pommel, handle in line with the blade. Tell ChatGPT to look up real references in every animation prompt.
 - Walk: 12 even poses (walk12) on a computed gait, checked against walking plates; he sinks a few pixels onto the landing foot. The stride (WALK_STRIDE in spriteStrips.js) matches the painted step, so boots do not slide.
 - Tools: tools/rurik-poses/ (guide.js draws the pose guides, bake-grid.py cuts ChatGPT's 2x2 grids, match-blade.py and glove-hand.py tidy the walk, build-combo-data.py writes the blade lines). Re-run tools/greatsword/fire/bake-blade-fire.py after any ulricOath sheet change.
+
+## Vexa's Bloodtether: chain daggers (23 Dec 2026, cloud)
+Nick: "scorpion GET OVER HERE vibes", "not magic an upgraded hero weapon"; name and design (barbed harpoon) are his picks.
+- Heavy with nobody in Viper Strike reach but a man 200-460 px ahead throws the hook (src/combat/Bloodtether.js, tuning
+  `kit.tether` in characters.js). Once it's in him: attack or nothing drags him onto her other blade, heavy reels her in to
+  stab, jump flips her over him (cut from above, lands behind). Bosses, machines and big men (160+ health) can't be
+  dragged; she flies to them. Up close heavy is still the Viper Strike. No words on screen for it (Nick's no-kill-words rule).
+- Practice yard has a BLOODTETHER lesson (the lesson cap in tutorial-test.js went from 16 to 17 for it).
+- Art, all ChatGPT: her poses repainted 9 to a grid (tools/bloodtether/: make-grids.py, process.py, review.py; prompts and
+  inputs in art/bloodtether/, her old sheets in art/bloodtether/old/). Painted chain and blade: assets/fx/bloodtether-*.png.
+  Select figure and bust: tools/bloodtether/bake-select.py.
+- Still on the old curved daggers until ChatGPT's image limit resets: grab, night, rollUp, rollDown (grids v20 and v22).
