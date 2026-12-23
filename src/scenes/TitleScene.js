@@ -5,17 +5,20 @@
 // right. It fades up from black; the menu stacks down the left column under the logo.
 // Up / down or left / right (keys, stick or D-pad) move between the buttons; Enter / J /
 // Space / (A) or a click chooses. M toggles the music.
+// Players see only the game. The developer modes (test mode, the Director's Cut builds)
+// appear in SETTINGS once the gamepad code A B A X A B B is put in on the main menu
+// (config/testMode.js DEV_CODE; the same code hides them again).
 
 import { SETTINGS } from '../config/settings.js';
-import { InputManager } from '../core/InputManager.js';
+import { InputManager, realPads } from '../core/InputManager.js';
+import { CheatCode } from '../core/CheatCode.js';
 import { playMusic, toggleMute } from '../core/Music.js';
 import { playSfx } from '../core/Sfx.js';
 import { FONT, epicFill } from '../view/fonts.js';
 import { hostRoom, joinRoom, newCode } from '../net/Link.js';
 import { simVersion } from '../net/Version.js';
-import { buildTime } from '../net/Link.js';
 import { STAGES } from '../data/stages.js';
-import { TEST, toggleTestMode, showTestTag } from '../config/testMode.js';
+import { TEST, DEV, DEV_CODE, setDevModes, toggleTestMode, showTestTag } from '../config/testMode.js';
 import { sharedProgress } from '../progression/Progress.js';
 
 export class TitleScene extends Phaser.Scene {
@@ -29,6 +32,9 @@ export class TitleScene extends Phaser.Scene {
     const H = SETTINGS.height;
     this.controls = new InputManager(this, undefined, { menu: true }); // (the D-pad moves the cursor here)
     this.leaving = false;
+    this.code = new CheatCode(DEV_CODE);
+    this.codePrev = {};
+    this.padPick = null; // a gamepad A / X waiting a moment, in case it is the code's start
     this.add.rectangle(0, 0, W, H, 0x000000).setOrigin(0);
 
     if (this.textures.exists('cover')) {
@@ -45,12 +51,6 @@ export class TitleScene extends Phaser.Scene {
     this.lobby = null;
     this.makeButtons(H - 44);
     this.events.once('shutdown', () => { if (this.lobby) { this.lobby.job?.cancel(); this.input.keyboard.off('keydown', this.lobby.onKey); this.lobby = null; } });
-
-    // how to drive the menu, small at the foot of the left column under the buttons
-    this.keysHint = this.add.text(131, H - 32, 'UP / DOWN  choose   ·   ENTER  select', {
-      fontFamily: FONT.ui, fontSize: '11px', color: '#a89478',
-    }).setOrigin(0.5).setAlpha(0).setStroke('#000000', 3);
-    this.tweens.add({ targets: this.keysHint, alpha: 0.8, delay: 2200, duration: 800 });
 
     // browsers keep sound off until the first key or click: say so until it's on
     this.soundHint = this.add.text(131, H - 14, 'press any key or click for sound', {
@@ -140,46 +140,59 @@ export class TitleScene extends Phaser.Scene {
       rest.forEach(([label, act], i) => entries.push([x, at0 + i * gap, label, bw, act, opts]));
     } else {
       // one dark board over the whole screen (the painting shows faintly through), a gold
-      // frame, and the buttons on an even two-column grid with the same size each
+      // frame, and the buttons. Players: PRACTICE and RESET HERO LEVEL. With the developer
+      // code in (DEV.on): test mode and the Director's Cut builds too, on a two-column grid.
       const H = SETTINGS.height;
       const cx = W / 2;
-      const L = cx - 160;
-      const R = cx + 160;
-      const bw2 = 300;
       const o = { h: 38, size: 17 };
-      this.cutDim = this.add.container(0, 0, [
+      const dev = DEV.on;
+      const boardH = dev ? 470 : 300;
+      const top = H / 2 - boardH / 2;
+      const parts = [
         this.add.rectangle(0, 0, W, H, 0x050000, 0.86).setOrigin(0),
-        this.add.rectangle(cx, H / 2, 700, 470, 0x0c0303, 0.9).setStrokeStyle(2, 0xb08a4a),
-        this.add.rectangle(cx, H / 2, 690, 460).setStrokeStyle(1, 0x5a3a20),
-        this.add.text(cx, 220, "DIRECTOR'S CUT  ·  THE EARLIER BUILDS", { fontFamily: FONT.ui, fontSize: '13px', color: '#c8a878' })
-          .setOrigin(0.5).setStroke('#000000', 3),
-        this.add.rectangle(cx, 120, 260, 2, 0xc0161c, 0.9),
-      ]);
-      this.cutTitle = this.add.text(cx, 92, 'SETTINGS', { fontFamily: FONT.display, fontSize: '30px' })
+        this.add.rectangle(cx, H / 2, 700, boardH, 0x0c0303, 0.9).setStrokeStyle(2, 0xb08a4a),
+        this.add.rectangle(cx, H / 2, 690, boardH - 10).setStrokeStyle(1, 0x5a3a20),
+        this.add.rectangle(cx, top + 70, 260, 2, 0xc0161c, 0.9),
+      ];
+      if (dev) parts.push(this.add.text(cx, 220, "DIRECTOR'S CUT  ·  THE EARLIER BUILDS", { fontFamily: FONT.ui, fontSize: '13px', color: '#c8a878' })
+        .setOrigin(0.5).setStroke('#000000', 3));
+      this.cutDim = this.add.container(0, 0, parts);
+      this.cutTitle = this.add.text(cx, top + 42, 'SETTINGS', { fontFamily: FONT.display, fontSize: '30px' })
         .setOrigin(0.5).setStroke('#0a0000', 6);
       this.cutTitle.setLetterSpacing?.(3);
       epicFill(this.cutTitle, ['#fff2c8', '#e0b060', '#7a4a10']);
       // THE PRACTICE YARD: every move, one at a time (data/stagePractice.js)
-      entries.push([L, 160, 'PRACTICE', bw2, () => this.go('solo', null, 'practice'), o]);
-      entries.push([R, 160, this.testText(), bw2, () => this.toggleTest(), o]);
-      // the DIRECTOR'S CUT: the earlier builds
-      entries.push([L, 258, 'THE OATH ROAD', bw2, () => this.go('solo'), o]);
-      entries.push([R, 258, 'OATH ROAD: 2 PLAYERS', bw2, () => this.go('local'), o]);
-      entries.push([L, 308, 'OATH ROAD: ONLINE', bw2, () => this.openLobby('oath'), o]);
-      entries.push([R, 308, 'THE GALLOWS ASCENT', bw2, () => this.go('solo', null, 'gallows'), o]);
-      entries.push([cx, 376, this.resetText(), 380, () => this.resetLevel(), o]);
-      entries.push([cx, 446, 'BACK', 200, () => this.closeCut(), o]);
+      const practice = () => this.go('solo', null, 'practice');
+      if (dev) {
+        const L = cx - 160;
+        const R = cx + 160;
+        const bw2 = 300;
+        entries.push([L, 160, 'PRACTICE', bw2, practice, o]);
+        entries.push([R, 160, this.testText(), bw2, () => this.toggleTest(), o, 'test']);
+        // the DIRECTOR'S CUT: the earlier builds
+        entries.push([L, 258, 'THE OATH ROAD', bw2, () => this.go('solo'), o]);
+        entries.push([R, 258, 'OATH ROAD: 2 PLAYERS', bw2, () => this.go('local'), o]);
+        entries.push([L, 308, 'OATH ROAD: ONLINE', bw2, () => this.openLobby('oath'), o]);
+        entries.push([R, 308, 'THE GALLOWS ASCENT', bw2, () => this.go('solo', null, 'gallows'), o]);
+        entries.push([cx, 376, this.resetText(), 380, () => this.resetLevel(), o, 'reset']);
+        entries.push([cx, 446, 'BACK', 200, () => this.closeCut(), o]);
+      } else {
+        entries.push([cx, top + 115, 'PRACTICE', 380, practice, o]);
+        entries.push([cx, top + 165, this.resetText(), 380, () => this.resetLevel(), o, 'reset']);
+        entries.push([cx, top + 245, 'BACK', 200, () => this.closeCut(), o]);
+      }
     }
-    this.keysHint?.setVisible(page === 'main');
-    this.buttons = entries.map(([x, by, label, w, act, opts], i) => {
+    this.resetBtn = null;
+    this.testBtn = null;
+    this.buttons = entries.map(([x, by, label, w, act, opts, role], i) => {
       const b = this.makeButton(x, by, label, w, act, delay + i * 80, opts);
       b.act = act;
       b.c.on('pointerover', () => this.pick(i));
+      if (role === 'reset') this.resetBtn = b;
+      if (role === 'test') this.testBtn = b;
       return b;
     });
     this.button = this.buttons[0];
-    this.resetBtn = page === 'cut' ? this.buttons[6] : null;
-    this.testBtn = page === 'cut' ? this.buttons[1] : null;
     showTestTag();
     this.armedReset = false;
     this.pick(0);
@@ -249,6 +262,33 @@ export class TitleScene extends Phaser.Scene {
     });
   }
 
+  // The gamepad's A, B and X as they go down this frame, fed to the developer code.
+  // Returns true when the code is complete.
+  readCode() {
+    const pads = realPads();
+    const now = this.time.now;
+    let done = false;
+    for (const [btn, i] of [['A', 0], ['B', 1], ['X', 2]]) {
+      const down = pads.some((p) => p.buttons[i]?.pressed);
+      if (down && !this.codePrev[btn] && this.code.push(btn, now)) done = true;
+      this.codePrev[btn] = down;
+    }
+    return done;
+  }
+
+  // The developer code: show (or hide) test mode and the Director's Cut in SETTINGS.
+  toggleDevModes() {
+    const on = setDevModes(!DEV.on);
+    showTestTag();
+    playSfx(this, on ? 'finisher' : 'block', { volume: 0.6, pitch: on ? 200 : -400 });
+    const W = SETTINGS.width;
+    const t = this.add.text(W / 2, SETTINGS.height / 2, on ? 'DEVELOPER MODES UNLOCKED' : 'DEVELOPER MODES HIDDEN', {
+      fontFamily: FONT.display, fontSize: '28px',
+    }).setOrigin(0.5).setStroke('#0a0000', 6).setDepth(200);
+    epicFill(t, ['#fff2c8', '#e0b060', '#7a4a10']);
+    this.tweens.add({ targets: t, alpha: { from: 1, to: 0 }, delay: 1300, duration: 600, onComplete: () => t.destroy() });
+  }
+
   // The same for the two choices of the online menu.
   lobbyPick(i) {
     const L = this.lobby;
@@ -305,7 +345,7 @@ export class TitleScene extends Phaser.Scene {
     const menu = state === 'menu';
     L.host.setVisible(menu); L.join.setVisible(menu);
     L.big.setText(''); L.body.setText('');
-    if (menu) L.note.setText(`One of you hosts and reads out the room code; the other joins with it.\nH  host      J  join      Esc  back      (gamepad: left / right, A, B)\nTyping a room code needs the keyboard.\n\nversion ${simVersion()}${buildTime() ? `  ·  built ${new Date(buildTime()).toLocaleString()}` : ''}`);
+    if (menu) L.note.setText(`One of you hosts and reads out the room code; the other joins with it.\nTyping a room code needs the keyboard.\n\nversion ${simVersion()}`);
     else if (state === 'opening') { L.body.setText('Opening a room…'); L.note.setText('Esc  cancel'); }
     else if (state === 'hosting') {
       L.big.setText(L.code); epicFill(L.big, ['#fff6c8', '#f0c050', '#a06010']);
@@ -409,9 +449,21 @@ export class TitleScene extends Phaser.Scene {
     else {
       // (up / down step through the buttons too: the menu is in rows)
       const row = (c.consume('down') ? 1 : 0) - (c.consume('up') ? 1 : 0);
-      if (step || row) this.pick(this.picked + step + row);
-      if (c.consume('confirm') || c.consume('attack')) this.buttons[this.picked].act();
-      else if (this.page === 'cut' && (c.consume('back') || c.consume('dodge'))) this.closeCut();
+      if (step || row) { this.pick(this.picked + step + row); this.padPick = null; }
+      const codeDone = this.page === 'main' && !this.leaving && this.readCode();
+      const ok = c.consume('confirm') || c.consume('attack');
+      if (codeDone) { this.padPick = null; this.toggleDevModes(); }
+      else if (ok) {
+        // (a gamepad A / X on the main menu waits a moment: if B or X follows quickly it
+        // is the developer code being put in, not a choice. Keys and clicks don't wait.)
+        const pad = c.padPrev.confirm || c.padPrev.attack;
+        if (pad && this.page === 'main') this.padPick = { i: this.picked, at: this.time.now + 260, presses: this.code.presses };
+        else this.buttons[this.picked].act();
+      } else if (this.padPick && this.time.now >= this.padPick.at) {
+        const P = this.padPick;
+        this.padPick = null;
+        if (this.code.presses === P.presses && P.i === this.picked) this.buttons[this.picked].act();
+      } else if (this.page === 'cut' && (c.consume('back') || c.consume('dodge'))) this.closeCut();
     }
     if (!this.sound.locked && this.soundHint.alpha > 0) this.soundHint.setAlpha(Math.max(0, this.soundHint.alpha - 0.05));
   }

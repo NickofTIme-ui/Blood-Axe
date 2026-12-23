@@ -25,14 +25,13 @@ export class PauseMenu {
     this.rect(cx,H/2,W,H,0x080606,.68).setInteractive();
     const frame=this.scene.add.image(cx,H/2,'pause-frame').setDisplaySize(740,518);this.nodes.push(frame);
     this.text(cx,122,this.page==='main'?'PAUSED':'CONTROLLER SETTINGS',this.page==='main'?34:27,'#f1dfb8',TITLE).setOrigin(.5);
-    this.text(cx,155,this.page==='main'?'OATH OF VENGEANCE':'Keyboard & Gamepad',15,'#baaa8b',TYPE).setOrigin(.5);
+    this.text(cx,155,this.page==='main'?'THE OATHKEEPERS':'Keyboard & Gamepad',15,'#baaa8b',TYPE).setOrigin(.5);
     if(this.page==='main') {
       this.items=['Resume','Controller Settings','Character Select','Quit to Main Menu'];
       const info=this.scene.pauseInfo?.()??[];
       const bx=info.length?cx-150:cx;
       this.items.forEach((label,i)=>this.button(label,i,211+i*56,bx,info.length?290:532));
       if(info.length)this.info(info,cx+20,190);
-      this.text(cx,438,'↑ ↓ / D-pad   Navigate     Enter / A   Select     Esc / B   Resume',15,'#c2b394').setOrigin(.5);
     } else {
       this.items=['Back'];
       const controls=this.arena.controls?.bindings??CONTROLS;

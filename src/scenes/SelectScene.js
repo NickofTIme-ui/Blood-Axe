@@ -108,10 +108,6 @@ export class SelectScene extends Phaser.Scene {
     this.heroes = this.ids.map((id, i) => this.makeHero(CHARACTERS[id], id, i));
     this.makePanel(W / 2, H - 70);
 
-    this.add.text(W / 2, H - 2, '←/→  choose      J / Enter / (A)  fight      Esc  back      M  music', {
-      fontFamily: FONT.ui, fontSize: '11px', color: '#b8a890',
-    }).setOrigin(0.5, 1).setStroke('#000000', 3).setLetterSpacing?.(1);
-
     this.select(this.registry.get('lastCharacterIndex') ?? 0, true);
     playMusic(this, 'title');
   }

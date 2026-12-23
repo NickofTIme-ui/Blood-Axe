@@ -73,7 +73,7 @@ import { WoodWeather } from '../view/WoodWeather.js';
 import { runTickJobs } from '../core/TickJobs.js';
 import { styleMult } from '../combat/Style.js';
 import { TROPHIES, RARITY, LOOT, pickTrophy } from '../data/trophies.js';
-import { TEST, toggleTestMode, applyTestMode, levelAfter, showTestTag } from '../config/testMode.js';
+import { TEST, DEV, toggleTestMode, applyTestMode, levelAfter, showTestTag } from '../config/testMode.js';
 import { KingView } from '../view/KingView.js';
 import { BirthrightArt } from '../view/BirthrightArt.js';
 import { TestNavigator, makePreviewProgress } from '../view/TestNavigator.js';
@@ -1002,7 +1002,7 @@ export class ArenaScene extends Phaser.Scene {
       this.events.once('shutdown', () => this.input.keyboard.off(`keydown-${name}`, h));
     };
     key('F9', (e) => {
-      if (!e.shiftKey) return;
+      if (!e.shiftKey || !DEV.on) return; // (players: hidden behind the title's developer code)
       const on = toggleTestMode();
       if (!on) applyTestMode(this.players);
       this.callout(on ? 'TEST MODE ON' : 'TEST MODE OFF', '#ffd27a', 24);
@@ -1012,7 +1012,7 @@ export class ArenaScene extends Phaser.Scene {
       this.setPaused(false);
       this.scene.restart({ ...this.restartData(), stage, section });
     };
-    if(!this.session.net) {
+    if(!this.session.net && DEV.on) { // (the TEST SCENES button: developers only)
       this.testNavigator=new TestNavigator(this,(stage,section,testMoment)=>{
         if(!TEST.on)toggleTestMode();
         this.setPaused(false);
@@ -2060,7 +2060,7 @@ export class ArenaScene extends Phaser.Scene {
   // Keys that only matter on this machine (they don't touch the simulation).
   localKeys() {
     const c = this.controls;
-    if (c.consume('debug')) SETTINGS.debug = !SETTINGS.debug;
+    if (c.consume('debug') && DEV.on) SETTINGS.debug = !SETTINGS.debug; // (the F2 overlay: developers only)
     if (c.consume('gore')) {
       SETTINGS.gore.level = (SETTINGS.gore.level + 1) % SETTINGS.gore.names.length;
       if (SETTINGS.gore.level === 0) this.gore.clearDecals();

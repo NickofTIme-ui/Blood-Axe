@@ -11,6 +11,15 @@ branch, or ChatGPT's work gets lost.
   wall) began at world y -40, so its hard top edge showed across the sky whenever the camera climbed (the new sharpen made
   it plainer). Now it starts at y -2000 (DARK_TOP), above anything the camera shows, in every level. Checked in-game in
   the market square and roofs with the camera forced up: no step left in the sky.
+- 23 December 2026 (cloud, thread "Clean up menus for real players"). Nick: "ready for real gamers ... hide the test
+  mode and all the directors cut stuff behind a cheat code ... a b a x a b b". Players now see SETTINGS with only
+  PRACTICE, RESET HERO LEVEL and BACK. On the title's MAIN menu, the gamepad code A B A X A B B (config/testMode.js
+  DEV_CODE, core/CheatCode.js, TitleScene.readCode) shows "DEVELOPER MODES UNLOCKED" and brings back TEST MODE and the
+  Director's Cut builds in SETTINGS, the F8 TEST SCENES button, SHIFT+F9 and the F2 overlay (DEV.on, remembered on
+  that computer; the code again hides them). ?test=1 still unlocks. A pad A / X on the main menu waits 0.26 s in case it
+  starts the code; keys and clicks don't wait. Nick ("remove these unhelpful fluff"): the controls hint lines are gone
+  from the title, hero select, pause menu and online menu (build time too); pause subtitle now THE OATHKEEPERS.
+  New test: tests/dev-code-test.js. Not checked in-game by Claude.
 - 22 December 2026 (cloud, thread "Improve graphics without new art"). Nick picked three no-new-art upgrades ("go"):
   (1) cast shadows and (2) reflections, both view/GroundCopies.js: copies of each man's current frame, laid flat away from
   the nearest fire (FireLight.lightAt now also gives dx/dz) or the level's sky (SKY_SHADOW), and mirrored in the painted
