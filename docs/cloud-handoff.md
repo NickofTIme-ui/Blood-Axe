@@ -32,6 +32,14 @@ branch, or ChatGPT's work gets lost.
   tools/cut-select-art.py (mage crop dx -60 so the hammer head shows). Select blurb names the Thundermaul.
   Same day Rurik's select figure + bust repainted with the Graveoath (old bust kept as portrait-rurik-old-sword.png,
   warrior crop dx -60).
+- 23 December 2026 (cloud, thread "Improve graphics without new art"). Nick: "go on all" (the other nine ideas). All code:
+  - view/LevelLight.js: each level's own light on everyone (AIR numbers per theme), a thin rim, wet sheen in the rain.
+    Skin keeps its paint (his face went grey in the first try). ?nolight turns it off.
+  - view/LevelAir.js: floor light under braziers and fires, light shafts and dust (mine, keep), dust off boots in the
+    floor's own colour (GROUND), far backdrop and front strip a touch soft, a light on heavy blows. ?noair turns it off.
+  - view/postGrade.js: heat shimmer over fires and a small ripple out from heavy blows (no pause added).
+  - effects/SpriteCut.js, view/Ragdoll.js: tumbling cut pieces are drawn smooth, not jagged (heroes already were).
+  - tests/level-air-test.js.
 - 22 December 2026 (cloud, thread "Improve graphics without new art"). Nick picked three no-new-art upgrades ("go"):
   (1) cast shadows and (2) reflections, both view/GroundCopies.js: copies of each man's current frame, laid flat away from
   the nearest fire (FireLight.lightAt now also gives dx/dz) or the level's sky (SKY_SHADOW), and mirrored in the painted

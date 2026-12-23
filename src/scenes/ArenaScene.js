@@ -9,6 +9,8 @@
 import { addAllies } from '../entities/Ally.js';
 import { ensureFloor, veteranStats } from '../progression/Veteran.js';
 import { applyGrade } from '../view/postGrade.js';
+import { LevelLight } from '../view/LevelLight.js';
+import { LevelAir } from '../view/LevelAir.js';
 import { SETTINGS } from '../config/settings.js';
 import { World } from '../core/World.js';
 import { InputManager, realPads } from '../core/InputManager.js';
@@ -159,7 +161,7 @@ export class ArenaScene extends Phaser.Scene {
     const W = SETTINGS.world;
     this.baseZoom = SETTINGS.renderScale ?? 1; // draw at full resolution (see main.js)
     this.cameras.main.setZoom(this.baseZoom);
-    applyGrade(this, this.stageData.theme ?? this.stageId); // glow, colour grade, vignette (view/postGrade.js)
+    this.gradePass = applyGrade(this, this.stageData.theme ?? this.stageId); // glow, colour grade, vignette (view/postGrade.js)
     this.stageWidth = this.stageData.width ?? W.width;
     this.camTop = this.stageData.tall ? -CAM_CLIMB : 0; // (a tall stage: the camera climbs with you)
     this.cameras.main.setBounds(0, this.camTop, this.stageWidth, SETTINGS.height - this.camTop);
@@ -381,7 +383,6 @@ export class ArenaScene extends Phaser.Scene {
     ev.on('roll', ({ fighter }) => {
       const heroRoll=fighter.team==='player'&&['warrior','rogue'].includes(fighter.stats.id);
       playSfx(this, heroRoll?'heroRoll':'roll', { volume: fighter.team === 'player' ? 0.7 : 0.3, spread: heroRoll?65:120 });
-      this.gore.spark(fighter.x, fighter.z, 2, 0x8a7a60, 6); // a puff of dust as he hits the floor
     });
     ev.on('jump', ({ fighter, airJump }) => {
       // push-off: a lighter, higher tap of the same impact
@@ -389,7 +390,7 @@ export class ArenaScene extends Phaser.Scene {
     });
     ev.on('jumpLand', ({ fighter }) => {
       playSfx(this, 'jump', { volume: fighter.team === 'player' ? 0.75 : 0.3, spread: 120, minGapMs: 80 });
-      this.gore.spark(fighter.x, fighter.z, 2, 0x8a7a60, 8); // dust off the landing
+      // (the dust off the landing: view/LevelAir.js, the colour of the floor)
     });
     // the opening (stage/VillageOpening.js): the heroes' boots skidding them to a stop, and
     // Varek's mace coming down on the kneeling villager
@@ -538,6 +539,10 @@ export class ArenaScene extends Phaser.Scene {
     this.groundCopies = new GroundCopies(this, this.stage, this.terrainView?.waterShapes);
     // the wood's drizzle, ground fog, lantern pools and foreground ferns (view/WoodWeather.js)
     this.woodWeather = this.stageData.weather === 'drizzle' ? new WoodWeather(this, this.stage) : null;
+    // the level's own light on everyone (view/LevelLight.js), and the air round them: floor light,
+    // heat, beams, dust off the ground (view/LevelAir.js; after the backdrop and the ferns)
+    this.levelLight = new LevelLight(this, this.stage);
+    this.levelAir = new LevelAir(this, this.stage, this.gradePass);
     this.speakerMarker = this.stage.story ? new SpeakerMarker(this) : null; // over whoever is talking
     this.cutawayOn = false;
     this.scene.stop('Cutaway');
@@ -2034,6 +2039,8 @@ export class ArenaScene extends Phaser.Scene {
     this.terrainView?.update();
     this.npcView?.update();
     this.groundCopies?.update();
+    this.levelLight?.update();
+    this.levelAir?.update(this.paused);
     this.ascentFarewell?.update();
     this.kingView?.draw(this.stage.king);
     this.speakerMarker?.update();

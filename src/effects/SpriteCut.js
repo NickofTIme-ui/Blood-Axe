@@ -309,7 +309,7 @@ export class SpriteCuts {
         const c = mkc();
         c.getContext('2d').putImageData(img, 0, 0);
         const key = `cutpiece-${++pieceId}-${i ? 'lo' : 'up'}`;
-        this.scene.textures.addCanvas(key, c).setFilter(Phaser.Textures.FilterMode.NEAREST);
+        this.scene.textures.addCanvas(key, c).setFilter(Phaser.Textures.FilterMode.LINEAR);
         return key;
       });
       return { upper: keys[0], lower: keys[1], midX: x1 > x0 ? (x0 + x1) / 2 : sh.ax, loose };
@@ -369,7 +369,7 @@ export class SpriteCuts {
       }
       ctx.putImageData(part, 0, 0);
       const key = `cutpiece-${++pieceId}-loose`;
-      this.scene.textures.addCanvas(key, c).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      this.scene.textures.addCanvas(key, c).setFilter(Phaser.Textures.FilterMode.LINEAR);
       const cx = sx / n; const cy = sy / n;
       out.push({ key, w, h, ox: cx - x0, oy: cy - y0, cx, cy });
     });
@@ -538,7 +538,7 @@ export class SpriteCuts {
         }
         ctx.putImageData(img, 0, 0);
         const key = `gibpiece-${++pieceId}`;
-        this.scene.textures.addCanvas(key, c).setFilter(Phaser.Textures.FilterMode.NEAREST);
+        this.scene.textures.addCanvas(key, c).setFilter(Phaser.Textures.FilterMode.LINEAR);
         const cx = sx / cnt; const cy = sy / cnt;
         out.push({ key, w, h, ox: cx - x0, oy: cy - y0, cx, cy, meat: Math.min(1, edge.length / Math.sqrt(cnt) / 3) });
       });
