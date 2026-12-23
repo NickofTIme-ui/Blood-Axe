@@ -30,6 +30,8 @@ branch, or ChatGPT's work gets lost.
   ChatGPT repainted assets/ui/hero-mage-hd.png (standing figure) and Oryn's bust (original in project files
   select-box-art/originals/portrait-oryn.png, old one kept as portrait-oryn-old-staff.png) with it; bust re-cut by
   tools/cut-select-art.py (mage crop dx -60 so the hammer head shows). Select blurb names the Thundermaul.
+  Same day Rurik's select figure + bust repainted with the Graveoath (old bust kept as portrait-rurik-old-sword.png,
+  warrior crop dx -60).
 - 22 December 2026 (cloud, thread "Improve graphics without new art"). Nick picked three no-new-art upgrades ("go"):
   (1) cast shadows and (2) reflections, both view/GroundCopies.js: copies of each man's current frame, laid flat away from
   the nearest fire (FireLight.lightAt now also gives dx/dz) or the level's sky (SKY_SHADOW), and mirrored in the painted
