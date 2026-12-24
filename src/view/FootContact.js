@@ -136,18 +136,20 @@ function printTex(scene) {
   ctx.beginPath(); ctx.ellipse(11, 10, 7, 5.5, 0, 0, Math.PI * 2); ctx.fill();
   scene.textures.addCanvas('foot-print', c);
 }
-// the lip of the ground over a boot: soft at its ends and its top, solid at the bottom
+// the lip of the ground over a boot: a low lumpy mound, soft all round. (Its foot was cut off
+// level, so in the wood's mud a ruled line ran under every hound's paws.) LIP_FOOT: how far
+// down the picture the boot's sole is; the rest melts into the ground in front of it
+const LIP_FOOT = 0.62;
 function lipTex(scene) {
   if (scene.textures.exists('foot-lip')) return;
-  const c = document.createElement('canvas'); c.width = 64; c.height = 16;
+  const c = document.createElement('canvas'); c.width = 63; c.height = 27;
   const ctx = c.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 0, 16);
-  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.55, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(255,255,255,1)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 16);
-  ctx.globalCompositeOperation = 'destination-in';
-  const h = ctx.createLinearGradient(0, 0, 64, 0);
-  h.addColorStop(0, 'rgba(0,0,0,0)'); h.addColorStop(0.25, 'rgba(0,0,0,1)'); h.addColorStop(0.75, 'rgba(0,0,0,1)'); h.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = h; ctx.fillRect(0, 0, 64, 16);
+  for (const [x, y, rx, ry, a] of [[31, 15, 27, 9, 0.8], [18, 16, 15, 9, 0.6], [44, 15, 16, 8, 0.6], [32, 17, 20, 8, 0.7]]) {
+    ctx.setTransform(rx, 0, 0, ry, x, y);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.5, `rgba(255,255,255,${a * 0.75})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2);
+  }
   scene.textures.addCanvas('foot-lip', c);
 }
 
@@ -313,7 +315,7 @@ export class FootContact {
       if (lipCol != null && ft.lift < 1.5 && floor <= 0) {
         const L = this.lip();
         const lw = ft.w * 1.35; const lh = Math.max(3, ft.w * 0.16);
-        L.setTint(lipCol).setPosition(ft.x, ground + 1.2).setDisplaySize(lw, lh)
+        L.setTint(lipCol).setPosition(ft.x, ground + 1.2).setDisplaySize(lw * 1.1, lh / LIP_FOOT)
           .setAlpha(FEET.lip * s.alpha * (surf === 'snow' ? 0.8 : 1)).setDepth(s.depth + 0.002);
       }
     }
@@ -404,7 +406,7 @@ export class FootContact {
 
   lip() {
     let L = this.lips[this.lipsUsed++];
-    if (!L) { L = this.scene.add.image(0, 0, 'foot-lip').setOrigin(0.5, 1); this.lips.push(L); }
+    if (!L) { L = this.scene.add.image(0, 0, 'foot-lip').setOrigin(0.5, LIP_FOOT); this.lips.push(L); }
     return L.setVisible(true);
   }
 

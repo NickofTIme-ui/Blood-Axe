@@ -749,15 +749,24 @@ export class StageView {
     const R = 1 / ground.scaleY;
     const cv = document.createElement('canvas'); cv.width = src.width; cv.height = Math.round(rise * R);
     const c = cv.getContext('2d');
-    // (slid along the road, or every root in the mud met its own mirror image and made a ring)
-    const slide = Math.round(cv.width * 0.37);
-    c.setTransform(1, 0, 0, -1, 0, cv.height);
-    c.drawImage(src, slide, 0); c.drawImage(src, slide - cv.width, 0);
-    c.setTransform(1, 0, 0, 1, 0, 0);
+    // (slid along the road, or every root in the mud met its own mirror image and made a ring;
+    // but right at the join it's the same mud on both sides, so no step shows)
+    const flip = (x, shift) => {
+      x.setTransform(1, 0, 0, -1, 0, cv.height);
+      x.drawImage(src, shift, 0); if (shift) x.drawImage(src, shift - cv.width, 0);
+      x.setTransform(1, 0, 0, 1, 0, 0);
+    };
+    const slid = document.createElement('canvas'); slid.width = cv.width; slid.height = cv.height;
+    const d = slid.getContext('2d');
+    flip(d, Math.round(cv.width * 0.37));
+    d.globalCompositeOperation = 'destination-in';
+    const near = d.createLinearGradient(0, cv.height * 0.6, 0, cv.height);
+    near.addColorStop(0, '#000'); near.addColorStop(1, 'rgba(0,0,0,0)');
+    d.fillStyle = near; d.fillRect(0, 0, cv.width, cv.height);
+    flip(c, 0);
+    c.globalCompositeOperation = 'source-atop';
+    c.drawImage(slid, 0, 0);
     c.globalCompositeOperation = 'destination-in';
-    const ends = c.createLinearGradient(0, 0, cv.width, 0);
-    ends.addColorStop(0, 'rgba(0,0,0,0)'); ends.addColorStop(0.08, '#000'); ends.addColorStop(0.92, '#000'); ends.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = ends; c.fillRect(0, 0, cv.width, cv.height);
     const g = c.createLinearGradient(0, 0, 0, cv.height);
     for (let k = 0; k <= 8; k++) { const t = k / 8; g.addColorStop(t, `rgba(0,0,0,${(t * t * (3 - 2 * t)).toFixed(3)})`); }
     c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);

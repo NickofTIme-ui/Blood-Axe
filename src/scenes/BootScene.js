@@ -31,6 +31,7 @@ import {RURIK_IDLE_SHEETS} from '../data/rurikIdle.js';
 import { preloadSkillTreeArt } from '../data/skillTreeArt.js';
 import { scaleGearCoords } from '../data/ragdollGear.js';
 import { SelectScene } from './SelectScene.js';
+import { leanTiles } from '../view/wideTiles.js';
 
 // Enemy strips get the same crispness pass the heroes' sheets had (view/stripImporter.js
 // unsharp; Dec 2026 fidelity pass: the cut-down grunts measured ~25% less edge detail).
@@ -57,6 +58,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload() {
+    leanTiles(this.game); // (before anything draws a tiled strip)
     this.load.image('cover', 'assets/ui/title-oathkeepers.jpg'); // the title painting (scenes/TitleScene.js), first: the loading screen shows it
     this.load.image('select-logo', 'assets/ui/select/logo.png');
     preloadHeroHd(this);
