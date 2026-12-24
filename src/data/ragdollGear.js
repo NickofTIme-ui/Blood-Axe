@@ -18,6 +18,13 @@
 const ellipse = (cx, cy, rx, ry, n = 18) =>
   Array.from({ length: n }, (_, i) => [cx + Math.cos((i / n) * Math.PI * 2) * rx, cy + Math.sin((i / n) * Math.PI * 2) * ry]);
 
+// The painted dead lie with the head at the left of the frame, except in these (enemy|strip).
+// Told, not guessed: a kilt or a pair of boots is often thicker than the head. Add to it when
+// a new lying pose is painted the other way round.
+export const LIES_HEAD_RIGHT = new Set([
+  'grunt|cowerB', 'stalker|cowerB', 'stalker|cowerF', 'stalker|cowerN', 'crownguard|react',
+]);
+
 export const RAGDOLL_GEAR = {
   grunt: {
     'react:5': [

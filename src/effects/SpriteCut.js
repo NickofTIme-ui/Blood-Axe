@@ -26,8 +26,12 @@ import { FlexibleCut } from '../view/FlexibleCut.js';
 import { FleshChain } from './FleshChain.js';
 import { SplitSeam } from './SplitSeam.js';
 import { crushHeadPixels } from './HeadCrush.js';
+import { ACROSS, lyingHalf } from './LyingHalf.js';
 
 const GRAVITY = 1700;
+// a cut half going over into his painted lying pose (goDown): the frames it takes, and how
+// much bigger the lying art is drawn (as view/SpriteEnemyView.js LYING_GROW)
+const DOWN_FRAMES = 9, LYING_GROW = 1.15, LAIN_SLIDE = 0.86;
 
 // how long the remains lie (frames at 60/s) before they fade, and how many at most
 // (the oldest go first past that)
@@ -215,6 +219,13 @@ export class SpriteCuts {
         piece.flex=FlexibleCut.create(this.scene,piece,s,sh,m,plane.lying);
         if(piece.flex){piece.life=1440;piece.worldPoint=(x,y)=>piece.flex.worldPoint(x,y);}
       }
+    }
+    // cut across on his feet: once a half is down it's drawn from his lying pose (goDown)
+    const ref = view.A?.lying?.frames[0];
+    if (ref && ACROSS.includes(cut) && !kn && !plane.lying && m.rows) {
+      const t = Math.max(0.3, Math.min(0.82, (plane.cy - m.y0) / Math.max(1, sh.ay - m.y0)));
+      const lie = { sheet: sh, ref, gearId: sh.key.replace(/^enemy-/, ''), t, slope: plane.nx * 0.6, seed: Math.random() * 6.28, dye: f.dye };
+      upper.lie = { ...lie, top: true }; lower.lie = { ...lie, top: false };
     }
     return { upper, lower };
   }
@@ -787,6 +798,88 @@ export class SpriteCuts {
     p.flex.launch((p.vx ?? 0) + p.fallDir * (L.push ?? 55), L.lift ?? 25, p.fallDir * (L.spin ?? 1.4));
   }
 
+  // Is a cut half down on the floor, done with its fall?
+  isDown(p) {
+    if (p.flex) return p.mode !== 'stand' && p.flex.chain.down >= 3;
+    if (p.mode === 'down') return true;
+    return p.mode === 'fly' && p.landed && p.touching >= 3 && Math.abs(p.vh) < 60;
+  }
+
+  // A cut half that has come down slumps into the same half of his painted lying pose
+  // (effects/LyingHalf.js), lying the way it fell. False if he has none: it stays as it is.
+  goDown(p) {
+    const lie = p.lie;
+    p.lie = null;
+    const L = lyingHalf(this.scene, lie, lie.top);
+    if (!L) return false;
+    // which way does it lie: from the wound to its far end (the head, the feet)
+    let way = lie.top ? Math.sin(p.rot) : -Math.sin(p.rot), x = p.x;
+    if (p.flex) {
+      const [cut, far] = p.flex.ends(), o = p.flex.outline();
+      way = far.x - cut.x;
+      x = o.reduce((t, q) => t + q.x, 0) / o.length;
+    }
+    const size = p.k * LYING_GROW;
+    let vx = Math.max(-160, Math.min(160, p.vx ?? 0));
+    const lay = () => { // (which way round the picture goes, and the floor it covers from x)
+      const flip = (lie.top ? way >= 0 : way < 0) === L.headLeft ? -1 : 1;
+      const ends = [(L.x0 - L.mid) * size * flip, (L.x1 - L.mid) * size * flip];
+      return { flip, x0: Math.min(...ends), x1: Math.max(...ends) };
+    };
+    let S = lay();
+    // come down on top of his other half, the two would read as one whole man lying there:
+    // it slides off, wound end toward the other, until there's floor between them
+    const O = p.other?.lain;
+    if (O && x + S.x0 < p.other.x + O.x1 && x + S.x1 > p.other.x + O.x0) {
+      way = Math.sign(x - p.other.x) || Math.sign(way) || 1;
+      S = lay();
+      const gap = way > 0 ? p.other.x + O.x1 + 12 - (x + S.x0) : p.other.x + O.x0 - 12 - (x + S.x1);
+      if (gap * way > 0) vx = Math.max(-900, Math.min(900, gap * 60 * (1 - LAIN_SLIDE) / LAIN_SLIDE));
+    }
+    const { flip } = S;
+    const old = { img: p.img, flex: p.flex, tex: p.tex };
+    // (the lying pose has his hands: the ones the cut left hanging would be a second pair)
+    for (const q of p.loose ?? []) q.age = Math.max(q.age, (q.life ?? 540) - 60);
+    const floor = Math.max(0, this.scene.world?.terrain?.groundAt?.(x, p.z) ?? 0);
+    const img = this.scene.add.image(x, p.z - floor, L.key).setOrigin(L.mid / L.w, L.base / L.h)
+      .setScale(size * flip, size).setRotation(0).setDepth(p.z + 0.2).setAlpha(0);
+    dyeImage(this.scene, img, lie.dye);
+    const cut = { x: (L.cut.x - L.mid) * size * flip, y: (L.cut.y - L.base) * size };
+    Object.assign(p, {
+      img, tex: L.key, flex: null, mode: 'lain', x, h: floor, rot: 0, spin: 0, vh: 0, vx,
+      lain: { old, t: 0, size, flip, x0: S.x0, x1: S.x1 }, landed: true, bleed: Math.min(p.bleed, 40), bandOff: cut,
+      bloodNormal: { x: (Math.sign(cut.x) || 1) * p.bleedDir, y: 0 },
+    });
+    // (gut ropes hang on by the wound, wherever on the standing half they were tied)
+    p.worldPoint = () => ({ x: p.x + cut.x, y: p.z - p.h + cut.y });
+    if (p.burnRec) p.burnRec.base = { x: size * flip, y: size };
+    this.scene.gore?.splat(p.x + cut.x, p.z, 1.8);
+    return true;
+  }
+
+  // The slump itself: the falling half sinks away as the lying one spreads out flat.
+  stepLain(p) {
+    const b = this.scene.world?.bounds, was = p.x;
+    p.vx *= LAIN_SLIDE; p.x += p.vx / 60;
+    if (b && insideWalls(b, was)) p.x = Math.max(b.minX + 4, Math.min(b.maxX - 4, p.x));
+    const S = p.lain;
+    if (!S.old) return;
+    S.t++;
+    const e = Math.min(1, S.t / DOWN_FRAMES), a = 1 - Math.max(0, e * 1.6 - 0.6);
+    p.img.setAlpha(Math.min(1, e * 2));
+    if (!p.burnRec) p.img.setScale(S.size * S.flip * (0.9 + 0.1 * e), S.size * (1.35 - 0.35 * e * (2 - e)));
+    for (const i of S.old.flex ? S.old.flex.bands.map((q) => q.img) : [S.old.img]) i.setAlpha(a).setPosition(i.x + p.x - was, i.y);
+    if (e >= 1) { this.dropOld(p); p.rested = true; }
+  }
+
+  dropOld(p) {
+    const o = p.lain?.old;
+    if (!o) return;
+    o.img.destroy(); o.flex?.destroy();
+    if (o.tex && this.scene.textures.exists(o.tex)) this.scene.textures.remove(o.tex);
+    p.lain.old = null;
+  }
+
   launch(p, vx, vh, spin, { bowl = false } = {}) {
     if (!p) return;
     Object.assign(p, { mode: 'fly', vx, vh, spin, thrown: true, rest: Math.abs(p.edge) * 0.6, bleed:p.weapon?0:Math.max(p.bleed, 120), landed: false, asleep: false, still: 0 });
@@ -894,7 +987,9 @@ export class SpriteCuts {
     for(const p of gibs.slice(0,Math.max(0,gibs.length-MAX_GIBS)))p.age=(p.life??540)-60;
     for (const p of this.pieces) {
       p.age++;
-      if(p.flail){
+      if (p.lie && this.isDown(p)) this.goDown(p);
+      if (p.mode === 'lain') this.stepLain(p);
+      else if(p.flail){
         const floor=x=>p.z-Math.max(0,this.scene.world?.terrain?.groundAt(x,p.z)??0);
         const radii=p.flail.points.map((_,i)=>i===p.flail.points.length-1?p.flailRadius:1);
         p.flail.step(floor,b,radii);const end=p.flail.points.at(-1);p.x=end.x;p.h=p.z-end.y;
@@ -1088,6 +1183,7 @@ export class SpriteCuts {
     const gone = this.pieces.filter((p) => p.age > (p.life??540));
     for (const p of gone) {
       p.dead = true;
+      this.dropOld(p);
       p.img.destroy();
       p.rag?.destroy();
       p.flex?.destroy();
@@ -1119,6 +1215,7 @@ export class SpriteCuts {
   clear() {
     for(const s of this.seams)s.g.destroy();this.seams=[];
     for (const p of this.pieces) {
+      this.dropOld(p);
       p.img.destroy();
       p.rag?.destroy();
       p.flex?.destroy();
