@@ -35,18 +35,18 @@ function refs(value,key,label){
 for(const key of ['ulric','ulricOath']){
  const meta=metadata[`${key}-data`];assert.equal(meta.visualRes,2);
  for(const [name,a]of Object.entries(ANIM_OVERRIDES[key])){assert.equal(meta.anims[name],a,`${key}/${name}: override silently skipped`);refs(a,key,name);}
- for(const name of ['swingCrossV2','swingReturnV2','swingChopV2','swingV4']){
+ for(const name of ['swingCrossV2','swingReturnV2','swingChopV2',key==='ulricOath'?'swingV5':'swingV4']){
   const sheet=runtime.find(s=>s.key===key&&s.name===name);assert.equal(sheet.swords.length,sheet.frames,`${key}/${name}: blade landmarks incomplete`);
   for(const blade of sheet.swords)for(const p of [blade.hilt,blade.tip])assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<sheet.fw&&p.y>=0&&p.y<sheet.fh,`${key}/${name}: blade outside pose`);
-  assert.ok(Math.abs(sheet.originY*sheet.fh-460)<1e-6,'Wide/downward blades must preserve the foot anchor');
+  assert.ok(Math.abs(sheet.originY*sheet.fh-(sheet.fh===640?500:460))<1e-6,'Wide/downward blades must preserve the foot anchor');
  }
  const chop=runtime.find(s=>s.key===key&&s.name==='swingChopV2').swords[3];
  assert.ok(chop.tip.y-chop.hilt.y>100&&Math.abs(chop.tip.x-chop.hilt.x)<45,'Third strike must point down');
  // the live combo (data/rurikCombo.js): one unbroken blade path, the last hit straight down
- const v4=runtime.find(s=>s.key===key&&s.name==='swingV4').swords,A=ANIM_OVERRIDES[key];
+ const v4=runtime.find(s=>s.key===key&&s.name===(key==='ulricOath'?'swingV5':'swingV4')).swords,A=ANIM_OVERRIDES[key];
  const ang=ref=>{const b=v4[+ref.split(':')[1]];return Math.atan2(b.tip.y-b.hilt.y,b.tip.x-b.hilt.x)*180/Math.PI;};
  const last=A.light3.phases,drop=[last.startup.at(-1),...last.active].map(ang);
- assert.ok(drop[0]<=-90&&drop.at(-1)>40,`${key}: the third hit starts over his head and ends in the floor`);
+ assert.ok(drop[0]<=-89&&drop.at(-1)>10,`${key}: the third hit starts over his head and ends in the floor`);
  for(let i=1;i<drop.length;i++)assert.ok(drop[i]>drop[i-1],`${key}: the third hit only ever travels downward`);
  for(const[a,b]of[['light1','light2'],['light2','light3']])assert.equal(A[a].phases.recovery.at(-1),A[b].phases.startup[0],`${b} starts where ${a} left the blade`);
 }

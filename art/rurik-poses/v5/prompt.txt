@@ -1,0 +1,11 @@
+HOW TO MAKE THE PICTURE (without this ChatGPT often paints from the words alone and returns a different man): call the image tool in EDIT mode with ALL the attached pictures passed in as input images. Do NOT generate from a text description only. Compare the result with images 2 and 3 before answering; if the armor or sword differs, edit again.
+Attach: the pose guide, look.png, and one finished pose for the grip.
+
+You are painting one frame of a hand-painted 2D game animation: an armored hero moving a huge greatsword in a big, heavy two-handed practice stroke. No opponent, no injury, just the hero alone on white.
+FIRST look on the internet at photos and videos of how a person holds and moves a two-handed longsword or greatsword (sword-class footage, fencing manuals): where each hand sits, how the elbows, shoulders, hips and knees move with the stroke. Then paint, using image generation directly, ONE pass, ONE finished square image.
+IMAGE 1 (pose) is the exact pose, position, size and sword angle to keep. IMAGE 2 (look) is what the hero and his sword really look like.
+Repaint image 1 so the man IS the hero of image 2: same face, long curly brown hair, short beard, the same riveted reddish-brown plate armor with thin gold trim, the same tattered deep red cape with gold crosses, the same red tabard with a gold cross, same boots, same proportions, same painting style, same colors, same sharpness and fine detail. No glasses.
+The sword is the one shown in image 2: silver edges, dark center with silver and bronze knotwork, open pointed arch at the blade base, slim curved bronze guard, long black grip with bronze rings, pointed pommel. Keep it as long as in image 1.
+HANDS: two separate, clearly drawn armored fists on the long black grip. His right hand is directly behind the guard, his left hand is lower, near the pommel, with a short bit of black grip visible between them. Both wrists and forearms connect naturally to the elbows and shoulders. Pommel, grip, guard and blade are ONE perfectly straight line; the sword is never bent.
+Keep the feet, knees, lean, head and sword in the same place as image 1, and keep the whole sword inside the picture. Plain pure white background, no ground line, no shadow, no motion trail, no text, no border.
+THIS POSE: 
