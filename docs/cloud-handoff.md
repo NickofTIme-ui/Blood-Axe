@@ -2990,4 +2990,4 @@ Nick: "scorpion GET OVER HERE vibes", "not magic an upgraded hero weapon"; name 
 - Art, all ChatGPT: her poses repainted 9 to a grid (tools/bloodtether/: make-grids.py, process.py, review.py; prompts and
   inputs in art/bloodtether/, her old sheets in art/bloodtether/old/). Painted chain and blade: assets/fx/bloodtether-*.png.
   Select figure and bust: tools/bloodtether/bake-select.py.
-- ON MAIN 23 Dec 2026 (Nick "push all"), not on itch. Still on the old curved daggers until ChatGPT's image limit resets: grab, night, rollUp, rollDown (grids v20 and v22).
+- On main 23 Dec 2026; the last 18 poses (grab, rolls, smoke bomb) followed on 24 Dec, so every pose now has the new daggers.
