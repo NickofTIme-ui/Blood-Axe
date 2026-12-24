@@ -435,14 +435,25 @@ for (const id of RECOIL_DRAWN) {
 // way through, 5 the blow landing, 6 following through, 7 gathering himself; and his flinch is
 // three: 0 the jolt, 1 thrown furthest back, 2 finding his feet. The hits land on the same
 // ticks as ever: only what's drawn over them changes. swing1 / swing2 / smash stand in for
-// atk1 / atk2 / heavy. Listed as each is painted (ChatGPT); without one the old drawings play.
-export const FULL_SWINGS = {};
-const full = (s, old) => ({ needs: [s], phases: { startup: seq(s, [0, 1, 2, 3, 3]), active: seq(s, [4, 5]), recovery: seq(s, [5, 6, 6, 7]) }, else: old });
+// atk1 / atk2 / heavy (a smash has nine: one more on the way up). Listed as each is painted
+// (ChatGPT in-betweens laid among the old five: tools/build-full-swing.py); without one the
+// old drawings play.
+export const FULL_SWINGS = {
+  grunt: ['swing1', 'swing2', 'smash'],
+  ghoul: ['swing1', 'swing2', 'smash'],
+};
+const full = (s, old) => ({
+  needs: [s],
+  phases: s === 'smash'
+    ? { startup: seq(s, [1, 2, 3, 4, 4]), active: seq(s, [5, 6]), recovery: seq(s, [7, 7, 7, 8]) }
+    : { startup: seq(s, [0, 1, 2, 3, 3]), active: seq(s, [4, 5]), recovery: seq(s, [5, 6, 6, 7]) },
+  else: old,
+});
 const STANDS_FOR = { swing1: 'atk1', swing2: 'atk2', smash: 'heavy' };
 for (const [id, names] of Object.entries(FULL_SWINGS)) {
   const wide = ENEMY_STRIPS[id].walk?.wide;
   for (const n of names) {
-    ENEMY_STRIPS[id][n] = { file: `${DIR}/${id}_${n}.png`, frames: n === 'hurt' ? 3 : 8, ref: 0, ground: 'drawn', optional: true, ...(wide ? { wide } : {}) };
+    ENEMY_STRIPS[id][n] = { file: `${DIR}/${id}_${n}.png`, frames: { hurt: 3, smash: 9 }[n] ?? 8, ref: 0, ground: 'drawn', optional: true, ...(wide ? { wide } : {}) };
     if (n === 'hurt') { ENEMY_ANIMS[id].hurt = { needs: ['hurt'], frames: seq('hurt', [0, 1, 2]) }; continue; }
     for (const [move, a] of Object.entries(ENEMY_ANIMS[id])) {
       if (a.phases && a.needs?.length === 1 && a.needs[0] === STANDS_FOR[n] && !/^special/.test(move)) ENEMY_ANIMS[id][move] = full(n, a);

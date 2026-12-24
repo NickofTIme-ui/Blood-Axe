@@ -5,6 +5,22 @@ One ChatGPT image per strip; the reference is the foe's own swings laid on black
 and list it in FULL_SWINGS (data/enemyStrips.js). Names: swing1 (for atk1), swing2 (atk2),
 smash (heavy), hurt (3 poses).
 
+## How it is made (what worked, 24 December)
+
+Keep the foe's old five (heavy: six) drawings and have ChatGPT paint only the FOUR in-betweens, one image per
+swing, all foes in one chat ("Create Skeleton Cut Poses"), with the old strip attached. Raws: project files
+aaa-visual-pass/swings-raw/. Then tools/build-full-swing.py lays all of them on one ground line, matches the new
+ones' tone to the old, and `--grow` matches their size. Two old men who touch must be parted first (the grunt's
+heavy: swings-raw/grunt_heavy_parted.png). Order: overhead cut o0,a,b,o1,c,o2,o3,d; others o0,a,o1,b,c,o2,o3,d;
+heavy (`--count 6`) o0,a,o1,o2,b,c,o3,o4,d.
+
+The four: A weight rocks back, the weapon starts to draw back. B the deepest wind-up. C the smear: body driving
+off the back foot, weapon half way, a thin streak behind it. D gathering himself back to the ready stance.
+Always say: look up online how animators draw this move; ONE image; exact same character, size and weapons;
+facing RIGHT; one ground line; wide gaps; pure black; 3:1; no text, no droplets.
+
+## First plan (whole strips, not used)
+
 ## swing1 / swing2 / smash
 
 > Look up on the internet how fighting-game animators draw a weapon swing (anticipation, smear
