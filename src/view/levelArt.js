@@ -170,7 +170,7 @@ export function sharpenSheet(canvas, amount = 0.9, radius = 1.2) {
   ctx.putImageData(img, 0, 0);
 }
 
-export function gradeSheet(canvas, { contrast = 1, saturation = 1, outline = 0, rim = 0 }) {
+export function gradeSheet(canvas, { contrast = 1, saturation = 1, gain = 1, outline = 0, rim = 0 }) {
   const W = canvas.width; const H = canvas.height;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const img = ctx.getImageData(0, 0, W, H);
@@ -185,6 +185,7 @@ export function gradeSheet(canvas, { contrast = 1, saturation = 1, outline = 0, 
     let r = d[i]; let g = d[i + 1]; let b = d[i + 2];
     const L = 0.3 * r + 0.59 * g + 0.11 * b;
     r = L + (r - L) * saturation; g = L + (g - L) * saturation; b = L + (b - L) * saturation;
+    r *= gain; g *= gain; b *= gain;
     r = (r - 110) * contrast + 110; g = (g - 110) * contrast + 110; b = (b - 110) * contrast + 110;
     // the rim: open sky (no figure) just above him, or up and to the side
     if (rim && inside[p]) {

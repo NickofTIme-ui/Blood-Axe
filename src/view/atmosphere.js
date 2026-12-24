@@ -21,7 +21,7 @@ import { LEVEL_ART } from '../data/levelArt.js';
 // layers and the wall than at first: the fighters were losing to the painting behind them.)
 export const AIR = {
   village: { haze: 0x2e2638, far: 0.38, wall: 0.36, wallFoot: 0.62, floorBack: 0.45, floorFront: 0.22 },
-  wood: { haze: 0x2a3438, far: 0.34, wall: 0.32, wallFoot: 0.56, floorBack: 0.42, floorFront: 0.22 },
+  wood: { haze: 0x2a3438, far: 0.34, wall: 0.32, wallFoot: 0.4, floorBack: 0.3, floorFront: 0.22, floorSoft: true }, // (soft: no wall to throw a shadow, only the forest floor running down to the road)
   mine: { haze: 0x1e1c22, far: 0.28, wall: 0.3, wallFoot: 0.56, floorBack: 0.4, floorFront: 0.2 },
   ascent: { haze: 0x697b83, far: 0.4, wall: 0.24, wallFoot: 0.5, floorBack: 0.26, floorFront: 0.14, floorSoft: true }, // (soft: its painted scenes run up past the lane's back edge, so a hard dark band there cut straight through the cliffs)
   gates: { haze: 0x2e2630, far: 0.36, wall: 0.32, wallFoot: 0.56, floorBack: 0.42, floorFront: 0.22 },

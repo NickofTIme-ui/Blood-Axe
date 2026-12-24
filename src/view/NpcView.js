@@ -13,6 +13,7 @@
 // They are real hero views (the game's own art) on stand-in fighters in a world of their
 // own that never runs: the fight can't touch them.
 
+import { texPiece } from './texPiece.js';
 import { says } from '../core/device.js';
 import { DEPTH, depthScale } from './depths.js';
 import { CageCartView } from './CageCartView.js';
@@ -996,7 +997,7 @@ export class NpcView {
     if (!s.textures.exists(key)) return false;
     const st = HANGED_FIT.hanged_1.strand;
     const tex = s.textures.get(key);
-    if (!tex.has('strand')) tex.add('strand', 0, st[0], 0, st[1] - st[0], st[2]);
+    texPiece(tex, 'strand', st[0], 0, st[1] - st[0], st[2]);
     if (!v.rope) { v.rope = s.add.tileSprite(0, 0, st[1] - st[0], st[2], key, 'strand').setOrigin(0.5, 0); lightProp(v.rope, PROP_LIGHT.gallowsWood, 0.92); }
     const sc = 0.2; const len = Math.max(1, Math.hypot(x1 - x0, y1 - y0));
     v.rope.setSize(st[1] - st[0], len / sc).setTilePosition(0, -len / sc).setPosition(x0, y0).setScale(sc)
@@ -1052,7 +1053,7 @@ export class NpcView {
     // hemp as the rope in the painting, not a drawn line)
     const st = fit.strand;
     const tex = s.textures.get(key);
-    if (st && !tex.has('strand')) tex.add('strand', 0, st[0], 0, st[1] - st[0], st[2]);
+    if (st) texPiece(tex, 'strand', st[0], 0, st[1] - st[0], st[2]);
     if (st && !v.strand) { v.strand = s.add.tileSprite(0, 0, st[1] - st[0], st[2], key, 'strand').setOrigin(0.5, 0); lightProp(v.strand, PROP_LIGHT.gallowsWood, 0.92); }
     if (v.strand) {
       // (from the bough down to the painting's top; the picture's rope x lines up with the strand's middle)
@@ -1063,8 +1064,10 @@ export class NpcView {
       g.lineStyle(4 * sc, 0x6e5e44, 0.9).lineBetween(tie.x - 0.6, tie.y, topX - 0.6, topY);
     }
     // a twist of rope round the bough where it's tied
-    g.fillStyle(0x3a3022, 1).fillEllipse(tie.x, tie.y - 1, 9, 5);
-    g.lineStyle(1, 0x7a6a4c, 0.8).strokeEllipse(tie.x, tie.y - 1, 9, 5);
+    for (const dy of [-3.4, -1.2, 1]) {
+      g.lineStyle(2.4, 0x17120c, 1).lineBetween(tie.x - 4, tie.y + dy + 0.8, tie.x + 4, tie.y + dy - 0.8);
+      g.lineStyle(1.3, 0x4a4130, 1).lineBetween(tie.x - 3.6, tie.y + dy + 0.5, tie.x + 3.6, tie.y + dy - 1);
+    }
     // (the cropped picture keeps its origin at the original top: move it up by the cut)
     img.setPosition(topX + Math.sin(rad) * cut * sc, topY - Math.cos(rad) * cut * sc)
       .setScale(sc * turn, sc).setAngle(ang).setDepth(G.z + 0.6).setVisible(true).setFlipX(!!n.flip);

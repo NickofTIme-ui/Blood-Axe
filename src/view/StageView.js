@@ -5,6 +5,7 @@
 // Props and pickups are painted here as small canvas textures (pixel art at 2x), so the
 // stage works with no extra image files.
 
+import { texPiece } from './texPiece.js';
 import { wobble } from './placeNoise.js';
 import { says } from '../core/device.js';
 import { FONT } from './fonts.js';
@@ -740,6 +741,33 @@ export class StageView {
     return this.scene.add.image(x0 - fade, top, tex).setOrigin(0).setScale(1 / R).setDepth(DEPTH.floor + 0.4).setTint(tint);
   }
 
+  // The wood has no wall standing on its mud, only the painted forest floor running down to it,
+  // so the mud's back edge ruled a line right across the road. The mud carries on up over the
+  // painting (its own top, turned over), thinning out to nothing.
+  softGroundEdge(ground, x0, rise = 46) {
+    const src = ground.texture.getSourceImage();
+    const R = 1 / ground.scaleY;
+    const cv = document.createElement('canvas'); cv.width = src.width; cv.height = Math.round(rise * R);
+    const c = cv.getContext('2d');
+    // (slid along the road, or every root in the mud met its own mirror image and made a ring)
+    const slide = Math.round(cv.width * 0.37);
+    c.setTransform(1, 0, 0, -1, 0, cv.height);
+    c.drawImage(src, slide, 0); c.drawImage(src, slide - cv.width, 0);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'destination-in';
+    const ends = c.createLinearGradient(0, 0, cv.width, 0);
+    ends.addColorStop(0, 'rgba(0,0,0,0)'); ends.addColorStop(0.08, '#000'); ends.addColorStop(0.92, '#000'); ends.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = ends; c.fillRect(0, 0, cv.width, cv.height);
+    const g = c.createLinearGradient(0, 0, 0, cv.height);
+    for (let k = 0; k <= 8; k++) { const t = k / 8; g.addColorStop(t, `rgba(0,0,0,${(t * t * (3 - 2 * t)).toFixed(3)})`); }
+    c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
+    const key = `ground-edge-${x0}`;
+    if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+    this.scene.textures.addCanvas(key, cv);
+    this.scene.add.image(ground.x, ground.y - rise, key).setOrigin(0).setScale(ground.scaleX, 1 / R)
+      .setDepth(ground.depth + 0.02).setTint(ground.tintTopLeft);
+  }
+
   // `groundDecals` { n, kinds }: painted cracks, ash drifts and scattered debris (ChatGPT,
   // `floor_<kind>_<n>.png` in the level's art) laid flat over a section's paving, so its big
   // cobbles stop reading as one tile repeated in a grid (Nick, 2026-12-02). Placed the same
@@ -813,7 +841,10 @@ export class StageView {
         const tint = Phaser.Display.Color.GetColor(b, b, b);
         // `groundFade`: its own paving melts into the level's street at both ends instead of
         // starting on a ruled line (the village's sections: Nick's level 1 review, 2026-11-03)
-        if (sec.groundFade) this.fadedGround(key, src, sec.x0, sec.x1, top, H - top, s, sec.groundFade, tint, sec.groundTopFade);
+        if (sec.groundFade) {
+          const g = this.fadedGround(key, src, sec.x0, sec.x1, top, H - top, s, sec.groundFade, tint, sec.groundTopFade);
+          if (this.stage.data?.theme === 'wood') this.softGroundEdge(g, sec.x0);
+        }
         else scene.add.tileSprite(sec.x0, top, width, H - top, key).setOrigin(0).setDepth(DEPTH.floor + 1.5)
           .setTileScale(s, s).setTint(tint);
         if (sec.groundDecals) this.groundDecals(sec, top, tint, src.width * s, 0); // (the paving repeats from world x 0: fadedGround)
@@ -1558,7 +1589,7 @@ export class StageView {
     const src = tex.getSourceImage();
     if (src.width < 400) return null;
     const k = src.width / 887; // (the crop measured on the 887 px half)
-    if (!tex.has('beamlog')) tex.add('beamlog', 0, 116 * k, 432 * k, 355 * k, 140 * k);
+    texPiece(tex, 'beamlog', 116 * k, 432 * k, 355 * k, 140 * k);
     hz.log = this.scene.add.image(hz.x, hz.z, 'prop-wreckage-broken', 'beamlog').setOrigin(0.5, 0.6).setDepth(hz.z + 0.5);
     hz.log.setScale((hz.w * 1.5) / hz.log.frame.width);
     hz.logGlow = this.scene.add.image(hz.x, hz.z, 'glow').setDisplaySize(hz.w * 2.2, hz.w * 1.2).setTint(0xff6020)

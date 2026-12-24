@@ -16,6 +16,7 @@
 // z0), its front face just in front of them (depth z1), so whoever is on it, behind it or
 // in front of it is drawn the right way round.
 
+import { texPiece } from './texPiece.js';
 import { wobble } from './placeNoise.js';
 import { groundUnder, moveGround, PROP_LIGHT, lightProp } from './propGround.js';
 import { SETTINGS } from '../config/settings.js';
@@ -1754,7 +1755,7 @@ export class TerrainView {
       const t = this.scene.textures.get(tex);
       const src = t.getSourceImage();
       const CAP = capped ? Math.round(src.height * 0.58) : 32;
-      if (!t.has('cap')) { t.add('cap', 0, 0, 0, src.width, CAP); t.add('body', 0, 0, CAP, src.width, src.height - CAP); }
+      texPiece(t, 'cap', 0, 0, src.width, CAP); texPiece(t, 'body', 0, CAP, src.width, src.height - CAP);
       const wide = w / 0.8; const cx = (x0 + x1) / 2;
       const capBot = yTop1 + 3;
       v.art ??= this.scene.add.image(0, 0, tex, 'body').setOrigin(0.5, 0);
