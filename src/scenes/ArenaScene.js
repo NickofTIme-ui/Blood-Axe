@@ -6,6 +6,7 @@
 //   2. run as many fixed 1/60 s simulation steps as time has passed
 //   3. update visuals (views, debug overlay)
 
+import { lightFlash } from '../effects/lightFlash.js';
 import { addAllies } from '../entities/Ally.js';
 import { ensureFloor, veteranStats } from '../progression/Veteran.js';
 import { applyGrade } from '../view/postGrade.js';
@@ -654,8 +655,7 @@ export class ArenaScene extends Phaser.Scene {
     if (n === 1) this.fx.punch(0.035);
     const y = e.z - e.h;
     this.guardFX?.ring(e.x, y, dir, { tint: 0xffe6a0, scale: 1.1, ms: 240 });
-    const flash = this.add.circle(e.x, y, 16, 0xfff0c0, 0.5).setDepth(DEPTH.popups - 2).setBlendMode(Phaser.BlendModes.ADD);
-    this.tweens.add({ targets: flash, scale: 2.2, alpha: 0, duration: 110, onComplete: () => flash.destroy() });
+    lightFlash(this, e.x, y, 16, 0xfff0c0, { alpha: 0.6, grow: 2.2, ms: 110, depth: DEPTH.popups - 2 });
     this.gore.spark(e.x, e.z, e.h, 0xffd070, 10);
     for (let i = 0; i < 14; i++) {
       this.gore.spawn({
@@ -785,8 +785,7 @@ export class ArenaScene extends Phaser.Scene {
 
   // Firebolt hit: burst of flame and embers.
   fireImpact(x, z, h) {
-    const boom = this.add.circle(x, z - h, 14, 0xffa030, 0.9).setDepth(DEPTH.popups - 2).setBlendMode(Phaser.BlendModes.ADD);
-    this.tweens.add({ targets: boom, scale: 3, alpha: 0, duration: 220, ease: 'Cubic.easeOut', onComplete: () => boom.destroy() });
+    lightFlash(this, x, z - h, 14, 0xffa030, { alpha: 0.95, grow: 3, ms: 220, depth: DEPTH.popups - 2, ease: 'Cubic.easeOut' });
     this.gore.spark(x, z, h, 0xffc040, 16);
     this.gore.spark(x, z, h, 0xff5010, 12);
   }
@@ -1791,8 +1790,7 @@ export class ArenaScene extends Phaser.Scene {
         this.rumble(1, 1, 180);
         this.slowmo(0.55, 160);
         // a hot, tight flash where the boot hits (not a ring: the body is the show)
-        const fl = this.add.circle(boot.x, boot.y, 7, 0xffe0b0, 0.7).setDepth(v.z + 2).setBlendMode(Phaser.BlendModes.ADD);
-        this.tweens.add({ targets: fl, scale: 2.4, alpha: 0, duration: 90, ease: 'Quad.easeOut', onComplete: () => fl.destroy() });
+        lightFlash(this, boot.x, boot.y, 7, 0xffe0b0, { alpha: 0.85, grow: 2.4, ms: 90, depth: v.z + 2 });
         g.spark(boot.x, v.z, v.z - boot.y, 0xffffff, 12);
         this.callout('OFF THE BLADE!', '#ff2a1a', 26);
         if (!bloody) break;

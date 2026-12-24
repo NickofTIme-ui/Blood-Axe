@@ -336,9 +336,12 @@ export class FootContact {
       const near = Math.max(7, m.tall * 0.07);
       for (const ft of down) {
         if (M.down.some((x) => Math.abs(x - ft.x) < near)) continue;
+        // (rocking on the spot, two people wrestling: the body has gone nowhere, so no step)
+        if (M.stepAt && Math.hypot(m.x - M.stepAt.x, m.z - M.stepAt.z) < near) break;
         if (tick - M.last < 6 || Math.abs(ft.x - (M.lastX ?? -1e9)) < near) break; // (the same boot again)
         M.lastX = ft.x;
         M.last = tick;
+        M.stepAt = { x: m.x, z: m.z };
         this.footfall(m, M, ft, surf, floor);
         break;
       }

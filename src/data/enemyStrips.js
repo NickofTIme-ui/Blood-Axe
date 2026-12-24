@@ -441,12 +441,14 @@ for (const id of RECOIL_DRAWN) {
 export const FULL_SWINGS = {
   grunt: ['swing1', 'swing2', 'smash'],
   ghoul: ['swing1', 'swing2', 'smash'],
+  butcher: ['swing1', 'swing2', 'smash'],
+  stalker: ['swing1', 'swing2'], // (his heavy is a leap: six poses already)
 };
 const full = (s, old) => ({
   needs: [s],
   phases: s === 'smash'
-    ? { startup: seq(s, [1, 2, 3, 4, 4]), active: seq(s, [5, 6]), recovery: seq(s, [7, 7, 7, 8]) }
-    : { startup: seq(s, [0, 1, 2, 3, 3]), active: seq(s, [4, 5]), recovery: seq(s, [5, 6, 6, 7]) },
+    ? { startup: seq(s, [1, 2, 3, 4, 4]), active: seq(s, [5, 6, 6]), recovery: seq(s, [7, 7, 7, 8]) }
+    : { startup: seq(s, [0, 1, 2, 3, 3]), active: seq(s, [4, 5, 5]), recovery: seq(s, [5, 6, 6, 7]) },
   else: old,
 });
 const STANDS_FOR = { swing1: 'atk1', swing2: 'atk2', smash: 'heavy' };
