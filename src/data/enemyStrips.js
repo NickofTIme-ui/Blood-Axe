@@ -442,6 +442,7 @@ export const FULL_SWINGS = {
   grunt: ['swing1', 'swing2', 'smash'],
   ghoul: ['swing1', 'swing2', 'smash'],
   butcher: ['swing1', 'swing2', 'smash'],
+  berserker: ['swing1', 'swing2', 'smash'],
   stalker: ['swing1', 'swing2'], // (his heavy is a leap: six poses already)
 };
 const full = (s, old) => ({
