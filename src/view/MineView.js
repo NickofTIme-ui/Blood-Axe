@@ -257,8 +257,8 @@ export class MineBackdrop {
     const wv = this.scene.cameras.main.worldView;
     for (const d of this.drips) {
       d.y += d.v;
-      if (d.y > 420) { d.y = -20; d.x = Math.random() * wv.width; }
-      const wx = wv.x + d.x;
+      if (d.y > 420) { d.y = -20; d.x = wv.x + Math.random() * (wv.width || SETTINGS.width); }
+      const wx = d.x; // (water falling in the mine, not down the screen)
       d.img.setPosition(wx, wv.y + d.y).setVisible(wx < this.dayX);
     }
     this.sounds();

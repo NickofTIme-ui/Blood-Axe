@@ -284,7 +284,7 @@ export class AscentBackdrop {
     for (const g of this.gusts) {
       g.img.setAlpha((g.base ?? 0.4) * Math.min(2.2, 0.6 + this.gale * 0.4)).setScale(g.sx * (0.7 + this.gale * 0.45), 0.18);
       g.x -= g.v * this.gale * ([0.65, 1, 0.25, 1.5, 1.1, 0.6, 0.8][this.stage.index] ?? 1);
-      if (g.x < -40) { g.x = wv.width + 40; g.y = Math.random() * wv.height; }
+      if (g.x < -40) { g.x = (wv.width || SETTINGS.width) + 40; g.y = Math.random() * (wv.height || SETTINGS.height); }
       g.img.setPosition(wv.x + g.x, wv.y + g.y + Math.sin(t * 0.05 + g.sway) * 8);
     }
   }

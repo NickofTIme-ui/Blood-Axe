@@ -12,6 +12,7 @@
 // throne: its walls falling outward (phase 2), the colossus waking behind the lane (phase 3),
 // its heart bursting open, and its fall (phase 4).
 
+import { adrift } from './adrift.js';
 import { SETTINGS } from '../config/settings.js';
 import { DEPTH } from './depths.js';
 import { drawCastle } from './castle.js';
@@ -390,9 +391,13 @@ export class KeepBackdrop {
   drawAsh() {
     for (let i = 0; i < 40; i++) {
       const ember = i % 4 === 0;
-      const img = this.scene.add.image(0, 0, 'dot').setTint(ember ? 0xff9a40 : 0x9a9498).setScale(ember ? 0.3 : 0.45).setAlpha(ember ? 0.8 : 0.5).setDepth(DEPTH.floor + 3.5);
+      const img = this.scene.add.image(0, 0, 'dot').setTint(ember ? 0xff9a40 : 0x9a9498).setDepth(DEPTH.floor + 3.5);
+      // (flecks near and far: small, slow and faint in the distance; ash as thin tilted flakes, not round dots)
+      const near = 0.55 + 0.6 * Math.random();
+      img.setAlpha((ember ? 0.8 : 0.42) * near);
+      if (ember) img.setScale(0.3 * near); else img.setScale(0.42 * near, 0.2 * near).setAngle(Math.random() * 180);
       if (ember) img.setBlendMode(Phaser.BlendModes.ADD);
-      this.motes.push({ img, ember, x: Math.random() * SETTINGS.width, y: Math.random() * SETTINGS.height, v: 0.4 + Math.random() * 0.8, sway: Math.random() * 6 });
+      this.motes.push({ img, ember, near, x: Math.random() * SETTINGS.width, y: Math.random() * SETTINGS.height, v: 0.4 + Math.random() * 0.8, sway: Math.random() * 6 });
     }
   }
 
@@ -401,15 +406,12 @@ export class KeepBackdrop {
     for (const f of this.flickers) f.img.setAlpha(f.base + Math.sin(t * f.rate + f.base * 40) * f.amp + (Math.random() - 0.5) * f.amp * 0.3);
     if (this.gust > 0) this.gust--;
     const wv = this.scene.cameras.main.worldView;
-    const wind = this.gust > 0 ? 9 : 0.3;
+    const wind = this.gust > 0 ? 9 : 0; // (no wind in here but the gale's gusts: Nick, 2026-11-29)
     for (const m of this.motes) {
       m.y += m.ember ? -m.v * 1.6 : m.v * (this.gust > 0 ? 2 : 1);
       m.x += this.gust > 0 ? wind : -wind;
-      if (m.y > wv.height + 20) m.y = -20;
-      if (m.y < -20) m.y = wv.height + 20;
-      if (m.x < -20) m.x = wv.width + 20;
-      if (m.x > wv.width + 20) m.x = -20;
-      m.img.setPosition(wv.x + m.x + Math.sin(t * 0.03 + m.sway) * 10, wv.y + m.y);
+      const at = adrift(m, wv, m.near);
+      m.img.setPosition(at.x + Math.sin(t * 0.03 + m.sway) * 10, at.y);
     }
     this.drawSpireFrame();
     if (this.colossus?.alpha > 0) {

@@ -12,6 +12,7 @@
 // houses, the inner wall with its archers' walk, the open road to the Keep), then the
 // ground. Ash and embers drift over everything.
 
+import { adrift } from './adrift.js';
 import { SETTINGS } from '../config/settings.js';
 import { DEPTH } from './depths.js';
 import { drawCastle } from './castle.js';
@@ -279,9 +280,13 @@ export class GatesBackdrop {
   drawAsh() {
     for (let i = 0; i < 30; i++) {
       const ember = i % 4 === 0;
-      const img = this.scene.add.image(0, 0, 'dot').setTint(ember ? 0xff9a40 : 0x8a8480).setScale(ember ? 0.3 : 0.4).setAlpha(ember ? 0.8 : 0.5).setDepth(DEPTH.floor + 3.5);
+      const img = this.scene.add.image(0, 0, 'dot').setTint(ember ? 0xff9a40 : 0x8a8480).setDepth(DEPTH.floor + 3.5);
+      // (flecks near and far: small and faint in the distance; ash as thin tilted flakes)
+      const near = 0.55 + 0.6 * Math.random();
+      img.setAlpha((ember ? 0.8 : 0.42) * near);
+      if (ember) img.setScale(0.3 * near); else img.setScale(0.4 * near, 0.19 * near).setAngle(Math.random() * 180);
       if (ember) img.setBlendMode(Phaser.BlendModes.ADD);
-      this.motes.push({ img, ember, x: Math.random() * SETTINGS.width, y: Math.random() * SETTINGS.height, v: 0.4 + Math.random() * 0.8, sway: Math.random() * 6 });
+      this.motes.push({ img, ember, near, x: Math.random() * SETTINGS.width, y: Math.random() * SETTINGS.height, v: 0.4 + Math.random() * 0.8, sway: Math.random() * 6 });
     }
   }
 
@@ -302,10 +307,8 @@ export class GatesBackdrop {
     for (const m of this.motes) {
       m.y += m.ember ? -m.v * 1.6 : m.v;
       m.x -= 0.3;
-      if (m.y > wv.height + 20) m.y = -20;
-      if (m.y < -20) m.y = wv.height + 20;
-      if (m.x < -20) m.x = wv.width + 20;
-      m.img.setPosition(wv.x + m.x + Math.sin(t * 0.03 + m.sway) * 10, wv.y + m.y);
+      const at = adrift(m, wv, m.near);
+      m.img.setPosition(at.x + Math.sin(t * 0.03 + m.sway) * 10, at.y);
     }
   }
 }

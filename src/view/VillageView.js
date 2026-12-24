@@ -10,6 +10,7 @@
 // rooftops across the valley, the house fronts along the back of the street (the barn,
 // the longhall, the north gate where the level ends), then the street itself.
 
+import { adrift } from './adrift.js';
 import { groundUnder } from './propGround.js';
 import { SETTINGS } from '../config/settings.js';
 import { DEPTH } from './depths.js';
@@ -557,9 +558,8 @@ export class VillageBackdrop {
     const wv = this.scene.cameras.main.worldView;
     for (const e of this.embers) {
       e.x += e.vx / 60; e.y += e.vy / 60; e.ph += 0.05;
-      if (e.y < -40) { e.y = wv.height * 0.6 + Math.random() * 30; e.x = Math.random() * wv.width; }
-      if (e.x < -20) e.x = wv.width + 20;
-      e.img.setPosition(wv.x + e.x + Math.sin(e.ph) * 6, wv.y + e.y).setAlpha(0.5 + Math.sin(e.ph * 3) * 0.3);
+      if (e.y < -40) { e.y = wv.height * 0.6 + Math.random() * 30; e.x = wv.x + Math.random() * SETTINGS.width; }
+      e.img.setPosition(adrift(e, wv).x + Math.sin(e.ph) * 6, wv.y + e.y).setAlpha(0.5 + Math.sin(e.ph * 3) * 0.3);
     }
   }
 }
