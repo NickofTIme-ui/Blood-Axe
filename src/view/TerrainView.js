@@ -561,6 +561,7 @@ export class TerrainView {
         .setTint(0x8c8088); // (down to the floor's dark, the violet only a sheen)
       return;
     }
+    if (!narrow && this.furnacePit(p, g, top, bottom)) return;
     // the lip: chunks of broken basalt along the edge, and at the two ends
     let seed = Math.round(p.x0) * 13 + 7;
     const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -574,6 +575,34 @@ export class TerrainView {
         g.fillStyle(0x1c1620, 1).fillTriangle(x, y, x, y + 10 + r() * 14, x + d * dx, y + 5 + r() * 6);
       }
     }
+  }
+
+  // The Crucible Line's long pit, looking down into the furnace: the forge's own painted wall
+  // (tile_forge.png) carried on down past the floor, pipe under pipe, dim at first and white hot
+  // at the bottom; its edges the Keep's painted broken stone, not a black box with a sawtooth top.
+  furnacePit(p, g, top, bottom) {
+    const s = this.scene; const T = s.textures; const tile = artKey('keep', 'tile-forge');
+    const K = (n) => artKey('keep', `surf-ledge_${n}`);
+    if (!T.exists(tile) || !T.exists(K('lip'))) return false;
+    const w = p.x1 - p.x0; const H = Math.min(bottom, SETTINGS.height + 60) - top; const d = g.depth;
+    const img = T.get(tile).getSourceImage(); const sc = LEVEL_ART.keep.tiles.forge.height / img.height;
+    const forge = this.stage?.data?.sections?.find((q) => q.id === 'crucible')?.x0 ?? 0; // (where the wall's own tiles start)
+    const wall = s.add.tileSprite(p.x0, top, w, H, tile).setOrigin(0).setTileScale(sc, sc).setDepth(d + 0.05).setTint(0x9a8078, 0x9a8078, 0xfff0e0, 0xfff0e0);
+    wall.setTilePosition((p.x0 - forge) / sc, img.height * 0.985 - H / sc);
+    const dark = gradient(s, 'furnace-dark', [[0, 0x050203, 0.86], [0.22, 0x080304, 0.6], [0.6, 0x120604, 0.18], [1, 0x000000, 0]]);
+    s.add.image(p.x0, top, dark).setOrigin(0).setDisplaySize(w, H).setDepth(d + 0.06);
+    const heat = gradient(s, 'furnace-heat', [[0, 0xff6a20, 0], [0.55, 0xff5a18, 0.05], [1, 0xff8a30, 0.42]]);
+    const glow = s.add.image(p.x0, top, heat).setOrigin(0).setDisplaySize(w, H).setBlendMode(Phaser.BlendModes.ADD).setDepth(d + 0.07);
+    s.tweens.add({ targets: glow, alpha: 0.6, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); // (the melt breathing)
+    // the broken floor round it: along the back, and down both sides
+    const C = 0.27; const lip = T.get(K('lip')).getSourceImage(); const warm = 0xb49088;
+    const back = s.add.tileSprite(p.x0 - 14, top + 4, w + 28, lip.height * C, K('lip')).setOrigin(0, 0.6).setTileScale(C, C).setTint(warm).setDepth(d + 0.12);
+    back.tilePositionX = (p.x0 * 1.7) % lip.width;
+    for (const [x, side, ox] of [[p.x0, 'R', 0.6], [p.x1, 'L', 0.4]]) {
+      const e = T.get(K(`end${side}`)).getSourceImage();
+      s.add.image(x, top - 10, K(`end${side}`)).setOrigin(ox, 0).setScale(C * 1.25, (H + 20) / e.height).setTint(warm).setDepth(d + 0.13);
+    }
+    return true;
   }
 
   // The causeway's gorge (Nick, 2026-12-02: "a visible grey rectangle"). Above the bridge the

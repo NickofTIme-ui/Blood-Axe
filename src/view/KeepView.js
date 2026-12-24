@@ -16,6 +16,8 @@ import { SETTINGS } from '../config/settings.js';
 import { DEPTH } from './depths.js';
 import { drawCastle } from './castle.js';
 import { PaintedLevel, artKey } from './levelArt.js';
+import { gradient } from './atmosphere.js';
+import { LEVEL_ART } from '../data/levelArt.js';
 
 const COL = {
   skyTop: 0x0e0c12, skyLow: 0x3a2a32, ash: 0x4a4448, ashLit: 0x6a5a5a,
@@ -129,7 +131,20 @@ export class KeepBackdrop {
     const S = (id) => this.sec(id);
     const r = rng(41);
     // (each part's painted wall where it exists, data/levelArt.js keep.tiles; else drawn here)
-    const painted = (name, x0, x1) => !!this.art.tile(name, x0, x1);
+    // (each part of the Keep begins behind a pier's shadow, soft both ways, so one wall never
+    // butts against the next, or against the open sky, on a ruled line)
+    const jamb = gradient(this.scene, 'keep-jamb', [[0, 0x050308, 0], [0.34, 0x050308, 0.72], [0.5, 0x050308, 0.97], [0.66, 0x050308, 0.72], [1, 0x050308, 0]], true);
+    const jambs = new Set();
+    const painted = (name, x0, x1) => {
+      if (!this.art.tile(name, x0, x1)) return false;
+      const H = LEVEL_ART.keep.tiles[name].height + (LEVEL_ART.keep.tiles[name].lift ?? 0);
+      for (const x of [x0, x1]) {
+        if (H < 700 || jambs.has(x) || x <= 0) continue;
+        jambs.add(x);
+        this.scene.add.image(x, top + 8, jamb).setOrigin(0.5, 1).setDisplaySize(170, H).setDepth(DEPTH.floor - 0.965);
+      }
+      return true;
+    };
     // I THE ASH CAUSEWAY: the parapet, gibbets hung over it, the piers going down
     const cw = S('causeway');
     if (!painted('causeway', cw.x0 - this.pad, cw.x1)) this.stone(g, cw.x0 - this.pad, cw.x1, 40, { seed: 5 });

@@ -191,7 +191,7 @@ export const LEVEL_ART = {
     ],
     ground: true,
     tiles: {
-      causeway: { height: 330, key: 'magenta' }, battlements: { height: 280, key: 'magenta' }, scaffold: { height: 250, lift: 185, key: 'magenta' }, // (up on the roof: the scaffold's raised floor)
+      causeway: { height: 330, key: 'magenta' }, battlements: { height: 280, key: 'magenta' }, scaffold: { height: 330, key: 'magenta' }, // (the roof's parapet; it was lifted for a tall scaffold floor that has since come down, and hung in the sky as a strip along the top of the screen)
       hall: { height: 760 }, cells: { height: 760 }, forge: { height: 760 }, root: { height: 760 }, spire: { height: 760 },
     },
     pieces: ['throne_hall', 'colossus', 'fist', 'plinth', 'tomb', 'sarcophagus', 'lantern_crown', 'lantern_chain', 'banner_stag', 'banner_wheat', 'banner_anvil', 'banner_boat', 'banner_tower', 'banner_ram', 'banner_ours'], // (banners: ChatGPT 2026-12-14, view/KeepView.js drawBanners) // (+ lantern posts: data/lanternPosts.js) // (the Ashen Throne's hall, and the colossus that wakes behind it: view/KeepView.js drawThrone)
