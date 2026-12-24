@@ -262,6 +262,10 @@ export class FootContact {
         if (T.exists(key)) warmPoses(key, Array.from({ length: n }, (_, i) => `f${i}`).filter((f) => T.get(key).has(f)));
       }
     }
+    // (and the heroes', Vexa's and Oryn's: their sheets are the biggest to read back)
+    for (const who of ['mage', 'rogue']) {
+      for (const key of T.getTextureKeys()) if (new RegExp(`^hero-${who}-(idle|walk|walkU|walkD|hover|hoverU|hoverD|run|combo[123]|smash[123])$`).test(key)) warmPoses(key, T.get(key).getFrameNames());
+    }
     for (const until = performance.now() + WARM_MS; waiting.length && performance.now() < until;) { budget = 1; readWaiting(this.scene); }
   }
 

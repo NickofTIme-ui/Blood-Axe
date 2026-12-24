@@ -127,13 +127,12 @@ function ensurePipeline(scene) {
 // What's where in one painted frame (texels of the frame): the figure's box, the staff's
 // column, the lantern. Read once per frame from the cut strip's canvas, then cached.
 const frameInfo = new Map();
-function readFrame(tex, frameName) {
+function readFrame(tex, frameName, src = tex.getSourceImage()) {
   const key = `${tex.key}:${frameName}`;
   if (frameInfo.has(key)) return frameInfo.get(key);
   let info = null;
   try {
     const fr = tex.get(frameName);
-    const src = tex.getSourceImage();
     const W = fr.cutWidth; const H = fr.cutHeight;
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
@@ -182,6 +181,24 @@ function readFrame(tex, frameName) {
   return info;
 }
 
+// His standing and drifting poses read while the level loads. (Each was read the first time it
+// was drawn, and pulling the sheet back off the graphics card for one pose stopped the game for
+// some 20 ms: here a sheet is copied once and all its poses read from the copy.)
+function warmHover(scene) {
+  for (const strip of ['idle', 'hover', 'hoverU', 'hoverD']) {
+    const key = `hero-mage-${strip}`;
+    if (!scene.textures.exists(key)) continue;
+    const tex = scene.textures.get(key);
+    const names = tex.getFrameNames().filter((n) => !frameInfo.has(`${key}:${n}`));
+    if (!names.length) continue;
+    const sheet = tex.getSourceImage();
+    const copy = document.createElement('canvas'); copy.width = sheet.width; copy.height = sheet.height;
+    copy.getContext('2d', { willReadFrequently: true }).drawImage(sheet, 0, 0);
+    for (const n of names) readFrame(tex, n, copy);
+    copy.width = copy.height = 0;
+  }
+}
+
 // ---------------------------------------------------------------- the hover
 
 export class MageHover {
@@ -190,6 +207,7 @@ export class MageHover {
     this.view = view;
     this.f = view.f;
     this.shader = ensurePipeline(scene);
+    warmHover(scene);
     this.k = 0;          // how much he's hovering right now (eased 0..1)
     this.t = Math.random() * 100;
     this.sway = 0;
@@ -234,7 +252,8 @@ export class MageHover {
 
     // ---- the cloth (the strip and its view decide which way the art faces)
     const strip = ref ? ref.split(':')[0] : '';
-    const info = ref ? readFrame(sprite.texture, sprite.frame.name) : null;
+    // (only the hover's own poses are read, never a swing's: `k` lingers a moment after he strikes)
+    const info = ref && (on || frameInfo.has(`${sprite.texture.key}:${sprite.frame.name}`)) ? readFrame(sprite.texture, sprite.frame.name) : null;
     if (this.shader && on && info && this.k > 0.02) {
       sprite.cloth = {
         box: info.box, staff: info.staff, staffHalf: info.staffHalf,
