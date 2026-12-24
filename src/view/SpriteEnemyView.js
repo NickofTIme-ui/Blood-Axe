@@ -57,6 +57,9 @@ const ATTACKS = ['light1', 'light2', 'light3', 'heavy', 'special1', 'special2', 
 
 // Swing smears by pose set, sized for a 108px-tall body (scaled to each enemy).
 // Pokes, charges and chain throws get none — only real arcs smear.
+// the shades men's gear comes in (multiplied over the paint: none strong enough to read as a colour)
+const GEAR_SHADES = [null, 0xefe9e2, 0xe2e7ee, 0xfff1e0, 0xe6ddd2, 0xeef2ea];
+
 const SMEARS = {
   slash:     { arc: [-80, 150], r: 70, cx: 6, cy: 70, w: 26 },
   backslash: { arc: [150, -40], r: 70, cx: 6, cy: 70, w: 26 },
@@ -102,6 +105,11 @@ export class SpriteEnemyView {
     if (hookDef) this.hook = scene.add.image(0, 0, hookDef.key).setOrigin(hookDef.ox / hookDef.w, hookDef.oy / hookDef.h).setVisible(false);
     this.hookDef = hookDef;
     this.lastRef = null;
+    // no two men of a kind in step or quite the same colour (Nick, 2026-12-24: five brutes marched
+    // like one): each starts his stride somewhere else and his gear is a shade off the next man's
+    const own = (((fighter.id ?? 0) * 0.618) % 1 + 1) % 1;
+    this.ownStep = own;
+    this.ownTint = fighter.isBoss || fighter.stats.boss ? null : GEAR_SHADES[Math.floor(own * 97) % GEAR_SHADES.length];
     this.heading = new Heading();
     // squash, stretch, state blends (view/animFeel.js); big men and bosses move heavier
     this.feel = new BodyFeel(fighter, { mass: Math.max(1, fighter.stats.body.h / 108) });
@@ -163,7 +171,9 @@ export class SpriteEnemyView {
       case 'dodge': return loop({ ...A.walk, fps: 20 });
       case 'block':
       case 'parry': return A.block.frames[0];
-      case 'hitstun': return fr < 10 ? A.hit.frames[0] : A.idle.frames[0];
+      case 'hitstun':
+        if (A.hurt) return fr < 14 ? A.hurt.frames[fr < 3 ? 0 : fr < 9 ? 1 : 2] : A.idle.frames[0];
+        return fr < 10 ? A.hit.frames[0] : A.idle.frames[0];
       case 'stagger': {
         // knocked back off a guard or a parry: jolt, stumble, daze, guard up (view/Recoil.js)
         const b = recoilBeat(f);
@@ -308,8 +318,8 @@ export class SpriteEnemyView {
     if (stride && last && steps > 0) {
       const dist = Math.hypot(f.x - last.x, (f.z - last.z) * (f.stats.walkSpeed / (f.stats.depthSpeed || f.stats.walkSpeed)));
       const k = depthScale(f.z) / this.res * (f.stats?.size ?? 1);
-      if (dist < 40) this.walkT = (this.walkT ?? 0) + posesFor(dist, n, stride, k) * back;
-      this.walkIdx = ((Math.floor(this.walkT ?? 0) % n) + n) % n;
+      if (dist < 40) this.walkT = (this.walkT ?? this.ownStep * n) + posesFor(dist, n, stride, k) * back;
+      this.walkIdx = ((Math.floor(this.walkT ?? this.ownStep * n) % n) + n) % n;
       return a.frames[this.walkIdx];
     }
     const speed = Math.hypot(f.vx, f.vz) / Math.max(1, f.stats.walkSpeed);
@@ -398,10 +408,7 @@ export class SpriteEnemyView {
     const winding = ATTACKS.includes(st) && m && isDanger(st, m) && fr <= m.startup;
     dangerEdge(s, winding && !(f.flash > 0), 0.5 + 0.5 * Math.cos(fr * Math.PI / 3));
     if (f.flash > 0) {
-      if (f.flash === 6 && this.prevFlash !== 6) this.flashAge = 0;
-      this.flashAge = (this.flashAge ?? 0) + 1;
-      if (this.flashAge <= 4 || (f.hitstop === 0 && P.age % 4 < 2)) s.setTintFill(0xffffff);
-      else s.setTint(0xff8a7a);
+      // (struck: view/HitFlash.js lights him, no tint)
     } else if (f.glintAt != null && tick - f.glintAt >= 0 && tick - f.glintAt < 5) {
       s.setTint(0xdde6ff); // a blow glanced off his plate (combat/GatesArmor.js)
     } else if (winding) {
@@ -420,7 +427,7 @@ export class SpriteEnemyView {
       else if (b?.kind === 'block' && (b.phase === 'stumble' || b.phase === 'settle') && Math.floor(fr / 6) % 2 === 0) s.setTint(0xfff0d0);
     } else if ((st === 'stagger' || st === 'guardBreak') && Math.floor(fr / 4) % 2 === 0) {
       s.setTint(0xffe080);
-    }
+    } else if (this.ownTint && !f.stats.armorTint) s.setTint(this.ownTint);
     // ...and the danger glint at its start (view/dangerCue.js): a shape, not only a colour;
     // a plain swing gets the small tell (each new swing, a combo's next cut too)
     const swingUp = ATTACKS.includes(st) && m && fr <= m.startup && f.team !== 'player';

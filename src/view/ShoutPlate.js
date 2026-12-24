@@ -92,18 +92,23 @@ export class ShoutPlate {
       fontFamily: FONT.display, fontSize: `${M.size}px`, color: '#ffffff',
       stroke: M.stroke, strokeThickness: Math.max(3, Math.round(M.size * 0.2)), resolution: RS * 2,
       padding: { x: 4, y: 4 },
+      shadow: { offsetX: 1, offsetY: 2, color: 'rgba(0,0,0,0.7)', blur: 2, stroke: true, fill: true },
     };
-    // measure with scratch texts: the cry word (marked by performShout) is set bigger
+    // the cry word (marked by performShout) is set bigger. Words are measured on a bare canvas:
+    // a Text would redraw and upload itself for every word it was asked about (a 30 ms hitch
+    // at the first word of a shout, 2026-12-24)
     const bigStyle = { ...style, fontSize: `${Math.round(M.size * 1.25)}px`, strokeThickness: Math.max(3, Math.round(M.size * 1.25 * 0.2)) };
-    const probe = this.scene.add.text(0, 0, 'M', style).setVisible(false);
-    const probeBig = this.scene.add.text(0, 0, 'M', bigStyle).setVisible(false);
+    const ruler = ShoutPlate.ruler ??= document.createElement('canvas').getContext('2d');
     const cache = new Map();
     const wOf = (u, big) => { // a letter's (or a whole word's) advance
       const key = (big ? '1' : '0') + u;
       if (!cache.has(key)) {
-        const st = big ? bigStyle : style, pr = big ? probeBig : probe;
+        const st = big ? bigStyle : style;
         if (/^\s+$/.test(u)) cache.set(key, u.length * M.size * 0.2);
-        else { pr.setText(u); cache.set(key, pr.width - st.padding.x * 2 - st.strokeThickness * (M.byWord ? 0.4 : 0.55)); }
+        else {
+          ruler.font = `${st.fontSize} ${st.fontFamily}`;
+          cache.set(key, Math.ceil(ruler.measureText(u).width + st.strokeThickness) - st.strokeThickness * (M.byWord ? 0.4 : 0.55));
+        }
       }
       return cache.get(key);
     };
@@ -128,7 +133,6 @@ export class ShoutPlate {
     const heightOf = (line) => (line.some((x) => x.big) ? 1.25 : 1) * M.size * 1.1;
     this.w = Math.max(...lines.map(lineWidth)) + style.strokeThickness;
     this.h = lines.reduce((a, l) => a + heightOf(l), 0) + style.strokeThickness;
-    probe.destroy(); probeBig.destroy();
 
     let t = 0, k = 0, top = -this.h + style.strokeThickness / 2;
     for (const line of lines) {
@@ -143,7 +147,6 @@ export class ShoutPlate {
         const g = obj.context.createLinearGradient(0, 0, 0, obj.canvas.height / (style.resolution || 1));
         M.fill.forEach((c, i) => g.addColorStop(i / (M.fill.length - 1), c));
         obj.setFill(g);
-        obj.setShadow(1, 2, 'rgba(0,0,0,0.7)', 2, true, true);
         this.root.add(obj);
         // a held letter (the run of E's) comes quicker than a fresh one; the lead-in dots slow
         const prev = this.letters[this.letters.length - 1];

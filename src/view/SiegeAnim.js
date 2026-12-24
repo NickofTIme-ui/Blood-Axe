@@ -97,7 +97,7 @@ function cutParts(scene, key) {
 }
 
 // Where a point of the painting is in the world, for a prop drawn origin (0.5, 1) at its foot.
-const world = (pr, v, parts, [u, w]) => ({ x: pr.x + (u - parts.W / 2) * v.s, y: pr.z - (pr.y ?? 0) + (w - parts.H) * v.s });
+const world = (pr, v, parts, [u, w]) => ({ x: pr.x + (u - parts.W / 2) * v.s, y: pr.z - (pr.y ?? 0) + (w - parts.H * v.img.originY) * v.s }); // (originY: where its feet are in the picture, StageView PROP_FOOT)
 
 export class SiegeAnim {
   constructor(view) {

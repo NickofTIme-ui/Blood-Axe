@@ -14,6 +14,26 @@ branch, or ChatGPT's work gets lost.
   guard, near hand at the pommel, as in his stance). Rebuild with tools/rurik-poses/bake-v5.sh (its cutter keeps the pale
   steel edge the old one ate). The fire trail lies flat on the side cuts (FLAT_CUTS) and no longer bunches into a seam on
   a held pose (view/PaintedSmear.js). Left: the starter sword still swings V4; Y and the jump attack are untouched.
+- 24 December 2026 (cloud, thread "Deep visual pass for AAA look"). Nick picked items 1, 3 to 10, S9, S10 and S12 from
+  the visual review, then "make the game bug check and optimise so it runs smooth as butter". View code only: the
+  60-tick simulation is untouched. SMOOTH: core view/SmoothMotion.js draws everyone between two ticks on screens faster
+  than 60 Hz (idle at exactly 60). CAMERA: effects/CameraFX.js (weighty shake and punch; keep `shake(px, frames)`). HITS:
+  HitFlash.js (light from the blow's side, no solid white, no strobe) and effects/ImpactLayers.js. AIR: LivingFog.js (per-theme
+  `clear`). FLOORS: floorDepth.js squeezes the paving with distance; StageView.softGroundEdge melts the wood's mud up
+  over the painting. REPEATS: placeNoise.js varies baskets and torches; AscentPlates.js cross-fades scenes. SPEED:
+  ViewCull.js draws only what the camera sees (`?nocull`; a Graphics opts in with `span`), FootContact and SpriteCut warm
+  up during loading, wideTiles.js stops Phaser sending a full-level picture per tiled strip. RULE: name a piece of a
+  picture with texPiece.js, never `tex.add` alone: Phaser makes the first piece the picture's default (it turned the
+  hanged dead into a smear on a retry). Hounds' lost black fur: tools/fill-hound-fur.py, coat HOUND_COAT in
+  data/levelArt.js. tools/campaign-sweep.js plays again (story button, held scenes, obstacles).
+  Ash and embers hang in the world, not on the glass (adrift.js). A TileSprite's `.texture` is its own blank canvas: read
+  `.displayTexture`. FULLER SWINGS: a foe listed in FULL_SWINGS (data/enemyStrips.js) wears 8-pose swing1/swing2/smash and
+  a 3-pose hurt strip as each is painted (prompts: docs/enemy-full-swing-art-prompts.md); the old strips stay the fallback.
+  Painted so far (2026-12-24): grunt, ghoul, butcher, brute (`berserker`) all three swings; stalker swing1/swing2 (his heavy is a leap); the bowman
+  is left as is. Built with tools/build-full-swing.py. LEVEL 5 YARD: rack, tent, war banner = stageGates.js `decor` (tools/cut-yard-kit.py).
+  Quick flashes of light: effects/lightFlash.js, never a flat `add.circle`.
+  ITCH SIZE: a dry run of build-release.py gave 1002 files / 554 MB (limits 1000 / 500). assets/fx is packed now (about 950 files,
+  not re-run); the size still has to come down by about 55 MB before the next upload.
 - 24 December 2026 (cloud, thread "Lay spilled guts flat on ground"). Nick: cut bodies "still look blocky and standing
   up". A standing picture tipped over is as tall as he was deep, so once a half cut across him (waist, perch, both
   diagonals, legs) is down it now slumps into the same half of his painted LYING pose (effects/LyingHalf.js, torn ragged

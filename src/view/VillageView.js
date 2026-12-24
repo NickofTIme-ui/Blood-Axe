@@ -10,6 +10,7 @@
 // rooftops across the valley, the house fronts along the back of the street (the barn,
 // the longhall, the north gate where the level ends), then the street itself.
 
+import { adrift } from './adrift.js';
 import { groundUnder } from './propGround.js';
 import { SETTINGS } from '../config/settings.js';
 import { DEPTH } from './depths.js';
@@ -152,7 +153,7 @@ export class VillageBackdrop {
     if (!L || !layer) return;
     // the fires' feet in the painting, as shares of its width and height (measured off its fire pixels)
     const FIRES = [[0.075, 0.58, 1.15], [0.29, 0.63, 0.8], [0.41, 0.59, 1.2], [0.54, 0.64, 0.9], [0.77, 0.57, 1.05], [0.93, 0.63, 0.85]];
-    const span = layer.texture.getSourceImage().width * layer.tileScaleX;
+    const span = (layer.displayTexture ?? layer.texture).getSourceImage().width * layer.tileScaleX;
     const lo = -60; const hi = L.scroll * Math.max(0, this.width - SETTINGS.width) + SETTINGS.width + 60;
     this.midSmoke = [];
     for (let k = 0; layer.x + k * span < hi; k++) {
@@ -340,7 +341,7 @@ export class VillageBackdrop {
     const bar = this.stage.props?.find((p) => p.tag === 'stables');
     // its fire, its light and the ember ring round its foot (view/GateBarFire.js)
     if (bar && !this.gateFire && this.scene.stageView?.propSprites?.get(bar.id)) this.gateFire = new GateBarFire(this.scene, bar, this.paintedFire);
-    this.gateFire?.update(t, this.scene.game.loop.delta);
+    this.gateFire?.update(t, (this.scene.viewDelta ?? this.scene.game.loop.delta));
     const on = inside && bar && !bar.broken;
     if (!on) { if (this.gateMark) for (const o of Object.values(this.gateMark)) o.setVisible(false); return; }
     const M = this.gateMark ??= {
@@ -557,9 +558,8 @@ export class VillageBackdrop {
     const wv = this.scene.cameras.main.worldView;
     for (const e of this.embers) {
       e.x += e.vx / 60; e.y += e.vy / 60; e.ph += 0.05;
-      if (e.y < -40) { e.y = wv.height * 0.6 + Math.random() * 30; e.x = Math.random() * wv.width; }
-      if (e.x < -20) e.x = wv.width + 20;
-      e.img.setPosition(wv.x + e.x + Math.sin(e.ph) * 6, wv.y + e.y).setAlpha(0.5 + Math.sin(e.ph * 3) * 0.3);
+      if (e.y < -40) { e.y = wv.height * 0.6 + Math.random() * 30; e.x = wv.x + Math.random() * SETTINGS.width; }
+      e.img.setPosition(adrift(e, wv).x + Math.sin(e.ph) * 6, wv.y + e.y).setAlpha(0.5 + Math.sin(e.ph * 3) * 0.3);
     }
   }
 }

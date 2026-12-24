@@ -199,6 +199,11 @@ export function makeGuardTextures(scene) {
 }
 
 // ------------------------------------------------------------------ the module
+const mixTint = (a, b, k) => {
+  const c = (s) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * k);
+  return (c(16) << 16) | (c(8) << 8) | c(0);
+};
+
 export class GuardFX {
   constructor(scene) {
     this.scene = scene;
@@ -301,7 +306,8 @@ export class GuardFX {
     img.setScale((o.scale ?? 1) * (o.tex === 'dot' ? 1 : K));
     img.setAlpha(o.alpha ?? 1);
     const b = { img, x: o.x, y: o.y, vx: o.vx ?? 0, vy: o.vy ?? 0, g: o.g ?? 0, drag: o.drag ?? 0, life: o.life ?? 300, age: 0,
-      align: !!o.align, scale: (o.scale ?? 1) * (o.tex === 'dot' ? 1 : K), grow: o.grow ?? 0, alpha: o.alpha ?? 1, spin: o.spin ?? 0, stretch: o.stretch ?? 0, floor: o.floor ?? null };
+      align: !!o.align, scale: (o.scale ?? 1) * (o.tex === 'dot' ? 1 : K), grow: o.grow ?? 0, alpha: o.alpha ?? 1, spin: o.spin ?? 0, stretch: o.stretch ?? 0, floor: o.floor ?? null, rest: o.rest ?? 0, cool: o.cool ?? null };
+    if (b.cool) img.setTint(b.cool[0]);
     this.bits.push(b);
     return b;
   }
@@ -613,6 +619,12 @@ export class GuardFX {
       const k = Math.exp(-b.drag * dt);
       b.vx *= k; b.vy = b.vy * k + b.g * dt;
       b.x += b.vx * dt; b.y += b.vy * dt;
+      // a chip bounces, lies where it stops for `rest` ms, and cools as it goes
+      if (b.cool && b.age < 900) b.img.setTint(mixTint(b.cool[0], b.cool[1], Math.min(1, b.age / 700)));
+      if (b.rest && b.floor != null && b.y > b.floor && b.vy > 0) {
+        b.y = b.floor; b.vx *= 0.45; b.spin *= 0.4; b.life = b.age + b.rest;
+        if (b.vy > 90) b.vy *= -0.34; else { b.vx = b.vy = b.g = b.spin = 0; b.rest = 0; b.floor = null; b.img.setDepth(DEPTH.decals + 2); }
+      } else
       // a spark hitting the floor skips once and dies
       if (b.floor != null && b.y > b.floor && b.vy > 0) { b.y = b.floor; b.vy *= -0.3; b.vx *= 0.5; b.life = Math.min(b.life, b.age + 90); }
       const u = b.age / b.life;

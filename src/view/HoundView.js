@@ -135,7 +135,7 @@ export class HoundView {
     if (d !== this.lastFacing) { this.turnT = this.lastFacing == null ? 0 : 6; this.lastFacing = d; }
     if (this.turnT > 0) { sx *= 0.55 + 0.45 * (1 - this.turnT / 6); this.turnT--; }
     this.img.setTexture(S.key, `f${i}`).setPosition(f.x + shove, f.z - f.h + bob).setFlipX(d < 0).setDepth(f.z).setAlpha(alpha);
-    if (f.flash > 0) this.img.setTintFill(0xffffff); else this.img.clearTint();
+    this.img.clearTint(); // (a hit's light: view/HitFlash.js)
     // (hangSprite turns it over, or swaps in a painted hanging pose with its own origin and size)
     this.img.setAngle(tilt * d).setOrigin(0.5, 1).setScale(0.5 * size * sx, 0.5 * size * sy);
     hangSprite(this, this.img, f, this.img.displayHeight * 0.8); // (snared: strung up by a hind leg)

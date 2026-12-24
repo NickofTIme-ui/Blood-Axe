@@ -32,6 +32,7 @@
 // Art: everything here is painted (the war table, the thrown map and the ash: ChatGPT, 27 Nov)
 // except the stand-ins used when a painted piece fails to load. Prompts for those: docs/black-keep-scenes.md.
 
+import { says } from '../core/device.js';
 import { SETTINGS, SKIP_LOCK_MS } from '../config/settings.js';
 import { FONT, epicFill } from '../view/fonts.js';
 import { playSfx } from '../core/Sfx.js';
@@ -772,7 +773,7 @@ export class CutawayScene extends Phaser.Scene {
   }
 
   // a line in the box (who null: the box goes)
-  say(who, text = '', hint = '◀ / X / SPACE  next      ESC  skip') {
+  say(who, text = '', hint = `${says('SPACE', 'A')}  next      ${says('ESC', 'VIEW')}  skip`) {
     this.tweens.killTweensOf(this.box.root);
     if (!who) { this.box.setAlpha(0); return; }
     // the kneeling messenger looks up, afraid, to speak, and bows his head again to listen

@@ -2,6 +2,7 @@
 // draws it for a level's backdrop. Whatever isn't painted yet is simply absent: the
 // backdrops ask `has()` and draw their own stand-in instead.
 
+import { layFlat } from './floorDepth.js';
 import { SETTINGS } from '../config/settings.js';
 import { DEPTH } from './depths.js';
 import { LEVEL_ART, SPRITE_SHEETS } from '../data/levelArt.js';
@@ -169,7 +170,7 @@ export function sharpenSheet(canvas, amount = 0.9, radius = 1.2) {
   ctx.putImageData(img, 0, 0);
 }
 
-export function gradeSheet(canvas, { contrast = 1, saturation = 1, outline = 0, rim = 0 }) {
+export function gradeSheet(canvas, { contrast = 1, saturation = 1, gain = 1, outline = 0, rim = 0 }) {
   const W = canvas.width; const H = canvas.height;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const img = ctx.getImageData(0, 0, W, H);
@@ -184,6 +185,7 @@ export function gradeSheet(canvas, { contrast = 1, saturation = 1, outline = 0, 
     let r = d[i]; let g = d[i + 1]; let b = d[i + 2];
     const L = 0.3 * r + 0.59 * g + 0.11 * b;
     r = L + (r - L) * saturation; g = L + (g - L) * saturation; b = L + (b - L) * saturation;
+    r *= gain; g *= gain; b *= gain;
     r = (r - 110) * contrast + 110; g = (g - 110) * contrast + 110; b = (b - 110) * contrast + 110;
     // the rim: open sky (no figure) just above him, or up and to the side
     if (rim && inside[p]) {
@@ -307,8 +309,15 @@ export class PaintedLevel {
 
   // the street itself, from the back wall down past the bottom of the screen
   ground() {
-    const key = artKey(this.theme, 'ground');
-    const img = this.scene.textures.get(key).getSourceImage();
+    const raw = this.scene.textures.get(artKey(this.theme, 'ground')).getSourceImage();
+    const key = `${artKey(this.theme, 'ground')}-laid`; // (laid flat: view/floorDepth.js)
+    if (!this.scene.textures.exists(key)) {
+      const cv = document.createElement('canvas'); cv.width = raw.width; cv.height = raw.height;
+      cv.getContext('2d').drawImage(raw, 0, 0);
+      layFlat(cv, this.theme);
+      this.scene.textures.addCanvas(key, cv);
+    }
+    const img = raw;
     const top = SETTINGS.world.floorTop - 50;
     const h = SETTINGS.height - top + 40;
     const s = h / img.height;

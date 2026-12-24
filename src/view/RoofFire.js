@@ -1,12 +1,22 @@
 // RoofFire.js — Fire running along a burning roof's ridge (FX.rooffire:
-// assets/fx/rooffire-strip.png, data/spriteStrips.js): a row of painted, looping bands of
-// flame laid end to end with an overlap, each on its own frame, pace, height and facing so
-// the run never flickers in step or repeats. The Burning Roofs' roofs (view/TerrainView.js
+// assets/fx/rooffire-strip.png, data/spriteStrips.js): a few painted, looping tongues of
+// flame, each on its own frame, pace, height and facing so the run never flickers in step. The Burning Roofs' roofs (view/TerrainView.js
 // drawVillageBlock); Nick, 2026-10-24. Until the strip is in, no fire is drawn.
 
 import { FX } from './stripImporter.js';
 
 const ANIM = 'rooffire-loop';
+
+// A burning ridge isn't one even band: the fire stands up in a few tongues where the roof has
+// caught, each its own height and width, and is out between them (the ridge there only glows).
+// Where they stand on a run `w` long: [{ x: the middle, h: share of the full height, w }].
+export function tongues(w, r) {
+  const n = Math.max(1, Math.min(4, Math.round(w / 120)));
+  return Array.from({ length: n }, (_, i) => {
+    const h = 0.7 + r() * 0.75;
+    return { x: w * (i + 0.5 + (r() - 0.5) * 0.55) / n, h, w: Math.min(w * 0.9, 74 + 62 * h * (0.7 + r() * 0.6)) };
+  });
+}
 
 // Lays a run of flame along (x0..x1), rooted on y, about `height` world px tall. Returns the
 // run ({ sprites, x0, y }) for placeRoofFire, or null with no strip.
@@ -19,17 +29,16 @@ export function roofFire(scene, x0, x1, y, { height = 70, depth = 0, seed = 1 } 
   let k = (seed * 7919) % 233280;
   const r = () => { k = (k * 9301 + 49297) % 233280; return k / 233280; };
   const sprites = [];
-  // (each band's ends burn low, so half-overlapped they read as one unbroken run)
-  for (let x = x0; ;) {
-    const h = height * (0.75 + r() * 0.45);
-    const s = h / F.fh; const w = Math.min(F.fw * s, x1 - x0); // (a short roof: one band, narrowed)
-    const left = Math.min(x, x1 - w);
-    const f = scene.add.sprite(0, 0, F.key, 'f0').setOrigin(0, 0.97).setScale(w / F.fw, s).setDepth(depth).setFlipX(r() < 0.5);
-    f.dx = Math.max(x0, left) - x0;
-    f.play({ key: ANIM, startFrame: Math.floor(r() * F.count), frameRate: F.fps * (0.8 + r() * 0.4) });
-    sprites.push(f);
-    if (left + w >= x1 - 1) break;
-    x += w * (0.45 + r() * 0.15);
+  for (const t of tongues(x1 - x0, r)) {
+    // the tongue, and a lower lick leaning off one side of it
+    for (const [dx, kh, kw] of [[0, 1, 1], [(r() < 0.5 ? -1 : 1) * t.w * 0.42, 0.55, 0.7]]) {
+      const h = height * t.h * kh; const w = t.w * kw;
+      const f = scene.add.sprite(0, 0, F.key, 'f0').setOrigin(0.5, 0.97).setScale(w / F.fw, h / F.fh).setDepth(depth).setFlipX(r() < 0.5)
+        .setTint(0xffd2a4); // (orange, not white-hot yellow)
+      f.dx = Math.max(w / 2, Math.min(x1 - x0 - w / 2, t.x + dx));
+      f.play({ key: ANIM, startFrame: Math.floor(r() * F.count), frameRate: F.fps * (0.8 + r() * 0.4) });
+      sprites.push(f);
+    }
   }
   const run = { sprites, x0, w: x1 - x0, y };
   // (heard as well as seen: core/FireAmbience.js turns the crackle up as you near a run)

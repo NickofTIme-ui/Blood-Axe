@@ -70,9 +70,11 @@ export class WoodWeather {
     this.lastScroll = null;
     this.splashes = [];
     this.splashG = scene.add.graphics().setDepth(DEPTH.decals + 2);
+    // (both kinds of ground fog below are the stand-in for view/LivingFog.js, where there's no shader)
+    const living = scene.livingFog?.enabled;
     // the fog: soft banks low along the front of the road
     this.fog = [];
-    for (let i = 0; i < WEATHER.fogBanks; i++) {
+    for (let i = 0; i < (living ? 0 : WEATHER.fogBanks); i++) {
       const img = scene.add.image(0, 0, 'wood-fog').setOrigin(0.5).setScrollFactor(1.08, 1)
         .setDepth(SETTINGS.world.floorBottom + 30).setAlpha(WEATHER.fogAlpha[0] + r() * (WEATHER.fogAlpha[1] - WEATHER.fogAlpha[0])).setScale(2.6 + r() * 1.6, 0.34 + r() * 0.16).setTint(0xa4b4c0);
       this.fog.push({ img, x: r() * this.data.width, y: H - 40 - r() * 70, rate: 0.12 + r() * 0.2 });
@@ -82,7 +84,7 @@ export class WoodWeather {
     this.mist = [];
     const WW = SETTINGS.world; const R = Math.random;
     const span = W + 900;
-    for (let i = 0; i < WEATHER.mistPatches; i++) {
+    for (let i = 0; i < (living ? 0 : WEATHER.mistPatches); i++) {
       // spread across the screen evenly-ish (so no bare gaps), then jittered
       const z = WW.floorTop + 4 + Math.pow(R(), 0.85) * (WW.floorBottom - WW.floorTop + 10);
       const a = WEATHER.mistAlpha[0] + R() * (WEATHER.mistAlpha[1] - WEATHER.mistAlpha[0]);
@@ -275,7 +277,7 @@ export class WoodWeather {
     // fog drifts with the wind
     const sx = cam.scrollX * 1.08;
     for (const f of this.fog) {
-      f.x += f.rate;
+      f.x += f.rate * dt;
       let x = f.x - sx;
       const span = W + 900;
       x = ((x % span) + span) % span - 450;

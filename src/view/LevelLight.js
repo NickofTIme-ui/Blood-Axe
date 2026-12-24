@@ -18,17 +18,17 @@ const PIPE = 'LevelLight';
 // Per theme: air = what the light leaves of red, green, blue; rim = the sky's light, from
 // `from` (x: + right, y: + down), at strength k.
 export const AIR = {
-  default: { air: [0.92, 0.92, 0.95], rim: [0.8, 0.85, 1.0], from: [-0.7, -1], k: 0.3 },
-  village: { air: [0.97, 0.89, 0.85], rim: [1.0, 0.62, 0.34], from: [0.7, -1], k: 0.36 },  // (the street burns behind them)
-  wood: { air: [0.74, 0.85, 0.92], rim: [0.65, 0.85, 0.95], from: [-0.8, -1], k: 0.42, wet: 0.5 },
-  gallows: { air: [0.78, 0.87, 0.92], rim: [0.65, 0.85, 0.95], from: [-0.8, -1], k: 0.42 },
-  mine: { air: [0.92, 0.86, 0.83], rim: [1.0, 0.74, 0.46], from: [-0.5, -1], k: 0.3 },
-  ascent: { air: [0.84, 0.89, 0.98], rim: [0.8, 0.9, 1.0], from: [1, -0.7], k: 0.45 },
-  gates: { air: [0.89, 0.9, 0.95], rim: [0.78, 0.82, 0.95], from: [-0.6, -1], k: 0.32 },
-  keep: { air: [0.86, 0.85, 0.95], rim: [0.7, 0.68, 1.0], from: [0.5, -1], k: 0.36 },
+  default: { air: [0.92, 0.92, 0.95], rim: [0.8, 0.85, 1.0], from: [-0.7, -1], k: 0.43 },
+  village: { air: [0.97, 0.89, 0.85], rim: [1.0, 0.62, 0.34], from: [0.7, -1], k: 0.52 },  // (the street burns behind them)
+  wood: { air: [0.74, 0.85, 0.92], rim: [0.65, 0.85, 0.95], from: [-0.8, -1], k: 0.61, wet: 0.5 },
+  gallows: { air: [0.78, 0.87, 0.92], rim: [0.65, 0.85, 0.95], from: [-0.8, -1], k: 0.61 },
+  mine: { air: [0.92, 0.86, 0.83], rim: [1.0, 0.74, 0.46], from: [-0.5, -1], k: 0.43 },
+  ascent: { air: [0.84, 0.89, 0.98], rim: [0.8, 0.9, 1.0], from: [1, -0.7], k: 0.65 },
+  gates: { air: [0.89, 0.9, 0.95], rim: [0.78, 0.82, 0.95], from: [-0.6, -1], k: 0.46 },
+  keep: { air: [0.86, 0.85, 0.95], rim: [0.7, 0.68, 1.0], from: [0.5, -1], k: 0.52 },
 };
 
-const RIM_PX = 1.5; // how thick the rim is, in game pixels
+const RIM_PX = 1.9; // how thick the rim is, in game pixels
 
 const FRAG = `
 #define SHADER_NAME LEVEL_LIGHT_FS
@@ -146,8 +146,8 @@ export class LevelLight {
       seen.add(s);
       let o = this.over.get(s);
       const half = Math.abs(s.displayWidth);
-      // (not over the white of a hit, a burn's char, or a picture that's being cut away)
-      const shows = s.visible && s.alpha > 0.05 && !(f?.flash > 0) && !f?.burn && !s.isCropped && s.tintFill !== true
+      // (not over a burn's char, or a picture that's being cut away)
+      const shows = s.visible && s.alpha > 0.05 && !f?.burn && !s.isCropped && s.tintFill !== true
         && s.x + half > cam.left && s.x - half < cam.right;
       if (!shows) { o?.setVisible(false); return; }
       if (!o) {

@@ -428,3 +428,44 @@ for (const id of RECOIL_DRAWN) {
   if (!ENEMY_STRIPS[id]) continue;
   ENEMY_STRIPS[id].recoil = { file: `${DIR}/${id}_recoil.png`, frames: 6, ref: 0, centers: RECOIL_CENTERS[id], ground: 'drawn', optional: true, ...(ENEMY_STRIPS[id].walk?.wide ? { wide: ENEMY_STRIPS[id].walk.wide } : {}) };
 }
+
+// FULLER SWINGS (Nick's AAA pass, item 3, 2026-12-24: "enemies with too few animation frames").
+// A swing was five drawings, so a blow popped from raised to landed. Where they're painted, a
+// foe's swings are eight: 0 ready, 1 weight back, 2 rising, 3 full wind-up, 4 the smear on the
+// way through, 5 the blow landing, 6 following through, 7 gathering himself; and his flinch is
+// three: 0 the jolt, 1 thrown furthest back, 2 finding his feet. The hits land on the same
+// ticks as ever: only what's drawn over them changes. swing1 / swing2 / smash stand in for
+// atk1 / atk2 / heavy (a smash has nine: one more on the way up). Listed as each is painted
+// (ChatGPT in-betweens laid among the old five: tools/build-full-swing.py); without one the
+// old drawings play.
+export const FULL_SWINGS = {
+  grunt: ['swing1', 'swing2', 'smash'],
+  ghoul: ['swing1', 'swing2', 'smash'],
+  butcher: ['swing1', 'swing2', 'smash'],
+  berserker: ['swing1', 'swing2', 'smash'],
+  stalker: ['swing1', 'swing2'], // (his heavy is a leap: six poses already)
+};
+const full = (s, old) => ({
+  needs: [s],
+  phases: s === 'smash'
+    ? { startup: seq(s, [1, 2, 3, 4, 4]), active: seq(s, [5, 6, 6]), recovery: seq(s, [7, 7, 7, 8]) }
+    : { startup: seq(s, [0, 1, 2, 3, 3]), active: seq(s, [4, 5, 5]), recovery: seq(s, [5, 6, 6, 7]) },
+  else: old,
+});
+const STANDS_FOR = { swing1: 'atk1', swing2: 'atk2', smash: 'heavy' };
+for (const [id, names] of Object.entries(FULL_SWINGS)) {
+  const wide = ENEMY_STRIPS[id].walk?.wide;
+  for (const n of names) {
+    ENEMY_STRIPS[id][n] = { file: `${DIR}/${id}_${n}.png`, frames: { hurt: 3, smash: 9 }[n] ?? 8, ref: 0, ground: 'drawn', optional: true, ...(wide ? { wide } : {}) };
+    if (n === 'hurt') { ENEMY_ANIMS[id].hurt = { needs: ['hurt'], frames: seq('hurt', [0, 1, 2]) }; continue; }
+    for (const [move, a] of Object.entries(ENEMY_ANIMS[id])) {
+      if (a.phases && a.needs?.length === 1 && a.needs[0] === STANDS_FOR[n] && !/^special/.test(move)) ENEMY_ANIMS[id][move] = full(n, a);
+    }
+  }
+}
+
+// The animation to use, given the strips that loaded: itself, else what it stands in for.
+export function drawnAnim(o, have) {
+  while (o && !(o.needs ?? []).every((n) => have.has(n))) o = o.else;
+  return o ?? null;
+}

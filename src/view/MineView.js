@@ -252,13 +252,13 @@ export class MineBackdrop {
 
   update(delta) {
     const t = this.scene.time.now / 16.7;
-    this.furnace?.update(Math.min(delta ?? this.scene.game.loop.delta, 100));
+    this.furnace?.update(Math.min(delta ?? (this.scene.viewDelta ?? this.scene.game.loop.delta), 100));
     for (const f of this.flickers) f.img.setAlpha(f.base + Math.sin(t * f.rate + f.base * 40) * f.amp + (Math.random() - 0.5) * f.amp * 0.3);
     const wv = this.scene.cameras.main.worldView;
     for (const d of this.drips) {
       d.y += d.v;
-      if (d.y > 420) { d.y = -20; d.x = Math.random() * wv.width; }
-      const wx = wv.x + d.x;
+      if (d.y > 420) { d.y = -20; d.x = wv.x + Math.random() * (wv.width || SETTINGS.width); }
+      const wx = d.x; // (water falling in the mine, not down the screen)
       d.img.setPosition(wx, wv.y + d.y).setVisible(wx < this.dayX);
     }
     this.sounds();

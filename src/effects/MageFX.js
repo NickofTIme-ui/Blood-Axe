@@ -14,6 +14,7 @@
 // has its own code-made crackle and thunder (elec* in core/Sfx.js). MAGE_SOUNDS below is the
 // one place to swap them.
 
+import { lightFlash } from './lightFlash.js';
 import { DEPTH } from '../view/depths.js';
 import { playSfx, DK, REC } from '../core/Sfx.js';
 import { FX } from '../view/stripImporter.js';
@@ -422,12 +423,10 @@ export class MageFX {
     // painted: a zap burst of about the flash's size (the flash is a crack of light)
     if (FX.magezap && r >= 14) {
       this.paint('magezap', p.x, p.y, { h: r * 4.2, depth: DEPTH.popups - 4, fps: 30, from: 1 });
-      const c = this.scene.add.circle(p.x, p.y, r * 0.8, 0xffffff, 0.5).setDepth(DEPTH.popups - 4).setBlendMode(ADD());
-      this.scene.tweens.add({ targets: c, scale: 1.6, alpha: 0, duration: 110, onComplete: () => c.destroy() });
+      lightFlash(this.scene, p.x, p.y, r * 0.8, 0xffffff, { alpha: 0.5, grow: 1.6, ms: 110, depth: DEPTH.popups - 4 });
       return;
     }
-    const c = this.scene.add.circle(p.x, p.y, r, color, 0.7).setDepth(DEPTH.popups - 4).setBlendMode(ADD());
-    this.scene.tweens.add({ targets: c, scale: 1.8, alpha: 0, duration: 160, onComplete: () => c.destroy() });
+    lightFlash(this.scene, p.x, p.y, r, color, { alpha: 0.8, grow: 1.8, ms: 160, depth: DEPTH.popups - 4 });
   }
 
   // Play one of the painted spell strips once at (x, y). h: height on screen; oy: origin

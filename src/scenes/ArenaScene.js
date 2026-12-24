@@ -6,6 +6,7 @@
 //   2. run as many fixed 1/60 s simulation steps as time has passed
 //   3. update visuals (views, debug overlay)
 
+import { lightFlash } from '../effects/lightFlash.js';
 import { addAllies } from '../entities/Ally.js';
 import { ensureFloor, veteranStats } from '../progression/Veteran.js';
 import { applyGrade } from '../view/postGrade.js';
@@ -40,7 +41,10 @@ import { EnemyView } from '../view/EnemyView.js';
 import { SpriteEnemyView } from '../view/SpriteEnemyView.js';
 import { ENEMY_ART } from '../view/enemyArt.js';
 import { Gore } from '../effects/Gore.js';
-import { CameraFX } from '../effects/CameraFX.js';
+import { CAMERA, CameraFX, easeOver } from '../effects/CameraFX.js';
+import { HitFlash } from '../view/HitFlash.js';
+import { ImpactLayers } from '../effects/ImpactLayers.js';
+import { STEP_MS, SmoothMotion, TickClock } from '../view/SmoothMotion.js';
 import { SpriteCuts } from '../effects/SpriteCut.js';
 import { finisherTargets, IMPALE, impalePierce } from '../combat/Finisher.js';
 import { Burning } from '../effects/Burn.js';
@@ -72,6 +76,8 @@ import {MillRescueView} from '../view/MillRescueView.js';
 import {WellRescueView} from '../view/WellRescueView.js';
 import {WoodTrapsView} from '../view/WoodTrapsView.js';
 import {LanternView} from '../view/LanternView.js';
+import { cullToView } from '../view/ViewCull.js';
+import { LivingFog } from '../view/LivingFog.js';
 import { WoodWeather } from '../view/WoodWeather.js';
 import { runTickJobs } from '../core/TickJobs.js';
 import { styleMult } from '../combat/Style.js';
@@ -86,7 +92,6 @@ import { throatPoint } from '../view/throatPoint.js';
 const SPAWN_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN'];
 const SPAWN_ORDER = [...BAD_GUYS, 'grunt'];
 
-const STEP_MS = 1000 / 60;
 const LEVEL_FADE_MS = 700; // out of one campaign level and up into the next (goNextLevel)
 
 // The stages a run can be (data.stage): data/stages.js. The campaign's levels
@@ -177,6 +182,10 @@ export class ArenaScene extends Phaser.Scene {
     this.setupSession();
     this.gore = new Gore(this);
     this.fx = new CameraFX(this);
+    this.clock = new TickClock();
+    this.hitFlash = new HitFlash(this);
+    this.impactLayers = new ImpactLayers(this);
+    this.motion = new SmoothMotion(() => this.children.list);
     this.cuts = new SpriteCuts(this); // finisher pieces (effects/SpriteCut.js)
     this.burning = new Burning(this); // bodies and parts cooking in the fire (effects/Burn.js)
     this.timeScale = 1;               // < 1 = slow motion (finishers)
@@ -201,6 +210,8 @@ export class ArenaScene extends Phaser.Scene {
 
     // Combat events -> effects
     ev.on('hit', (e) => {
+      this.hitFlash.blow(e);
+      this.impactLayers.hit(e);
       // (lightning, force and the fire wall leave no blood: the Mage's effects show them)
       if (!e.move.noBlood) this.gore.onHit(e);
       this.fx.shake(e.move.shake ?? 0, 8);
@@ -435,6 +446,7 @@ export class ArenaScene extends Phaser.Scene {
       this.quakeFX.dust(tx, fighter.z, 3, 0.7);
     });
     ev.on('leapSmash', ({ fighter, x, z, h, radius, launch }) => {
+      this.fx.punch(0.035);
       this.fx.shake(launch ? 12 : 9, 16);
       this.rumble(1, 1, launch ? 380 : 260);
       playSfx(this, 'kick', { volume: 1, pitch: -1300, minGapMs: 0 });
@@ -505,8 +517,10 @@ export class ArenaScene extends Phaser.Scene {
     this.players.forEach((p, i) => { if (i > 0 && this.heroIds[i] === this.heroIds[0]) p.tint = 0x9fc0ff; });
     this.deadTicks = 0;
     this.camFocus = this.add.zone(this.player.x, this.player.z, 1, 1);
-    this.cameras.main.startFollow(this.camFocus, true, 0.12, this.stageData.tall ? 0.09 : 0);
     this.cameras.main.roundPixels = true;
+    this.camMark = { x: this.player.x, y: this.player.z, vx: 0, free: true }; // (effects/CameraFX.js follows it)
+    this.camEase = { x: CAMERA.ease, y: 0 };
+    this.fx.follow(this.camMark, this.camEase, 0);
     if (this.carry) this.cameras.main.fadeIn(LEVEL_FADE_MS * 1.4, 0, 0, 0); // (on from the last level: up out of its black)
 
     // THE OATH ROAD (data/stage.js): sections, hazards, breakables, checkpoints, the boss.
@@ -540,7 +554,15 @@ export class ArenaScene extends Phaser.Scene {
     this.groundCopies = new GroundCopies(this, this.stage, this.terrainView?.waterShapes);
     // feet planted: contact spots, footfalls, prints, splashes, the settle (view/FootContact.js)
     this.footContact = new FootContact(this, this.stage);
+    this.footContact.warm();
+    this.stageView.shatter.warm();
+    { // (the body-cutting code run in before the first kill: effects/SpriteCut.js warm)
+      const key = this.textures.getTextureKeys().find((k) => /^enemy-\w+-react$/.test(k));
+      if (key) this.cuts.warm(this.textures.getFrame(key, 'f0'));
+    }
     // the wood's drizzle, ground fog, lantern pools and foreground ferns (view/WoodWeather.js)
+    cullToView(this); // (what's off screen isn't drawn)
+    this.livingFog = new LivingFog(this, this.stageData.theme);
     this.woodWeather = this.stageData.weather === 'drizzle' ? new WoodWeather(this, this.stage) : null;
     // the level's own light on everyone (view/LevelLight.js), and the air round them: floor light,
     // heat, beams, dust off the ground (view/LevelAir.js; after the backdrop and the ferns)
@@ -630,17 +652,10 @@ export class ArenaScene extends Phaser.Scene {
     playSfx(this, 'kick', { volume: 1, pitch: -900, spread: 80, minGapMs: 30 });
     playSfx(this, 'block', { volume: 0.5, pitch: -1300, spread: 80, minGapMs: 30 }); // plate on plate
     this.fx.shake(n === 1 ? 11 : 7, 16);
-    if (n === 1) {
-      const cam = this.cameras.main;
-      cam.zoomTo(this.baseZoom * 1.035, 50, 'Quad.easeOut', true);
-      this.time.delayedCall(110, () => cam.zoomTo(this.baseZoom, 260, 'Quad.easeOut', true));
-    }
+    if (n === 1) this.fx.punch(0.035);
     const y = e.z - e.h;
-    const ring = this.add.ellipse(e.x, y, 34, 34, 0xffd070, 0).setStrokeStyle(4, 0xffe6a0, 0.95)
-      .setDepth(DEPTH.popups - 2).setBlendMode(Phaser.BlendModes.ADD);
-    this.tweens.add({ targets: ring, scaleX: 3.4, scaleY: 2.4, alpha: 0, duration: 240, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
-    const flash = this.add.circle(e.x, y, 16, 0xfff0c0, 0.5).setDepth(DEPTH.popups - 2).setBlendMode(Phaser.BlendModes.ADD);
-    this.tweens.add({ targets: flash, scale: 2.2, alpha: 0, duration: 110, onComplete: () => flash.destroy() });
+    this.guardFX?.ring(e.x, y, dir, { tint: 0xffe6a0, scale: 1.1, ms: 240 });
+    lightFlash(this, e.x, y, 16, 0xfff0c0, { alpha: 0.6, grow: 2.2, ms: 110, depth: DEPTH.popups - 2 });
     this.gore.spark(e.x, e.z, e.h, 0xffd070, 10);
     for (let i = 0; i < 14; i++) {
       this.gore.spawn({
@@ -656,10 +671,8 @@ export class ArenaScene extends Phaser.Scene {
     playSfx(this, 'kick', { volume: 1, spread: 90, minGapMs: 60 });
     playSfx(this, DK.bodyBig, { volume: 0.75, pitch: -200, spread: 90, minGapMs: 60 }); // (Deadly Kombat: the boot in the body)
     this.fx.shake(9, 16);
-    const ring = this.add.circle(x, z - h, 10).setStrokeStyle(4, 0xfff0c0, 0.9).setDepth(DEPTH.popups - 2);
-    this.tweens.add({ targets: ring, radius: 70, alpha: 0, duration: 260, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
-    const flash = this.add.circle(x, z - h, 26, 0xffffff, 0.8).setDepth(DEPTH.popups - 2).setBlendMode(Phaser.BlendModes.ADD);
-    this.tweens.add({ targets: flash, scale: 1.8, alpha: 0, duration: 120, onComplete: () => flash.destroy() });
+    this.fx.punch(0.03);
+    this.guardFX?.ring(x, z - h, dir, { tint: 0xfff0c0, scale: 1.2, ms: 260 });
     this.gore.spark(x, z, h, 0xffffff, 18);
     for (let i = 0; i < 10; i++) {
       this.gore.spawn({
@@ -730,6 +743,7 @@ export class ArenaScene extends Phaser.Scene {
   superCritFX(e) {
     this.callout('SUPER CRITICAL!', '#ff3050', 30);
     this.fx.shake(12, 18);
+    this.fx.punch(0.04);
     this.rumble(1, 1, 220);
     this.slowmo(0.4, 260);
     playSfx(this, 'kick', { volume: 1, pitch: -900, minGapMs: 0 });
@@ -765,18 +779,13 @@ export class ArenaScene extends Phaser.Scene {
     this.gore.spark(e.x, e.z, e.h, 0xe0b450, big ? 10 : 4);
     if (!big) return;
     this.fx.shake((e.move.shake ?? 4) + 3, 10);
-    const cam = this.cameras.main;
-    cam.zoomTo(this.baseZoom * 1.025, 50, 'Quad.easeOut', true);
-    this.time.delayedCall(90, () => cam.zoomTo(this.baseZoom, 220, 'Quad.easeOut', true));
-    const ring = this.add.ellipse(e.x, e.z - e.h, 30, 30, 0xffd070, 0).setStrokeStyle(3, 0xffe0a0, 0.9)
-      .setDepth(DEPTH.popups - 2).setBlendMode(Phaser.BlendModes.ADD);
-    this.tweens.add({ targets: ring, scale: 2.6, alpha: 0, duration: 200, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    this.fx.punch(0.025);
+    this.guardFX?.ring(e.x, e.z - e.h, e.dir || 1, { tint: 0xffe0a0, scale: 0.8, ms: 200 });
   }
 
   // Firebolt hit: burst of flame and embers.
   fireImpact(x, z, h) {
-    const boom = this.add.circle(x, z - h, 14, 0xffa030, 0.9).setDepth(DEPTH.popups - 2).setBlendMode(Phaser.BlendModes.ADD);
-    this.tweens.add({ targets: boom, scale: 3, alpha: 0, duration: 220, ease: 'Cubic.easeOut', onComplete: () => boom.destroy() });
+    lightFlash(this, x, z - h, 14, 0xffa030, { alpha: 0.95, grow: 3, ms: 220, depth: DEPTH.popups - 2, ease: 'Cubic.easeOut' });
     this.gore.spark(x, z, h, 0xffc040, 16);
     this.gore.spark(x, z, h, 0xff5010, 12);
   }
@@ -812,8 +821,7 @@ export class ArenaScene extends Phaser.Scene {
     if (label && !e.sentence) this.popup(e.defender.x, e.z - e.defender.stats.body.h - 40, label, '#ff2a1a', 26); // (a sentence says its own word)
     const cam = this.cameras.main;
     if (['halfH', 'halfV', 'explode', 'decap', 'headPop'].includes(e.fatality)) {
-      cam.zoomTo(this.baseZoom * 1.07, 90, 'Quad.easeOut', true);
-      this.time.delayedCall(260, () => cam.zoomTo(this.baseZoom, 380, 'Quad.easeInOut', true));
+      this.fx.punch(0.045);
     }
     if (e.fatality === 'explode') cam.flash(120, 140, 10, 10);
     if (e.fatality === 'halfH' || e.fatality === 'halfV') playSfx(this, 'bloodSplatter', { volume: 0.9, spread: 80, minGapMs: 60 });
@@ -856,6 +864,7 @@ export class ArenaScene extends Phaser.Scene {
     });
     // the boss walks in: every footfall a thud that shakes the whole screen
     ev.on('bossStomp', ({ x, z }) => {
+      this.fx.punch(0.03);
       playSfx(this, 'kick', { volume: 0.9, pitch: -1600, spread: 60, minGapMs: 0 });
       this.fx.shake(6, 12);
       this.rumble(0.8, 0.2, 140);
@@ -1388,12 +1397,12 @@ export class ArenaScene extends Phaser.Scene {
 
   // The camera follows the stage's lock smoothly: when a section shuts behind you the
   // left edge slides up rather than jumping.
-  updateStageCamera() {
+  updateStageCamera(ms) {
     const b = this.world.bounds;
     const tl = b.minX - 30;
     const tr = b.maxX + 30;
-    this.camL += (tl - this.camL) * 0.06;
-    this.camR += (tr - this.camR) * 0.15;
+    this.camL += (tl - this.camL) * easeOver(0.06, ms);
+    this.camR += (tr - this.camR) * easeOver(0.15, ms);
     if (Math.abs(tl - this.camL) < 0.5) this.camL = tl;
     // (a stretch narrower than the screen, like a level's last few steps: the view widens
     // to the left, never past the level's end, where nothing is drawn)
@@ -1781,8 +1790,7 @@ export class ArenaScene extends Phaser.Scene {
         this.rumble(1, 1, 180);
         this.slowmo(0.55, 160);
         // a hot, tight flash where the boot hits (not a ring: the body is the show)
-        const fl = this.add.circle(boot.x, boot.y, 7, 0xffe0b0, 0.7).setDepth(v.z + 2).setBlendMode(Phaser.BlendModes.ADD);
-        this.tweens.add({ targets: fl, scale: 2.4, alpha: 0, duration: 90, ease: 'Quad.easeOut', onComplete: () => fl.destroy() });
+        lightFlash(this, boot.x, boot.y, 7, 0xffe0b0, { alpha: 0.85, grow: 2.4, ms: 90, depth: v.z + 2 });
         g.spark(boot.x, v.z, v.z - boot.y, 0xffffff, 12);
         this.callout('OFF THE BLADE!', '#ff2a1a', 26);
         if (!bloody) break;
@@ -1987,14 +1995,19 @@ export class ArenaScene extends Phaser.Scene {
 
     // slow motion eases back to full speed once its moment has passed
     if (!this.paused) {
-      if (this.time.now > (this.slowUntil ?? 0)) this.timeScale += (1 - this.timeScale) * 0.12;
+      if (this.time.now > (this.slowUntil ?? 0)) this.timeScale += (1 - this.timeScale) * easeOver(0.12, Math.min(delta, 100));
       if (this.timeScale > 0.995) this.timeScale = 1;
     }
-    this.accumulator += Math.min(delta, 100) * (this.paused ? 1 : this.timeScale);
+    this.motion.restore(); // (everything back on its true spot before the game looks at it)
+    this.accumulator += this.clock.feed(delta) * (this.paused ? 1 : this.timeScale);
     if (this.skillOpen) this.accumulator = 0; // (kneeling at a shrine: the fight holds still)
+    // (on a 60 Hz screen: one tick a picture, on the dot, and nothing in between to show)
+    const onTheDot = this.clock.locked && this.timeScale === 1 && !(s.stall > 0) && !this.skillOpen;
+    if (onTheDot) this.accumulator = Math.max(STEP_MS, Math.floor(this.accumulator / STEP_MS + 0.01) * STEP_MS);
+    if (this.accumulator >= STEP_MS - 1e-6) { if (onTheDot) this.motion.rest(); else this.motion.before(); }
     s.pump(s.tick);
     let steps = 0;
-    while (this.accumulator >= STEP_MS && steps < 5) {
+    while (this.accumulator >= STEP_MS - 1e-6 && steps < 5) {
       // online: no tick without both players' buttons for it — wait for the wire
       if (!s.ready(s.tick)) {
         // (keep a few ticks of time owed, so once the wire catches up the game does too,
@@ -2007,7 +2020,7 @@ export class ArenaScene extends Phaser.Scene {
       }
       const recs = s.take(s.tick);
       const tick = s.tick++;
-      this.accumulator -= STEP_MS;
+      this.accumulator = Math.max(0, this.accumulator - STEP_MS);
       steps++;
       // pause / restart / leave ride in the records, so both machines do them on the same tick
       if (this.systemKeys(recs)) return; // (the scene is changing)
@@ -2027,6 +2040,33 @@ export class ArenaScene extends Phaser.Scene {
       s.afterTick?.(tick, () => snapshot(this.world));
     }
 
+    // The drawings are brought up to date once a tick, and glide between ticks
+    // (view/SmoothMotion.js). In slow motion or a held game the ticks are far apart or stop,
+    // so then they're brought up to date by the clock: the fires keep burning.
+    this.viewDelta = (this.viewDelta ?? 0) + Math.min(delta, 100);
+    if (steps) {
+      this.updateViews();
+      if (!onTheDot) this.motion.after(steps);
+      this.viewDelta = 0;
+    } else if (this.viewDelta >= STEP_MS * 1.2) {
+      this.updateViews();
+      this.motion.redrawn();
+      this.viewDelta = 0;
+    }
+    this.motion.show(onTheDot ? 1 : Math.min(1, this.accumulator / STEP_MS));
+
+    // what moves by the clock moves on every picture
+    this.parallax.update(Math.min(delta, 100) / 1000 * (this.paused ? 0 : 1));
+    this.guardFX.update(delta);
+    this.woodWeather?.update();
+    this.livingFog.update(this.paused ? 0 : delta);
+    this.updateStageCamera(delta);
+    this.camMark.x = this.camFocus.x; this.camMark.y = this.camFocus.y;
+    this.fx.follow(this.camMark, this.camEase, delta);
+  }
+
+  // Every drawing brought up to the tick just played.
+  updateViews() {
     this.syncSentenceMusic();
     syncSanctuaryMusic(this);
     syncWoodMusic(this);
@@ -2043,13 +2083,12 @@ export class ArenaScene extends Phaser.Scene {
     this.npcView?.update();
     this.footContact?.update(); // (before the shadows: it can move a pose onto the ground line)
     this.groundCopies?.update();
+    this.hitFlash.update(); // (first: it nudges the body the others copy)
     this.levelLight?.update();
     this.levelAir?.update(this.paused);
     this.ascentFarewell?.update();
     this.kingView?.draw(this.stage.king);
     this.speakerMarker?.update();
-    this.parallax.update(Math.min(delta, 100) / 1000 * (this.paused ? 0 : 1));
-    this.guardFX.update(delta);
     this.mageFX.update();
     this.rogueFX.update();
     this.quakeFX.update();
@@ -2062,8 +2101,6 @@ export class ArenaScene extends Phaser.Scene {
     this.wellRescueView?.update();
     this.woodTrapsView?.update();
     this.lanternView?.update();
-    this.woodWeather?.update();
-    this.updateStageCamera();
     this.syncProjectileViews();
     this.debugDraw.draw(this.world);
   }
@@ -2169,8 +2206,7 @@ export class ArenaScene extends Phaser.Scene {
     const S = this.stage.sentence;
     const cam = this.cameras.main;
     // (zoomed in, the camera may come down to them: on a flat stage it never moves up or down)
-    const ly = this.sentenceCam ? 0.06 : this.stageData.tall ? 0.09 : 0;
-    if (cam.lerp.y !== ly) cam.setLerp(0.12, ly);
+    this.camEase.y = this.sentenceCam ? 0.06 : this.stageData.tall ? 0.09 : 0;
     if (!this.sentenceCam || !S?.running || this.paused) return;
     if (cam.zoomEffect?.isRunning) return;
     if (S.step === 'speak' || S.step === 'raise') {
@@ -2204,6 +2240,12 @@ export class ArenaScene extends Phaser.Scene {
       y = who.z - ground - 70;
     }
     if(this.ascentFarewell?.active)y=this.ascentFarewell.npc.z-this.ascentFarewell.npc.h-55;
+    // (how fast he runs: the view leans that way, but not while a scene holds the camera)
+    const staged = pair || this.stage.ascentSiege?.wound || this.ascentFarewell?.active || this.stage.king?.cinema;
+    const vx = x - (this.camMark.at ?? x);
+    this.camMark.at = x;
+    this.camMark.vx = Math.abs(vx) > 30 ? 0 : vx;
+    this.camMark.free = !staged && !!up.length;
     this.camFocus.setPosition(x, y);
   }
 
