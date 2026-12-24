@@ -18,11 +18,17 @@ def key(rgb):
     edge = np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]]); keep = np.zeros(n + 1, bool); keep[edge] = True
     # shut-in white: a gap (legs, hair, the blade's open arch) is big, or ringed with strong colour
     for i, box in enumerate(nd.find_objects(lab), 1):
-        if keep[i] or size[i] < 14: continue
+        if keep[i] or size[i] < 4: continue
         big = tuple(slice(max(0, b.start - 5), b.stop + 5) for b in box); blob = lab[big] == i
         ring = nd.binary_dilation(blob, iterations=5) & ~nd.binary_dilation(blob, iterations=2)
         keep[i] = size[i] > 400 or np.median(sat[big][ring]) > .5
     keep[0] = False; out = keep[lab]
+    # the off-white dregs between strands of hair and the cape's tatters, touching or shut in by colour
+    lab, n = nd.label((d < 70) & (sat < .14) & ~out); hair = nd.uniform_filter(np.where(sat > .55, 1., 0.), 25) > .3
+    for i, box in enumerate(nd.find_objects(lab), 1):
+        big = tuple(slice(max(0, b.start - 4), b.stop + 4) for b in box); blob = lab[big] == i
+        ring = nd.binary_dilation(blob, iterations=3) & ~blob & ~out[big]
+        if 2 < blob.sum() < 120 and hair[big][blob].mean() > .5 and ring.any() and np.median(sat[big][ring]) > .5 and a.min(2)[big][blob].max() > 225: out[big] |= blob
     near = nd.binary_dilation(out, iterations=2)
     al = np.where(out, 0, np.where(near, np.clip((d - 6) / 70, 0, 1), 1))
     # a pale steel edge is solid metal, not haze: only its outermost pixel may be soft
