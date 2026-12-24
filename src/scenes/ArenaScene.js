@@ -25,6 +25,7 @@ import { MageView } from '../view/MageView.js';
 import { StripHeroView } from '../view/StripHeroView.js';
 import { MageFX } from '../effects/MageFX.js';
 import { GuardFX } from '../view/GuardFX.js';
+import { VitalityFX } from '../view/VitalityFX.js';
 import { Parallax } from '../view/Parallax.js';
 import { HoundView } from '../view/HoundView.js';
 import { CrusherView } from '../view/CrusherView.js';
@@ -291,6 +292,8 @@ export class ArenaScene extends Phaser.Scene {
     this.setupSentence(ev);
     this.guardFX = new GuardFX(this); // blocks, parries, ripostes, guard breaks (view/GuardFX.js)
     this.events.once('shutdown', () => this.guardFX?.destroy());
+    this.vitalityFX = new VitalityFX(this, this.guardFX); // low health, break free, last stand (view/VitalityFX.js)
+    this.events.once('shutdown', () => this.vitalityFX?.destroy());
     this.mageFX = new MageFX(this); // the Mage's spells and barriers (effects/MageFX.js)
     this.rogueFX = new RogueFX(this); // the Rogue's mines, marks and steel (effects/RogueFX.js)
     this.quakeFX = new QuakeFX(this); // the Warlord's Earthbreaker slam and its shockwave (effects/QuakeFX.js)
@@ -2050,6 +2053,7 @@ export class ArenaScene extends Phaser.Scene {
     this.speakerMarker?.update();
     this.parallax.update(Math.min(delta, 100) / 1000 * (this.paused ? 0 : 1));
     this.guardFX.update(delta);
+    this.vitalityFX.update(delta, this.paused);
     this.mageFX.update();
     this.rogueFX.update();
     this.quakeFX.update();

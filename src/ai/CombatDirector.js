@@ -77,7 +77,7 @@ export class CombatDirector {
         const f = hs[i];
         const br = f.controller;
         if (!f.alive || f.removeMe || !b.hero.alive || LOSES_TOKEN.has(f.state) || br.aggro !== b.hero
-          || frame - br.wantAt > 2 || br.handBack || (br.tokenAt != null && frame - br.tokenAt > DIRECTOR.approachTimeoutT && !br.swungSince)) {
+          || frame - br.wantAt > 2 || br.handBack || (br.tokenAt != null && frame - br.tokenAt > DIRECTOR.approachTimeoutT && !br.swungSince && (f.state === 'idle' || f.state === 'walk'))) { // (the approach timeout: never the tick his swing starts)
           this.release(b, i);
         }
       }

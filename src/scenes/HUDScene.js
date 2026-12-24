@@ -27,6 +27,8 @@ import { CalloutBanner } from '../view/CalloutBanner.js';
 import { TutorialCard } from '../view/TutorialCard.js';
 import { RankStamp } from '../view/RankStamp.js';
 import { levelRank } from '../progression/LevelRank.js';
+import { DAMAGE_FEEL } from '../config/damageFeel.js';
+import { breakawayCost } from '../combat/Vitality.js';
 
 const SERIF = FONT.ui;
 
@@ -51,6 +53,10 @@ export class HUDScene extends Phaser.Scene {
     const mate = this.arena.players.find((q) => q !== p);
     if (mate) this.barSets.push({ p: mate, bars: this.makePlayerBars(mate, SETTINGS.width - (HUD_ART.width ?? 290) - 10) });
     this.bars = this.barSets[0].bars;
+    // a hero hit: his bars jolt (combat/Vitality.js heroHurt)
+    this.onHeroHurt = (e) => { const set = this.barSets.find((b) => b.p === e.fighter); if (set) this.barsHurt(set, e.share); };
+    this.arena.world.events.on('heroHurt', this.onHeroHurt);
+    this.events.once('shutdown', () => this.arena.world?.events?.off?.('heroHurt', this.onHeroHurt));
     this.downText = this.add.text(SETTINGS.width / 2, SETTINGS.height * 0.3, '', { fontFamily: FONT.display, fontSize: '26px', align: 'center' })
       .setOrigin(0.5).setStroke('#0a0000', 6).setDepth(40);
     this.waitText = this.add.text(SETTINGS.width / 2, SETTINGS.height - 40, '', { fontFamily: FONT.ui, fontSize: '14px', color: '#e0c080' })
@@ -447,9 +453,14 @@ export class HUDScene extends Phaser.Scene {
         const ts = HUD_ART.texScale ?? 1; // textures are hi-res; shown at 1:1 screen pixels
         this.add.image(x + b.fillX, y + b.fillY, b.track).setOrigin(0).setScale(ts);
         const trail = this.add.image(x + b.fillX, y + b.fillY, b.fill).setOrigin(0).setScale(ts).setTintFill(0xfff4e0).setAlpha(0.55);
+        // WIN IT BACK: the dark red chunk of health still to be won back (combat/Vitality.js)
+        const rally = name === 'health' ? this.add.image(x + b.fillX, y + b.fillY, b.fill).setOrigin(0).setScale(ts)
+          .setTint(DAMAGE_FEEL.bars.rallyColor).setCrop(0, 0, 0, b.fillH) : null;
         const fill = this.add.image(x + b.fillX, y + b.fillY, b.fill).setOrigin(0).setScale(ts);
         const frame = this.add.image(x, y, b.frame).setOrigin(0).setScale(ts);
-        bars[name] = { fill, trail, frame, w: b.fillW, h: b.fillH, shown: 1, art: true };
+        // the magic bar's notches: what his spell and BREAK FREE cost
+        const notches = name === 'magic' ? this.magicNotches(p, x + b.fillX, y + b.fillY, b.fillW * ts, b.fillH * ts) : [];
+        bars[name] = { fill, trail, rally, frame, notches, w: b.fillW, h: b.fillH, shown: 1, art: true };
       }
     } else {
       // fallback if the artwork is missing: plain bars
@@ -462,6 +473,46 @@ export class HUDScene extends Phaser.Scene {
       Object.assign(bars, { health: plain(26, 256, 0x3ac040), stamina: plain(44, 200, 0xd9b43a), magic: plain(62, 200, 0x3a6fd9) });
     }
     return bars;
+  }
+
+  // Small bright ticks along the magic bar at what his spell and BREAK FREE cost, so he can
+  // see at a glance what he can afford (config/damageFeel.js bars).
+  magicNotches(p, x, y, w, h) {
+    const max = p.stats.maxMana;
+    if (!(max > 0)) return [];
+    const costs = [];
+    if (p.stats.spell?.cost > 0 && p.stats.spell.cost < max) costs.push(p.stats.spell.cost);
+    if (DAMAGE_FEEL.breakaway.on) costs.push(breakawayCost(p));
+    return [...new Set(costs.map((c) => Math.round(c)))].map((c) => {
+      const img = this.add.rectangle(x + w * (c / max), y + h / 2, 2, Math.max(4, h * 0.9), DAMAGE_FEEL.bars.notchColor, 0.85).setOrigin(0.5);
+      img.cost = c;
+      return img;
+    });
+  }
+
+  // A hero took a blow: his bars jolt and the health flashes white.
+  barsHurt(set, share) {
+    const B = DAMAGE_FEEL.bars;
+    const now = this.time.now;
+    set.shakeUntil = now + B.shakeMs;
+    set.shakeAmp = B.shakePx * Math.min(2, 0.6 + share * 6);
+    set.flashUntil = now + B.flashMs;
+  }
+
+  // the jolt and the flash, each frame
+  barsJolt(set) {
+    const now = this.time.now;
+    const parts = set.parts ?? (set.parts = Object.values(set.bars).flatMap((b) => [b.fill, b.trail, b.rally, b.frame, ...(b.notches ?? [])])
+      .filter(Boolean).map((o) => ({ o, x: o.x, y: o.y })));
+    const left = (set.shakeUntil ?? 0) - now;
+    const amp = left > 0 ? set.shakeAmp * (left / DAMAGE_FEEL.bars.shakeMs) : 0;
+    const dx = amp ? Math.sin(now / 18) * amp : 0, dy = amp ? Math.cos(now / 23) * amp * 0.5 : 0;
+    for (const q of parts) q.o.setPosition(q.x + dx, q.y + dy);
+    const hb = set.bars.health;
+    if (hb.art) {
+      if ((set.flashUntil ?? 0) > now) hb.fill.setTintFill(0xffffff);
+      else if (hb.fill.isTinted) hb.fill.clearTint();
+    }
   }
 
   setBar(bar, ratio) {
@@ -565,6 +616,19 @@ export class HUDScene extends Phaser.Scene {
       this.setBar(set.bars.health, q.health / s.maxHealth);
       this.setBar(set.bars.stamina, q.stamina / s.maxStamina);
       this.setBar(set.bars.magic, s.maxMana ? q.mana / s.maxMana : 0);
+      // the red chunk still to be won back, just past the end of the health
+      const rb = set.bars.health;
+      if (rb.rally) {
+        const r0 = Math.max(0, Math.min(1, q.health / s.maxHealth)), r1 = Math.max(0, Math.min(1 - r0, (q.rally ?? 0) / s.maxHealth));
+        // (it throbs brighter in its last second before it drains)
+        rb.rally.setCrop(rb.w * r0, 0, rb.w * r1, rb.h).setAlpha(q.rallyHold > 0 && q.rallyHold < 60 ? 0.65 + 0.35 * Math.sin(this.time.now / 60) : 1);
+      }
+      // the magic bar: notches lit once he has that much, the fill glowing once he can cast
+      const mb = set.bars.magic;
+      for (const n of mb.notches ?? []) n.setFillStyle(q.mana >= n.cost ? DAMAGE_FEEL.bars.notchColor : 0x404040, q.mana >= n.cost ? 0.95 : 0.6);
+      const spellCost = s.spell?.cost ?? Infinity;
+      if (mb.art) mb.fill.setAlpha(q.mana >= spellCost ? 0.85 + 0.15 * Math.sin(this.time.now / 160) : 1);
+      this.barsJolt(set);
       // low health: the health bar throbs
       const hb = set.bars.health;
       const low = q.alive && q.health / s.maxHealth < 0.3;

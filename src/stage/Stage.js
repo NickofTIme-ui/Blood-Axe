@@ -135,6 +135,7 @@ import { WoodOpening } from './WoodOpening.js';
 import { WoodTraps } from './WoodTraps.js';
 import { KingHakon } from './KingHakon.js';
 import { parSeconds } from '../progression/LevelRank.js';
+import { resetVitality } from '../combat/Vitality.js';
 
 // the back of the lane on a stage that doesn't set its own `laneTop` (the foot of the back wall)
 const LANE_TOP = 250;
@@ -375,6 +376,7 @@ export class Stage {
     const sec = this.sections[i];
     this.index = i;
     this.checkpoint = i;
+    for (const p of this.players ?? []) p.lastStandUsed = false; // (a fresh last stand each checkpoint: combat/Vitality.js)
     this.waveIndex = 0;
     this.waveDelay = 40;
     this.phase = 'fight';
@@ -526,6 +528,7 @@ export class Stage {
   restore(p, share) {
     p.health = Math.max(1, p.stats.maxHealth * share);
     p.mana = p.stats.maxMana;
+    resetVitality(p); // (no red chunk left over, a fresh last stand: combat/Vitality.js)
     p.stamina = p.stats.maxStamina;
     p.dead = false;
     p.crushed = false;

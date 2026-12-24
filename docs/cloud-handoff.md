@@ -6,6 +6,18 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 24 December 2026 (cloud, thread "Make taking damage strategic and fun"). Nick: "improve when main characters take
+  hits and damage, as well as the health and magic bar ... challenging, rewarding, fun ... more strategic". New
+  combat/Vitality.js, every number in config/damageFeel.js: WIN IT BACK (60% of each blow stays on the health bar as a
+  dark red chunk, f.rally; clean hits/kills win it back; drains after 3 s), BREAK FREE (in hitstun/guard break, hold
+  BLOCK + press ATTACK: men round him knocked down, half his magic, 0.5 s untouchable; never kills), MAGIC FROM FIGHTING
+  (hits 4%, kills 8%, parries 15% of max magic; Oryn x0.4), HIT TIERS (light blows shorter stun, heavy longer + push; a
+  string of blows hurts 12% less each, floor 60%), LAST STAND (once per checkpoint a killing blow leaves 1 health;
+  reset in Stage.enterSection/restore). HUD: red chunk layer, bars jolt + flash white, magic notches at spell / break
+  free cost, fill glows once the spell is affordable. view/VitalityFX.js: low-health red edges + live Web Audio
+  heartbeat (no sound file), big-hit edge flash, break-free painted burst. Director fix: the approach timeout no longer
+  takes a token the tick a swing starts. logic-test turns mana-from-fighting off (spell-cost sums). Test:
+  tests/vitality-test.js.
 - 24 December 2026 (cloud, thread "Plant characters' feet on the ground"). Nick: "how can we make the feet feel
   planted in the grounds of the game", then "go on all". view/footPrint.js finds each pose's boots from its pixels;
   view/FootContact.js (tuning in FEET) puts a dark spot under each planted boot, nudges a walk/idle pose's sole onto the

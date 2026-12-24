@@ -16,6 +16,7 @@ import { installSkills } from '../combat/Skills.js';
 import { installRogue } from '../combat/RogueMoves.js';
 import { installStyle, tickStyle } from '../combat/Style.js';
 import { installExecutions } from '../combat/Executions.js';
+import { installVitality, tickVitality } from '../combat/Vitality.js';
 import { CombatDirector } from '../ai/CombatDirector.js';
 
 export class World {
@@ -43,6 +44,7 @@ export class World {
     installRogue(this);  // (Vexa's: combat/RogueMoves.js)
     installStyle(this);  // (the combo counter and style rank: combat/Style.js)
     installExecutions(this); // (every execution gives back 20% health, stamina, mana: combat/Executions.js)
+    installVitality(this); // (win-it-back health, break free, magic from fighting, last stand: combat/Vitality.js)
     // Dice. Every roll the simulation makes comes from roll(): a number fixed by the
     // seed, the tick, who's asking and what about — never Math.random — so two machines
     // given the same seed and the same button presses play out the same fight (online
@@ -141,6 +143,7 @@ export class World {
     this.storms.update();
     this.wraths.update();
     tickStyle(this);
+    tickVitality(this);
 
     const gone = this.fighters.filter((f) => f.removeMe);
     if (gone.length) {

@@ -15,6 +15,7 @@ import { furyArmor } from './Skills.js';
 import { juggles, juggleHit } from './Juggle.js';
 import { addStatic, staticOn } from './Mage.js';
 import { shieldCheck, plateCheck } from './GatesArmor.js';
+import { heroHitScale, heroHitstun, lastStand } from './Vitality.js';
 
 // Elemental hits take priority over the physical delivery of an enchanted strike.
 export function armorDamageMultiplier(stats,move,kind){
@@ -295,6 +296,12 @@ export class CombatSystem {
       damage = Math.max(damage, def.health + 1);
       event.execMark = true;
     }
+    // a hero: a string of blows hurts less each time, and once per checkpoint a killing blow
+    // leaves him on 1 (combat/Vitality.js; numbers: config/damageFeel.js)
+    if (def.team === 'player') {
+      damage *= heroHitScale(this.world, def);
+      if (!def.immortal && !move.nonLethal) damage = lastStand(this.world, def, damage);
+    }
     const healthBefore = def.health;
     // BLASTED, NOT KILLED (Nick, 2026-11-05: 'the mage never gets enemies to run'): his
     // spells killed men outright before they could ever take an arm, so nobody fled and
@@ -416,8 +423,10 @@ export class CombatSystem {
     } else if (move.knockdown || !def.grounded) {
       def.fsm.change('knockdown', { vx: dir * kb.x, vh: kb.y || 250 });
     } else {
-      def.fsm.change('hitstun', { frames: move.hitstun ?? 20 });
-      def.vx = dir * kb.x;
+      // (a hero flinches off a light blow, staggers off a heavy one: combat/Vitality.js)
+      const stun = heroHitstun(def, move.hitstun ?? 20, healthBefore - def.health);
+      def.fsm.change('hitstun', { frames: stun.frames });
+      def.vx = dir * kb.x * stun.push;
     }
     bus.emit('hit', event);
   }
