@@ -99,7 +99,7 @@ export class SeamSmoke {
     return t * t * (3 - 2 * t);
   }
 
-  update(dt = this.scene.game.loop.delta) {
+  update(dt = (this.scene.viewDelta ?? this.scene.game.loop.delta)) {
     const s = Math.min(0.1, dt / 1000);
     const now = this.scene.time.now / 1000;
     const cam = this.scene.cameras.main;

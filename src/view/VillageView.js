@@ -340,7 +340,7 @@ export class VillageBackdrop {
     const bar = this.stage.props?.find((p) => p.tag === 'stables');
     // its fire, its light and the ember ring round its foot (view/GateBarFire.js)
     if (bar && !this.gateFire && this.scene.stageView?.propSprites?.get(bar.id)) this.gateFire = new GateBarFire(this.scene, bar, this.paintedFire);
-    this.gateFire?.update(t, this.scene.game.loop.delta);
+    this.gateFire?.update(t, (this.scene.viewDelta ?? this.scene.game.loop.delta));
     const on = inside && bar && !bar.broken;
     if (!on) { if (this.gateMark) for (const o of Object.values(this.gateMark)) o.setVisible(false); return; }
     const M = this.gateMark ??= {

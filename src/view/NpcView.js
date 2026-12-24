@@ -13,6 +13,7 @@
 // They are real hero views (the game's own art) on stand-in fighters in a world of their
 // own that never runs: the fight can't touch them.
 
+import { says } from '../core/device.js';
 import { DEPTH, depthScale } from './depths.js';
 import { CageCartView } from './CageCartView.js';
 import { NPC, GUIDE } from '../stage/Story.js';
@@ -798,7 +799,7 @@ export class NpcView {
       if (!this.figure(g, n.x - DEATH_SHIFT * k + shake * k, y + dy, k, pose, 0, 0, -1, 'villager-death')) return false;
       const img = v.imgs[this.curN - 1];
       img.setAngle(0).setScale(k * 0.5);
-      if (dead && d < 2) img.setTintFill(0xffffff); // (the flash of the hit)
+      if (dead && d < 2) this.scene.hitFlash?.strike(img);
       if (dead) {
         const pool = Math.min(1, Math.max(0, d - F - 14) / 180);
         if (pose === 'lie') g.fillStyle(0x4a0606, 0.8).fillEllipse(n.x - DEATH_HEAD * k, y + 1, (14 + 80 * pool) * k, (4 + 10 * pool) * k);
@@ -1170,7 +1171,7 @@ export class NpcView {
     // The usual prompt would cover the painted faces. Move it and its meter below the wheels.
     const cartPrompt = n.cartArt && (q?.kind === 'open' || q?.kind === 'busy');
     const y = cartPrompt ? n.home.z + 161 : n.z - n.h;
-    const text = !q ? '' : q.kind === 'talk' ? 'E  /  D-PAD ▲   TALK' : q.kind === 'open' ? 'HOLD  E  /  D-PAD ▲   OPEN' : 'KILL THEM FIRST';
+    const text = !q ? '' : q.kind === 'talk' ? `${says('E', 'D-PAD ▲')}   TALK` : q.kind === 'open' ? `HOLD  ${says('E', 'D-PAD ▲')}   OPEN` : 'KILL THEM FIRST';
     v.tip.setVisible(!!text).setText(text).setPosition(n.x, y - (q?.kind === 'talk' ? 163 : 128));
     // (a colour change redraws the words and sends them to the graphics card: only when it changes)
     const col = q?.kind === 'busy' ? '#ff9a7a' : '#f0e6d0';
@@ -1205,6 +1206,10 @@ export class NpcView {
     const painted = cutPieces(s, 'bodies-src', ['body-0', 'body-1', 'body-2']);
     // (and three more, so the same three don't lie all down the street: bodies2.png)
     const kinds = painted && cutPieces(s, 'bodies2-src', ['body-3', 'body-4', 'body-5']) ? 6 : 3;
+    // the dead of one level are dealt round all the pictures in turn, so the same man never lies
+    // twice in sight of himself, and each is in the level's own light
+    const deal = [0, 3, 1, 4, 5]; let dealt = (list[0]?.x ?? 0) % 5;
+    const L = PROP_LIGHT[this.stage.data?.id ?? s.stageId];
     for (const b of list) {
       // (the woman with the spilled turnip basket, body-2, is gone everywhere: Nick,
       // 2026-12-22, "remove this art its terrible". Her spots stay empty.)
@@ -1212,8 +1217,9 @@ export class NpcView {
       const g = s.add.graphics().setDepth(DEPTH.decals + 1);
       g.fillStyle(0x4a0606, 0.6).fillEllipse(b.x + 6, b.z + 2, 60, 12); // dried blood
       if (painted) {
-        const img = s.add.image(b.x, b.z + 4, `body-${b.pose % kinds}`).setOrigin(0.5, 1).setDepth(DEPTH.decals + 1.1);
-        img.setScale(BODY_W / img.width).setFlipX(b.x % 2 === 1);
+        const img = s.add.image(b.x, b.z + 4, `body-${kinds === 6 ? deal[dealt++ % 5] : b.pose % kinds}`).setOrigin(0.5, 1).setDepth(DEPTH.decals + 1.1);
+        img.setScale(BODY_W / img.width).setFlipX(dealt % 2 === 1);
+        if (L) lightProp(img, L, 1.15);
         continue;
       }
       const c = [0x3a3a3a, 0x40382e, 0x34343e][b.pose % 3];

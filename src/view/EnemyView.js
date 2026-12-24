@@ -349,13 +349,7 @@ export class EnemyView {
     let fill = false;
     const m = f.move;
     if (f.flash > 0) {
-      // flicker instead of a solid white silhouette (long hitstops read as a white blob)
-      // one bright pop on impact, then a red flicker (the flash timer doesn't run during hitstop)
-      if (f.flash === 6 && this.prevFlash !== 6) this.flashAge = 0; // a new hit landed
-      this.flashAge = (this.flashAge ?? 0) + 1;
-      const early = this.flashAge <= 4;
-      if (early || (f.hitstop === 0 && this.age % 4 < 2)) { tint = 0xffffff; fill = true; }
-      else tint = 0xff8a7a;
+      tint = 0xffc4ac; // (a warm lift, no blinking)
     }
     else if (ATTACKS.includes(st) && m && isDanger(st, m) && fr <= m.startup && Math.floor(fr / 3) % 2 === 0) tint = DANGER.soft; // (lighter: a full red multiply hid the painting)
     else if ((st === 'stagger' || st === 'guardBreak') && Math.floor(fr / 4) % 2 === 0) tint = 0xffe080;

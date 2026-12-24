@@ -5,6 +5,8 @@
 // Props and pickups are painted here as small canvas textures (pixel art at 2x), so the
 // stage works with no extra image files.
 
+import { says } from '../core/device.js';
+import { FONT } from './fonts.js';
 import {siegeFlight, stoneDrop} from './SiegeFlight.js';
 import { SETTINGS } from '../config/settings.js';
 import { PHYSICS } from '../effects/Physics.js';
@@ -27,6 +29,30 @@ import { propLight, lightProp, rimGlow, groundUnder, moveGround, debrisTint } fr
 import { SPRITES } from './levelArt.js';
 import { SeamSmoke } from './SeamSmoke.js';
 import { smokeColumn } from './SmokeColumn.js';
+import { risingWisp } from './LivingFog.js';
+import { layFlat } from './floorDepth.js';
+import { gradient } from './atmosphere.js';
+
+// a steady pseudo-random share (0-1) for the i-th of something, the same every frame
+const wobble = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+
+// A bank of dust: a lumpy soft cloud, made once out of a few dozen soft blobs.
+function gradientPuff(scene) {
+  const key = 'dust-bank';
+  if (scene.textures.exists(key)) return key;
+  const N = 255; const c = document.createElement('canvas'); c.width = c.height = N;
+  const x = c.getContext('2d');
+  for (let i = 0; i < 46; i++) {
+    const a = wobble(i, 7) * Math.PI * 2; const d = Math.sqrt(wobble(i, 8)) * N * 0.27; const r = N * (0.08 + wobble(i, 9) * 0.13);
+    const [px, py] = [N / 2 + Math.cos(a) * d, N / 2 + Math.sin(a) * d];
+    const g = x.createRadialGradient(px, py, 0, px, py, r);
+    const v = Math.round(190 + 65 * wobble(i, 10) - (py / N) * 60); // (lit from above)
+    g.addColorStop(0, `rgba(${v},${v},${v},0.34)`); g.addColorStop(1, `rgba(${v},${v},${v},0)`);
+    x.fillStyle = g; x.fillRect(0, 0, N, N);
+  }
+  scene.textures.addCanvas(key, c);
+  return key;
+}
 
 // the convoy's draught horses (horses() below): their size on the 'horse-pull' sheet, how
 // far ahead of the wagon's front they walk, how far up the road from its base the far one
@@ -658,6 +684,7 @@ export class StageView {
     const c = cv.getContext('2d');
     const tw = src.width * s * R; const th = cv.height;
     for (let x = -((x0 - fade) * R % tw); x < cv.width; x += tw) c.drawImage(src, Math.floor(x), 0, Math.ceil(tw) + 1, th);
+    layFlat(cv, this.stage.data?.theme);
     c.globalCompositeOperation = 'destination-in';
     const g = c.createLinearGradient(0, 0, cv.width, 0);
     const f = (fade * 2) / w;
@@ -716,13 +743,18 @@ export class StageView {
     const y0 = top + 64; // (clear of the back wall's foot and its melt)
     const placed = [];
     const put = (x, t, key, force) => {
+      // (never the same crack or drift twice on one screen: they read as rubber stamps)
+      if (keys.length > 3 && placed.some((p) => p.key === key && Math.abs(p.x - x) < (force ? 320 : Math.min(900, keys.length * 130)))) {
+        if (!force) return false;
+        key = covers.find((k) => !placed.some((p) => p.key === k && Math.abs(p.x - x) < 320)) ?? key;
+      }
       const y = y0 + t * (H - 6 - y0); // t: 0 = back of the lane, 1 = the front edge of the screen
       const w = (150 + rnd() * 130) * (key.includes('_crack_') ? 1.6 : 1) * (0.6 + 0.55 * t);
       if (!force && placed.some((p) => Math.abs(p.x - x) < (p.w + w) * 0.5 && Math.abs(p.y - y) < (p.w + w) * 0.17)) return false;
       const img = scene.add.image(x, y, key).setDepth(DEPTH.floor + 0.5).setTint(shade)
         .setFlipX(rnd() < 0.5).setAlpha(key.includes('_ash_') ? 0.8 : 0.95);
-      img.setScale(w / img.width);
-      placed.push({ x, y, w });
+      img.setScale(w / img.width).setAngle((rnd() - 0.5) * 16);
+      placed.push({ x, y, w, key });
       return true;
     };
     // first, ash and debris down every line where the paving painting repeats, so its seam
@@ -1054,8 +1086,9 @@ export class StageView {
     const at = team ? { x0: pr.x + pr.w / 2 + 20, x1: pr.x + pr.w / 2 + 200, h0: 50, h1: 130 } : null;
     this.chips(pr, 12, dir, at);
     sc.fx?.shake(2, 6);
-    // a white flash, then duller and darker the more it's taken
-    v.img.setTintFill(0xfff4e0);
+    // the light of the blow along its edge (a whole wagon going white was the old way), then
+    // duller and darker the more it's taken
+    sc.hitFlash?.strike(v.img, { soft: true });
     sc.time.delayedCall(45, () => { if (v.img.active && !pr.broken) v.img.clearTint().setTint(Phaser.Display.Color.GetColor(255 - 70 * worn, 248 - 80 * worn, 240 - 85 * worn)); });
     // (every third of its strength: a board off, the iron bent, and a cry from inside)
     const stage = Math.floor(worn * 3);
@@ -1297,12 +1330,16 @@ export class StageView {
         ? smokeColumn(this.scene, hz.x, hz.z - hz.d * 0.2, { height: 150 + hz.w * 0.9, depth: hz.z - 1.5, seed: Math.round(hz.x), lean: Math.round(hz.x / 10) % 2 ? 1 : -1, alpha: 0.6, level: 0.15 })
         : null;
       hz.smokeLevel = 0.15;
+      // (between eruptions: a thin wisp that climbs and curls, view/LivingFog.js)
+      if (hz.smoke) hz.wisp = risingWisp(this.scene, hz.x, hz.z - 2, { width: 130 + hz.w * 0.3, height: 190 + hz.w * 0.5, depth: hz.z - 1.4 });
     }
     if (!hz.smoke) return;
     const goal = phase === 'burst' ? 0.85 : 0.15;
     // (swells fast with the eruption, thins slowly after it)
     hz.smokeLevel += (goal - hz.smokeLevel) * (goal > hz.smokeLevel ? 0.08 : 0.012);
-    hz.smoke.setLevel(hz.smokeLevel);
+    if (!hz.wisp) { hz.smoke.setLevel(hz.smokeLevel); return; }
+    hz.wisp.update(Math.max(0, 1 - Math.max(0, hz.smokeLevel - 0.2) * 3), this.scene.viewDelta ?? 16.7);
+    hz.smoke.setLevel(Math.max(0, (hz.smokeLevel - 0.2) / 0.8));
   }
 
   drawFire(hz) {
@@ -1892,7 +1929,7 @@ export class StageView {
     g.setVisible(on);
     this.drawCollapseWarning(hz, cam, on);
     this.collapseDread(hz, cam, on);
-    if (!on) { hz.wallArt?.setVisible(false); for (const sp of hz.spikes ?? []) sp.setVisible(false); return; }
+    if (!on) { for (const o of [...(hz.dust ?? []), ...(hz.rocks ?? [])]) o.setVisible(false); for (const o of [...(hz.walls ?? []), ...(hz.spikes ?? [])]) o.setVisible(false); return; }
     const t = this.scene.time.now / 16.7;
     const fx = hz.front;
     const moving = fx < hz.to;
@@ -1901,9 +1938,7 @@ export class StageView {
     const top = cam.y - 50; const bot = cam.bottom + 50;
     // behind the front: dark, filled with rubble
     g.fillStyle(0x050506, 0.96).fillRect(Math.min(cam.x - 50, fx - 2000), top, fx - 40 - Math.min(cam.x - 50, fx - 2000), bot - top);
-    // the dust cloud rolling ahead of it (under the spikes)
-    g.fillStyle(0x8a8070, surge ? 0.24 : 0.16).fillRect(fx + 10, top, 90, bot - top);
-    g.fillStyle(0x8a8070, surge ? 0.12 : 0.07).fillRect(fx + 100, top, 90, bot - top);
+    this.collapseDust(hz, fx, top, bot, moving, surge); // (rolling ahead of it, under the spikes)
     // the face of the fall: a ragged wall of rock bristling with spikes, long and short, each
     // its own length (they don't move as one), thrusting out further while it surges. Each
     // spike a shard: a lit upper facet, a dark lower one.
@@ -1927,14 +1962,6 @@ export class StageView {
     }
     // boulders falling through the front
     if (moving) {
-      for (let i = 0; i < 6; i++) {
-        const ph = ((t * (surge ? 0.035 : 0.02) + i * 0.37) % 1);
-        const bx = fx - 20 + Math.sin(i * 4.1) * 24;
-        const byy = top + ph * (bot - top);
-        const r = 10 + (i % 3) * 7;
-        g.fillStyle(0x3a3640, 1).fillCircle(bx, byy, r);
-        g.fillStyle(0x56505a, 1).fillCircle(bx - r * 0.3, byy - r * 0.3, r * 0.45);
-      }
       if (Math.floor(t) % (surge ? 1 : 2) === 0) {
         const z = rand(SETTINGS.world.floorTop, SETTINGS.world.floorBottom);
         this.scene.gore.spawn({ x: fx + rand(0, 30), z, h: rand(0, 60), vx: rand(40, surge ? 260 : 160), vz: 0, vh: rand(20, 120), tint: 0x6a6258, scale: rand(0.8, 1.6), decal: false, life: 40 });
@@ -1957,16 +1984,28 @@ export class StageView {
     const s = this.scene; const T = s.textures;
     const names = [0, 1, 2, 3, 4, 5].map((i) => `collapse-spike-${i}`);
     if (!T.exists('collapse-wall-src') || !cutPieces(s, 'collapse-spikes-src', names)) {
-      hz.wallArt?.setVisible(false); for (const sp of hz.spikes ?? []) sp.setVisible(false);
+      for (const o of [...(hz.walls ?? []), ...(hz.spikes ?? [])]) o.setVisible(false);
       return false;
     }
-    if (!T.exists('collapse-wall')) T.addCanvas('collapse-wall', keyLayer(T.get('collapse-wall-src').getSourceImage(), 'magenta'));
+    if (!T.exists('collapse-wall')) {
+      const c = keyLayer(T.get('collapse-wall-src').getSourceImage(), 'magenta'); const x = c.getContext('2d');
+      const g = x.createLinearGradient(0, 0, c.width * 0.24, 0); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, 0, c.width * 0.24, c.height); // (its straight left side melts into the rock behind)
+      T.addCanvas('collapse-wall', c);
+    }
     const WIDE = 240; // (px of wall face shown in front of the dark)
     const fr = T.get('collapse-wall').getSourceImage();
     const k = WIDE / fr.width;
-    hz.wallArt ??= s.add.tileSprite(0, 0, WIDE, bot - top, 'collapse-wall').setOrigin(1, 0).setTileScale(k, k);
-    if (hz.wallArt.height !== bot - top) hz.wallArt.setSize(WIDE, bot - top);
-    hz.wallArt.setPosition(fx + 10, top).setTilePosition(0, moving ? -t * 1.2 / k : 0).setDepth(DEPTH.floor + 900.2).setVisible(true); // (the rock pouring down)
+    // (the painted rock is the left 0.68 of the picture, ragged down its right side. Behind the
+    // face the fall goes on back into the dark: the same rock twice more, set at other heights
+    // so nothing repeats beside itself, each deeper in shadow; never a flat black page)
+    const edge = fx + 66; // (the picture's right side)
+    hz.walls ??= [0, 1, 2].map((i) => s.add.tileSprite(0, 0, WIDE, bot - top, 'collapse-wall').setOrigin(1, 0).setTileScale(k, k)
+      .setTint([0xffffff, 0x857d80, 0x494347][i]).setDepth(DEPTH.floor + 900.2 - i * 0.01));
+    hz.walls.forEach((w, i) => {
+      if (w.height !== bot - top) w.setSize(WIDE, bot - top);
+      w.setPosition(edge - i * WIDE * 0.5, top).setTilePosition(0, fr.height * [0, 0.37, 0.71][i] - (moving ? t * [1.2, 1.05, 0.9][i] / k : 0)).setVisible(true); // (the rock pouring down)
+    });
     hz.spikes ??= [];
     let i = 0;
     for (let y = top - 10; y < bot; y += 44, i++) {
@@ -2014,20 +2053,47 @@ export class StageView {
     }
   }
 
-  // The red at the screen's edge while the collapse is close behind a hero (along the
-  // camera's left edge, under the HUD): stronger the closer it is, pulsing faster when it's on him.
+  // The dust and stone at the front of the fall: big soft banks of dust boiling out along the
+  // floor and thinning ahead of it, and painted boulders (props2/rubble.png) tumbling down
+  // through it, each turning at its own pace.
+  collapseDust(hz, fx, top, bot, moving, surge) {
+    const s = this.scene;
+    const key = gradientPuff(s);
+    const now = s.time.now / 1000;
+    hz.dust ??= Array.from({ length: 16 }, (_, i) => s.add.image(0, 0, key).setTint(i % 3 ? 0x7d705f : 0x5d5248).setDepth(DEPTH.floor + 900.1 + (i % 4) * 0.2));
+    hz.dust.forEach((im, i) => {
+      const r = wobble(i, 1); const q = wobble(i, 2);
+      const u = (now * (0.16 + r * 0.14) * (surge ? 1.8 : 1) + q) % 1; // (its life: out of the fall, up and away)
+      const size = 130 + 210 * u + r * 70;
+      im.setPosition(fx - 20 + u * (130 + 120 * q) * (surge ? 1.35 : 1), bot - 60 - (bot - top) * (0.08 + 0.8 * wobble(i, 3)) - u * 30)
+        .setDisplaySize(size, size * 0.8).setRotation(q * 6 + now * (r - 0.5) * 0.5)
+        .setAlpha((moving ? 0.6 : 0.22) * Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.05)) * (surge ? 1.15 : 1)).setVisible(true);
+    });
+    const names = [0, 1, 2, 3, 4, 5].map((i) => `deb-stone-${i}`).filter((n) => s.textures.exists(n));
+    if (!names.length) return;
+    hz.rocks ??= Array.from({ length: 9 }, (_, i) => s.add.image(0, 0, names[i % names.length]).setDepth(DEPTH.floor + (i % 3 ? 900.6 : 900.05)));
+    hz.rocks.forEach((im, i) => {
+      const r = wobble(i, 4); const u = (now * (surge ? 1.15 : 0.7) * (0.8 + r * 0.5) + wobble(i, 5)) % 1;
+      const size = 26 + r * 46;
+      im.setVisible(moving).setPosition(fx + 6 + (wobble(i, 6) - 0.3) * 90 + u * 26, top - 40 + (bot - top + 80) * u * u)
+        .setScale(size / Math.max(im.width, im.height)).setRotation(now * (r - 0.5) * 7 + i).setTint(0x8a7e74);
+    });
+  }
+
+  // The collapse close behind a hero: a red light from it, spilling in from the screen's left
+  // side and fading out to nothing (light added to the picture, no edge anywhere), stronger
+  // the closer it is and beating faster when it's on him.
   drawCollapseWarning(hz, cam, on) {
-    const w = hz.warnG = hz.warnG ?? this.scene.add.graphics().setDepth(DEPTH.floor + 905);
-    w.clear();
-    if (!on || hz.front >= hz.to) return;
-    const heroes = this.scene.players ?? [this.scene.player];
-    const gap = Math.min(...heroes.filter((p) => p?.alive).map((p) => p.x - hz.front));
-    const k = Math.max(0, Math.min(1, 1 - (gap - 85) / 380));
+    const w = hz.warn ??= this.scene.add.image(0, 0, gradient(this.scene, 'collapse-heat', [[0, 0xff2a10, 0.6], [0.18, 0xe82410, 0.38], [0.45, 0xc01808, 0.14], [0.75, 0xa01006, 0.03], [1, 0x900c04, 0]], true))
+      .setOrigin(0).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.floor + 905);
+    const heroes = (this.scene.players ?? [this.scene.player]).filter((p) => p?.alive);
+    const gap = heroes.length ? Math.min(...heroes.map((p) => p.x - hz.front)) : 9999;
+    const k = on && hz.front < hz.to ? Math.max(0, Math.min(1, 1 - (gap - 85) / 380)) : 0;
+    w.setVisible(k > 0);
     if (k <= 0) return;
     const t = this.scene.time.now / 16.7;
-    const a = k * (0.35 + 0.25 * Math.sin(t * (0.15 + k * 0.25)));
-    const W = cam.width; const H = cam.height;
-    for (let i = 0; i < 6; i++) w.fillStyle(0xc01808, a * (1 - i / 6)).fillRect(cam.x + i * W * 0.03, cam.y, W * 0.03, H);
+    w.setPosition(cam.x - 20, cam.y - 20).setDisplaySize(cam.width * 0.62, cam.height + 40)
+      .setAlpha(k * (0.42 + 0.2 * Math.sin(t * (0.15 + k * 0.25))));
   }
 
   // The stables' stampede (Stage 'stampede'): first its whole path lights up on the ground,
@@ -2705,16 +2771,16 @@ export class StageView {
   }
 
   update() {
-    if (!this.chestHint) this.chestHint=this.scene.add.text(0,0,'E / D-PAD UP · OPEN',{fontFamily:'Georgia',fontSize:'15px',color:'#ffe0a0',stroke:'#17100a',strokeThickness:4}).setOrigin(.5,1);
+    if (!this.chestHint) this.chestHint=this.scene.add.text(0,0,'',{fontFamily:FONT.ui,fontSize:'15px',color:'#ffe0a0',stroke:'#17100a',strokeThickness:4}).setOrigin(.5,1);
     const chest=this.stage.chestPrompt;
-    this.chestHint.setVisible(!!chest && !chest.opened);
+    this.chestHint.setVisible(!!chest && !chest.opened).setText(`${says('E','D-PAD UP')} · OPEN`);
     if(chest)this.chestHint.setPosition(chest.x,chest.z-(chest.y??0)-chest.h-10).setDepth(chest.z+100);
     this.siege.update();
     this.seamSmoke.update();
     this.gatesFoes.update();
     this.syncStacked();
     this.syncPairs();
-    this.shatter.update(this.scene.game.loop.delta);
+    this.shatter.update((this.scene.viewDelta ?? this.scene.game.loop.delta));
     this.syncRolling();
     this.syncKicked();
     this.syncPickups();

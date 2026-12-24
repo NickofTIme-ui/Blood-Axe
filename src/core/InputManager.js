@@ -4,6 +4,7 @@
 
 import { CONTROLS } from '../config/controls.js';
 import { Controller } from './Controller.js';
+import { noteDevice } from './device.js';
 
 // Extra key names Phaser may not know, mapped to browser key codes.
 const EXTRA_KEYS = { BACKTICK: 192 };
@@ -62,6 +63,7 @@ export class InputManager extends Controller {
     // Catch presses via events so even a super-quick tap is never missed.
     this.onKeyDown = (event) => {
       if (event.repeat) return;
+      noteDevice(false);
       for (const a of this.codeToActions[event.keyCode] ?? []) this.pending.add(a);
     };
     kb.on('keydown', this.onKeyDown);
@@ -111,6 +113,7 @@ export class InputManager extends Controller {
       if (Math.hypot(x, y) > Math.hypot(sx, sy)) { sx = x; sy = y; }
     }
     const stick = { left: sx < -0.5, right: sx > 0.5, up: sy < -0.5, down: sy > 0.5 };
+    if (stick.left || stick.right || stick.up || stick.down) noteDevice(true);
     if (this.menuPad) {
       const dp = (i) => pads.some((pad) => pad.buttons[i]?.pressed);
       stick.up ||= dp(12); stick.down ||= dp(13); stick.left ||= dp(14); stick.right ||= dp(15);
@@ -123,7 +126,7 @@ export class InputManager extends Controller {
         padDown = pads.some((pad) => (this.bindings.gamepad[action] ?? []).some((i) => pad.buttons[i]?.pressed || (pad.buttons[i]?.value ?? 0) > 0.5));
         if (stick[action]) padDown = true;
       }
-      if (padDown && !this.padPrev[action]) this.pending.add(action);
+      if (padDown && !this.padPrev[action]) { this.pending.add(action); noteDevice(true); }
       this.padPrev[action] = padDown;
       this.held[action] = keyDown || padDown;
     }

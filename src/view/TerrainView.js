@@ -486,6 +486,7 @@ export class TerrainView {
         continue;
       }
       const g = s.add.graphics().setDepth(DEPTH.floor + 4);
+      if (this.village && this.burningAlley(p)) continue;
       if (this.theme === 'ascent') { this.drawAscentGorge(p, g); continue; }
       if (this.theme === 'keep') { this.drawKeepChasm(p, g); continue; }
       g.fillStyle(this.water ? 0x0c1820 : 0x000000, 1).fillRect(p.x0, p.z0 - (p.z0 <= SETTINGS.world.floorTop ? 50 : 0), p.x1 - p.x0, p.z1 - p.z0 + (p.z0 <= SETTINGS.world.floorTop ? 50 : 0) + 40);
@@ -748,6 +749,44 @@ export class TerrainView {
     s.add.image(p.x0, top, gk).setOrigin(0).setDepth(DEPTH.floor + 4.02);
   }
 
+  // The gap between two burning houses (roof_gap.png: looking down the alley, Nick's second
+  // level 1 review), as one picture cut for this gap: the far end of the alley is lost in
+  // fire-lit smoke that thins away into the street behind it, along a broken, uneven edge, so
+  // nothing about the hole is a box. False without the painting (then: burningCellar).
+  burningAlley(p) {
+    const s = this.scene; const src = artKey('village', 'roof_gap');
+    if (!s.textures.exists(src)) return false;
+    const top = p.z0 - (p.z0 <= SETTINGS.world.floorTop ? 74 : 0); const w = p.x1 - p.x0; const H = p.z1 + 40 - top;
+    const key = `roof-gap-${Math.round(p.x0)}-${Math.round(w)}`;
+    if (!s.textures.exists(key)) {
+      const R = 2; const c = document.createElement('canvas'); c.width = Math.ceil(w * R); c.height = Math.ceil(H * R);
+      const x = c.getContext('2d'); const img = s.textures.get(src).getSourceImage();
+      const k = Math.max(c.width / img.width, c.height / img.height);
+      x.drawImage(img, (c.width - img.width * k) / 2, c.height - img.height * k, img.width * k, img.height * k);
+      const wash = (stops, blend, across) => {
+        const g = across ? x.createLinearGradient(0, 0, c.width, 0) : x.createLinearGradient(0, 0, 0, c.height);
+        for (const [t, col] of stops) g.addColorStop(t, col);
+        x.globalCompositeOperation = blend; x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'source-over';
+      };
+      wash([[0, 'rgba(120,58,30,0.75)'], [0.3, 'rgba(96,40,18,0.42)'], [0.62, 'rgba(60,20,8,0)']], 'screen'); // the smoke at its far end, lit from below
+      wash([[0, 'rgba(0,0,0,0.6)'], [0.16, 'rgba(0,0,0,0)'], [0.84, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.6)']], 'source-over', true); // in the houses' shadow
+      // its top edge: gone in uneven steps, a column at a time
+      const m = document.createElement('canvas'); m.width = c.width; m.height = c.height; const y = m.getContext('2d');
+      for (let i = 0; i < c.width; i += 3) {
+        const n = 0.5 + 0.28 * Math.sin(i * 0.031 + p.x0) + 0.16 * Math.sin(i * 0.083 + p.x0 * 2) + 0.12 * (wob(i, p.x0) - 0.5);
+        const y0 = 70 * n; const g = y.createLinearGradient(0, y0, 0, y0 + 96);
+        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000');
+        y.fillStyle = g; y.fillRect(i, 0, 3, c.height);
+      }
+      x.globalCompositeOperation = 'destination-in'; x.drawImage(m, 0, 0);
+      s.textures.addCanvas(key, c);
+    }
+    const d = DEPTH.floor + 4;
+    s.add.image(p.x0, top, key).setOrigin(0).setDisplaySize(w, H).setDepth(d);
+    this.cellarFire(p, top, p.z1 + 40, d);
+    return true;
+  }
+
   // A burning cellar, not a black hole (the village's pits): the dark falls smoothly to
   // red-hot embers at the bottom, its side walls fall into shadow (so its edges read without
   // drawn lines), the glow breathes, and a few sparks climb out of it.
@@ -765,25 +804,19 @@ export class TerrainView {
       const shade = gradient(s, 'cellar-back', [[0, 0x000000, 0.55], [0.18, 0x000000, 0.2], [0.5, 0x000000, 0.45], [1, 0x000000, 0.7]]);
       s.add.image(p.x0, top, shade).setOrigin(0).setDisplaySize(w, H).setDepth(d + 0.02);
     }
-    // painted (roof_gap.png: looking down the burning alley between two houses, Nick's second
-    // level 1 review): cover the drop with it, its foot on the fire, cut to the gap's shape
-    const gapKey = artKey('village', 'roof_gap');
-    if (s.textures.exists(gapKey)) {
-      const src = s.textures.get(gapKey).getSourceImage();
-      const k = Math.max(w / src.width, H / src.height);
-      const cw = w / k, ch = H / k;
-      s.add.image(p.x0, top, gapKey).setOrigin(0).setCrop((src.width - cw) / 2, src.height - ch, cw, ch)
-        .setScale(k).setPosition(p.x0 - (src.width - cw) / 2 * k, top - (src.height - ch) * k).setTint(0xc8b0a0).setDepth(d + 0.04);
-      const soft = gradient(s, 'cellar-heat-soft', [[0, 0x000000, 0.55], [0.35, 0x000000, 0.15], [1, 0x000000, 0]]);
-      s.add.image(p.x0, top, soft).setOrigin(0).setDisplaySize(w, H).setDepth(d + 0.05);
-    } else {
-      const heat = gradient(s, 'cellar-heat', [[0, 0x000000, 0], [0.42, 0x1e0603, 0.6], [0.78, 0x6a1606, 0.85], [1, 0xa8320c, 0.95]]);
-      s.add.image(p.x0, top, heat).setOrigin(0).setDisplaySize(w, H).setDepth(d + 0.05);
-    }
+    const heat = gradient(s, 'cellar-heat', [[0, 0x000000, 0], [0.42, 0x1e0603, 0.6], [0.78, 0x6a1606, 0.85], [1, 0xa8320c, 0.95]]);
+    s.add.image(p.x0, top, heat).setOrigin(0).setDisplaySize(w, H).setDepth(d + 0.05);
     const wall = gradient(s, 'cellar-wall', [[0, 0x000000, 0.85], [1, 0x000000, 0]], true);
     const ww = Math.min(26, w * 0.2);
     s.add.image(p.x0, top, wall).setOrigin(0).setDisplaySize(ww, H).setDepth(d + 0.1);
     s.add.image(p.x1, top, wall).setOrigin(0).setDisplaySize(ww, H).setFlipX(true).setDepth(d + 0.1).setX(p.x1 - ww);
+    this.cellarFire(p, top, bot, d);
+    g.setDepth(d);
+  }
+
+  // the fire down in it: its glow breathing, a few sparks climbing out
+  cellarFire(p, top, bot, d) {
+    const s = this.scene; const w = p.x1 - p.x0; const H = bot - top; const ww = Math.min(26, w * 0.2);
     const glow = s.add.image((p.x0 + p.x1) / 2, bot - 20, 'glow').setDisplaySize(w * 1.1, H * 0.9).setTint(VIL.cellarLip).setAlpha(0.5)
       .setBlendMode(Phaser.BlendModes.ADD).setDepth(d + 0.2);
     s.tweens.add({ targets: glow, alpha: 0.28, duration: 900 + (p.x0 % 5) * 120, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
@@ -797,7 +830,6 @@ export class TerrainView {
         duration: 1600 + ((i * 53) % 900), delay: (i * 410) % 1700, repeat: -1, ease: 'Quad.out',
       });
     }
-    g.setDepth(d);
   }
 
   // A veil of smoke over the backdrop behind a stretch of platforms (a level's `veils`: the
@@ -1448,10 +1480,11 @@ export class TerrainView {
     // the painted burning ridge over that beam, the full width, its tiles on the roof's back edge
     // and its smoke rising off it; over the gable ends' shadowed flanks, under their peaks
     // (ridge tiles at 0.72 of the strip's height, so they sit on the beam)
-    const RIDGE_H = 96;
+    // (low: glowing tiles and small licks; the tall fire is roofBlaze's tongues)
+    const RIDGE_H = 72;
     if (ridged) this.surface(v, 'ridgeFire', 'ridge_fire', x0 - 10, yTop0 - 9 - RIDGE_H * 0.72, w + 20, RIDGE_H, b.z0 - 0.42, 0);
     // and fire running along the ridge, the length of the roof (view/RoofFire.js): behind
-    // whoever stands on it, in front of the ridge beam (Nick, 2026-10-24)
+    // whoever stands on it, its foot behind the ridge's uneven tiles, so it has no ruled base
     if (bigRoof && this.village) this.roofBlaze(v, x0, x1, w, yTop0, b);
     if (!base && mat !== 'board' && !ridged) fade(top, x0 - 4, yTop0 - 22, w + 8, 22, 0x000000, 0, 0.7);
     top.fillStyle(0xff9a50, 0.14).fillRect(x0, yTop0, w, depth);
@@ -1504,8 +1537,8 @@ export class TerrainView {
   // fire running along a roof's ridge (view/RoofFire.js), its length (Nick, 2026-10-24),
   // and smoke rolling up off it
   roofBlaze(v, x0, x1, w, yTop0, b) {
-    if (v.fire === undefined) v.fire = roofFire(this.scene, x0 + 4, x1 - 4, yTop0 + 3, { height: 72, depth: b.z0 - 0.38, seed: Math.round(b.x0) });
-    placeRoofFire(v.fire, x0 + 4, yTop0 + 3, true);
+    if (v.fire === undefined) v.fire = roofFire(this.scene, x0 + 4, x1 - 4, yTop0 + 5, { height: 78, depth: b.z0 - 0.62, seed: Math.round(b.x0) });
+    placeRoofFire(v.fire, x0 + 4, yTop0 + 5, true);
     // and its smoke rolling up off it (view/SmokeColumn.js, the Longhall's: Nick, 2026-12-05,
     // "more of it through the areas with fire"), a little off the middle, wider roofs taller
     if (v.smoke === undefined) {
@@ -1608,6 +1641,15 @@ export class TerrainView {
           .setCrop(0, top ? 0 : cut, fw0.width, top ? cut : fw0.height - cut)
           .setDepth(top ? b.z0 - 0.44 : b.z1 + 0.56).setTint(tint).setVisible(true);
       }
+      // where the top reads as ground: its side edge is broken stone too, all the way back up
+      // the lane, not a ruled line where the painting stops (the lift shaft's steps)
+      if (floorTop) {
+        const H = yTop1 - yTop0 + 26;
+        const img = v.kit[side === 'L' ? 7 : 8] ??= s.add.image(0, 0, k(`end${side}`));
+        const sx = Math.min(fw, 46) / fw0.width;
+        img.setOrigin(side === 'L' ? 0.34 : 0.66, 0).setPosition(ex, yTop0 - 8).setScale(sx, H / fw0.height)
+          .setDepth(b.z0 - 0.43).setTint(0xb49a86).setVisible(true); // (warmed to the floor it edges)
+      }
       // rubble fallen at its foot (on the floor, not over a drop)
       if (!over && b.top > 20 && s.textures.exists(k('rubble'))) {
         const rb = v.kit[i + 2] ??= s.add.image(0, 0, k('rubble'));
@@ -1635,9 +1677,12 @@ export class TerrainView {
     const y0 = rimY - src.height * RIM * sy;
     const cut = Math.round((yTop1 - y0) / sy);
     v.kit ??= [];
+    // (no two the same: turned round, a little broader or narrower, hotter or sootier)
+    const id = Math.max(0, this.terrain.blocks.filter((q) => q.carry).indexOf(b));
+    const look = { flip: id % 2 === 1, wide: 1 + (wob(id, 3) - 0.5) * 0.12, tint: [0xffffff, 0xc9c2cc, 0xffe2c8, 0xb8b0b6][id % 4] };
     for (const [j, back] of [[0, true], [1, false]]) {
-      const img = v.kit[j] ??= s.add.image(0, 0, key).setOrigin(0.5, 0);
-      img.setPosition((x0 + x1) / 2, y0).setScale(sx, sy)
+      const img = v.kit[j] ??= s.add.image(0, 0, key).setOrigin(0.5, 0).setFlipX(look.flip).setTint(look.tint);
+      img.setPosition((x0 + x1) / 2, y0).setScale(sx * look.wide, sy)
         .setCrop(0, back ? 0 : cut, src.width, back ? cut : src.height - cut)
         .setDepth(back ? b.z0 - 0.44 : b.z1 + 0.56).setVisible(true);
     }

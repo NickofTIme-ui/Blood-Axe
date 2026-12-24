@@ -320,7 +320,7 @@ export class LevelAir {
     for (const l of this.stage.data?.lanterns ?? []) if (this.theme !== 'wood') add(l.x - 26, l.x + 26, l.z - Math.max(0, this.stage.terrain?.groundAt?.(l.x, l.z) ?? 0) - 60, 80, 0.5);
     P.heat = heat;
     const S = this.shock;
-    if (S && !paused) S.t += Math.min(50, this.scene.game.loop.delta || 16.7) / 260;
+    if (S && !paused) S.t += Math.min(50, (this.scene.viewDelta ?? this.scene.game.loop.delta) || 16.7) / 260;
     if (S && S.t >= 1) this.shock = null;
     P.shock = this.shock ? [(S.x - cam.x) / cam.width, (S.y - cam.y) / cam.height, 0.02 + 0.15 * S.t, S.k * (1 - S.t) ** 1.5] : null;
   }

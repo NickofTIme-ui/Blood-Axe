@@ -252,7 +252,7 @@ export class MineBackdrop {
 
   update(delta) {
     const t = this.scene.time.now / 16.7;
-    this.furnace?.update(Math.min(delta ?? this.scene.game.loop.delta, 100));
+    this.furnace?.update(Math.min(delta ?? (this.scene.viewDelta ?? this.scene.game.loop.delta), 100));
     for (const f of this.flickers) f.img.setAlpha(f.base + Math.sin(t * f.rate + f.base * 40) * f.amp + (Math.random() - 0.5) * f.amp * 0.3);
     const wv = this.scene.cameras.main.worldView;
     for (const d of this.drips) {

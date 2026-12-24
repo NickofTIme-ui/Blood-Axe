@@ -703,7 +703,7 @@ export class Ragdoll {
     this.zDepth = z;
     for (const p of [...this.parts, ...this.gearImgs]) {
       p.setAlpha(alpha);
-      if (burn && applyBurn && !tintFill) { p.clearTint(); applyBurn(p, burn); } else { if (p.burnPiped) { p.resetPipeline(); p.burnPiped = false; } if (tintFill) p.setTintFill(0xffffff); else p.clearTint(); }
+      if (burn && applyBurn && !tintFill) { p.clearTint(); applyBurn(p, burn); } else { if (p.burnPiped) { p.resetPipeline(); p.burnPiped = false; } if (tintFill) p.setTint(0xffc4ac); else p.clearTint(); }
     }
     this.chainG.setAlpha(alpha);
   }

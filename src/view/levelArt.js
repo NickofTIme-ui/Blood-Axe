@@ -2,6 +2,7 @@
 // draws it for a level's backdrop. Whatever isn't painted yet is simply absent: the
 // backdrops ask `has()` and draw their own stand-in instead.
 
+import { layFlat } from './floorDepth.js';
 import { SETTINGS } from '../config/settings.js';
 import { DEPTH } from './depths.js';
 import { LEVEL_ART, SPRITE_SHEETS } from '../data/levelArt.js';
@@ -307,8 +308,15 @@ export class PaintedLevel {
 
   // the street itself, from the back wall down past the bottom of the screen
   ground() {
-    const key = artKey(this.theme, 'ground');
-    const img = this.scene.textures.get(key).getSourceImage();
+    const raw = this.scene.textures.get(artKey(this.theme, 'ground')).getSourceImage();
+    const key = `${artKey(this.theme, 'ground')}-laid`; // (laid flat: view/floorDepth.js)
+    if (!this.scene.textures.exists(key)) {
+      const cv = document.createElement('canvas'); cv.width = raw.width; cv.height = raw.height;
+      cv.getContext('2d').drawImage(raw, 0, 0);
+      layFlat(cv, this.theme);
+      this.scene.textures.addCanvas(key, cv);
+    }
+    const img = raw;
     const top = SETTINGS.world.floorTop - 50;
     const h = SETTINGS.height - top + 40;
     const s = h / img.height;

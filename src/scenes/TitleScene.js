@@ -1,8 +1,8 @@
 // TitleScene.js — First thing on launch: THE OATHKEEPERS title screen with the title music.
 //
-// The screen is one picture (assets/ui/title-oathkeepers.jpg, built from art/title/): a
-// cartridge-box layout on a black grid, the logo top left and the painting framed on the
-// right. It fades up from black; the menu stacks down the left column under the logo.
+// Nick's painting fills the screen and moves (view/TitleBackdrop.js); the gold sword logo
+// stands top left, the same one the loading screen and the hero select wear, and the menu
+// stacks down the dark left side under it.
 // Up / down or left / right (keys, stick or D-pad) move between the buttons; Enter / J /
 // Space / (A) or a click chooses. M toggles the music.
 // Players see only the game. The developer modes (test mode, the Director's Cut builds)
@@ -15,6 +15,7 @@ import { CheatCode } from '../core/CheatCode.js';
 import { playMusic, toggleMute } from '../core/Music.js';
 import { playSfx } from '../core/Sfx.js';
 import { FONT, epicFill } from '../view/fonts.js';
+import { TitleBackdrop, titleLogo, LOGO_X } from '../view/TitleBackdrop.js';
 import { hostRoom, joinRoom, newCode } from '../net/Link.js';
 import { simVersion } from '../net/Version.js';
 import { STAGES } from '../data/stages.js';
@@ -38,9 +39,10 @@ export class TitleScene extends Phaser.Scene {
     this.add.rectangle(0, 0, W, H, 0x000000).setOrigin(0);
 
     if (this.textures.exists('cover')) {
-      const src = this.textures.get('cover').getSourceImage();
-      this.cover = this.add.image(0, 0, 'cover').setOrigin(0).setScale(W / src.width).setAlpha(0);
-      this.tweens.add({ targets: this.cover, alpha: 1, duration: 1200, ease: 'Sine.easeIn' });
+      this.cover = new TitleBackdrop(this).setAlpha(0);
+      this.tweens.add({ targets: this.cover.img, alpha: 1, duration: 1200, ease: 'Sine.easeIn' });
+      const logo = titleLogo(this, LOGO_X, 118, 282);
+      if (logo) this.tweens.add({ targets: logo.setAlpha(0), alpha: 1, delay: 500, duration: 1100, ease: 'Sine.easeOut' });
     } else {
       // no cover art (it failed to load): the name on black, so the game still starts
       const t = this.add.text(136, 110, 'THE\nOATHKEEPERS', { fontFamily: FONT.display, fontSize: '40px', align: 'center' })
@@ -53,7 +55,7 @@ export class TitleScene extends Phaser.Scene {
     this.events.once('shutdown', () => { if (this.lobby) { this.lobby.job?.cancel(); this.input.keyboard.off('keydown', this.lobby.onKey); this.lobby = null; } });
 
     // browsers keep sound off until the first key or click: say so until it's on
-    this.soundHint = this.add.text(131, H - 14, 'press any key or click for sound', {
+    this.soundHint = this.add.text(LOGO_X, H - 14, 'press any key or click for sound', {
       fontFamily: FONT.ui, fontSize: '11px', color: '#b8a890',
     }).setOrigin(0.5).setAlpha(0).setStroke('#000000', 3);
     if (this.sound.locked) this.tweens.add({ targets: this.soundHint, alpha: 0.75, delay: 2200, duration: 800 });
@@ -109,10 +111,9 @@ export class TitleScene extends Phaser.Scene {
     const resume = at && STAGES[at.level] ? at : null;
     const entries = []; // [x, y, label, width, act, options]
     if (page === 'main') {
-      // the left column under the logo (the cover's red rule is at y 236-246; the column
-      // is 262 wide). CONTINUE is the tall one and says where the save is on its second
+      // the left column under the logo. CONTINUE is the tall one and says where the save is on its second
       // line, so nothing sits on top of it; the rest are evenly spaced with room between.
-      const x = 131;
+      const x = LOGO_X;
       const bw = 226;
       const opts = { h: 32, size: 16 };
       const gap = 42;

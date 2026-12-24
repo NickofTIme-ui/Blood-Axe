@@ -2,26 +2,26 @@
 //
 //   0.0s  the world drops into slow motion; letterbox bars slide in, the picture darkens
 //         and a blood-red vignette closes in; a deep boom
-//   0.5s  the title fades up — carved capitals, glossy blood fill — and slowly pushes in
-//   1.0s  blood starts running from the bottoms of the letters: runs that swell into
-//         heavy drops, which let go and fall; an anamorphic light streak crosses it
+//   0.5s  the title fades up: roman capitals cut in dark iron, their edges still hot red,
+//         and slowly pushes in
+//   1.0s  a streak of light crosses it
 //   2.6s  the prompt fades in; ash keeps drifting up through it all
 //
-// Lives in the HUD scene (so the arena camera never moves it). The title is painted on a
-// canvas at full render resolution and repainted every frame as the blood runs.
+// Lives in the HUD scene (so the arena camera never moves it). The title is painted once, on
+// a canvas at full render resolution.
 
 import { SETTINGS } from '../config/settings.js';
 import { FONT } from './fonts.js';
 import { playSfx } from '../core/Sfx.js';
+import { says, usingPad } from '../core/device.js';
 
-const TITLE = 'YOU  DIED'; // (two spaces: the letter spacing swallows one)
+const TITLE = 'YOU DIED';
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export class DeathScreen {
   constructor(hud, arena) {
     this.hud = hud;
     this.arena = arena;
-    this.t0 = hud.time.now;
     const RS = this.RS = SETTINGS.renderScale ?? 1;
     const W = SETTINGS.width;
     const H = SETTINGS.height;
@@ -57,10 +57,11 @@ export class DeathScreen {
     hud.tweens.add({ targets: this.flare, alpha: { from: 0, to: 0.85 }, displayWidth: W * 1.3, delay: 1050, duration: 700, ease: 'Sine.easeOut', yoyo: true, hold: 150 });
 
     // prompt
-    this.prompt = hud.add.text(W / 2, H * 0.74, 'R  /  START   —   RISE AGAIN\nESC   —   CHOOSE ANOTHER', {
+    this.prompt = hud.add.text(W / 2, H * 0.72, '', {
       fontFamily: FONT.ui, fontSize: '15px', color: '#cdb391', fontStyle: 'normal', align: 'center', lineSpacing: 8,
     }).setOrigin(0.5).setAlpha(0).setDepth(D + 3);
     this.prompt.setLetterSpacing?.(3);
+    this.sayPrompt();
     this.prompt.setShadow(0, 2, '#000000', 6, true, true);
     hud.tweens.add({ targets: this.prompt, alpha: 0.9, delay: 2600, duration: 1400 });
 
@@ -69,161 +70,52 @@ export class DeathScreen {
     this.ashG = hud.add.graphics().setDepth(D + 2);
   }
 
-  // ------------------------------------------------------------ title + blood
+  // (the button of whatever is in the player's hands: config/controls.js restart, menu)
+  sayPrompt() {
+    this.padShown = usingPad();
+    this.prompt.setText(`${says('R', 'Y')}   —   RISE AGAIN\n${says('ESC', 'VIEW')}   —   CHOOSE ANOTHER`);
+  }
+
+  // ------------------------------------------------------------ title
 
   buildTitle(W) {
     const RS = this.RS;
-    const size = Math.round(104 * RS);
+    const size = Math.round(96 * RS);
     const cw = Math.round(W * RS);
-    const ch = Math.round(size * 2.9);
-    this.size = size;
-    this.textMid = Math.round(size * 0.62);
+    const ch = Math.round(size * 1.7);
+    this.textMid = Math.round(size * 0.78);
+    const base = Math.round(size * 1.12);
+    const layer = () => {
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      const x = c.getContext('2d');
+      x.font = `700 ${size}px ${FONT.carved}`;
+      if ('letterSpacing' in x) x.letterSpacing = `${Math.round(size * 0.13)}px`;
+      x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round';
+      return [c, x];
+    };
+    const mid = cw / 2 + size * 0.065; // (the last letter's spacing hangs off the end)
+    // the face: dark iron gone red, lit from above
+    const [face, f] = layer();
+    const fill = f.createLinearGradient(0, base - size * 0.74, 0, base);
+    fill.addColorStop(0, '#c8372c'); fill.addColorStop(0.42, '#8a1218'); fill.addColorStop(0.5, '#6a0a12'); fill.addColorStop(1, '#2c0408');
+    f.fillStyle = fill; f.fillText(TITLE, mid, base);
+    // the cut: a lit edge along the top left of every stroke, a dark one along the foot
+    const edge = (dx, dy, color) => {
+      const [c, x] = layer();
+      x.fillStyle = color; x.fillText(TITLE, mid, base);
+      x.globalCompositeOperation = 'destination-out'; x.fillText(TITLE, mid + dx, base + dy);
+      f.globalCompositeOperation = 'source-atop'; f.drawImage(c, 0, 0); f.globalCompositeOperation = 'source-over';
+    };
+    const px = Math.max(1, RS * 1.1);
+    edge(px, px * 1.2, 'rgba(255,186,150,0.85)');
+    edge(-px, -px * 1.2, 'rgba(12,0,2,0.8)');
 
-    // the letters alone (used for the drip origins and to paint the title)
-    const letters = document.createElement('canvas');
-    letters.width = cw; letters.height = ch;
-    const lx = letters.getContext('2d', { willReadFrequently: true });
-    lx.font = `${size}px ${FONT.display}`;
-    if ('letterSpacing' in lx) lx.letterSpacing = `${Math.round(size * 0.07)}px`;
-    lx.textAlign = 'center';
-    lx.textBaseline = 'alphabetic';
-    const base = Math.round(size * 0.98);
-    const cx = cw / 2;
-
-    // glossy blood fill: bright wet crimson at the top down to near-black
-    const fill = lx.createLinearGradient(0, base - size * 0.8, 0, base + size * 0.08);
-    fill.addColorStop(0, '#ff6a50');
-    fill.addColorStop(0.18, '#e0141a');
-    fill.addColorStop(0.55, '#8e0010');
-    fill.addColorStop(1, '#2a0003');
-    lx.lineJoin = 'round';
-    lx.strokeStyle = '#0d0000';
-    lx.lineWidth = size * 0.085;          // dark outer edge
-    lx.strokeText(TITLE, cx, base);
-    lx.strokeStyle = fill;
-    lx.lineWidth = size * 0.04;           // the face is slender: thicken it in its own blood
-    lx.strokeText(TITLE, cx, base);
-    lx.fillStyle = fill;
-    lx.fillText(TITLE, cx, base);
-    // bevel: a hard wet highlight on the upper edges, painted only onto the letters
-    lx.globalCompositeOperation = 'source-atop';
-    const hi = lx.createLinearGradient(0, base - size * 0.8, 0, base - size * 0.45);
-    hi.addColorStop(0, 'rgba(255,220,200,0.55)');
-    hi.addColorStop(1, 'rgba(255,220,200,0)');
-    lx.fillStyle = hi;
-    lx.fillRect(0, 0, cw, base - size * 0.4);
-    // grit: dark pitting in the metal-like surface
-    for (let i = 0; i < 2600; i++) {
-      lx.fillStyle = `rgba(20,0,0,${rand(0.08, 0.3)})`;
-      lx.fillRect(rand(cx - size * 3.4, cx + size * 3.4), rand(base - size * 0.85, base + 4), rand(1, 3), rand(1, 3));
-    }
-    lx.globalCompositeOperation = 'source-over';
-    this.letters = letters;
-
-    // where blood runs from: bottom edges of the letters (opaque pixel over empty)
-    const a = lx.getImageData(0, 0, cw, ch).data;
-    const edges = [];
-    for (let x = 2; x < cw - 2; x += 2) {
-      for (let y = Math.round(base - size * 0.9); y < base + 8; y++) {
-        if (a[(y * cw + x) * 4 + 3] > 160 && a[((y + 2) * cw + x) * 4 + 3] < 30) edges.push({ x, y });
-      }
-    }
-    edges.sort(() => Math.random() - 0.5);
-    this.drips = [];
-    for (const e of edges) {
-      if (this.drips.length >= 44) break;
-      if (this.drips.some((d) => Math.abs(d.x - e.x) < 9 * RS)) continue;
-      const heavy = e.y > base - 6 && Math.random() < 0.6; // the letters' feet run the most
-      this.drips.push({
-        x: e.x, y0: e.y, len: 0,
-        max: heavy ? rand(size * 0.5, size * 1.75) : rand(size * 0.08, size * 0.6),
-        w: rand(3, heavy ? 9 : 6) * RS * 0.6,
-        speed: rand(0.6, 1.6) * RS * 0.55,
-        start: rand(0, 1.8),       // seconds after the blood starts
-        wob: rand(0, 6.28),
-        bulb: 0,
-      });
-    }
-    this.drops = [];
-
-    this.canvas = document.createElement('canvas');
-    this.canvas.width = cw; this.canvas.height = ch;
+    const [out, c] = layer();
+    c.shadowColor = 'rgba(170,16,12,0.55)'; c.shadowBlur = 26 * RS; c.drawImage(face, 0, 0); // a low red glow
+    c.shadowColor = 'rgba(0,0,0,0.95)'; c.shadowBlur = 7 * RS; c.shadowOffsetY = 4 * RS; c.drawImage(face, 0, 0);
+    this.canvas = out;
     this.titleKey = `youDied-${Date.now()}`;
-    this.tex = this.hud.textures.addCanvas(this.titleKey, this.canvas);
-    this.paint(0);
-  }
-
-  paint(sec) {
-    const c = this.canvas.getContext('2d');
-    const RS = this.RS;
-    c.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    // soft dark halo behind the letters so they sit in the picture
-    c.save();
-    c.shadowColor = 'rgba(0,0,0,0.95)';
-    c.shadowBlur = 28 * RS;
-    c.shadowOffsetY = 6 * RS;
-    c.drawImage(this.letters, 0, 0);
-    c.restore();
-
-    const bleed = sec - 0.9; // blood starts after the title has come up
-    for (const d of this.drips) {
-      const t = bleed - d.start;
-      if (t <= 0) continue;
-      // fast at first, then a slow ooze as it runs out
-      const left = Math.max(0, 1 - d.len / d.max);
-      d.len += d.speed * (0.15 + 0.85 * left ** 1.5);
-      d.bulb = Math.min(1, d.bulb + 0.02);
-      // a swollen drop at the tip lets go now and then, and the run keeps feeding it
-      if (d.len > d.max * 0.92 && Math.random() < 0.006) {
-        this.drops.push({ x: d.x, y: d.y0 + d.len, vy: 0.5 * RS, r: d.w * 0.95 });
-        d.len *= rand(0.78, 0.9);
-        d.bulb = 0.3;
-      }
-      this.drawDrip(c, d);
-    }
-    for (const p of this.drops) {
-      p.vy += 0.32 * RS;
-      p.y += p.vy;
-      c.fillStyle = '#7a0008';
-      c.beginPath();
-      c.ellipse(p.x, p.y, p.r * 0.8, p.r * 1.35, 0, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = 'rgba(255,140,120,0.35)';
-      c.fillRect(p.x - p.r * 0.35, p.y - p.r * 0.7, Math.max(1, p.r * 0.25), p.r * 0.6);
-    }
-    this.drops = this.drops.filter((p) => p.y < this.canvas.height + 20);
-    this.tex.refresh();
-  }
-
-  drawDrip(c, d) {
-    const x = d.x + Math.sin(d.wob + d.len * 0.02) * 0.6;
-    const top = d.y0 - 3;
-    const tip = d.y0 + d.len;
-    const w = d.w;
-    const g = c.createLinearGradient(x - w, 0, x + w, 0);
-    g.addColorStop(0, '#3a0004');
-    g.addColorStop(0.35, '#9a0612');
-    g.addColorStop(0.6, '#7a0008');
-    g.addColorStop(1, '#2a0003');
-    c.fillStyle = g;
-    // the run: wider where it leaves the letter, narrowing, then the swollen drop
-    c.beginPath();
-    c.moveTo(x - w * 0.9, top);
-    c.quadraticCurveTo(x - w * 0.55, top + (tip - top) * 0.25, x - w * 0.42, tip - w * 0.4);
-    c.lineTo(x + w * 0.42, tip - w * 0.4);
-    c.quadraticCurveTo(x + w * 0.55, top + (tip - top) * 0.25, x + w * 0.9, top);
-    c.closePath();
-    c.fill();
-    const r = w * (0.55 + 0.45 * d.bulb);
-    c.beginPath();
-    c.ellipse(x, tip, r, r * 1.15, 0, 0, Math.PI * 2);
-    c.fill();
-    // wet highlight down the run and on the drop
-    c.fillStyle = 'rgba(255,150,130,0.32)';
-    c.fillRect(x - w * 0.3, top + 2, Math.max(1, w * 0.18), Math.max(0, tip - top - w));
-    c.beginPath();
-    c.arc(x - r * 0.35, tip - r * 0.35, Math.max(1, r * 0.22), 0, Math.PI * 2);
-    c.fill();
+    this.hud.textures.addCanvas(this.titleKey, out);
   }
 
   // ------------------------------------------------------------ textures
@@ -267,8 +159,7 @@ export class DeathScreen {
   // ------------------------------------------------------------ per frame
 
   update() {
-    const sec = (this.hud.time.now - this.t0) / 1000;
-    this.paint(sec);
+    if (this.padShown !== usingPad()) this.sayPrompt();
 
     // ash (grey) and embers (glowing), rising slowly through the dark
     const W = SETTINGS.width;

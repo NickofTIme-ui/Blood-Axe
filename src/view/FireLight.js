@@ -9,6 +9,7 @@
 // Light sources: the stage's fire hazards (brighter while they burst), its lanterns, and
 // the big fires painted on its backdrop (`firelight` in the stage data).
 
+import { edgeLit } from './HitFlash.js';
 import { LANTERN_LOOKS } from '../data/lanternPosts.js';
 
 const WARM = 0xff8a3a;
@@ -76,15 +77,21 @@ export class FireLight {
       const { v: light, dir } = this.lightAt(f.x, f.z, f.h);
       if (light < 0.02) { g?.setVisible(false); continue; }
       if (!g) {
-        g = this.scene.add.image(0, 0, s.texture.key, s.frame.name).setBlendMode(Phaser.BlendModes.ADD).setTintFill(this.color);
+        g = this.scene.add.image(0, 0, s.texture.key, s.frame.name).setBlendMode(Phaser.BlendModes.ADD);
+        // (a rim along the side of him that faces the fire, and only a breath of it over the
+        // rest: the whole man used to be washed one flat red, and Rurik's armour went with it)
+        g.lit = edgeLit(this.scene, g);
+        if (g.lit) g.look = { body: 0.16, edge: 1, color: [16, 8, 0].map((q) => ((this.color >> q) & 255) / 255), dir: [0, 0] };
+        else g.setTintFill(this.color);
         this.glows.set(v, g);
       }
       const flicker = 0.85 + 0.15 * Math.sin(this.t * 0.23 + f.x * 0.01) * Math.sin(this.t * 0.11);
       g.setTexture(s.texture.key, s.frame.name).setVisible(true)
         .setOrigin(s.originX, s.originY).setFlip(s.flipX, s.flipY)
         .setScale(s.scaleX, s.scaleY).setRotation(s.rotation)
-        .setPosition(s.x - dir * 2, s.y).setDepth(s.depth + 0.001)
-        .setAlpha(Math.min(0.3, light * 0.3) * flicker * s.alpha);
+        .setPosition(s.x - (g.lit ? 0 : dir * 2), s.y).setDepth(s.depth + 0.001)
+        .setAlpha((g.lit ? Math.min(0.95, light * 1.1) : Math.min(0.3, light * 0.3)) * flicker * s.alpha);
+      if (g.lit) { g.look.dir[0] = -dir * 1.1; g.look.dir[1] = -0.45; }
     }
     for (const [v, g] of this.glows) if (!seen.has(v)) { g.destroy(); this.glows.delete(v); }
   }
