@@ -711,6 +711,9 @@ function paintedPiece(scene,type,size,variant){
 }
 export function pieceTex(scene, type, variant, skin = '#b06a48') {
   variant %= pieceVariants(type);
+  // (the painted pieces have their own flesh: one picture serves every skin. Keyed by skin they
+  // were cut out again on the first kill of each kind of man, a freeze of its own: 2026-12-24)
+  if (atlasCell(scene, type, variant)) skin = '#b06a48';
   const key = `piece-${type}-${variant}-${skin}`;
   if (cache.has(key)) return cache.get(key);
   const R = rng((variant + 1) * 6151 + type.length * 97);

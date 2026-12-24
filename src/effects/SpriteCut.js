@@ -441,6 +441,8 @@ export class SpriteCuts {
     for (let i = 0; i < 4; i++) {
       const cells = this.tear(frame, 6, { rough: 1.5, torn: 2.2, soot: false, crumble: 0.15, dim: 0.72 });
       for (const c of cells ?? []) this.scene.textures.remove(c.key);
+      const two = this.bake(frame, { ax: frame.cutWidth / 2 }, frame.cutHeight / 2, 0.1, 'waist', frame.cutWidth / 3);
+      if (two) for (const k of [two.upper, two.lower]) this.scene.textures.remove(k);
     }
   }
 

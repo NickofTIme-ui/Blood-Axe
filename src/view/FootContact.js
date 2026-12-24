@@ -34,6 +34,7 @@ const feetCache = new Map();
 // first step, 2026-12-24.)
 let budget = 0;
 const BUDGET = 1;
+const WARM_MS = 500;
 const waiting = [];
 const asked = new Set();
 export function warmPoses(key, names) {
@@ -247,18 +248,19 @@ export class FootContact {
     readWaiting(this.scene);
   }
 
-  // The standing, walking and fighting poses of every kind of foe this level sends, asked for
-  // before any of them is on screen.
+  // The standing, walking and fighting poses of every kind of foe this level sends, read while
+  // the level is still loading (WARM_MS at most; any left over follow one a tick).
   warm() {
     const T = this.scene.textures;
     const kinds = new Set();
     JSON.stringify(this.scene.stageData ?? {}, (k, v) => { if ((k === 'type' || k === 'look') && typeof v === 'string') kinds.add(v); return v; });
     for (const kind of kinds) {
-      for (const [strip, n] of [['walk', 8], ['react', 3], ['atk1', 5], ['atk2', 5], ['heavy', 6]]) {
+      for (const [strip, n] of [['walk', 8], ['walkU', 8], ['walkD', 8], ['react', 3], ['atk1', 5], ['atk2', 5], ['heavy', 6]]) {
         const key = `enemy-${kind}-${strip}`;
         if (T.exists(key)) warmPoses(key, Array.from({ length: n }, (_, i) => `f${i}`).filter((f) => T.get(key).has(f)));
       }
     }
+    for (const until = performance.now() + WARM_MS; waiting.length && performance.now() < until;) { budget = 1; readWaiting(this.scene); }
   }
 
   person(m, tick) {
