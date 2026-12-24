@@ -12,8 +12,9 @@ branch, or ChatGPT's work gets lost.
   at the cut; SpriteCut.goDown/stepLain do the swap over 9 frames and slide the halves apart). Weapons stay whole with
   the half whose hand held them; the guts hang from the wound at floor level. A new lying pose painted head-RIGHT must be
   listed in LIES_HEAD_RIGHT (data/ragdollGear.js), which also replaces the ragdoll's old thickness guess (it had the
-  penitent, arbalest, one-armed grunt and stalker back to front). The headsman's react pose 5 isn't lying down, so he
-  keeps the old slump until he has one. Test: tests/lying-half-test.js.
+  penitent, arbalest, one-armed grunt and stalker back to front). The headsman's react pose 5 was a standing
+  pose (he died on his feet): ChatGPT painted him a proper one (art/headsman-lying/source.png, fitted by fit.py). His
+  pose 4 (knocked through the air) is still a crouch. Test: tests/lying-half-test.js.
 - 24 December 2026 (cloud, thread "Plant characters' feet on the ground"). Nick: "how can we make the feet feel
   planted in the grounds of the game", then "go on all". view/footPrint.js finds each pose's boots from its pixels;
   view/FootContact.js (tuning in FEET) puts a dark spot under each planted boot, nudges a walk/idle pose's sole onto the
