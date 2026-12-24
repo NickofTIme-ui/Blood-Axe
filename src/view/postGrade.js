@@ -6,6 +6,8 @@
 //     Kept SUBTLE on purpose: a strong red filter was tried before and Nick rejected it.
 //   * a contrast-adaptive sharpen and a hair of grain (Nick, 2026-12-22): softer art reads
 //     crisper, and smoke and fog don't band
+//   * the air wavering over fires, and a small ripple out from a heavy blow (Nick, 2026-12-22;
+//     view/LevelAir.js says where: `heat` and `shock` on the pass)
 //   * a soft vignette that settles the eye on the middle of the lane
 // Arena camera only (the HUD, title and cutaway scenes are untouched). WebGL only; on the
 // canvas renderer nothing changes. ?nofx in the address turns it off (to compare).
@@ -31,7 +33,36 @@ uniform vec3 uGain;
 uniform vec3 uLift;
 uniform float uVig;
 uniform float uSharp;    // sharpening, 0 = none
+uniform vec4 uHeat[4];   // fires: middle x, foot y, half width, height, in shares of the screen (y down)
+uniform vec4 uHeatK;     // how hard each one wavers
+uniform vec4 uShock;     // a blow's ripple: x, y, radius, strength (0 = none)
+uniform vec2 uAspect;    // screen width over height, and time
 varying vec2 outTexCoord;
+
+// where the picture is really read from at this pixel, once the hot air has bent it
+vec2 bend(vec2 uv) {
+  vec2 p = vec2(uv.x, 1.0 - uv.y);
+  float hot = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec4 h = uHeat[i];
+    float up = (h.y - p.y) / max(h.w, 0.001);
+    float side = 1.0 - smoothstep(0.25, 1.0, abs(p.x - h.x) / max(h.z, 0.001));
+    hot = max(hot, uHeatK[i] * side * smoothstep(0.0, 0.12, up) * (1.0 - smoothstep(0.35, 1.0, up)));
+  }
+  vec2 off = vec2(0.0);
+  if (hot > 0.0) {
+    off.x = (sin(p.y * 95.0 + uAspect.y * 5.1) + 0.6 * sin(p.y * 173.0 + uAspect.y * 7.7 + p.x * 40.0)) * 0.00075 * hot;
+    off.y = sin(p.x * 120.0 + p.y * 60.0 + uAspect.y * 6.3) * 0.0008 * hot;
+  }
+  if (uShock.w > 0.0) {
+    vec2 d = (p - uShock.xy) * vec2(uAspect.x, 1.0);
+    float r = length(d);
+    float ring = (r - uShock.z) / 0.028;
+    d = d / max(r, 0.0001) * exp(-ring * ring) * uShock.w * 0.0075;
+    off -= vec2(d.x / uAspect.x, -d.y);
+  }
+  return clamp(uv + off, 0.0, 1.0);
+}
 
 vec3 bright(vec2 uv) {
   vec3 c = texture2D(uMainSampler, uv).rgb;
@@ -40,7 +71,7 @@ vec3 bright(vec2 uv) {
 }
 
 void main() {
-  vec2 uv = outTexCoord;
+  vec2 uv = bend(outTexCoord);
   vec4 src = texture2D(uMainSampler, uv);
   vec3 c = src.rgb;
   // sharpen: each pixel pushed away from its four neighbours, most where the detail is soft
@@ -69,7 +100,7 @@ void main() {
   c = (c - 0.5) * uContrast + 0.5;
   c = c * uGain + uLift * (1.0 - c);
   // vignette (wider than tall, like the screen)
-  vec2 q = (uv - 0.5) * vec2(1.0, 0.8);
+  vec2 q = (outTexCoord - 0.5) * vec2(1.0, 0.8);
   c *= 1.0 - uVig * smoothstep(0.32, 0.72, length(q));
   // a grain finer than one step of colour, so smoke and fog fade without bands
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
@@ -97,13 +128,17 @@ let PipeClass = null;
 function pipelineClass() {
   if (PipeClass) return PipeClass;
   PipeClass = class OathGrade extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline {
-    constructor(game) { super({ game, name: PIPE, fragShader: FRAG }); this.grade = GRADES.default; this.sharp = SHARPEN; }
+    constructor(game) { super({ game, name: PIPE, fragShader: FRAG }); this.grade = GRADES.default; this.sharp = SHARPEN; this.heat = []; this.shock = null; this.heatAt = new Float32Array(16); }
     onPreRender() {
       const G = this.grade; const rs = SETTINGS.renderScale ?? 2;
       this.set2f('uPx', rs / 2 / this.renderer.width, rs / 2 / this.renderer.height);
       this.set1f('uBloom', G.bloom); this.set1f('uThresh', G.thresh);
       this.set1f('uSat', G.sat); this.set1f('uContrast', G.contrast);
       this.set3f('uGain', ...G.gain); this.set3f('uLift', ...G.lift); this.set1f('uVig', G.vig); this.set1f('uSharp', this.sharp);
+      const k = [0, 0, 0, 0]; const at = this.heatAt.fill(0);
+      this.heat.forEach((h, i) => { if (i < 4) { at.set(h.slice(0, 4), i * 4); k[i] = h[4]; } });
+      this.set4fv('uHeat', at); this.set4f('uHeatK', ...k); this.set4f('uShock', ...(this.shock ?? [0, 0, 0, 0]));
+      this.set2f('uAspect', this.renderer.width / this.renderer.height, ((this.game.loop?.time ?? 0) / 1000) % 600);
     }
   };
   return PipeClass;

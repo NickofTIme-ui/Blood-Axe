@@ -110,6 +110,7 @@ export class GroundCopies {
     this.enabled = r.type === Phaser.WEBGL && !new URLSearchParams(location.search).has('noground');
     this.casts = new Map(); // sprite -> { root, img, lean, k, a }
     this.surfaces = [];
+    this.inWater = new Set(); // (the fighters standing in water this frame)
     if (!this.enabled) return;
     try { if (!r.pipelines.has(PIPE)) r.pipelines.add(PIPE, swayPipeline(scene.sys.game)); this.sway = true; } catch (err) { console.warn('[GroundCopies] sway unavailable', err); }
     if (WET[theme]) this.addSurface(null, WET[theme], DEPTH.shadows - 2);
@@ -143,7 +144,7 @@ export class GroundCopies {
     const a = this.scene;
     for (const v of a.views?.values() ?? []) {
       const s = v.sprite ?? v.img; const f = v.fighter ?? v.f;
-      if (s?.frame && f && f.state !== 'dead') yield { s, x: f.x, z: f.z, h: f.h ?? 0, floor: f.floor ?? 0 };
+      if (s?.frame && f && f.state !== 'dead') yield { s, f, x: f.x, z: f.z, h: f.h ?? 0, floor: f.floor ?? 0 };
     }
     for (const c of a.npcView?.companions ?? []) {
       if (c.mode === 'ally') continue; // (already one of the fighters)
@@ -160,6 +161,7 @@ export class GroundCopies {
     if (!this.enabled) return;
     const cam = this.scene.cameras.main.worldView;
     const seen = new Set();
+    this.inWater.clear();
     for (const S of this.surfaces) S.used = 0;
     for (const m of this.men()) {
       const { s } = m;
@@ -168,6 +170,7 @@ export class GroundCopies {
       if (s.x + half + 120 < cam.left || s.x - half - 120 > cam.right) continue;
       seen.add(s);
       const wet = this.reflect(m, half);
+      if (wet && m.f) this.inWater.add(m.f);
       this.cast(m, wet);
     }
     for (const S of this.surfaces) for (let i = S.used; i < S.pool.length; i++) S.pool[i].setVisible(false);

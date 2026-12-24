@@ -80,7 +80,7 @@ function build(scene, sheet, ref, gearId) {
   const lift = pts.map((p) => Math.max(2, sheet.ay - p.y));
   const key = `rag-${id}`;
   if (scene.textures.exists(key)) scene.textures.remove(key);
-  scene.textures.addCanvas(key, c).setFilter(Phaser.Textures.FilterMode.NEAREST);
+  scene.textures.addCanvas(key, c).setFilter(Phaser.Textures.FilterMode.LINEAR);
   // four bands across the body: head, torso, thighs, shins
   const bands = [];
   for (let s = 0; s < 4; s++) {
@@ -113,7 +113,7 @@ function cutGear(scene, ctx, c, g, id) {
     x.beginPath(); shape(x); x.clip();
     x.drawImage(c, 0, 0);
     if (scene.textures.exists(key)) scene.textures.remove(key);
-    scene.textures.addCanvas(key, wc).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    scene.textures.addCanvas(key, wc).setFilter(Phaser.Textures.FilterMode.LINEAR);
     ctx.save();
     ctx.globalCompositeOperation = 'destination-out';
     ctx.beginPath(); shape(ctx); ctx.fill();

@@ -57,6 +57,8 @@ export class FlexibleCut {
       return{img,outline,rest:Math.atan2((b.y-a.y)*this.sy,(b.x-a.x)*this.sx)};
     });
     this.chain.contacts=(points,pass)=>this.contact(points,pass);
+    this.chain.shape=(points)=>this.outline(points); // (it lies down by its whole drawn outline: effects/FleshChain.js standing)
+    this.chain.ends=(points)=>this.ends(points);
     this.chain.skid=true;this.chain.bounce=this.bands.length>2?.24:.3; // (a big piece lands heavier)
     piece.img.setVisible(false);this.draw();
   }
@@ -89,15 +91,34 @@ export class FlexibleCut {
     });
     return hit;
   }
-  point(q){
+  // The drawn outline as it lies now (or would lie, given other joint points), in world
+  // points.
+  outline(points=this.chain.points){
+    const out=[];
+    this.bands.forEach((band,i)=>{
+      const a=points[i],b=points[i+1],source=this.source[i];
+      const rot=Math.atan2(b.y-a.y,b.x-a.x)-band.rest,c=Math.cos(rot),s=Math.sin(rot);
+      for(const q of band.outline){const x=(q.x-source.x)*this.sx,y=(q.y-source.y)*this.sy;out.push({x:a.x+x*c-y*s,y:a.y+x*s+y*c});}
+    });
+    return out;
+  }
+  // The two ends of the piece as it lies now: the middle of its cut, and the point of it
+  // furthest from the cut (his head, his feet). Lying flat, both are down by the floor.
+  ends(points=this.chain.points){
+    const p=this.piece,cut=this.worldPoint(p.bandOff?.x??0,p.bandOff?.y??0,points);
+    let far=cut,best=-1;
+    for(const q of this.outline(points)){const d=(q.x-cut.x)**2+(q.y-cut.y)**2;if(d>best){best=d;far=q;}}
+    return[cut,far];
+  }
+  point(q,points=this.chain.points){
     const axis=this.lying?'x':'y',v=q[axis];let index=0;
     while(index<this.source.length-2&&v>this.source[index+1][axis])index++;
-    const a=this.source[index],b=this.source[index+1],pa=this.chain.points[index],pb=this.chain.points[index+1];
+    const a=this.source[index],b=this.source[index+1],pa=points[index],pb=points[index+1];
     const rest=Math.atan2((b.y-a.y)*this.sy,(b.x-a.x)*this.sx),rot=Math.atan2(pb.y-pa.y,pb.x-pa.x)-rest;
     const x=(q.x-a.x)*this.sx,y=(q.y-a.y)*this.sy,c=Math.cos(rot),s=Math.sin(rot);
     return{x:pa.x+x*c-y*s,y:pa.y+x*s+y*c};
   }
-  worldPoint(x,y){return this.point({x:this.pivot.x+x/this.sx,y:this.pivot.y+y/this.sy});}
+  worldPoint(x,y,points){return this.point({x:this.pivot.x+x/this.sx,y:this.pivot.y+y/this.sy},points);}
   step(){
     const p=this.piece,scene=this.scene;
     this.impact=0;

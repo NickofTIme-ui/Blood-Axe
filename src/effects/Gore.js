@@ -555,6 +555,7 @@ export class Gore {
 
   splat(x, z, size, alpha = 0.85) {
     if (this.level === 0) return;
+    this.onStain?.(x, z, size * 36); // (where the blood lies, for the boots that walk through it: view/FootContact.js)
     if(this.bloodArt) {
       this.stamp.setTexture('blood-ink-sheet',`ink-${Math.random()<.5?2:3}`)
         .setTint(0xffffff).setDisplaySize(size*rand(28,44),size*rand(12,20))

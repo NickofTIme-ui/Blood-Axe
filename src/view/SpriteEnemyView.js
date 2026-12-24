@@ -22,6 +22,7 @@ import { EXECUTION_HEAD } from '../data/ragdollGear.js';
 import { hangSprite } from './SnareHang.js';
 import { Heading, headingAnim } from './Heading.js';
 import { applyBurn, unBurn } from '../effects/Burn.js';
+import { walkStride, posesFor } from './FootContact.js';
 
 // how much bigger the painted lying pose is drawn than the rest of his strips
 const LYING_GROW = 1.15;
@@ -295,9 +296,24 @@ export class SpriteEnemyView {
       this.walkIdx = ((Math.floor(this.walkT) % n) + n) % n;
       return a.frames[this.walkIdx];
     }
+    const back = f.vx * f.facing < -5 ? -1 : 1;
+    // the feet planted (Nick 2026-12-23): the cycle played over the ground he really covers,
+    // one full cycle per stride his painted legs take (view/FootContact.js), so a boot on the
+    // ground stays on its spot while he moves over it. (Measured on his side walk; the back
+    // and front views take the same steps.)
+    // (a terrified run: both feet are off the ground between strides, so it covers more ground
+    // than the boots measured apart on it)
+    const stride = (walkStride(this.scene, this.A.walk ?? a, (strip) => `${this.sheet.key}-${strip}`) ?? 0) * (this.A === this.sheet.anims ? 1 : 1.4);
+    const last = this.walkFrom; this.walkFrom = { x: f.x, z: f.z };
+    if (stride && last && steps > 0) {
+      const dist = Math.hypot(f.x - last.x, (f.z - last.z) * (f.stats.walkSpeed / (f.stats.depthSpeed || f.stats.walkSpeed)));
+      const k = depthScale(f.z) / this.res * (f.stats?.size ?? 1);
+      if (dist < 40) this.walkT = (this.walkT ?? 0) + posesFor(dist, n, stride, k) * back;
+      this.walkIdx = ((Math.floor(this.walkT ?? 0) % n) + n) % n;
+      return a.frames[this.walkIdx];
+    }
     const speed = Math.hypot(f.vx, f.vz) / Math.max(1, f.stats.walkSpeed);
     this.walkRate = lerp(this.walkRate ?? 0.6, Math.max(0.35, Math.min(1.15, speed)), 0.12);
-    const back = f.vx * f.facing < -5 ? -1 : 1;
     this.walkT = (this.walkT ?? 0) + steps * (a.fps / 60) * this.walkRate * back;
     this.walkIdx = ((Math.floor(this.walkT) % n) + n) % n;
     return a.frames[this.walkIdx];
