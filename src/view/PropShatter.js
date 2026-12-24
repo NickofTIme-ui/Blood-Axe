@@ -164,6 +164,15 @@ export class PropShatter {
     return res;
   }
 
+  // Cut every kind of prop the level has while it loads, so the first crate smashed doesn't
+  // stop the frame to do it (19 ms, 2026-12-24).
+  warm() {
+    for (const pr of this.view.stage.props ?? []) {
+      const S = SHATTER[pr.kind], img = this.view.propSprites.get(pr.id)?.img;
+      if (S?.pieces && img?.active && img.texture) this.cut(img.texture.key, S.pieces, S.stretch, img.displayHeight);
+    }
+  }
+
   // ------------------------------------------------------------ smashing
 
   // The prop's picture (img: as it stood) bursts into pieces flying `dir`, `power` hard.

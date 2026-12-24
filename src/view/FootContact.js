@@ -34,7 +34,7 @@ const feetCache = new Map();
 // first step, 2026-12-24.)
 let budget = 0;
 const BUDGET = 1;
-const WARM_MS = 500;
+const WARM_MS = 900;
 const waiting = [];
 const asked = new Set();
 export function warmPoses(key, names) {
@@ -255,7 +255,9 @@ export class FootContact {
   warm() {
     const T = this.scene.textures;
     const kinds = new Set();
-    JSON.stringify(this.scene.stageData ?? {}, (k, v) => { if ((k === 'type' || k === 'look') && typeof v === 'string') kinds.add(v); return v; });
+    // (a wave names its men many ways: any word in the level that has a walk drawn is one of them)
+    const word = (w) => { if (typeof w === 'string' && w.length < 24 && T.exists(`enemy-${w}-walk`)) kinds.add(w); };
+    JSON.stringify(this.scene.stageData ?? {}, (k, v) => { word(k); word(v); return v; });
     for (const kind of kinds) {
       for (const [strip, n] of [['walk', 8], ['walkU', 8], ['walkD', 8], ['react', 3], ['atk1', 5], ['atk2', 5], ['heavy', 6]]) {
         const key = `enemy-${kind}-${strip}`;
