@@ -722,8 +722,8 @@ export const STAGE_GATES = {
   // and gibbet lamps
   "decor": [
     { "kind": "rack", "x": 5205, "z": 286, "w": 200 },
-    { "kind": "banner", "x": 5660, "z": 284, "w": 120, "foot": 0.35 },
-    { "kind": "tent", "x": 6185, "z": 288, "w": 270 }
+    { "kind": "banner", "x": 5670, "z": 284, "w": 165, "foot": 0.35 },
+    { "kind": "tent", "x": 6215, "z": 286, "w": 350 }
   ],
   "lanternPosts": [
     { "look": "gatesStandard", "x": 800, "z": 300 },
