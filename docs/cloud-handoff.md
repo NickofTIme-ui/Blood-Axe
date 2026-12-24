@@ -6,6 +6,15 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 24 December 2026 (cloud, thread "Plant characters' feet on the ground"). Nick: "how can we make the feet feel
+  planted in the grounds of the game", then "go on all". view/footPrint.js finds each pose's boots from its pixels;
+  view/FootContact.js (tuning in FEET) puts a dark spot under each planted boot, nudges a walk/idle pose's sole onto the
+  ground line (at most 5 px, never Rurik), emits scene event 'footfall' {x, z, foot, heavy, surface, floor, man} (the
+  boot dust in view/LevelAir.js listens), splashes in water, prints in mud/snow/blood (Gore.splat reports blood via
+  gore.onStain), embers near fire, a lip of the real ground colour over boots on mud/water/snow, a settle squash on each
+  landing foot, and a thud + tiny shake for big men. Enemy and Vexa walks are now played over the ground covered, one
+  cycle per measured stride (walkStride; flee runs x1.4). Rurik's walk untouched. ?nofeet turns it off. Test:
+  tests/foot-contact-test.js.
 - 23 December 2026 (cloud, thread "Stop fire sound during scenes"). Nick: "the fire sound keeps playing during this
   scene ... the burning sound from the background of the village". The arena keeps updating behind the Black Keep
   cutaway, the epilogue and the father/son painted stills, so core/FireAmbience.js's village bed played on. It now
