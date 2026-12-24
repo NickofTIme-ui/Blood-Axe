@@ -6,6 +6,18 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 24 December 2026 (cloud, thread "Deep visual pass for AAA look"). Nick picked items 1, 3 to 10, S9, S10 and S12 from
+  the visual review, then "make the game bug check and optimise so it runs smooth as butter". View code only: the
+  60-tick simulation is untouched. SMOOTH: core view/SmoothMotion.js draws everyone between two ticks on screens faster
+  than 60 Hz (idle at exactly 60). CAMERA: effects/CameraFX.js (weighty shake and punch; keep `shake(px, frames)`). HITS:
+  HitFlash.js (light from the blow's side, no solid white, no strobe) and effects/ImpactLayers.js. AIR: LivingFog.js (per-theme
+  `clear`). FLOORS: floorDepth.js squeezes the paving with distance; StageView.softGroundEdge melts the wood's mud up
+  over the painting. REPEATS: placeNoise.js varies baskets and torches; AscentPlates.js cross-fades scenes. SPEED:
+  ViewCull.js draws only what the camera sees (`?nocull`; a Graphics opts in with `span`), FootContact and SpriteCut warm
+  up during loading, wideTiles.js stops Phaser sending a full-level picture per tiled strip. RULE: name a piece of a
+  picture with texPiece.js, never `tex.add` alone: Phaser makes the first piece the picture's default (it turned the
+  hanged dead into a smear on a retry). Hounds' lost black fur: tools/fill-hound-fur.py, coat HOUND_COAT in
+  data/levelArt.js. tools/campaign-sweep.js plays again (story button, held scenes, obstacles).
 - 24 December 2026 (cloud, thread "Lay spilled guts flat on ground"). Nick: cut bodies "still look blocky and standing
   up". A standing picture tipped over is as tall as he was deep, so once a half cut across him (waist, perch, both
   diagonals, legs) is down it now slumps into the same half of his painted LYING pose (effects/LyingHalf.js, torn ragged

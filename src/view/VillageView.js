@@ -152,7 +152,7 @@ export class VillageBackdrop {
     if (!L || !layer) return;
     // the fires' feet in the painting, as shares of its width and height (measured off its fire pixels)
     const FIRES = [[0.075, 0.58, 1.15], [0.29, 0.63, 0.8], [0.41, 0.59, 1.2], [0.54, 0.64, 0.9], [0.77, 0.57, 1.05], [0.93, 0.63, 0.85]];
-    const span = layer.texture.getSourceImage().width * layer.tileScaleX;
+    const span = (layer.displayTexture ?? layer.texture).getSourceImage().width * layer.tileScaleX;
     const lo = -60; const hi = L.scroll * Math.max(0, this.width - SETTINGS.width) + SETTINGS.width + 60;
     this.midSmoke = [];
     for (let k = 0; layer.x + k * span < hi; k++) {
