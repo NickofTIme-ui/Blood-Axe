@@ -21,10 +21,10 @@ branch, or ChatGPT's work gets lost.
   Ash and embers hang in the world, not on the glass (adrift.js). A TileSprite's `.texture` is its own blank canvas: read
   `.displayTexture`. FULLER SWINGS: a foe listed in FULL_SWINGS (data/enemyStrips.js) wears 8-pose swing1/swing2/smash and
   a 3-pose hurt strip as each is painted (prompts: docs/enemy-full-swing-art-prompts.md); the old strips stay the fallback.
-- 24 December 2026 (cloud, thread "Lay spilled guts flat on ground"). Nick: cut bodies "still look blocky and standing
   Painted so far (2026-12-24): grunt, ghoul, butcher, brute (`berserker`) all three swings; stalker swing1/swing2 (his heavy is a leap); the bowman
   is left as is. Built with tools/build-full-swing.py. LEVEL 5 YARD: rack, tent, war banner = stageGates.js `decor` (tools/cut-yard-kit.py).
   Quick flashes of light: effects/lightFlash.js, never a flat `add.circle`.
+- 24 December 2026 (cloud, thread "Lay spilled guts flat on ground"). Nick: cut bodies "still look blocky and standing
   up". A standing picture tipped over is as tall as he was deep, so once a half cut across him (waist, perch, both
   diagonals, legs) is down it now slumps into the same half of his painted LYING pose (effects/LyingHalf.js, torn ragged
   at the cut; SpriteCut.goDown/stepLain do the swap over 9 frames and slide the halves apart). Weapons stay whole with
