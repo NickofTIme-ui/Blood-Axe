@@ -16,6 +16,7 @@
 // z0), its front face just in front of them (depth z1), so whoever is on it, behind it or
 // in front of it is drawn the right way round.
 
+import { wobble } from './placeNoise.js';
 import { groundUnder, moveGround, PROP_LIGHT, lightProp } from './propGround.js';
 import { SETTINGS } from '../config/settings.js';
 import { DEPTH } from './depths.js';
@@ -1879,10 +1880,15 @@ export class TerrainView {
       if (post && s.textures.exists(`${post}-src`)) {
         if (!s.textures.exists(post)) s.textures.addCanvas(post, keyLayer(s.textures.get(`${post}-src`).getSourceImage(), 'magenta'));
         const img = s.add.image(l.x, y0 + 3, post).setOrigin(0.5, 0.98).setDepth(l.z - 0.2);
-        img.setScale(TORCH_H / img.height);
-        const cup = y0 - TORCH_H * (this.village ? TORCH_CUP : BRAZIER_CUP);
-        torchFlame(s, l.x, cup, { height: 30, depth: l.z - 0.15, tint: keep ? 0xa890ff : null });
-        const glow = s.add.image(l.x, cup - 12, 'glow').setScale(2.2).setTint(keep ? 0xa88aff : COL.lantern).setAlpha(0.45).setBlendMode(Phaser.BlendModes.ADD).setDepth(l.z - 0.1);
+        // (no two alike: each stands a little taller or squatter, turned its own way, more or
+        // less sooted, its fire high or burned low. By its place, so it's the same every visit)
+        const h = wobble(l.x, 1); const n = wobble(l.x, 2); const soot = Math.round(255 - 60 * wobble(l.x, 3));
+        const tall = TORCH_H * (0.9 + h * 0.2);
+        img.setScale(tall / img.height * (0.95 + n * 0.12), tall / img.height).setFlipX(n > 0.5)
+          .setTint(Phaser.Display.Color.GetColor(soot, soot, soot));
+        const cup = y0 - tall * (this.village ? TORCH_CUP : BRAZIER_CUP);
+        torchFlame(s, l.x, cup, { height: 23 + n * 14, depth: l.z - 0.15, tint: keep ? 0xa890ff : null });
+        const glow = s.add.image(l.x, cup - 12, 'glow').setScale(1.8 + n * 0.8).setTint(keep ? 0xa88aff : COL.lantern).setAlpha(0.45).setBlendMode(Phaser.BlendModes.ADD).setDepth(l.z - 0.1);
         s.tweens.add({ targets: glow, alpha: { from: 0.3, to: 0.55 }, duration: 260 + (l.x % 200), yoyo: true, repeat: -1 });
         continue;
       }

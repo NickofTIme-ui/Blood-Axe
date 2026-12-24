@@ -5,6 +5,7 @@
 // Props and pickups are painted here as small canvas textures (pixel art at 2x), so the
 // stage works with no extra image files.
 
+import { wobble } from './placeNoise.js';
 import { says } from '../core/device.js';
 import { FONT } from './fonts.js';
 import {siegeFlight, stoneDrop} from './SiegeFlight.js';
@@ -33,8 +34,6 @@ import { risingWisp } from './LivingFog.js';
 import { layFlat } from './floorDepth.js';
 import { gradient } from './atmosphere.js';
 
-// a steady pseudo-random share (0-1) for the i-th of something, the same every frame
-const wobble = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
 
 // A bank of dust: a lumpy soft cloud, made once out of a few dozen soft blobs.
 function gradientPuff(scene) {

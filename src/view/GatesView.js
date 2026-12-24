@@ -53,6 +53,7 @@ export class GatesBackdrop {
     // out into the open, its own painted strip behind)
     const keepSec = this.sec('keep');
     if (art.has('wall')) art.wall(keepSec ? keepSec.x0 - 40 : undefined); else this.drawWalls();
+    if (art.has('wall')) this.shadeWall(0, keepSec ? keepSec.x0 - 80 : this.width);
     if (art.has('ground')) art.ground(); else this.drawGround();
     this.drawSetPieces();
     this.drawAsh();
@@ -61,6 +62,17 @@ export class GatesBackdrop {
   get pad() { return SETTINGS.width * 2; }
   get top() { return SETTINGS.world.floorTop - 50; }
   sec(id) { return this.data.sections.find((s) => s.id === id); }
+
+  // The curtain wall is one painting repeated down the whole lane: soot and shadow lie over it
+  // in long uneven stretches, so no two bays of it read the same (visual pass, 2026-12-24).
+  shadeWall(x0, x1) {
+    const r = rng(71);
+    for (let x = x0 + 60; x < x1; x += 260 + r() * 380) {
+      const wide = 190 + r() * 260;
+      this.scene.add.image(x, this.top - 30 - r() * 60, 'glow').setTint(0x0c0708).setAlpha(0.45 + r() * 0.35)
+        .setDepth(DEPTH.floor - 0.99).setDisplaySize(wide, 150 + r() * 80).setAngle((r() - 0.5) * 30);
+    }
+  }
 
   // a smoke-brown sky, red-lit from below by the fires, smoke rolling across it
   drawSky() {
