@@ -24,6 +24,8 @@ branch, or ChatGPT's work gets lost.
   Painted so far (2026-12-24): grunt, ghoul, butcher, brute (`berserker`) all three swings; stalker swing1/swing2 (his heavy is a leap); the bowman
   is left as is. Built with tools/build-full-swing.py. LEVEL 5 YARD: rack, tent, war banner = stageGates.js `decor` (tools/cut-yard-kit.py).
   Quick flashes of light: effects/lightFlash.js, never a flat `add.circle`.
+  ITCH SIZE: a dry run of build-release.py gave 1002 files / 554 MB (limits 1000 / 500). assets/fx is packed now (about 950 files,
+  not re-run); the size still has to come down by about 55 MB before the next upload.
 - 24 December 2026 (cloud, thread "Lay spilled guts flat on ground"). Nick: cut bodies "still look blocky and standing
   up". A standing picture tipped over is as tall as he was deep, so once a half cut across him (waist, perch, both
   diagonals, legs) is down it now slumps into the same half of his painted LYING pose (effects/LyingHalf.js, torn ragged
