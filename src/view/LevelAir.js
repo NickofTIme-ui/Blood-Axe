@@ -63,11 +63,23 @@ function softCopy(scene, key, texels) {
   if (scene.textures.exists(id)) return id;
   const img = scene.textures.get(key).getSourceImage();
   if (!img?.width || !img.height) return null;
-  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const { width: w, height: h } = img;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d');
   if (!('filter' in x)) return null; // (an old Safari: it stays sharp)
+  // The picture with its neighbours round it first, sharp, and only then ONE blur over the lot.
+  // (Three blurred copies side by side each thinned out at their own edge, so where they met the
+  // sky was a quarter see-through: a dark line down the sky at every repeat, 2026-12-24.)
+  const m = Math.ceil(r * 3) + 1;
+  const wide = document.createElement('canvas'); wide.width = w + m * 2; wide.height = h + m * 2;
+  const wx = wide.getContext('2d');
+  for (const dx of [-w, 0, w]) {
+    wx.drawImage(img, m + dx, m);
+    wx.drawImage(img, 0, 0, w, 1, m + dx, 0, w, m); // (its top and bottom rows run on)
+    wx.drawImage(img, 0, h - 1, w, 1, m + dx, m + h, w, m);
+  }
   x.filter = `blur(${r}px)`;
-  for (const dx of [-img.width, 0, img.width]) x.drawImage(img, dx, 0);
+  x.drawImage(wide, -m, -m);
   scene.textures.addCanvas(id, c);
   return id;
 }

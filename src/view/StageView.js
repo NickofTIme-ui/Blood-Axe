@@ -64,7 +64,7 @@ const HORSE = { scale: 0.36, ahead: 84, lift: 0, dz: 16, step: 36, gallop: 0.62 
 // they stand (origin y). The convoy wagon's painting has its wheels 18% up from the bottom
 // edge, so drawn from the bottom it floated ~70 px above where it really is and blows only
 // landed on the empty mud under it (Nick, 2026-11-24: "serious hit detection work")
-export const PROP_FOOT = { wagon: 0.82, crate: 0.96, barrel: 0.97, wreckage: 0.9 }; // (wreckage: prop_wreckage.png's rubble ends 0.9 down; at 1 the burning gate bar floated over the mud) // (crate, barrel: the mine's, data/levelArt.js; the only level-painted ones)
+export const PROP_FOOT = { wagon: 0.82, crate: 0.96, barrel: 0.97, wreckage: 0.9, catapult: 0.865, winch: 0.875 }; // (catapult, winch: their wheels and feet end that far down the picture: at 1 they hovered over their own shadows, 2026-12-24) // (wreckage: prop_wreckage.png's rubble ends 0.9 down; at 1 the burning gate bar floated over the mud) // (crate, barrel: the mine's, data/levelArt.js; the only level-painted ones)
 
 const rand = (a, b) => a + Math.random() * (b - a);
 // a colour darkened (k < 1) or lightened
@@ -741,9 +741,11 @@ export class StageView {
     const H = SETTINGS.height;
     const y0 = top + 64; // (clear of the back wall's foot and its melt)
     const placed = [];
+    // (the Ascent's cracks were painted as near-twins, 1 like 3 and 2 like 4: to the eye the same)
+    const shape = (k) => k.replace(/^(lvl-ascent-floor_crack_)([34])$/, (_, a, i) => a + (i - 2));
     const put = (x, t, key, force) => {
       // (never the same crack or drift twice on one screen: they read as rubber stamps)
-      if (keys.length > 3 && placed.some((p) => p.key === key && Math.abs(p.x - x) < (force ? 320 : Math.min(900, keys.length * 130)))) {
+      if (keys.length > 3 && placed.some((p) => shape(p.key) === shape(key) && Math.abs(p.x - x) < (force ? 320 : Math.min(900, keys.length * 130)))) {
         if (!force) return false;
         key = covers.find((k) => !placed.some((p) => p.key === k && Math.abs(p.x - x) < 320)) ?? key;
       }
@@ -826,12 +828,17 @@ export class StageView {
       }
       // soot over the floor where one paving gives way to the next: darkest on the join,
       // fading to nothing either side (floor only: over the sky it read as a grey bar)
-      if (sec.x0 > 0) {
+      // (not over the Ascent's painted scenes, which are one road already; and it comes up softly
+      // from the street's back edge, not on a ruled line across the wall's foot)
+      if (sec.x0 > 0 && !(sec.groundDecals && !grounds.includes(sec.ground))) {
+        const RISE = 48; const STEPS = 12;
         const seam = scene.add.graphics().setDepth(DEPTH.floor + 3.1);
         const half = 110;
         for (let k = -half; k < half; k += 2) {
           const t = 1 - Math.abs(k + 1) / half;
-          seam.fillStyle(0x000000, 0.55 * t * t * (3 - 2 * t)).fillRect(sec.x0 + k, top, 2, H + 80 - top);
+          const a = 0.55 * t * t * (3 - 2 * t);
+          for (let q = 0; q < STEPS; q++) seam.fillStyle(0x000000, a * (q + 0.5) / STEPS).fillRect(sec.x0 + k, top + q * RISE / STEPS, 2, RISE / STEPS);
+          seam.fillStyle(0x000000, a).fillRect(sec.x0 + k, top + RISE, 2, H + 80 - top - RISE);
         }
       }
     }
