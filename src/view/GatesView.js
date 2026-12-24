@@ -17,6 +17,7 @@ import { SETTINGS } from '../config/settings.js';
 import { DEPTH } from './depths.js';
 import { drawCastle } from './castle.js';
 import { PaintedLevel } from './levelArt.js';
+import { groundUnder } from './propGround.js';
 
 const COL = {
   skyTop: 0x1a1214, skyLow: 0x6a3a26, smoke: 0x2a2222, smokeLit: 0x5a3426,
@@ -256,6 +257,7 @@ export class GatesBackdrop {
     }
     const marshal = this.sec('marshal');
     if (marshal) this.art.piece('inner_wall', marshal.x0, marshal.x1);
+    this.drawDecor(top);
     // the Keep road: the wall ends, the ground opens out, the Keep's bridge far ahead
     const keep = this.sec('keep');
     // (the painted strip, ChatGPT 2026-11-27: a lower stretch of wall breaking into rubble, the road
@@ -273,6 +275,17 @@ export class GatesBackdrop {
       const gl = s.add.image(x0 + 640, top - 100, 'glow').setScale(4, 2).setTint(COL.keep).setAlpha(0.2)
         .setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.floor - 0.95);
       this.flickers.push({ img: gl, base: 0.18, amp: 0.06, rate: 0.05 });
+    }
+  }
+
+  // The garrison's gear standing along the back of the yard (data/stageGates.js `decor`: weapon
+  // racks, tents, war banners; ChatGPT, 2026-12-24). Painted only, and never in anyone's way.
+  drawDecor(top) {
+    for (const d of this.data.decor ?? []) {
+      const img = this.art.piece(`decor_${d.kind}`, d.x - d.w / 2, d.x + d.w / 2, { depth: d.z - 1, bottom: d.z - top + 4 });
+      if (!img) continue;
+      if (d.flip) img.setFlipX(true);
+      groundUnder(this.scene, d.x, d.z - 2, d.w * (d.foot ?? 0.8), d.z - 1.1, { seed: d.x });
     }
   }
 

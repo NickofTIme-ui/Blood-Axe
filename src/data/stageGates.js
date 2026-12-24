@@ -720,6 +720,11 @@ export const STAGE_GATES = {
   // lantern posts standing about as scenery (data/lanternPosts.js, view/LanternView.js; ChatGPT
   // 2026-12-08, Nick: "add a few more ... for each map"): the garrison's iron lantern standards
   // and gibbet lamps
+  "decor": [
+    { "kind": "rack", "x": 5205, "z": 286, "w": 200 },
+    { "kind": "banner", "x": 5660, "z": 284, "w": 120, "foot": 0.35 },
+    { "kind": "tent", "x": 6185, "z": 288, "w": 270 }
+  ],
   "lanternPosts": [
     { "look": "gatesStandard", "x": 800, "z": 300 },
     { "look": "gatesGibbet", "x": 2560, "z": 300 },
