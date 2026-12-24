@@ -18,6 +18,9 @@ branch, or ChatGPT's work gets lost.
   picture with texPiece.js, never `tex.add` alone: Phaser makes the first piece the picture's default (it turned the
   hanged dead into a smear on a retry). Hounds' lost black fur: tools/fill-hound-fur.py, coat HOUND_COAT in
   data/levelArt.js. tools/campaign-sweep.js plays again (story button, held scenes, obstacles).
+  Ash and embers hang in the world, not on the glass (adrift.js). A TileSprite's `.texture` is its own blank canvas: read
+  `.displayTexture`. FULLER SWINGS: a foe listed in FULL_SWINGS (data/enemyStrips.js) wears 8-pose swing1/swing2/smash and
+  a 3-pose hurt strip as each is painted (prompts: docs/enemy-full-swing-art-prompts.md); the old strips stay the fallback.
 - 24 December 2026 (cloud, thread "Lay spilled guts flat on ground"). Nick: cut bodies "still look blocky and standing
   up". A standing picture tipped over is as tall as he was deep, so once a half cut across him (waist, perch, both
   diagonals, legs) is down it now slumps into the same half of his painted LYING pose (effects/LyingHalf.js, torn ragged
