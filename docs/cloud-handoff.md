@@ -6,7 +6,7 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 24 December 2026 (cloud, thread "Fix Rurik's swings and walk"). NOT ON MAIN YET, waiting for Nick's OK. Nick: "take
+- 24 December 2026 (cloud, thread "Fix Rurik's swings and walk"). On main (Nick "push"), not on itch. Nick: "take
   over chat gpt codex its on to something with ruriks swing but its messing up the art". Codex's eight-frame greatsword
   motion (art/rurik-poses/v5/codex-swing-*.png) repainted by ChatGPT as Rurik himself with the Graveoath, one picture per
   pose, plus two poses for the side-to-side cuts: sheet `swingV5` (10 poses, 760x640). X sweeps flat across him, X X
