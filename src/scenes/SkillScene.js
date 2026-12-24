@@ -14,6 +14,7 @@
 // gold plaque on it with the skill's painted medallion in its socket (a taken skill's plaque
 // wakes and glows), and the chosen skill read out on a carved panel at the foot.
 
+import { says } from '../core/device.js';
 import { SETTINGS } from '../config/settings.js';
 import { InputManager } from '../core/InputManager.js';
 import { SKILL_TREES } from '../data/skills.js';
@@ -274,7 +275,7 @@ export class SkillScene extends Phaser.Scene {
     const k = this.trophyCards[this.pick];
     const T = TROPHIES[k.id];
     this.trophyDesc.setText(P.owns(k.id)
-      ? `${T.name.toUpperCase()}\n${T.text}\n${worn.includes(k.id) ? 'J / A: take it off' : worn.length < TROPHY_SLOTS ? 'J / A: wear it' : 'Every slot is full: take one off first'}`
+      ? `${T.name.toUpperCase()}\n${T.text}\n${worn.includes(k.id) ? `${says('J', 'A')}: take it off` : worn.length < TROPHY_SLOTS ? `${says('J', 'A')}: wear it` : 'Every slot is full: take one off first'}`
       : `Not found yet.${T.boss ? ` ${T.boss} carries it.` : ' A big man might drop it.'}`);
   }
 
@@ -382,7 +383,8 @@ export class SkillScene extends Phaser.Scene {
     epicFill(this.title, m === 'trophies' ? ['#fff2b0', '#e0a530', '#6a3c08'] : ['#ffe6b8', '#e08a3a', '#6a2006']);
     this.subtitle.setText(`${this.epithet ? `${this.epithet}   ·   ` : ''}${m === 'tree' ? 'SKILLS' : m === 'trophies' ? 'TROPHIES' : 'HIS BLADE'}`);
     const next = { tree: 'trophies', trophies: this.modes.includes('blade') ? 'his blade' : 'skills', blade: 'skills' }[m];
-    this.footer.setText(m === 'trophies' ? `J / A: wear or take off      O / RB: ${next}` : m === 'blade' ? `O / RB: ${next}` : `J / A: take    R / Y: respec    O / RB: ${next}`);
+    const [take, over, re] = [says('J', 'A'), says('O', 'RB'), says('R', 'Y')];
+    this.footer.setText(m === 'trophies' ? `${take}: wear or take off      ${over}: ${next}` : m === 'blade' ? `${over}: ${next}` : `${take}: take    ${re}: respec    ${over}: ${next}`);
     this.header.setVisible(m !== 'blade');
     if (m === 'trophies') this.refreshTrophies();
     else if (m === 'tree' && this.tree) this.refresh();

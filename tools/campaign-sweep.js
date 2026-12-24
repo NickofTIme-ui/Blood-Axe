@@ -20,9 +20,13 @@ export class SweepBot extends Controller {
   constructor() { super(); this.t = 0; this.jumpFor = 0; this.goal = null; }
 
   sample(frozen) {
-    if (frozen) return;
     this.t++;
     const p = this.me; const st = this.stage;
+    // (talk is passed with the one story button, in a held scene too, while all stands still;
+    // and a captain on his knees is finished)
+    if (st?.story?.busy && this.t % 20 === 0) this.registerPress('padLeft');
+    if (st?.sentence?.running && this.t % 20 === 10) this.registerPress('heavy');
+    if (frozen) return;
     this.held = {}; this.moveX = 0; this.moveZ = 0;
     if (!p.alive) { if (this.t % 90 === 0) this.registerPress('restart'); return; }
     // a held scene: press on through the lines
@@ -41,13 +45,25 @@ export class SweepBot extends Controller {
     } else if (g.act === 'hold' && this.near(g, 20, 10)) {
       this.held[INTERACT] = true;
       if (this.t % 30 === 0) this.registerPress(INTERACT);
-    } else this.steer(g);
+    } else {
+      this.steer(g);
+      // held up by something in the way (a crate, a pine): strike it, jump it, go round it
+      if (p.grounded && Math.abs(p.x - (this.wasX ?? p.x)) < 0.2) this.heldUp = (this.heldUp ?? 0) + 1; else if (!((this.heldUp ?? 0) > 50 && this.t % 240)) this.heldUp = 0;
+      if (this.heldUp > 50) {
+        const r = this.t % 240;
+        if (r % 40 === 0) this.registerPress('attack');
+        if (r % 80 === 20) { this.registerPress('jump'); this.held.jump = true; }
+        this.moveZ = r < 120 ? 1 : -1;
+        if (r % 60 === 30) { this.held[INTERACT] = true; this.registerPress(INTERACT); } // (or someone here has something to say)
+      }
+    }
+    this.wasX = p.x;
     if (this.moveX < 0) this.held.left = true; if (this.moveX > 0) this.held.right = true;
   }
 
   near(g, rx, rz) {
     const p = this.me;
-    return Math.abs(g.x - p.x) < rx && Math.abs(g.z - p.z) < rz && (g.h == null || Math.abs(g.h - p.floor) < 40);
+    return Math.abs(g.x - p.x) < rx && Math.abs(g.z - p.z) < rz && (g.h == null || Math.abs(g.h - p.floor) < (g.act === 'hold' ? 60 : 40)); // (a cage up on a cart is opened from the ground)
   }
 
   pickGoal() {

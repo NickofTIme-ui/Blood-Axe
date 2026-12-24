@@ -94,7 +94,7 @@ export class ImpaledRig{
     this.releaseOffset={x:pin.x-f.x,y:pin.y-(f.z-f.h-J.pierce*k)};
     return{px:pin.x,py:pin.y};
   }
-  tint(fill){for(const p of [this.lower,this.torso]){if(fill)p.setTintFill(0xffffff);else p.clearTint();}}
+  tint(fill){for(const p of [this.lower,this.torso]){if(fill)p.setTint(0xffc4ac);else p.clearTint();}}
   hide(){if(!this.on)return;this.on=false;this.pin=null;for(const p of this.parts)p.setVisible(false);}
   releaseTextures(){for(const key of [this.torsoKey,this.lowerKey])if(key)this.scene.textures.remove(key);}
   destroy(){for(const p of this.parts)p.destroy();this.releaseTextures();}

@@ -54,11 +54,17 @@ export class AscentBackdrop {
       const key = featheredKey(scene, 'lvl-ascent-far', { left: .18, right: .18 });
       this.keepVista = scene.add.image(SETTINGS.width * 0.52, SETTINGS.world.floorTop - 12, key).setOrigin(0.5, 1).setDisplaySize(1000, 300).setScrollFactor(0, 0.8).setDepth(DEPTH.far - 1);
     } else this.drawKeep();
-    if (art.has('mid')) art.layer('mid', DEPTH.far + 2).setTint(0xb8c3c5); else this.drawCrags();
-    if (art.has('wall')) art.wall().setTint(0xd4d6cc); else this.drawCliff();
+    const mid = art.has('mid') ? art.layer('mid', DEPTH.far + 2).setTint(0xb8c3c5) : null;
+    if (!mid) this.drawCrags();
+    const wall = art.has('wall') ? art.wall().setTint(0xd4d6cc) : null;
+    if (!wall) this.drawCliff();
     if (art.has('ground')) art.ground(); else this.drawRoad();
     this.plates=new AscentPlates(scene);
     if(this.plates.has('battery'))this.keepVista?.setVisible(false);
+    // (the camp's and the pass's paintings bring their own mountains and sky: the far crags stood
+    // above them as a second range, floating over the clouds, and the plain rock wall's flat top
+    // ruled a line across their skies: visual pass, 2026-12-24)
+    if (this.plates.has('camp') && this.plates.has('pass')) { mid?.setVisible(false); wall?.setVisible(false); }
     this.routeView = new AscentRouteView(scene,stage);
     this.drawSetPieces();
     this.drawWind();
@@ -213,7 +219,7 @@ export class AscentBackdrop {
     }
     // the high pass: the cliff falls away and far below, the Iron Gates in their wall
     const pass = this.sec('pass');
-    if (pass) {
+    if (pass && !this.plates.has('pass')) { // (its own painting holds the whole view)
       const g = s.add.graphics().setDepth(DEPTH.floor - 0.99);
       const x0 = pass.x0 + 150; const x1 = this.width + this.pad;
       // (painted: the view runs on to the level's end, its near edge melting into the cliff
@@ -278,7 +284,7 @@ export class AscentBackdrop {
     for (const g of this.gusts) {
       g.img.setAlpha((g.base ?? 0.4) * Math.min(2.2, 0.6 + this.gale * 0.4)).setScale(g.sx * (0.7 + this.gale * 0.45), 0.18);
       g.x -= g.v * this.gale * ([0.65, 1, 0.25, 1.5, 1.1, 0.6, 0.8][this.stage.index] ?? 1);
-      if (g.x < -40) { g.x = wv.width + 40; g.y = Math.random() * wv.height; }
+      if (g.x < -40) { g.x = (wv.width || SETTINGS.width) + 40; g.y = Math.random() * (wv.height || SETTINGS.height); }
       g.img.setPosition(wv.x + g.x, wv.y + g.y + Math.sin(t * 0.05 + g.sway) * 8);
     }
   }

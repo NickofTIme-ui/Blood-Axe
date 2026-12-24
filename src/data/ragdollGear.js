@@ -18,6 +18,13 @@
 const ellipse = (cx, cy, rx, ry, n = 18) =>
   Array.from({ length: n }, (_, i) => [cx + Math.cos((i / n) * Math.PI * 2) * rx, cy + Math.sin((i / n) * Math.PI * 2) * ry]);
 
+// The painted dead lie with the head at the left of the frame, except in these (enemy|strip).
+// Told, not guessed: a kilt or a pair of boots is often thicker than the head. Add to it when
+// a new lying pose is painted the other way round.
+export const LIES_HEAD_RIGHT = new Set([
+  'grunt|cowerB', 'stalker|cowerB', 'stalker|cowerF', 'stalker|cowerN', 'crownguard|react',
+]);
+
 export const RAGDOLL_GEAR = {
   grunt: {
     'react:5': [
@@ -70,6 +77,12 @@ export const RAGDOLL_GEAR = {
     'react:5': [
       { kind: 'blade', polys: [[[198, 424], [206, 423], [259, 446], [256, 451], [206, 440], [198, 440]]], grip: [201, 431], tip: [256, 448] },
       { kind: 'flail', hand: [248, 423], chain: [[248, 423], [285, 428], [322, 432]], ball: [345, 435, 22], links: 8, drops: true },
+    ],
+  },
+  headsman: {
+    'react:5': [
+      // the great axe, lying in front of him (art/headsman-lying/fit.py --mark finds it)
+      { kind: 'blade', polys: [[[98, 451], [246, 451], [251, 449], [249, 446], [261, 442], [270, 441], [288, 441], [300, 445], [306, 451], [296, 453], [296, 459], [307, 459], [303, 468], [287, 475], [266, 475], [248, 467], [256, 461], [98, 461]]], grip: [190, 456], tip: [280, 456] },
     ],
   },
   warlord: {

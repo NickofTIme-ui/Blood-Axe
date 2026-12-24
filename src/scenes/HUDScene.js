@@ -17,6 +17,7 @@
 import { GUARD, guardLeft } from '../config/guardFeel.js';
 import { SETTINGS } from '../config/settings.js';
 import { HUD_ART } from '../view/hudArt.js';
+import { says } from '../core/device.js';
 import { FONT, epicFill } from '../view/fonts.js';
 import { DeathScreen } from '../view/DeathScreen.js';
 import { StyleMeter } from '../view/StyleMeter.js';
@@ -373,8 +374,8 @@ export class HUDScene extends Phaser.Scene {
     this.tweens.add({ targets: top, y: barH, duration: 900, ease: 'Cubic.easeOut' });
     this.tweens.add({ targets: bot, y: H - barH, duration: 900, ease: 'Cubic.easeOut' });
     const C = stats.campaign; // (a campaign level: its own title, who was saved, the road on)
-    const title = this.add.text(W / 2, H * 0.34, C?.title ?? 'OATH  FULFILLED', { fontFamily: FONT.display, fontSize: '64px' })
-      .setOrigin(0.5).setStroke('#0a0500', 8).setAlpha(0).setScale(1.1).setDepth(D + 3);
+    const title = this.add.text(W / 2, H * 0.34, C?.title ?? 'OATH  FULFILLED', { fontFamily: FONT.carved, fontSize: '58px', fontStyle: '700' })
+      .setOrigin(0.5).setStroke('#0a0500', 6).setAlpha(0).setScale(1.1).setDepth(D + 3);
     title.setLetterSpacing?.(5);
     epicFill(title, ['#fff6c8', '#f0c050', '#a06010', '#3a1a00']);
     this.tweens.add({ targets: title, alpha: 1, scale: 1, duration: 1400, ease: 'Sine.easeOut' });
@@ -397,7 +398,7 @@ export class HUDScene extends Phaser.Scene {
     const stampAt = 2500;
     this.rankStamp?.destroy();
     this.rankStamp = new RankStamp(this, rank, { x: W * 0.82, y: H * 0.57, depth: D + 6, delay: stampAt, arena: this.arena, under: [tally, title] });
-    const prompt = this.add.text(W / 2, H * (C ? 0.8 : 0.74), `${C?.onward ? `${C.onward}      ` : ''}ESC  —  CHOOSE ANOTHER`, { fontFamily: FONT.ui, fontSize: '15px', color: '#cdb391' })
+    const prompt = this.add.text(W / 2, H * (C ? 0.8 : 0.74), `${C?.onward ? `${C.onward}      ` : ''}${says('ESC', 'VIEW')}  —  CHOOSE ANOTHER`, { fontFamily: FONT.ui, fontSize: '15px', color: '#cdb391' })
       .setOrigin(0.5).setStroke('#000000', 3).setAlpha(0).setDepth(D + 7);
     this.tweens.add({ targets: prompt, alpha: 0.9, delay: stampAt + (rank.tier === 0 ? 2800 : 1400), duration: 900 });
     this.objective = '';

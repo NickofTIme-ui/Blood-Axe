@@ -40,6 +40,7 @@ PACKS = {
     'ui': ['assets/ui/portraits', 'assets/ui/skilltree/icons'],
     'env': ['assets/env/wood', 'assets/env/mine', 'assets/env/ascent', 'assets/env/village',
             'assets/env/gates', 'assets/env/keep', 'assets/env/gallows', 'assets/env/props2'],
+    'fx': ['assets/fx', 'assets/fx/smear'], # (24 December 2026: 1002 files without it)
 }
 PACK_TYPES = {'.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg',
               '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp'}

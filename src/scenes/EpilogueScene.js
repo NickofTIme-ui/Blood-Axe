@@ -12,6 +12,7 @@
 // View only (nothing in the simulation waits on it): a press or a click moves it on,
 // ESC skips to the end. Online, each machine plays its own and the tally waits for both.
 
+import { says } from '../core/device.js';
 import { SETTINGS, SKIP_LOCK_MS } from '../config/settings.js';
 import { FONT, epicFill } from '../view/fonts.js';
 import { playMusic } from '../core/Music.js';
@@ -118,7 +119,7 @@ export class EpilogueScene extends Phaser.Scene {
 
   say(who, text) {
     this.tweens.killTweensOf(this.box.root);
-    this.box.show(who, text, 'full', 'CLICK / SPACE  next      ESC  skip').setAlpha(0);
+    this.box.show(who, text, 'full', `${says('SPACE', 'A')}  next      ${says('ESC', 'VIEW')}  skip`).setAlpha(0);
     this.tweens.add({ targets: this.box.root, alpha: 1, duration: 250 });
   }
 

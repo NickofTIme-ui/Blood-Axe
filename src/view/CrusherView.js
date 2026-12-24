@@ -75,11 +75,9 @@ export class CrusherView {
     const k = S.fh / WALK_SRC.h; const sc = 0.5; const d = f.facing;
     const baseY = f.z - f.h + sink;
     const at = (W) => [f.x + ((W.x + W.dx[i] - WALK_SRC.x0) * k - S.fw / 2) * sc * d, baseY - (S.fh - (W.y - WALK_SRC.y0) * k) * sc];
-    const tint = f.flash > 0;
     for (const [img, W, ang] of [[this.wheel, WHEEL, this.wheelAng], [this.drum, DRUM, this.drumAng]]) {
       const [x, y] = at(W);
       img.setPosition(x, y).setRotation(ang).setFlipX(d < 0).setDepth(f.z + 0.01).setAlpha(alpha);
-      if (tint) img.setTintFill(0xffffff); else img.clearTint();
     }
     // the drum's arm, kept still: the mask is the drum's disc less the arm's band
     const [hx, hy] = at(DRUM);
@@ -110,9 +108,11 @@ export class CrusherView {
     const S = SPRITES[name];
     i = name === 'crusher-walk' ? i % S.count : Math.min(S.count - 1, Math.max(0, i));
     this.img.setTexture(S.key, `f${i}`).setPosition(f.x, f.z - f.h + (st === 'dead' ? 0 : sink) + (FOOT[name] ?? 0) * S.fh * 0.5).setFlipX(f.facing < 0).setDepth(f.z).setAlpha(alpha);
-    if (f.flash > 0) this.img.setTintFill(0xffffff); else this.img.clearTint();
     this.spin(name === 'crusher-walk', i, alpha, sink);
   }
+
+  // (a blow lights the whole engine: view/HitFlash.js)
+  flashParts() { return [this.img, this.wheel, this.drum]; }
 
   update() {
     const f = this.f;

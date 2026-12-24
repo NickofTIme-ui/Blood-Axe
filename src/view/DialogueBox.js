@@ -3,7 +3,9 @@
 //
 // WHOSE SIDE (Nick's playtest, 2026-10-24): the box is coloured by the speaker's side
 // (data/speakers.js speakerSide): the king and his men speak in a bloody dark red box, the
-// Oath Keepers and the people in a deep blue one; narration in plain iron. The red and blue
+// Oathkeepers and the people in dark iron with a pale blue gem (their painted blue frame
+// drained to iron here, ironFrame: 2026-12-24, item 10 of the AAA list, the bright blue looked
+// like another game's); narration in plain iron. The red and blue
 // frames are ChatGPT's paintings (docs/art/dialogue-box/), cropped to assets/ui/dialogue/
 // frame-<side>.png (BootScene loads them as `dialogue-frame-<side>`) and cut to each box's
 // size here (frameTexture); without one the frame is drawn here in the side's colours.
@@ -73,8 +75,8 @@ export const SIDES = {
     gem: 0xff4a3a, name: ['#ffe0d0', '#ff5a48', '#7a0a0a'], text: '#f8e6e0', stroke: '#1a0204', hint: '#d8a0a0',
   },
   ally: {
-    panel: [0x0c1c56, 0x040a26, 0x2a58d0], band: [0x1c3c9a, 0x7aa8ff, 0x060e34, 0x5a88e8], stone: 0x060e34,
-    gem: 0x8ac8ff, name: ['#f4f8ff', '#9ac0ff', '#2a4aa8'], text: '#eef2fc', stroke: '#03061a', hint: '#a8b4d8',
+    panel: [0x1e1b1a, 0x0b0a0a, 0x7a6a50], band: [0x4a4038, 0xb8a27a, 0x12100e, 0x8a7550], stone: 0x12100e,
+    gem: 0x8ac8ff, name: ['#fff6dc', '#e6c88c', '#8a6428'], text: '#f1e9da', stroke: '#0a0806', hint: '#b8aa90',
   },
   none: {
     panel: [0x1a1a20, 0x08080c, 0x606070], band: [0x3a3a44, 0x8a8a98, 0x101014, 0x6a6a78], stone: 0x101014,
@@ -316,7 +318,7 @@ export class DialogueBox {
     const k = SETTINGS.renderScale ?? 1;
     const B = BOX[mode];
     const key = `dialogue-${side}-${mode}-${h}-${k}`;
-    const img = tx.get(srcKey).getSourceImage();
+    const img = side === 'ally' ? this.ironFrame(srcKey) : tx.get(srcKey).getSourceImage();
     const m = ART.margin;
     const bandH = img.height - m * 2; // (the band's outer height in the painting)
     const s = (B.h * k) / bandH; // one scale for every height of this mode: the band never thickens
@@ -383,6 +385,29 @@ export class DialogueBox {
     o.drawImage(cur, 0, 0, fw, fh);
     out.refresh();
     return { key, over, k };
+  }
+
+  // Our side's frame: the blue painting turned to dark warm iron, every rivet and spike kept
+  // (its brightness alone, tinted), but for the lit blue gems, which stay.
+  ironFrame(srcKey) {
+    const tx = this.scene.textures;
+    const key = `${srcKey}-iron`;
+    if (tx.exists(key)) return tx.get(key).getSourceImage();
+    const src = tx.get(srcKey).getSourceImage();
+    const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(src, 0, 0);
+    const im = x.getImageData(0, 0, c.width, c.height); const d = im.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const [r, g, b] = [d[i], d[i + 1], d[i + 2]];
+      const gem = Math.max(0, Math.min(1, (g - 95) / 60)) * Math.max(0, Math.min(1, (b - r - 50) / 50)); // (lit cyan, not the deep panel blue)
+      const v = 0.42 * r + 0.42 * g + 0.2 * b;
+      const iron = [v * 1.06 + 6, v * 0.97 + 5, v * 0.84 + 4];
+      d[i] = iron[0] + (r - iron[0]) * gem; d[i + 1] = iron[1] + (g - iron[1]) * gem; d[i + 2] = iron[2] + (b - iron[2]) * gem;
+    }
+    x.putImageData(im, 0, 0);
+    tx.addCanvas(key, c);
+    return c;
   }
 
   // the portrait's own frame, in the side's colours

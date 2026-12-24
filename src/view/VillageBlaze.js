@@ -16,11 +16,9 @@
 
 import { DEPTH } from './depths.js';
 import { firePixel } from './PaintedFire.js';
-import { torchFlame } from './TorchFlame.js';
 import { smokeColumn } from './SmokeColumn.js';
 
 const FIRE = 0xff7a2a;
-const HOT = 0xffb050;
 const CELL = 5; // (display px per cell when grouping the fire)
 
 // Seeded random (the street is the same every time).
@@ -78,7 +76,9 @@ export class VillageBlaze {
     this.flickers = [];
     this.smokes = [];
     if (!wall) return;
-    const img = scene.textures.get(wall.texture.key).getSourceImage();
+    // (a tiled strip's own `texture` is an empty canvas: the painting is its displayTexture.
+    // Read from the wrong one, no fire was ever found and none of this showed)
+    const img = (wall.displayTexture ?? scene.textures.get(wall.texture.key)).getSourceImage();
     const s = wall.tileScaleX;
     const period = img.width * s; const h = img.height * s;
     const patches = firePatches(img, period, h);
@@ -94,17 +94,13 @@ export class VillageBlaze {
         const glow = scene.add.image(x, y, 'glow').setDisplaySize(gw, gh).setTint(FIRE)
           .setBlendMode(Phaser.BlendModes.ADD).setDepth(base);
         // the painted fire itself, alive: its own pixels redrawn each frame (see paintedFire below)
-        if (p.n >= 40) this.paintedFire(img, s, wall, x - wall.x, y - wall.y, p);
+        // (on a graphics card the painted flames already move: view/livingFire.js)
+        if (p.n >= 40 && scene.sys?.renderer?.type !== 2) this.paintedFire(img, s, wall, x - wall.x, y - wall.y, p);
         const big = p.n > 600 && p.top < h * 0.25; // (a fire up in the roofs, not a window)
         this.flickers.push({ img: glow, base: big ? 0.34 : 0.3, amp: big ? 0.16 : 0.14, rate: 0.1 + r() * 0.14, ph: r() * 40 });
         if (!big) continue;
-        // a burning gable: live flames along its top, a wide heat glow up into the smoke
-        const tongues = Math.max(2, Math.round(p.w / 34));
-        for (let i = 0; i < tongues; i++) {
-          const fx = x - p.w * 0.4 + (p.w * 0.8) * (tongues === 1 ? 0.5 : i / (tongues - 1)) + (r() - 0.5) * 8;
-          const fl = torchFlame(scene, fx, wall.y + p.top + 8 + r() * 10, { height: 34 + r() * 30 + Math.min(40, p.h * 0.4), depth: base + 0.001, alpha: 0.92 });
-          fl.setTint?.(HOT, HOT, FIRE, FIRE);
-        }
+        // a burning gable: a wide heat glow up into the smoke (no flames of our own over it: the
+        // painted ones move, and a row of flat red tongues stood above the roofs like cut-outs)
         const heat = scene.add.image(x, wall.y + p.top - 20, 'glow').setDisplaySize(p.w * 3, p.h * 2.6 + 80).setTint(FIRE)
           .setBlendMode(Phaser.BlendModes.ADD).setDepth(base);
         this.flickers.push({ img: heat, base: 0.24, amp: 0.1, rate: 0.05 + r() * 0.05, ph: r() * 40 });

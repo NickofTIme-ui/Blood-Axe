@@ -17,7 +17,7 @@
 // little differently, and that's fine.
 
 import { measureCanvas } from './frameMeasure.js';
-import { RAGDOLL_GEAR } from '../data/ragdollGear.js';
+import { LIES_HEAD_RIGHT, RAGDOLL_GEAR } from '../data/ragdollGear.js';
 import { JUGGLE } from '../combat/Juggle.js';
 import { dyeImage } from './dye.js';
 import { PHYSICS, limitTurn } from '../effects/Physics.js';
@@ -41,7 +41,7 @@ const SLIDE = 15;
 const built = new Map(); // sheet key | lying ref -> the cut-up lying pose
 
 // The lying pose, cut and measured once per enemy kind.
-function build(scene, sheet, ref, gearId) {
+export function lyingPose(scene, sheet, ref, gearId) {
   const id = `${sheet.key}|${ref}`;
   if (built.has(id)) return built.get(id);
   const [strip, i] = ref.split(':');
@@ -63,10 +63,8 @@ function build(scene, sheet, ref, gearId) {
   const solid = (x) => (m.cols[x] ?? 0) >= 6;
   let x0 = m.x0; while (x0 < m.x1 && !solid(x0)) x0++;
   let x1 = m.x1; while (x1 > x0 && !solid(x1)) x1--;
-  // which end is the head? the painted dead lie head-left; else the thicker end
   const W = x1 - x0;
-  const thick = (t) => { let a = 0; for (let j = -3; j <= 3; j++) a += m.cols[Math.round(x0 + W * (t + j * 0.015))] ?? 0; return a; };
-  const headLeft = RAGDOLL_GEAR[gearId]?.headRight ? false : !(thick(0.1) < thick(0.9) * 0.7);
+  const headLeft = !LIES_HEAD_RIGHT.has(`${gearId}|${strip}`);
   const xs = JOINTS.map((t) => (headLeft ? x0 + W * t : x1 - W * t));
   const mid = (x) => {
     let a = 0; let n = 0;
@@ -206,7 +204,7 @@ export class Ragdoll {
   setPose(ref) {
     if (ref === this.ref && this.B) return this.B;
     this.ref = ref;
-    this.B = build(this.scene, this.sheet, ref, this.gearId);
+    this.B = lyingPose(this.scene, this.sheet, ref, this.gearId);
     for (const p of this.parts) p.destroy();
     for (const p of this.gearImgs) p.destroy();
     this.parts = [];
@@ -705,7 +703,7 @@ export class Ragdoll {
     this.zDepth = z;
     for (const p of [...this.parts, ...this.gearImgs]) {
       p.setAlpha(alpha);
-      if (burn && applyBurn && !tintFill) { p.clearTint(); applyBurn(p, burn); } else { if (p.burnPiped) { p.resetPipeline(); p.burnPiped = false; } if (tintFill) p.setTintFill(0xffffff); else p.clearTint(); }
+      if (burn && applyBurn && !tintFill) { p.clearTint(); applyBurn(p, burn); } else { if (p.burnPiped) { p.resetPipeline(); p.burnPiped = false; } if (tintFill) p.setTint(0xffc4ac); else p.clearTint(); }
     }
     this.chainG.setAlpha(alpha);
   }

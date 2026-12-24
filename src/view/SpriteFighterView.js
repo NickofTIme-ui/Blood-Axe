@@ -767,10 +767,9 @@ export class SpriteFighterView {
     }
     this.prevPose = { key: s.texture.key, frame: s.frame.name, x: s.x, y: s.y, sx:s.scaleX, sy:s.scaleY, ox:s.originX,oy:s.originY,angle: s.angle };
 
-    // Tints: white hit flash, heavy wind-up telegraph, stagger wobble, parry glint.
+    // Tints (the light of a hit: view/HitFlash.js): heavy wind-up telegraph, stagger wobble, parry glint.
     s.clearTint();
-    if (f.flash > 0) s.setTintFill(0xffffff);
-    else if (gp.tint) s.setTint(gp.tint);
+    if (gp.tint) s.setTint(gp.tint);
     else if (f.parryActive && !s.preFX) s.setTint(0xcfe6ff); // (no rim light on the canvas renderer)
     else if (st === 'heavy' && f.move && fr <= f.move.startup && Math.floor(fr / 3) % 2 === 0) s.setTint(0xffb070);
     else if ((st === 'stagger' || st === 'guardBreak') && Math.floor(fr / 4) % 2 === 0) s.setTint(0xffe080);

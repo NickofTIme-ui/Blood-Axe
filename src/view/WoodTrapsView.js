@@ -1147,7 +1147,7 @@ export class WoodTrapsView {
   }
 
   update() {
-    const dt = this.scene.game.loop.delta;
+    const dt = (this.scene.viewDelta ?? this.scene.game.loop.delta);
     this.syncPines();
     this.syncPiles();
     this.drawTraps();

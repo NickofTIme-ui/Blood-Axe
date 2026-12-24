@@ -28,14 +28,27 @@ import { onWood } from '../core/Footsteps.js';
 // ---------------------------------------------------------------- reading the poses
 
 const feetCache = new Map();
-let budget = 0; // (new poses read this frame: a crowd walking on screen at once is spread out)
-const BUDGET = 10;
+// Reading a pose takes about a millisecond, so one new pose a tick and no more: the poses of
+// everyone about to walk on are asked for ahead (warmPoses) and read while nothing waits on them.
+// (It was ten a tick, and a whole walk at once: a visible hitch as each new kind of foe took his
+// first step, 2026-12-24.)
+let budget = 0;
+const BUDGET = 1;
+const WARM_MS = 900;
+const waiting = [];
+const asked = new Set();
+export function warmPoses(key, names) {
+  for (const n of names) { const id = `${key}|${n}`; if (!asked.has(id) && !feetCache.has(id)) { asked.add(id); waiting.push([key, n]); } }
+}
+function readWaiting(scene) {
+  while (budget > 0 && waiting.length) { const [key, n] = waiting.shift(); asked.delete(`${key}|${n}`); if (scene.textures.exists(key)) poseFeet(scene, key, n); }
+}
 
 // The feet of a texture frame (frame px), or null (not read yet, or no feet in it).
-export function poseFeet(scene, key, name, force = false) {
+export function poseFeet(scene, key, name) {
   const id = `${key}|${name}`;
   if (feetCache.has(id)) return feetCache.get(id);
-  if (!force && budget <= 0) return undefined;
+  if (budget <= 0) return undefined;
   budget--;
   let fp = null;
   try {
@@ -60,7 +73,11 @@ export function walkStride(scene, anim, tex) {
   if (strides.has(id)) return strides.get(id);
   const seen = []; // (each pose once, in order: a hold repeats one)
   for (const ref of anim.frames) if (!seen.includes(ref)) seen.push(ref);
-  const poses = seen.map((ref) => { const [s, i] = ref.split(':'); return poseFeet(scene, tex(s), `f${i}`, true); });
+  const poses = seen.map((ref) => { const [s, i] = ref.split(':'); return poseFeet(scene, tex(s), `f${i}`); });
+  if (poses.includes(undefined)) { // (not all read yet: the old timing till they are)
+    for (const ref of seen) { const [s, i] = ref.split(':'); warmPoses(tex(s), [`f${i}`]); }
+    return null;
+  }
   const st = strideOf(poses);
   const tall = Math.max(...poses.map((p) => p?.tall ?? 0));
   // (a stride outside what a man's legs can do is a misread: keep the old timing)
@@ -119,18 +136,20 @@ function printTex(scene) {
   ctx.beginPath(); ctx.ellipse(11, 10, 7, 5.5, 0, 0, Math.PI * 2); ctx.fill();
   scene.textures.addCanvas('foot-print', c);
 }
-// the lip of the ground over a boot: soft at its ends and its top, solid at the bottom
+// the lip of the ground over a boot: a low lumpy mound, soft all round. (Its foot was cut off
+// level, so in the wood's mud a ruled line ran under every hound's paws.) LIP_FOOT: how far
+// down the picture the boot's sole is; the rest melts into the ground in front of it
+const LIP_FOOT = 0.62;
 function lipTex(scene) {
   if (scene.textures.exists('foot-lip')) return;
-  const c = document.createElement('canvas'); c.width = 64; c.height = 16;
+  const c = document.createElement('canvas'); c.width = 63; c.height = 27;
   const ctx = c.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 0, 16);
-  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.55, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(255,255,255,1)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 16);
-  ctx.globalCompositeOperation = 'destination-in';
-  const h = ctx.createLinearGradient(0, 0, 64, 0);
-  h.addColorStop(0, 'rgba(0,0,0,0)'); h.addColorStop(0.25, 'rgba(0,0,0,1)'); h.addColorStop(0.75, 'rgba(0,0,0,1)'); h.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = h; ctx.fillRect(0, 0, 64, 16);
+  for (const [x, y, rx, ry, a] of [[31, 15, 27, 9, 0.8], [18, 16, 15, 9, 0.6], [44, 15, 16, 8, 0.6], [32, 17, 20, 8, 0.7]]) {
+    ctx.setTransform(rx, 0, 0, ry, x, y);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.5, `rgba(255,255,255,${a * 0.75})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2);
+  }
   scene.textures.addCanvas('foot-lip', c);
 }
 
@@ -142,6 +161,10 @@ const inPoly = (pts, x, y) => {
   }
   return inside;
 };
+
+// reading the ground's colour off the screen (groundColour): a patch's size (px), how long one
+// reading is good for, and the least time between two (ms)
+const GROUND_READ = { wide: 160, deep: 28, keep: 30000, gap: 900 };
 
 export class FootContact {
   constructor(scene, stage) {
@@ -224,6 +247,28 @@ export class FootContact {
     for (let i = this.lipsUsed; i < this.lips.length; i++) this.lips[i].setVisible(false);
     for (const k of this.men.keys()) if (!seen.has(k) && !k.active) this.men.delete(k);
     this.updatePrints();
+    readWaiting(this.scene);
+  }
+
+  // The standing, walking and fighting poses of every kind of foe this level sends, read while
+  // the level is still loading (WARM_MS at most; any left over follow one a tick).
+  warm() {
+    const T = this.scene.textures;
+    const kinds = new Set();
+    // (a wave names its men many ways: any word in the level that has a walk drawn is one of them)
+    const word = (w) => { if (typeof w === 'string' && w.length < 24 && T.exists(`enemy-${w}-walk`)) kinds.add(w); };
+    JSON.stringify(this.scene.stageData ?? {}, (k, v) => { word(k); word(v); return v; });
+    for (const kind of kinds) {
+      for (const [strip, n] of [['walk', 8], ['walkU', 8], ['walkD', 8], ['react', 3], ['atk1', 5], ['atk2', 5], ['heavy', 6]]) {
+        const key = `enemy-${kind}-${strip}`;
+        if (T.exists(key)) warmPoses(key, Array.from({ length: n }, (_, i) => `f${i}`).filter((f) => T.get(key).has(f)));
+      }
+    }
+    // (and the heroes', Vexa's and Oryn's: their sheets are the biggest to read back)
+    for (const who of ['mage', 'rogue']) {
+      for (const key of T.getTextureKeys()) if (new RegExp(`^hero-${who}-(idle|walk|walkU|walkD|hover|hoverU|hoverD|run|combo[123]|smash[123])$`).test(key)) warmPoses(key, T.get(key).getFrameNames());
+    }
+    for (const until = performance.now() + WARM_MS; waiting.length && performance.now() < until;) { budget = 1; readWaiting(this.scene); }
   }
 
   person(m, tick) {
@@ -276,7 +321,7 @@ export class FootContact {
       if (lipCol != null && ft.lift < 1.5 && floor <= 0) {
         const L = this.lip();
         const lw = ft.w * 1.35; const lh = Math.max(3, ft.w * 0.16);
-        L.setTint(lipCol).setPosition(ft.x, ground + 1.2).setDisplaySize(lw, lh)
+        L.setTint(lipCol).setPosition(ft.x, ground + 1.2).setDisplaySize(lw * 1.1, lh / LIP_FOOT)
           .setAlpha(FEET.lip * s.alpha * (surf === 'snow' ? 0.8 : 1)).setDepth(s.depth + 0.002);
       }
     }
@@ -291,9 +336,12 @@ export class FootContact {
       const near = Math.max(7, m.tall * 0.07);
       for (const ft of down) {
         if (M.down.some((x) => Math.abs(x - ft.x) < near)) continue;
+        // (rocking on the spot, two people wrestling: the body has gone nowhere, so no step)
+        if (M.stepAt && Math.hypot(m.x - M.stepAt.x, m.z - M.stepAt.z) < near) break;
         if (tick - M.last < 6 || Math.abs(ft.x - (M.lastX ?? -1e9)) < near) break; // (the same boot again)
         M.lastX = ft.x;
         M.last = tick;
+        M.stepAt = { x: m.x, z: m.z };
         this.footfall(m, M, ft, surf, floor);
         break;
       }
@@ -333,23 +381,30 @@ export class FootContact {
   // The colour the ground really shows just in front of a boot (lit, fogged, wet), read off
   // the screen now and then and kept per patch of floor: the lip over the boot is that, so it
   // blends in whatever the light and the mist are doing there. Null until read.
+  // (Reading the screen makes the graphics card finish everything it has in hand first, which is
+  // a hitch: it was up to 8 a second on the move. Big patches, kept long, and a patch not read
+  // yet borrows the one read nearest it: about one in a second at the very most, 2026-12-24.)
   groundColour(x, y) {
-    const key = `${Math.round(x / 40)},${Math.round(y / 14)}`;
+    const P = GROUND_READ;
+    const i = Math.round(x / P.wide); const j = Math.round(y / P.deep);
+    const key = `${i},${j}`;
     const now = this.scene.time.now;
-    let c = (this.ground ??= new Map()).get(key);
-    if (c && now - c.t < 4000) return c.col;
+    const map = this.ground ??= new Map();
+    const c = map.get(key);
+    if (c && now - c.t < P.keep) return c.col;
+    const known = c?.col ?? map.get(`${i - 1},${j}`)?.col ?? map.get(`${i + 1},${j}`)?.col ?? map.get(`${i},${j - 1}`)?.col ?? map.get(`${i},${j + 1}`)?.col ?? null;
     const r = this.scene.sys.renderer; const cam = this.scene.cameras.main;
-    if (!r?.snapshotPixel || this.reading || now - (this.lastRead ?? 0) < 120) return c?.col ?? null;
+    if (!r?.snapshotPixel || this.reading || now - (this.lastRead ?? -P.gap) < P.gap) return known;
     const sx = Math.round((x - cam.worldView.x) * cam.zoom); const sy = Math.round((y + 9 - cam.worldView.y) * cam.zoom);
-    if (sx < 0 || sy < 0 || sx >= r.width || sy >= r.height) return c?.col ?? null;
+    if (sx < 0 || sy < 0 || sx >= r.width || sy >= r.height) return known;
     this.reading = true; this.lastRead = now;
     try {
       r.snapshotPixel(sx, sy, (col) => {
         this.reading = false;
-        if (col?.color != null) this.ground.set(key, { col: col.color & 0xffffff, t: this.scene.time.now });
+        if (col?.color != null) map.set(key, { col: col.color & 0xffffff, t: this.scene.time.now });
       });
     } catch { this.reading = false; }
-    return c?.col ?? null;
+    return known;
   }
 
   spot() {
@@ -360,7 +415,7 @@ export class FootContact {
 
   lip() {
     let L = this.lips[this.lipsUsed++];
-    if (!L) { L = this.scene.add.image(0, 0, 'foot-lip').setOrigin(0.5, 1); this.lips.push(L); }
+    if (!L) { L = this.scene.add.image(0, 0, 'foot-lip').setOrigin(0.5, LIP_FOOT); this.lips.push(L); }
     return L.setVisible(true);
   }
 

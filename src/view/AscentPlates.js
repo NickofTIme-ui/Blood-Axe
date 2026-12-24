@@ -4,7 +4,9 @@
 //
 // Each spot names the painting it wants and what stands in for it until that one is painted
 // (a mirrored copy of a neighbour), so no two copies of the same view ever sit side by side
-// the same way round. Neighbours overlap by their feathered edges and cross-fade.
+// the same way round. Neighbours overlap, and the later one fades in over the earlier, which
+// stays solid underneath: were both see-through at the join, the bare rock wall and the road's
+// back edge showed through them as a ruled line (visual pass, 2026-12-24).
 import {DEPTH} from './depths.js';
 import {featheredKey} from './levelArt.js';
 
@@ -28,13 +30,19 @@ export class AscentPlates {
   constructor(scene) {
     this.scene = scene; this.names = new Set(); this.spans = [];
     const has = (n) => scene.textures.exists('lvl-ascent-scene_' + n);
-    SPOTS.forEach(([x, y, want, alts, flip], i) => {
-      const name = has(want) ? want : alts.find(has);
-      if (!name) return;
+    const laid = SPOTS.map(([x, y, want, alts, flip]) => ({ x, y, want, flip, name: has(want) ? want : alts.find(has) })).filter((p) => p.name);
+    const wide = (p) => scene.textures.get('lvl-ascent-scene_' + p.name).getSourceImage().width * .5;
+    laid.forEach((p, i) => {
+      const { x, y, want, flip, name } = p;
       const mirror = name !== want ? flip : false; // (a stand-in is turned round; its own painting is not)
       const key = 'lvl-ascent-scene_' + name;
-      const soft = featheredKey(scene, key, { left: .12, right: .12, top: .09, bottom: name === 'battery' ? 0 : .14 });
       const source = scene.textures.get(key).getSourceImage();
+      // (it fades in across exactly what the one before it covers; only the last one's far edge fades)
+      // (where two don't meet, past the battery's end, each melts into the sky by itself)
+      const lap = (a, b) => (a && b ? (a.x + wide(a) - b.x) / wide(b) : 0); // how much of b lies over a
+      const near = lap(laid[i - 1], p) > 0 ? Math.round(Math.max(.03, Math.min(.2, lap(laid[i - 1], p))) * 100) / 100 : .12;
+      const far = lap(p, laid[i + 1]) > 0 ? 0 : .12;
+      const soft = featheredKey(scene, key, { left: mirror ? far : near, right: mirror ? near : far, top: source.height < 800 ? .17 : .09, bottom: name === 'battery' ? 0 : .14 });
       // one source pixel per render pixel at the game's 2x drawing: no stretch
       const scale = .5, w = source.width * scale, h = source.height * scale, bottom = y + 530;
       // later spots draw over earlier ones, so each cross-fades over the one before it

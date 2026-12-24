@@ -1,6 +1,7 @@
 // fonts.js — The game's typefaces (loaded from Google Fonts in index.html).
 //
-//   display  MedievalSharp — hand-cut medieval capitals: titles, call-outs, YOU DIED
+//   display  MedievalSharp — hand-cut medieval capitals: titles, call-outs
+//   carved   Cinzel — roman capitals as cut in stone: YOU DIED, OATH FULFILLED
 //   ui       MedievalSharp too — names, labels, hints (one face keeps it all of a piece)
 //   body     Cormorant Garamond — longer descriptive text
 // MedievalSharp has a single weight, so text using it is never set bold (a faked bold
@@ -8,6 +9,7 @@
 
 export const FONT = {
   display: "'MedievalSharp', Georgia, serif",
+  carved: "'Cinzel', Georgia, serif",
   ui: "'MedievalSharp', Georgia, serif",
   body: "'Cormorant Garamond', Georgia, serif",
 };
@@ -18,7 +20,7 @@ export function loadFonts(timeout = 3000) {
   if (!document.fonts?.load) return Promise.resolve();
   const loads = [
     "400 64px 'MedievalSharp'",
-    "600 32px 'Cinzel'", "600 18px 'Source Sans 3'",
+    "600 32px 'Cinzel'", "700 64px 'Cinzel'", "600 18px 'Source Sans 3'",
     "600 20px 'Cormorant Garamond'", "700 20px 'Cormorant Garamond'",
   ].map((f) => document.fonts.load(f).catch(() => null));
   return Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, timeout))]);

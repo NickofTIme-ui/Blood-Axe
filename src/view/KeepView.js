@@ -12,10 +12,13 @@
 // throne: its walls falling outward (phase 2), the colossus waking behind the lane (phase 3),
 // its heart bursting open, and its fall (phase 4).
 
+import { adrift } from './adrift.js';
 import { SETTINGS } from '../config/settings.js';
 import { DEPTH } from './depths.js';
 import { drawCastle } from './castle.js';
 import { PaintedLevel, artKey } from './levelArt.js';
+import { gradient } from './atmosphere.js';
+import { LEVEL_ART } from '../data/levelArt.js';
 
 const COL = {
   skyTop: 0x0e0c12, skyLow: 0x3a2a32, ash: 0x4a4448, ashLit: 0x6a5a5a,
@@ -129,7 +132,20 @@ export class KeepBackdrop {
     const S = (id) => this.sec(id);
     const r = rng(41);
     // (each part's painted wall where it exists, data/levelArt.js keep.tiles; else drawn here)
-    const painted = (name, x0, x1) => !!this.art.tile(name, x0, x1);
+    // (each part of the Keep begins behind a pier's shadow, soft both ways, so one wall never
+    // butts against the next, or against the open sky, on a ruled line)
+    const jamb = gradient(this.scene, 'keep-jamb', [[0, 0x050308, 0], [0.34, 0x050308, 0.72], [0.5, 0x050308, 0.97], [0.66, 0x050308, 0.72], [1, 0x050308, 0]], true);
+    const jambs = new Set();
+    const painted = (name, x0, x1) => {
+      if (!this.art.tile(name, x0, x1)) return false;
+      const H = LEVEL_ART.keep.tiles[name].height + (LEVEL_ART.keep.tiles[name].lift ?? 0);
+      for (const x of [x0, x1]) {
+        if (H < 700 || jambs.has(x) || x <= 0) continue;
+        jambs.add(x);
+        this.scene.add.image(x, top + 8, jamb).setOrigin(0.5, 1).setDisplaySize(170, H).setDepth(DEPTH.floor - 0.965);
+      }
+      return true;
+    };
     // I THE ASH CAUSEWAY: the parapet, gibbets hung over it, the piers going down
     const cw = S('causeway');
     if (!painted('causeway', cw.x0 - this.pad, cw.x1)) this.stone(g, cw.x0 - this.pad, cw.x1, 40, { seed: 5 });
@@ -375,9 +391,13 @@ export class KeepBackdrop {
   drawAsh() {
     for (let i = 0; i < 40; i++) {
       const ember = i % 4 === 0;
-      const img = this.scene.add.image(0, 0, 'dot').setTint(ember ? 0xff9a40 : 0x9a9498).setScale(ember ? 0.3 : 0.45).setAlpha(ember ? 0.8 : 0.5).setDepth(DEPTH.floor + 3.5);
+      const img = this.scene.add.image(0, 0, 'dot').setTint(ember ? 0xff9a40 : 0x9a9498).setDepth(DEPTH.floor + 3.5);
+      // (flecks near and far: small, slow and faint in the distance; ash as thin tilted flakes, not round dots)
+      const near = 0.55 + 0.6 * Math.random();
+      img.setAlpha((ember ? 0.8 : 0.42) * near);
+      if (ember) img.setScale(0.3 * near); else img.setScale(0.42 * near, 0.2 * near).setAngle(Math.random() * 180);
       if (ember) img.setBlendMode(Phaser.BlendModes.ADD);
-      this.motes.push({ img, ember, x: Math.random() * SETTINGS.width, y: Math.random() * SETTINGS.height, v: 0.4 + Math.random() * 0.8, sway: Math.random() * 6 });
+      this.motes.push({ img, ember, near, x: Math.random() * SETTINGS.width, y: Math.random() * SETTINGS.height, v: 0.4 + Math.random() * 0.8, sway: Math.random() * 6 });
     }
   }
 
@@ -386,15 +406,12 @@ export class KeepBackdrop {
     for (const f of this.flickers) f.img.setAlpha(f.base + Math.sin(t * f.rate + f.base * 40) * f.amp + (Math.random() - 0.5) * f.amp * 0.3);
     if (this.gust > 0) this.gust--;
     const wv = this.scene.cameras.main.worldView;
-    const wind = this.gust > 0 ? 9 : 0.3;
+    const wind = this.gust > 0 ? 9 : 0; // (no wind in here but the gale's gusts: Nick, 2026-11-29)
     for (const m of this.motes) {
       m.y += m.ember ? -m.v * 1.6 : m.v * (this.gust > 0 ? 2 : 1);
       m.x += this.gust > 0 ? wind : -wind;
-      if (m.y > wv.height + 20) m.y = -20;
-      if (m.y < -20) m.y = wv.height + 20;
-      if (m.x < -20) m.x = wv.width + 20;
-      if (m.x > wv.width + 20) m.x = -20;
-      m.img.setPosition(wv.x + m.x + Math.sin(t * 0.03 + m.sway) * 10, wv.y + m.y);
+      const at = adrift(m, wv, m.near);
+      m.img.setPosition(at.x + Math.sin(t * 0.03 + m.sway) * 10, at.y);
     }
     this.drawSpireFrame();
     if (this.colossus?.alpha > 0) {

@@ -32,6 +32,7 @@ const DISC = { dx: 2, dy: 3, w: 190, h: 22 };
 // nearer foot (or a sword tip) is the lowest thing in the art, his other foot is higher.
 const STAND = { warrior: 8, mage: 6, rogue: 7 };
 const HERO_H = 204;        // hero height on screen (logical px)
+const BAR = { w: 118, h: 8 };   // a stat bar's groove
 const STATS = [              // label, how full the bar is, colour
   ['POWER', (c) => c.meleeMult / 1.4, 0xd02020],
   ['SPEED', (c) => c.walkSpeed / 230, 0xe0a020],
@@ -376,18 +377,35 @@ export class SelectScene extends Phaser.Scene {
     }).setDepth(9).setShadow(1, 1, '#000000', 2, false, true);
     this.pSpell = this.add.text(tx, spellY, '', { fontFamily: FONT.ui, fontSize: '12px', color: '#9cc0f0' }).setDepth(9).setStroke('#000000', 3);
 
-    // stat bars (segmented, like the cover's HUD)
+    // stat bars: a dark groove in a worn bronze frame, the metal in it lit along its top edge
     this.bars = STATS.map(([label, , color], k) => {
       const by = barY + k * 25;
       this.add.text(bx, by, label, { fontFamily: FONT.ui, fontSize: '13px', color: '#ecd8b0' }).setDepth(9).setStroke('#000000', 3);
-      const segs = [];
-      for (let s = 0; s < 10; s++) {
-        const sx = bx + 84 + s * 12;
-        this.add.rectangle(sx, by + 3, 10, 11, 0x000000, painted ? 0.75 : 1).setOrigin(0).setStrokeStyle(1, painted ? 0x8a6a34 : 0x4a3420).setDepth(9);
-        segs.push(this.add.rectangle(sx + 1, by + 4, 8, 9, color).setOrigin(0).setDepth(9.5).setAlpha(0));
-      }
-      return { segs, color };
+      const x = bx + 84; const y = by + 4; const g = this.add.graphics().setDepth(9);
+      g.fillStyle(0x000000, 0.55).fillRect(x - 3, y - 2, BAR.w + 6, BAR.h + 6);            // its shadow in the panel
+      g.fillStyle(0x4a3820, 1).fillRect(x - 2, y - 2, BAR.w + 4, BAR.h + 4);               // the frame, lit above, dark below
+      g.fillStyle(0x9a7a44, 1).fillRect(x - 2, y - 2, BAR.w + 4, 1).fillRect(x - 2, y - 2, 1, BAR.h + 4);
+      g.fillStyle(0x0a0706, 1).fillRect(x, y, BAR.w, BAR.h);
+      for (const ex of [x - 5, x + BAR.w + 1]) g.fillStyle(0x4a3820, 1).fillRect(ex, y - 3, 4, BAR.h + 6).fillStyle(0xb08c50, 1).fillRect(ex, y - 3, 4, 1); // end caps
+      const fill = this.add.image(x, y, this.barTex(color)).setOrigin(0).setDepth(9.5).setDisplaySize(BAR.w, BAR.h);
+      return { fill, color };
     });
+  }
+
+  // one stat bar's metal: bright along the top, deep at the foot, a tick at every tenth
+  barTex(color) {
+    const key = `select-bar-${color}`;
+    if (this.textures.exists(key)) return key;
+    const c = document.createElement('canvas'); c.width = BAR.w * 2; c.height = BAR.h * 2;
+    const x = c.getContext('2d'); const C = Phaser.Display.Color.IntegerToColor(color);
+    const shade = (k) => `rgb(${[C.red, C.green, C.blue].map((v) => Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k)).join()})`;
+    const g = x.createLinearGradient(0, 0, 0, c.height);
+    g.addColorStop(0, shade(1.45)); g.addColorStop(0.22, shade(1.08)); g.addColorStop(0.55, shade(0.78)); g.addColorStop(1, shade(0.34));
+    x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = 'rgba(0,0,0,0.35)';
+    for (let i = 1; i < 10; i++) x.fillRect(Math.round(c.width * i / 10) - 1, 0, 1, c.height);
+    this.textures.addCanvas(key, c);
+    return key;
   }
 
   fillPanel(h) {
@@ -398,7 +416,9 @@ export class SelectScene extends Phaser.Scene {
     // (as he'll start this level: Rurik in level 1 has his old sword, no fire, until Brann gives him Oathkeeper)
     if (this.mode !== 'net' && this.stageId !== 'practice') { const P = sharedProgress(this.registry); P.play(this.stageId); this.shown = P.statsFor(h.id, c); } else this.shown = c; // (the practice yard: the base kit)
     const k = this.mode !== 'net' ? this.shown : c;
-    this.pSpell.setText(`SPELL: ${(k.spell?.name ?? '—').toUpperCase()}   ·   BLADE: ${(k.blade ?? (c.birthright ? 'his old sword' : '')).toUpperCase()}`.replace(/   ·   BLADE: $/, ''));
+// (only what he really has: Rurik starts level 1 with no spell and his old sword, and the art
+    // and the words beside this already show the blade he is about to be given)
+    this.pSpell.setText([k.spell?.name && `SPELL: ${k.spell.name}`, k.blade && `BLADE: ${k.blade}`].filter(Boolean).join('   ·   ').toUpperCase());
     if (this.recess && this.textures.exists(`select-portrait-${h.id}`)) {
       // the painted bust fills the recess, face in the upper middle
       const R = this.recess;
@@ -417,14 +437,13 @@ export class SelectScene extends Phaser.Scene {
       this.portrait.setScale(ps).setOrigin(0.5, t.frame ? 0.55 : 0.36).setAlpha(0);
     }
     this.tweens.add({ targets: this.portrait, alpha: 1, duration: 250 });
-    // bars fill segment by segment
+    // the bars run up to their mark
     STATS.forEach(([, fn], k) => {
-      const n = Math.max(1, Math.min(10, Math.round(fn(c) * 10)));
-      this.bars[k].segs.forEach((s, i) => {
-        this.tweens.killTweensOf(s);
-        s.setAlpha(0);
-        if (i < n) this.tweens.add({ targets: s, alpha: 1, delay: 60 + i * 28, duration: 90 });
-      });
+      const f = this.bars[k].fill; const n = Math.max(0.1, Math.min(1, fn(c)));
+      const w = f.texture.getSourceImage().width;
+      this.tweens.killTweensOf(f);
+      f.shown = 0; f.setCrop(0, 0, 0, BAR.h * 2);
+      this.tweens.add({ targets: f, shown: n, delay: 60 + k * 40, duration: 420, ease: 'Cubic.easeOut', onUpdate: () => f.setCrop(0, 0, w * f.shown, BAR.h * 2) });
     });
   }
 

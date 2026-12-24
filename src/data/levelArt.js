@@ -164,7 +164,8 @@ export const LEVEL_ART = {
     ],
     wall: { height: 200 },
     ground: true,
-    pieces: ['gatehouse', 'winch_room', 'town', 'inner_wall', 'keep_road', 'lantern_standard', 'lantern_gibbet'], // (lantern posts: data/lanternPosts.js)
+    pieces: ['gatehouse', 'winch_room', 'town', 'inner_wall', 'keep_road', 'lantern_standard', 'lantern_gibbet', // (lantern posts: data/lanternPosts.js)
+      'decor_rack', 'decor_tent', 'decor_banner'], // (the garrison's gear in the yard: data/stageGates.js `decor`)
     // (ram: the burned-out ram on the road, a block's `look`, view/TerrainView.js drawPaintedBlock)
     props: { winch: { file: 'prop_winch.png', pair: true }, ram: { file: 'prop_ram.png' },
       // the garrison's and the traps' pieces (data/gatesEnemies.js, stage/GatesTraps.js; ChatGPT
@@ -191,7 +192,7 @@ export const LEVEL_ART = {
     ],
     ground: true,
     tiles: {
-      causeway: { height: 330, key: 'magenta' }, battlements: { height: 280, key: 'magenta' }, scaffold: { height: 250, lift: 185, key: 'magenta' }, // (up on the roof: the scaffold's raised floor)
+      causeway: { height: 330, key: 'magenta' }, battlements: { height: 280, key: 'magenta' }, scaffold: { height: 330, key: 'magenta' }, // (the roof's parapet; it was lifted for a tall scaffold floor that has since come down, and hung in the sky as a strip along the top of the screen)
       hall: { height: 760 }, cells: { height: 760 }, forge: { height: 760 }, root: { height: 760 }, spire: { height: 760 },
     },
     pieces: ['throne_hall', 'colossus', 'fist', 'plinth', 'tomb', 'sarcophagus', 'lantern_crown', 'lantern_chain', 'banner_stag', 'banner_wheat', 'banner_anvil', 'banner_boat', 'banner_tower', 'banner_ram', 'banner_ours'], // (banners: ChatGPT 2026-12-14, view/KeepView.js drawBanners) // (+ lantern posts: data/lanternPosts.js) // (the Ashen Throne's hall, and the colossus that wakes behind it: view/KeepView.js drawThrone)
@@ -222,6 +223,10 @@ export const LEVEL_ART = {
     strips: { 'horse-gallop': { file: 'horse_gallop.png', frames: 6, key: 'figure', trim: true, grade: { contrast: 1.12, saturation: 1.1, outline: 3, rim: 0.6 } } },
   },
 };
+
+// The war hounds' coat: painted a mid grey-brown, it turned silver in the wood's cold light.
+// Darker and warmer, so they come out of the trees as black mastiffs.
+const HOUND_COAT = { gain: 0.72, saturation: 1.9 };
 
 // Painted figures that have no sprite pipeline of their own yet: the villagers
 // (view/NpcView.js), the war hounds (view/HoundView.js) and the Ore Crusher
@@ -371,24 +376,24 @@ export const SPRITE_SHEETS = {
   // every pose's hands at the same spot): a six-beat pushing walk, then heaving the trail
   // round and hauling it back (the turn)
   'vincent-push': { file: 'assets/sprites/npc/vincent_push.png', frames: 8, height: 329, bg: 'magenta' },
-  'hound-walk': { file: 'assets/enemies/strips/hound_walk.png', frames: 6, height: 120 },
+  'hound-walk': { file: 'assets/enemies/strips/hound_walk.png', frames: 6, height: 120, grade: HOUND_COAT },
   // the gallop, one stride (ChatGPT, from the walk strip as reference, 2026-11-27; view/HoundView.js)
-  'hound-run': { file: 'assets/enemies/strips/hound_run.png', frames: 8, height: 120 },
+  'hound-run': { file: 'assets/enemies/strips/hound_run.png', frames: 8, height: 120, grade: HOUND_COAT },
   // standing, barking, howling: one ChatGPT sheet cut three ways (2026-11-27), heights kept
   // in proportion so the dog stays one size (the howl's raised head stands taller)
-  'hound-idle': { file: 'assets/enemies/strips/hound_idle.png', frames: 4, height: 120 },
-  'hound-bark': { file: 'assets/enemies/strips/hound_bark.png', frames: 3, height: 119 },
-  'hound-howl': { file: 'assets/enemies/strips/hound_howl.png', frames: 3, height: 157 },
+  'hound-idle': { file: 'assets/enemies/strips/hound_idle.png', frames: 4, height: 120, grade: HOUND_COAT },
+  'hound-bark': { file: 'assets/enemies/strips/hound_bark.png', frames: 3, height: 119, grade: HOUND_COAT },
+  'hound-howl': { file: 'assets/enemies/strips/hound_howl.png', frames: 3, height: 157, grade: HOUND_COAT },
   // the hit flinch and the nose-down cast (ChatGPT, 2026-11-27): sized by painted body area
   // against the standing poses, so it's the same dog
-  'hound-flinch': { file: 'assets/enemies/strips/hound_flinch.png', frames: 3, height: 141 },
-  'hound-sniff': { file: 'assets/enemies/strips/hound_sniff.png', frames: 3, height: 136 },
-  'hound-atk1': { file: 'assets/enemies/strips/hound_atk1.png', frames: 4, height: 120 },
-  'hound-react': { file: 'assets/enemies/strips/hound_react.png', frames: 3, height: 120 },
-  'hound-doom': { file: 'assets/enemies/strips/hound_doom.png', frames: 4, height: 120 },
+  'hound-flinch': { file: 'assets/enemies/strips/hound_flinch.png', frames: 3, height: 141, grade: HOUND_COAT },
+  'hound-sniff': { file: 'assets/enemies/strips/hound_sniff.png', frames: 3, height: 136, grade: HOUND_COAT },
+  'hound-atk1': { file: 'assets/enemies/strips/hound_atk1.png', frames: 4, height: 120, grade: HOUND_COAT },
+  'hound-react': { file: 'assets/enemies/strips/hound_react.png', frames: 3, height: 120, grade: HOUND_COAT },
+  'hound-doom': { file: 'assets/enemies/strips/hound_doom.png', frames: 4, height: 120, grade: HOUND_COAT },
   // its jaws locked in a hero, dragging him (stage/WoodTraps.js latch): 0 the grab, 1-4
   // braced and hauling back, worrying at him (ChatGPT, 2026-11-18). Optional
-  'hound-drag': { file: 'assets/enemies/strips/hound_drag.png', frames: 5, height: 120 },
+  'hound-drag': { file: 'assets/enemies/strips/hound_drag.png', frames: 5, height: 120, grade: HOUND_COAT },
   // the convoy's draught horses (view/StageView.js syncRolling): 0-5 the plodding haul,
   // 6 standing, 7 rearing (ChatGPT, 2026-11-18). Tallest pose (rearing) ~1.27x the walk
   // (2026-12-07: the horses were painted ~160 px tall and shown nearly twice that, so blurry:

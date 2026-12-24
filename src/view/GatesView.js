@@ -12,10 +12,12 @@
 // houses, the inner wall with its archers' walk, the open road to the Keep), then the
 // ground. Ash and embers drift over everything.
 
+import { adrift } from './adrift.js';
 import { SETTINGS } from '../config/settings.js';
 import { DEPTH } from './depths.js';
 import { drawCastle } from './castle.js';
 import { PaintedLevel } from './levelArt.js';
+import { groundUnder } from './propGround.js';
 
 const COL = {
   skyTop: 0x1a1214, skyLow: 0x6a3a26, smoke: 0x2a2222, smokeLit: 0x5a3426,
@@ -53,6 +55,7 @@ export class GatesBackdrop {
     // out into the open, its own painted strip behind)
     const keepSec = this.sec('keep');
     if (art.has('wall')) art.wall(keepSec ? keepSec.x0 - 40 : undefined); else this.drawWalls();
+    if (art.has('wall')) this.shadeWall(0, keepSec ? keepSec.x0 - 80 : this.width);
     if (art.has('ground')) art.ground(); else this.drawGround();
     this.drawSetPieces();
     this.drawAsh();
@@ -61,6 +64,17 @@ export class GatesBackdrop {
   get pad() { return SETTINGS.width * 2; }
   get top() { return SETTINGS.world.floorTop - 50; }
   sec(id) { return this.data.sections.find((s) => s.id === id); }
+
+  // The curtain wall is one painting repeated down the whole lane: soot and shadow lie over it
+  // in long uneven stretches, so no two bays of it read the same (visual pass, 2026-12-24).
+  shadeWall(x0, x1) {
+    const r = rng(71);
+    for (let x = x0 + 60; x < x1; x += 260 + r() * 380) {
+      const wide = 190 + r() * 260;
+      this.scene.add.image(x, this.top - 30 - r() * 60, 'glow').setTint(0x0c0708).setAlpha(0.45 + r() * 0.35)
+        .setDepth(DEPTH.floor - 0.99).setDisplaySize(wide, 150 + r() * 80).setAngle((r() - 0.5) * 30);
+    }
+  }
 
   // a smoke-brown sky, red-lit from below by the fires, smoke rolling across it
   drawSky() {
@@ -243,6 +257,7 @@ export class GatesBackdrop {
     }
     const marshal = this.sec('marshal');
     if (marshal) this.art.piece('inner_wall', marshal.x0, marshal.x1);
+    this.drawDecor(top);
     // the Keep road: the wall ends, the ground opens out, the Keep's bridge far ahead
     const keep = this.sec('keep');
     // (the painted strip, ChatGPT 2026-11-27: a lower stretch of wall breaking into rubble, the road
@@ -263,13 +278,29 @@ export class GatesBackdrop {
     }
   }
 
+  // The garrison's gear standing along the back of the yard (data/stageGates.js `decor`: weapon
+  // racks, tents, war banners; ChatGPT, 2026-12-24). Painted only, and never in anyone's way.
+  drawDecor(top) {
+    for (const d of this.data.decor ?? []) {
+      const img = this.art.piece(`decor_${d.kind}`, d.x - d.w / 2, d.x + d.w / 2, { depth: d.z - 1, bottom: d.z - top + 4 });
+      if (!img) continue;
+      img.setTint(0xa29a86); // (stood back in the yard's dim light, behind the fighters)
+      if (d.flip) img.setFlipX(true);
+      groundUnder(this.scene, d.x, d.z - 2, d.w * (d.foot ?? 0.8), d.z - 1.1, { seed: d.x });
+    }
+  }
+
   // ash falling, and embers rising from the fires
   drawAsh() {
     for (let i = 0; i < 30; i++) {
       const ember = i % 4 === 0;
-      const img = this.scene.add.image(0, 0, 'dot').setTint(ember ? 0xff9a40 : 0x8a8480).setScale(ember ? 0.3 : 0.4).setAlpha(ember ? 0.8 : 0.5).setDepth(DEPTH.floor + 3.5);
+      const img = this.scene.add.image(0, 0, 'dot').setTint(ember ? 0xff9a40 : 0x8a8480).setDepth(DEPTH.floor + 3.5);
+      // (flecks near and far: small and faint in the distance; ash as thin tilted flakes)
+      const near = 0.55 + 0.6 * Math.random();
+      img.setAlpha((ember ? 0.8 : 0.42) * near);
+      if (ember) img.setScale(0.3 * near); else img.setScale(0.4 * near, 0.19 * near).setAngle(Math.random() * 180);
       if (ember) img.setBlendMode(Phaser.BlendModes.ADD);
-      this.motes.push({ img, ember, x: Math.random() * SETTINGS.width, y: Math.random() * SETTINGS.height, v: 0.4 + Math.random() * 0.8, sway: Math.random() * 6 });
+      this.motes.push({ img, ember, near, x: Math.random() * SETTINGS.width, y: Math.random() * SETTINGS.height, v: 0.4 + Math.random() * 0.8, sway: Math.random() * 6 });
     }
   }
 
@@ -290,10 +321,8 @@ export class GatesBackdrop {
     for (const m of this.motes) {
       m.y += m.ember ? -m.v * 1.6 : m.v;
       m.x -= 0.3;
-      if (m.y > wv.height + 20) m.y = -20;
-      if (m.y < -20) m.y = wv.height + 20;
-      if (m.x < -20) m.x = wv.width + 20;
-      m.img.setPosition(wv.x + m.x + Math.sin(t * 0.03 + m.sway) * 10, wv.y + m.y);
+      const at = adrift(m, wv, m.near);
+      m.img.setPosition(at.x + Math.sin(t * 0.03 + m.sway) * 10, at.y);
     }
   }
 }

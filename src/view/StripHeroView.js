@@ -365,8 +365,7 @@ export class StripHeroView {
     hangSprite(this, s, f); // (snared: upside down by the ankle)
 
     s.clearTint();
-    if (f.flash > 0) s.setTintFill(0xffffff);
-    else if (gp.tint) s.setTint(gp.tint);
+    if (gp.tint) s.setTint(gp.tint);
     else if (f.parryActive && !s.preFX) s.setTint(0xcfe6ff); // (no rim light on the canvas renderer)
     else if ((st === 'stagger' || st === 'guardBreak') && Math.floor(fr / 4) % 2 === 0) s.setTint(0xffe080);
     else if (f.tint) s.setTint(f.tint); // co-op: the second player's copy of the same hero

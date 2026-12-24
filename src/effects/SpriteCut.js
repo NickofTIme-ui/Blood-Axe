@@ -26,8 +26,12 @@ import { FlexibleCut } from '../view/FlexibleCut.js';
 import { FleshChain } from './FleshChain.js';
 import { SplitSeam } from './SplitSeam.js';
 import { crushHeadPixels } from './HeadCrush.js';
+import { ACROSS, lyingHalf } from './LyingHalf.js';
 
 const GRAVITY = 1700;
+// a cut half going over into his painted lying pose (goDown): the frames it takes, and how
+// much bigger the lying art is drawn (as view/SpriteEnemyView.js LYING_GROW)
+const DOWN_FRAMES = 9, LYING_GROW = 1.15, LAIN_SLIDE = 0.86;
 
 // how long the remains lie (frames at 60/s) before they fade, and how many at most
 // (the oldest go first past that)
@@ -66,6 +70,13 @@ function alongNeck({ neck: { ax, ay, bx, by } }, x, y) {
   return t > -2 && t < len + 2;
 }
 let pieceId = 0;
+
+// tear(): the pixels within 6 of a torn edge, as dx, dy, distance
+const NEAR = (() => {
+  const out = [];
+  for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const d = Math.hypot(x, y); if (d < 6 && d > 0) out.push(x, y, d); }
+  return out;
+})();
 
 export class SpriteCuts {
   constructor(scene) {
@@ -215,6 +226,13 @@ export class SpriteCuts {
         piece.flex=FlexibleCut.create(this.scene,piece,s,sh,m,plane.lying);
         if(piece.flex){piece.life=1440;piece.worldPoint=(x,y)=>piece.flex.worldPoint(x,y);}
       }
+    }
+    // cut across on his feet: once a half is down it's drawn from his lying pose (goDown)
+    const ref = view.A?.lying?.frames[0];
+    if (ref && ACROSS.includes(cut) && !kn && !plane.lying && m.rows) {
+      const t = Math.max(0.3, Math.min(0.82, (plane.cy - m.y0) / Math.max(1, sh.ay - m.y0)));
+      const lie = { sheet: sh, ref, gearId: sh.key.replace(/^enemy-/, ''), t, slope: plane.nx * 0.6, seed: Math.random() * 6.28, dye: f.dye };
+      upper.lie = { ...lie, top: true }; lower.lie = { ...lie, top: false };
     }
     return { upper, lower };
   }
@@ -416,6 +434,18 @@ export class SpriteCuts {
     return out;
   }
 
+  // Tear a picture up a few times while the level loads and throw the bits away: the browser
+  // only makes code fast once it has run, and the first body cut in two paid for that with a
+  // visible hitch on the killing blow (2026-12-24).
+  warm(frame) {
+    for (let i = 0; i < 4; i++) {
+      const cells = this.tear(frame, 6, { rough: 1.5, torn: 2.2, soot: false, crumble: 0.15, dim: 0.72 });
+      for (const c of cells ?? []) this.scene.textures.remove(c.key);
+      const two = this.bake(frame, { ax: frame.cutWidth / 2 }, frame.cutHeight / 2, 0.1, 'waist', frame.cutWidth / 3);
+      if (two) for (const k of [two.upper, two.lower]) this.scene.textures.remove(k);
+    }
+  }
+
   // Divide a frame's opaque pixels into about `n` jagged cells (a noisy Voronoi: seeds
   // spread over his body, the borders roughened so nothing parts on a clean line) and
   // paint each one as its own texture. Returns [{ key, w, h, ox, oy, cx, cy, meat }]:
@@ -432,6 +462,7 @@ export class SpriteCuts {
       const sctx = srcC.getContext('2d', { willReadFrequently: true });
       sctx.drawImage(frame.source.image, frame.cutX, frame.cutY, W, H, 0, 0, W, H);
       const src = sctx.getImageData(0, 0, W, H).data;
+      const src32 = new Uint32Array(src.buffer);
       const solid = [];
       for (let i = 0; i < W * H; i++) if (src[i * 4 + 3] >= 40) solid.push(i);
       if (solid.length < 60) return null;
@@ -454,11 +485,16 @@ export class SpriteCuts {
       seeds.forEach((q, j) => { qx[j] = q.x; qy[j] = q.y; qw[j] = q.w * q.w; });
       const bx0 = new Int32Array(NS).fill(W), by0 = new Int32Array(NS).fill(H), bx1 = new Int32Array(NS).fill(-1), by1 = new Int32Array(NS).fill(-1);
       const bcnt = new Int32Array(NS), bsx = new Float64Array(NS), bsy = new Float64Array(NS);
+      // (the noise's sines worked out once a row and once a column: sin(a + b) from the two)
+      const S = (n, step, at) => Float64Array.from({ length: n }, (_, i) => Math.sin(i * step + at));
+      const C = Math.PI / 2;
+      const y11 = S(H, 0.11, ph[0]), y33 = S(H, 0.33, ph[1]), y33c = S(H, 0.33, ph[1] + C), x07 = S(W, 0.07, 0), x07c = S(W, 0.07, C);
+      const x12 = S(W, 0.12, ph[2]), x36 = S(W, 0.36, ph[0]), x36c = S(W, 0.36, ph[0] + C), y09 = S(H, 0.09, 0), y09c = S(H, 0.09, C);
       for (const i of solid) {
         const x = i % W; const y = (i / W) | 0;
         // the noise bends the borders into torn, toothed edges
-        const nx = x + (Math.sin(y * 0.11 + ph[0]) + Math.sin(y * 0.33 + x * 0.07 + ph[1]) * 0.45) * rough;
-        const ny = y + (Math.sin(x * 0.12 + ph[2]) + Math.sin(x * 0.36 - y * 0.09 + ph[0]) * 0.45) * rough;
+        const nx = x + (y11[y] + (y33[y] * x07c[x] + y33c[y] * x07[x]) * 0.45) * rough;
+        const ny = y + (x12[x] + (x36[x] * y09c[y] - x36c[x] * y09[y]) * 0.45) * rough;
         let best = 0; let bd = Infinity;
         for (let j = 0; j < NS; j++) {
           const dx = qx[j] - nx, dy = qy[j] - ny;
@@ -482,6 +518,7 @@ export class SpriteCuts {
         const c = document.createElement('canvas'); c.width = w; c.height = h;
         const ctx = c.getContext('2d');
         const img = ctx.createImageData(w, h);
+        const px = new Uint32Array(img.data.buffer);
         // distance (in px, up to SOAK) from each pixel to the nearest torn edge: a pixel
         // of this cell touching a pixel of another cell
         const dist = new Float32Array(w * h).fill(SOAK);
@@ -493,19 +530,13 @@ export class SpriteCuts {
             if ((x > 0 && o(i - 1, j)) || (x < W - 1 && o(i + 1, j)) || o(i - W, j) || o(i + W, j)) { edge.push([x - x0, y - y0]); dist[(y - y0) * w + (x - x0)] = 0; }
           }
         }
-        // spread the edge distance inward (a few passes of a chamfer sweep is plenty)
-        for (let pass = 0; pass < 2; pass++) {
-          for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-            const q = y * w + x; let d = dist[q];
-            if (x > 0) d = Math.min(d, dist[q - 1] + 1); if (y > 0) d = Math.min(d, dist[q - w] + 1);
-            if (x > 0 && y > 0) d = Math.min(d, dist[q - w - 1] + 1.4); if (x < w - 1 && y > 0) d = Math.min(d, dist[q - w + 1] + 1.4);
-            dist[q] = d;
-          }
-          for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
-            const q = y * w + x; let d = dist[q];
-            if (x < w - 1) d = Math.min(d, dist[q + 1] + 1); if (y < h - 1) d = Math.min(d, dist[q + w] + 1);
-            if (x < w - 1 && y < h - 1) d = Math.min(d, dist[q + w + 1] + 1.4); if (x > 0 && y < h - 1) d = Math.min(d, dist[q + w - 1] + 1.4);
-            dist[q] = d;
+        // the distance inward from the torn edges: only the few px along them are worked out
+        for (const [ex, ey] of edge) {
+          for (let r = 0; r < NEAR.length; r += 3) {
+            const nx = ex + NEAR[r]; const ny = ey + NEAR[r + 1];
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+            const q = ny * w + nx;
+            if (NEAR[r + 2] < dist[q]) dist[q] = NEAR[r + 2];
           }
         }
         const soot = [rand(0, 6), rand(0, 6)];
@@ -515,6 +546,7 @@ export class SpriteCuts {
             if (owner[i] !== j) continue;
             const q = (y - y0) * w + (x - x0);
             const d = dist[q];
+            if (d >= SOAK && opts.soot === false) { px[q] = src32[i] | 0xff000000; continue; } // (well inside: his own pixel as it is)
             let r = src[i * 4]; let g = src[i * 4 + 1]; let b = src[i * 4 + 2];
             const sooty = opts.soot !== false;
             const nz = d < TORN || sooty ? Math.sin(x * 0.9 + y * 1.7) + Math.sin(x * 0.31 - y * 0.8) * 1.3 + (Math.random() - 0.5) : 0;
@@ -537,13 +569,13 @@ export class SpriteCuts {
           }
         }
         ctx.putImageData(img, 0, 0);
-        const key = `gibpiece-${++pieceId}`;
+        let key; do key = `gibpiece-${++pieceId}`; while (this.scene.textures.exists(key));
         this.scene.textures.addCanvas(key, c).setFilter(Phaser.Textures.FilterMode.LINEAR);
         const cx = sx / cnt; const cy = sy / cnt;
         out.push({ key, w, h, ox: cx - x0, oy: cy - y0, cx, cy, meat: Math.min(1, edge.length / Math.sqrt(cnt) / 3) });
       });
       return out;
-    } catch { return null; }
+    } catch (err) { console.warn('[SpriteCut] tear failed', err); return null; }
   }
 
   // A killing blow that would have cut him in two (effects/Gore.js cutSprite: halfH,
@@ -787,6 +819,88 @@ export class SpriteCuts {
     p.flex.launch((p.vx ?? 0) + p.fallDir * (L.push ?? 55), L.lift ?? 25, p.fallDir * (L.spin ?? 1.4));
   }
 
+  // Is a cut half down on the floor, done with its fall?
+  isDown(p) {
+    if (p.flex) return p.mode !== 'stand' && p.flex.chain.down >= 3;
+    if (p.mode === 'down') return true;
+    return p.mode === 'fly' && p.landed && p.touching >= 3 && Math.abs(p.vh) < 60;
+  }
+
+  // A cut half that has come down slumps into the same half of his painted lying pose
+  // (effects/LyingHalf.js), lying the way it fell. False if he has none: it stays as it is.
+  goDown(p) {
+    const lie = p.lie;
+    p.lie = null;
+    const L = lyingHalf(this.scene, lie, lie.top);
+    if (!L) return false;
+    // which way does it lie: from the wound to its far end (the head, the feet)
+    let way = lie.top ? Math.sin(p.rot) : -Math.sin(p.rot), x = p.x;
+    if (p.flex) {
+      const [cut, far] = p.flex.ends(), o = p.flex.outline();
+      way = far.x - cut.x;
+      x = o.reduce((t, q) => t + q.x, 0) / o.length;
+    }
+    const size = p.k * LYING_GROW;
+    let vx = Math.max(-160, Math.min(160, p.vx ?? 0));
+    const lay = () => { // (which way round the picture goes, and the floor it covers from x)
+      const flip = (lie.top ? way >= 0 : way < 0) === L.headLeft ? -1 : 1;
+      const ends = [(L.x0 - L.mid) * size * flip, (L.x1 - L.mid) * size * flip];
+      return { flip, x0: Math.min(...ends), x1: Math.max(...ends) };
+    };
+    let S = lay();
+    // come down on top of his other half, the two would read as one whole man lying there:
+    // it slides off, wound end toward the other, until there's floor between them
+    const O = p.other?.lain;
+    if (O && x + S.x0 < p.other.x + O.x1 && x + S.x1 > p.other.x + O.x0) {
+      way = Math.sign(x - p.other.x) || Math.sign(way) || 1;
+      S = lay();
+      const gap = way > 0 ? p.other.x + O.x1 + 12 - (x + S.x0) : p.other.x + O.x0 - 12 - (x + S.x1);
+      if (gap * way > 0) vx = Math.max(-900, Math.min(900, gap * 60 * (1 - LAIN_SLIDE) / LAIN_SLIDE));
+    }
+    const { flip } = S;
+    const old = { img: p.img, flex: p.flex, tex: p.tex };
+    // (the lying pose has his hands: the ones the cut left hanging would be a second pair)
+    for (const q of p.loose ?? []) q.age = Math.max(q.age, (q.life ?? 540) - 60);
+    const floor = Math.max(0, this.scene.world?.terrain?.groundAt?.(x, p.z) ?? 0);
+    const img = this.scene.add.image(x, p.z - floor, L.key).setOrigin(L.mid / L.w, L.base / L.h)
+      .setScale(size * flip, size).setRotation(0).setDepth(p.z + 0.2).setAlpha(0);
+    dyeImage(this.scene, img, lie.dye);
+    const cut = { x: (L.cut.x - L.mid) * size * flip, y: (L.cut.y - L.base) * size };
+    Object.assign(p, {
+      img, tex: L.key, flex: null, mode: 'lain', x, h: floor, rot: 0, spin: 0, vh: 0, vx,
+      lain: { old, t: 0, size, flip, x0: S.x0, x1: S.x1 }, landed: true, bleed: Math.min(p.bleed, 40), bandOff: cut,
+      bloodNormal: { x: (Math.sign(cut.x) || 1) * p.bleedDir, y: 0 },
+    });
+    // (gut ropes hang on by the wound, wherever on the standing half they were tied)
+    p.worldPoint = () => ({ x: p.x + cut.x, y: p.z - p.h + cut.y });
+    if (p.burnRec) p.burnRec.base = { x: size * flip, y: size };
+    this.scene.gore?.splat(p.x + cut.x, p.z, 1.8);
+    return true;
+  }
+
+  // The slump itself: the falling half sinks away as the lying one spreads out flat.
+  stepLain(p) {
+    const b = this.scene.world?.bounds, was = p.x;
+    p.vx *= LAIN_SLIDE; p.x += p.vx / 60;
+    if (b && insideWalls(b, was)) p.x = Math.max(b.minX + 4, Math.min(b.maxX - 4, p.x));
+    const S = p.lain;
+    if (!S.old) return;
+    S.t++;
+    const e = Math.min(1, S.t / DOWN_FRAMES), a = 1 - Math.max(0, e * 1.6 - 0.6);
+    p.img.setAlpha(Math.min(1, e * 2));
+    if (!p.burnRec) p.img.setScale(S.size * S.flip * (0.9 + 0.1 * e), S.size * (1.35 - 0.35 * e * (2 - e)));
+    for (const i of S.old.flex ? S.old.flex.bands.map((q) => q.img) : [S.old.img]) i.setAlpha(a).setPosition(i.x + p.x - was, i.y);
+    if (e >= 1) { this.dropOld(p); p.rested = true; }
+  }
+
+  dropOld(p) {
+    const o = p.lain?.old;
+    if (!o) return;
+    o.img.destroy(); o.flex?.destroy();
+    if (o.tex && this.scene.textures.exists(o.tex)) this.scene.textures.remove(o.tex);
+    p.lain.old = null;
+  }
+
   launch(p, vx, vh, spin, { bowl = false } = {}) {
     if (!p) return;
     Object.assign(p, { mode: 'fly', vx, vh, spin, thrown: true, rest: Math.abs(p.edge) * 0.6, bleed:p.weapon?0:Math.max(p.bleed, 120), landed: false, asleep: false, still: 0 });
@@ -894,7 +1008,9 @@ export class SpriteCuts {
     for(const p of gibs.slice(0,Math.max(0,gibs.length-MAX_GIBS)))p.age=(p.life??540)-60;
     for (const p of this.pieces) {
       p.age++;
-      if(p.flail){
+      if (p.lie && this.isDown(p)) this.goDown(p);
+      if (p.mode === 'lain') this.stepLain(p);
+      else if(p.flail){
         const floor=x=>p.z-Math.max(0,this.scene.world?.terrain?.groundAt(x,p.z)??0);
         const radii=p.flail.points.map((_,i)=>i===p.flail.points.length-1?p.flailRadius:1);
         p.flail.step(floor,b,radii);const end=p.flail.points.at(-1);p.x=end.x;p.h=p.z-end.y;
@@ -1088,6 +1204,7 @@ export class SpriteCuts {
     const gone = this.pieces.filter((p) => p.age > (p.life??540));
     for (const p of gone) {
       p.dead = true;
+      this.dropOld(p);
       p.img.destroy();
       p.rag?.destroy();
       p.flex?.destroy();
@@ -1119,6 +1236,7 @@ export class SpriteCuts {
   clear() {
     for(const s of this.seams)s.g.destroy();this.seams=[];
     for (const p of this.pieces) {
+      this.dropOld(p);
       p.img.destroy();
       p.rag?.destroy();
       p.flex?.destroy();
