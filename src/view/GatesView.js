@@ -284,6 +284,7 @@ export class GatesBackdrop {
     for (const d of this.data.decor ?? []) {
       const img = this.art.piece(`decor_${d.kind}`, d.x - d.w / 2, d.x + d.w / 2, { depth: d.z - 1, bottom: d.z - top + 4 });
       if (!img) continue;
+      img.setTint(0xa29a86); // (stood back in the yard's dim light, behind the fighters)
       if (d.flip) img.setFlipX(true);
       groundUnder(this.scene, d.x, d.z - 2, d.w * (d.foot ?? 0.8), d.z - 1.1, { seed: d.x });
     }
