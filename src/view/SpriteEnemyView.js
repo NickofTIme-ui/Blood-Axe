@@ -171,7 +171,9 @@ export class SpriteEnemyView {
       case 'dodge': return loop({ ...A.walk, fps: 20 });
       case 'block':
       case 'parry': return A.block.frames[0];
-      case 'hitstun': return fr < 10 ? A.hit.frames[0] : A.idle.frames[0];
+      case 'hitstun':
+        if (A.hurt) return fr < 14 ? A.hurt.frames[fr < 3 ? 0 : fr < 9 ? 1 : 2] : A.idle.frames[0];
+        return fr < 10 ? A.hit.frames[0] : A.idle.frames[0];
       case 'stagger': {
         // knocked back off a guard or a parry: jolt, stumble, daze, guard up (view/Recoil.js)
         const b = recoilBeat(f);

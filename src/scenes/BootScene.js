@@ -12,7 +12,7 @@ import { buildEnemyArt, preloadEnemyOverrides } from '../view/enemyArt.js';
 import { CHARACTER_STRIPS, ANIM_OVERRIDES, FX_STRIPS } from '../data/spriteStrips.js';
 import { importFxStrip, paletteFrom, FX, FRAME } from '../view/stripImporter.js';
 import { cutStrip } from '../view/stripCache.js';
-import { ENEMY_STRIPS, ENEMY_ANIMS, LOOKS, scaredAnims } from '../data/enemyStrips.js';
+import { ENEMY_STRIPS, ENEMY_ANIMS, LOOKS, scaredAnims, drawnAnim } from '../data/enemyStrips.js';
 import { HERO_STRIPS, HERO_ANIMS } from '../data/heroStrips.js';
 import { ENEMIES } from '../data/enemies.js';
 import { CHARACTERS } from '../data/characters.js';
@@ -329,7 +329,7 @@ export class BootScene extends Phaser.Scene {
       if (Object.entries(strips).some(([name, s]) => !s.optional && !have.has(name))) continue;
       const anims = {};
       for (const [a, o] of Object.entries(ENEMY_ANIMS[id] ?? {})) {
-        if ((o.needs ?? []).every((n) => have.has(n))) anims[a] = o;
+        const drawn = drawnAnim(o, have); if (drawn) anims[a] = drawn;
       }
       // one-armed and terrified: a set per lost arm, only when both its strips are in
       const scared = {};
