@@ -43,6 +43,7 @@ for n in range(1,9):
   cx=(xs.min()+xs.max())/2/k+CX;X=round(cx-W/2);Y=round(478-W)
   if ys.min()/k+CY<Y+8: Y=round(ys.min()/k+CY-10)
   crops.append([X,Y,W]);assert Y+W>=470,(n,Y)
+  big=Image.new('RGB',(1700,1254),'white');big.paste(im,(0,0));im=big
   g=im.crop((round((X-CX)*k),round((Y-CY)*k),round((X-CX+W)*k),round((Y-CY+W)*k))).resize((1254,1254),3)
   g.save(D+f'guide{n}.png')
 json.dump(crops,open(D+'crops.json','w'));print(crops)
