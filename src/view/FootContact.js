@@ -28,14 +28,26 @@ import { onWood } from '../core/Footsteps.js';
 // ---------------------------------------------------------------- reading the poses
 
 const feetCache = new Map();
-let budget = 0; // (new poses read this frame: a crowd walking on screen at once is spread out)
-const BUDGET = 10;
+// Reading a pose takes about a millisecond, so one new pose a tick and no more: the poses of
+// everyone about to walk on are asked for ahead (warmPoses) and read while nothing waits on them.
+// (It was ten a tick, and a whole walk at once: a visible hitch as each new kind of foe took his
+// first step, 2026-12-24.)
+let budget = 0;
+const BUDGET = 1;
+const waiting = [];
+const asked = new Set();
+export function warmPoses(key, names) {
+  for (const n of names) { const id = `${key}|${n}`; if (!asked.has(id) && !feetCache.has(id)) { asked.add(id); waiting.push([key, n]); } }
+}
+function readWaiting(scene) {
+  while (budget > 0 && waiting.length) { const [key, n] = waiting.shift(); asked.delete(`${key}|${n}`); if (scene.textures.exists(key)) poseFeet(scene, key, n); }
+}
 
 // The feet of a texture frame (frame px), or null (not read yet, or no feet in it).
-export function poseFeet(scene, key, name, force = false) {
+export function poseFeet(scene, key, name) {
   const id = `${key}|${name}`;
   if (feetCache.has(id)) return feetCache.get(id);
-  if (!force && budget <= 0) return undefined;
+  if (budget <= 0) return undefined;
   budget--;
   let fp = null;
   try {
@@ -60,7 +72,11 @@ export function walkStride(scene, anim, tex) {
   if (strides.has(id)) return strides.get(id);
   const seen = []; // (each pose once, in order: a hold repeats one)
   for (const ref of anim.frames) if (!seen.includes(ref)) seen.push(ref);
-  const poses = seen.map((ref) => { const [s, i] = ref.split(':'); return poseFeet(scene, tex(s), `f${i}`, true); });
+  const poses = seen.map((ref) => { const [s, i] = ref.split(':'); return poseFeet(scene, tex(s), `f${i}`); });
+  if (poses.includes(undefined)) { // (not all read yet: the old timing till they are)
+    for (const ref of seen) { const [s, i] = ref.split(':'); warmPoses(tex(s), [`f${i}`]); }
+    return null;
+  }
   const st = strideOf(poses);
   const tall = Math.max(...poses.map((p) => p?.tall ?? 0));
   // (a stride outside what a man's legs can do is a misread: keep the old timing)
@@ -228,6 +244,21 @@ export class FootContact {
     for (let i = this.lipsUsed; i < this.lips.length; i++) this.lips[i].setVisible(false);
     for (const k of this.men.keys()) if (!seen.has(k) && !k.active) this.men.delete(k);
     this.updatePrints();
+    readWaiting(this.scene);
+  }
+
+  // The standing, walking and fighting poses of every kind of foe this level sends, asked for
+  // before any of them is on screen.
+  warm() {
+    const T = this.scene.textures;
+    const kinds = new Set();
+    JSON.stringify(this.scene.stageData ?? {}, (k, v) => { if ((k === 'type' || k === 'look') && typeof v === 'string') kinds.add(v); return v; });
+    for (const kind of kinds) {
+      for (const [strip, n] of [['walk', 8], ['react', 3], ['atk1', 5], ['atk2', 5], ['heavy', 6]]) {
+        const key = `enemy-${kind}-${strip}`;
+        if (T.exists(key)) warmPoses(key, Array.from({ length: n }, (_, i) => `f${i}`).filter((f) => T.get(key).has(f)));
+      }
+    }
   }
 
   person(m, tick) {

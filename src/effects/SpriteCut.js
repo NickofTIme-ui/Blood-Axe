@@ -71,6 +71,13 @@ function alongNeck({ neck: { ax, ay, bx, by } }, x, y) {
 }
 let pieceId = 0;
 
+// tear(): the pixels within 6 of a torn edge, as dx, dy, distance
+const NEAR = (() => {
+  const out = [];
+  for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const d = Math.hypot(x, y); if (d < 6 && d > 0) out.push(x, y, d); }
+  return out;
+})();
+
 export class SpriteCuts {
   constructor(scene) {
     this.scene = scene;
@@ -427,6 +434,16 @@ export class SpriteCuts {
     return out;
   }
 
+  // Tear a picture up a few times while the level loads and throw the bits away: the browser
+  // only makes code fast once it has run, and the first body cut in two paid for that with a
+  // visible hitch on the killing blow (2026-12-24).
+  warm(frame) {
+    for (let i = 0; i < 4; i++) {
+      const cells = this.tear(frame, 6, { rough: 1.5, torn: 2.2, soot: false, crumble: 0.15, dim: 0.72 });
+      for (const c of cells ?? []) this.scene.textures.remove(c.key);
+    }
+  }
+
   // Divide a frame's opaque pixels into about `n` jagged cells (a noisy Voronoi: seeds
   // spread over his body, the borders roughened so nothing parts on a clean line) and
   // paint each one as its own texture. Returns [{ key, w, h, ox, oy, cx, cy, meat }]:
@@ -443,6 +460,7 @@ export class SpriteCuts {
       const sctx = srcC.getContext('2d', { willReadFrequently: true });
       sctx.drawImage(frame.source.image, frame.cutX, frame.cutY, W, H, 0, 0, W, H);
       const src = sctx.getImageData(0, 0, W, H).data;
+      const src32 = new Uint32Array(src.buffer);
       const solid = [];
       for (let i = 0; i < W * H; i++) if (src[i * 4 + 3] >= 40) solid.push(i);
       if (solid.length < 60) return null;
@@ -465,11 +483,16 @@ export class SpriteCuts {
       seeds.forEach((q, j) => { qx[j] = q.x; qy[j] = q.y; qw[j] = q.w * q.w; });
       const bx0 = new Int32Array(NS).fill(W), by0 = new Int32Array(NS).fill(H), bx1 = new Int32Array(NS).fill(-1), by1 = new Int32Array(NS).fill(-1);
       const bcnt = new Int32Array(NS), bsx = new Float64Array(NS), bsy = new Float64Array(NS);
+      // (the noise's sines worked out once a row and once a column: sin(a + b) from the two)
+      const S = (n, step, at) => Float64Array.from({ length: n }, (_, i) => Math.sin(i * step + at));
+      const C = Math.PI / 2;
+      const y11 = S(H, 0.11, ph[0]), y33 = S(H, 0.33, ph[1]), y33c = S(H, 0.33, ph[1] + C), x07 = S(W, 0.07, 0), x07c = S(W, 0.07, C);
+      const x12 = S(W, 0.12, ph[2]), x36 = S(W, 0.36, ph[0]), x36c = S(W, 0.36, ph[0] + C), y09 = S(H, 0.09, 0), y09c = S(H, 0.09, C);
       for (const i of solid) {
         const x = i % W; const y = (i / W) | 0;
         // the noise bends the borders into torn, toothed edges
-        const nx = x + (Math.sin(y * 0.11 + ph[0]) + Math.sin(y * 0.33 + x * 0.07 + ph[1]) * 0.45) * rough;
-        const ny = y + (Math.sin(x * 0.12 + ph[2]) + Math.sin(x * 0.36 - y * 0.09 + ph[0]) * 0.45) * rough;
+        const nx = x + (y11[y] + (y33[y] * x07c[x] + y33c[y] * x07[x]) * 0.45) * rough;
+        const ny = y + (x12[x] + (x36[x] * y09c[y] - x36c[x] * y09[y]) * 0.45) * rough;
         let best = 0; let bd = Infinity;
         for (let j = 0; j < NS; j++) {
           const dx = qx[j] - nx, dy = qy[j] - ny;
@@ -493,6 +516,7 @@ export class SpriteCuts {
         const c = document.createElement('canvas'); c.width = w; c.height = h;
         const ctx = c.getContext('2d');
         const img = ctx.createImageData(w, h);
+        const px = new Uint32Array(img.data.buffer);
         // distance (in px, up to SOAK) from each pixel to the nearest torn edge: a pixel
         // of this cell touching a pixel of another cell
         const dist = new Float32Array(w * h).fill(SOAK);
@@ -504,19 +528,13 @@ export class SpriteCuts {
             if ((x > 0 && o(i - 1, j)) || (x < W - 1 && o(i + 1, j)) || o(i - W, j) || o(i + W, j)) { edge.push([x - x0, y - y0]); dist[(y - y0) * w + (x - x0)] = 0; }
           }
         }
-        // spread the edge distance inward (a few passes of a chamfer sweep is plenty)
-        for (let pass = 0; pass < 2; pass++) {
-          for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-            const q = y * w + x; let d = dist[q];
-            if (x > 0) d = Math.min(d, dist[q - 1] + 1); if (y > 0) d = Math.min(d, dist[q - w] + 1);
-            if (x > 0 && y > 0) d = Math.min(d, dist[q - w - 1] + 1.4); if (x < w - 1 && y > 0) d = Math.min(d, dist[q - w + 1] + 1.4);
-            dist[q] = d;
-          }
-          for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
-            const q = y * w + x; let d = dist[q];
-            if (x < w - 1) d = Math.min(d, dist[q + 1] + 1); if (y < h - 1) d = Math.min(d, dist[q + w] + 1);
-            if (x < w - 1 && y < h - 1) d = Math.min(d, dist[q + w + 1] + 1.4); if (x > 0 && y < h - 1) d = Math.min(d, dist[q + w - 1] + 1.4);
-            dist[q] = d;
+        // the distance inward from the torn edges: only the few px along them are worked out
+        for (const [ex, ey] of edge) {
+          for (let r = 0; r < NEAR.length; r += 3) {
+            const nx = ex + NEAR[r]; const ny = ey + NEAR[r + 1];
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+            const q = ny * w + nx;
+            if (NEAR[r + 2] < dist[q]) dist[q] = NEAR[r + 2];
           }
         }
         const soot = [rand(0, 6), rand(0, 6)];
@@ -526,6 +544,7 @@ export class SpriteCuts {
             if (owner[i] !== j) continue;
             const q = (y - y0) * w + (x - x0);
             const d = dist[q];
+            if (d >= SOAK && opts.soot === false) { px[q] = src32[i] | 0xff000000; continue; } // (well inside: his own pixel as it is)
             let r = src[i * 4]; let g = src[i * 4 + 1]; let b = src[i * 4 + 2];
             const sooty = opts.soot !== false;
             const nz = d < TORN || sooty ? Math.sin(x * 0.9 + y * 1.7) + Math.sin(x * 0.31 - y * 0.8) * 1.3 + (Math.random() - 0.5) : 0;
@@ -548,13 +567,13 @@ export class SpriteCuts {
           }
         }
         ctx.putImageData(img, 0, 0);
-        const key = `gibpiece-${++pieceId}`;
+        let key; do key = `gibpiece-${++pieceId}`; while (this.scene.textures.exists(key));
         this.scene.textures.addCanvas(key, c).setFilter(Phaser.Textures.FilterMode.LINEAR);
         const cx = sx / cnt; const cy = sy / cnt;
         out.push({ key, w, h, ox: cx - x0, oy: cy - y0, cx, cy, meat: Math.min(1, edge.length / Math.sqrt(cnt) / 3) });
       });
       return out;
-    } catch { return null; }
+    } catch (err) { console.warn('[SpriteCut] tear failed', err); return null; }
   }
 
   // A killing blow that would have cut him in two (effects/Gore.js cutSprite: halfH,

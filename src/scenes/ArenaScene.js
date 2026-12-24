@@ -553,6 +553,11 @@ export class ArenaScene extends Phaser.Scene {
     this.groundCopies = new GroundCopies(this, this.stage, this.terrainView?.waterShapes);
     // feet planted: contact spots, footfalls, prints, splashes, the settle (view/FootContact.js)
     this.footContact = new FootContact(this, this.stage);
+    this.footContact.warm();
+    { // (the body-cutting code run in before the first kill: effects/SpriteCut.js warm)
+      const key = this.textures.getTextureKeys().find((k) => /^enemy-\w+-react$/.test(k));
+      if (key) this.cuts.warm(this.textures.getFrame(key, 'f0'));
+    }
     // the wood's drizzle, ground fog, lantern pools and foreground ferns (view/WoodWeather.js)
     cullToView(this); // (what's off screen isn't drawn)
     this.livingFog = new LivingFog(this, this.stageData.theme);
