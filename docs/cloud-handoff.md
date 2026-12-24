@@ -6,6 +6,14 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 24 December 2026 (cloud, thread "Fix Rurik's swings and walk"). NOT ON MAIN YET, waiting for Nick's OK. Nick: "take
+  over chat gpt codex its on to something with ruriks swing but its messing up the art". Codex's eight-frame greatsword
+  motion (art/rurik-poses/v5/codex-swing-*.png) repainted by ChatGPT as Rurik himself with the Graveoath, one picture per
+  pose, plus two poses for the side-to-side cuts: sheet `swingV5` (10 poses, 760x640). X sweeps flat across him, X X
+  sweeps back, X X X lifts, holds at the top and comes straight down into the floor. Hands never swap (far hand at the
+  guard, near hand at the pommel, as in his stance). Rebuild with tools/rurik-poses/bake-v5.sh (its cutter keeps the pale
+  steel edge the old one ate). The fire trail lies flat on the side cuts (FLAT_CUTS) and no longer bunches into a seam on
+  a held pose (view/PaintedSmear.js). Left: the starter sword still swings V4; Y and the jump attack are untouched.
 - 24 December 2026 (cloud, thread "Lay spilled guts flat on ground"). Nick: cut bodies "still look blocky and standing
   up". A standing picture tipped over is as tall as he was deep, so once a half cut across him (waist, perch, both
   diagonals, legs) is down it now slumps into the same half of his painted LYING pose (effects/LyingHalf.js, torn ragged

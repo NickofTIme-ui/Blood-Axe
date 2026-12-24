@@ -108,21 +108,40 @@ export function arcPath({ px, py, r, tail, head, facing, T }) {
 // first. Between two poses the blade turns about its hilt (angle and length eased), so the
 // ribbon curves the way a swing does instead of cutting corners. from/to (0..1) pick the part
 // of the path shown (the tail chases the head as it fades).
-export function bladePath(samples, { from = 0, to = 1, thick = 0.9 } = {}) {
+// A pose held for several frames is one stop on the path, and the band is laid out by how far
+// the tip travels, so the painting is never bunched up into a seam where he holds a pose.
+// flat (0..1): how far a side-to-side cut is squashed toward the ground plane, so it reads as a
+// blade going round him at waist height and not as a wheel standing on edge.
+export function bladePath(all, { from = 0, to = 1, thick = 0.9, flat = 0 } = {}) {
+  const samples = all.filter((s, i) => !s.blade || s.blade !== all[i + 1]?.blade);
   const segs = samples.length - 1;
+  const far = [0];                      // distance the tip has gone by each stop
+  for (let k = 0; k < segs; k++) {
+    let d = 0, p = blade(samples[k], samples[k + 1], 0, flat);
+    for (let i = 1; i <= 8; i++) { const q = blade(samples[k], samples[k + 1], i / 8, flat); d += Math.hypot(q.tx - p.tx, q.ty - p.ty); p = q; }
+    far.push(far[k] + Math.max(d, 1e-3));
+  }
   const at = (u) => {
-    if (segs < 1) return blade(samples[0], samples[0], 0);
-    const x = Math.min(segs - 1e-6, Math.max(0, u * segs));
-    const k = Math.floor(x);
-    return blade(samples[k], samples[k + 1], x - k);
+    if (segs < 1) return blade(samples[0], samples[0], 0, 0);
+    const x = Math.min(1, Math.max(0, u)) * far[segs];
+    let k = 0;
+    while (k < segs - 1 && x > far[k + 1]) k++;
+    return blade(samples[k], samples[k + 1], Math.min(1, (x - far[k]) / (far[k + 1] - far[k])), flat);
+  };
+  // a flat cut is one round sweep: ease the corners where the painted poses meet (the two ends stay put)
+  const round = (u) => {
+    const w = Math.min(0.09, u, 1 - u);
+    if (!flat || w <= 0) return at(u);
+    const q = [at(u - w), at(u - w / 2), at(u), at(u + w / 2), at(u + w)], mean = (f) => q.reduce((n, b) => n + b[f], 0) / q.length;
+    return { tx: mean('tx'), ty: mean('ty'), dx: mean('dx'), dy: mean('dy'), len: mean('len') };
   };
   return (t) => {
-    const b = at(from + (to - from) * t);
+    const b = round(from + (to - from) * t);
     return { x: b.tx, y: b.ty, ix: -b.dx, iy: -b.dy, T: b.len * thick };
   };
 }
 
-function blade(a, b, k) {
+function blade(a, b, k, flat) {
   const aa = Math.atan2(a.tip.y - a.hilt.y, a.tip.x - a.hilt.x);
   let ab = Math.atan2(b.tip.y - b.hilt.y, b.tip.x - b.hilt.x);
   while (ab - aa > Math.PI) ab -= Math.PI * 2;
@@ -130,9 +149,13 @@ function blade(a, b, k) {
   const ang = aa + (ab - aa) * k;
   const la = Math.hypot(a.tip.x - a.hilt.x, a.tip.y - a.hilt.y);
   const lb = Math.hypot(b.tip.x - b.hilt.x, b.tip.y - b.hilt.y);
-  const len = la + (lb - la) * k;
+  const full = la + (lb - la) * k;
+  // seen from the side, a level circle is a thin ellipse: no squash at the two painted poses
+  const sq = 1 - flat * Math.sin(Math.PI * k);
+  const vx = Math.cos(ang) * full, vy = Math.sin(ang) * full * sq;
+  const len = Math.hypot(vx, vy);
   const hx = a.hilt.x + (b.hilt.x - a.hilt.x) * k;
   const hy = a.hilt.y + (b.hilt.y - a.hilt.y) * k;
-  const dx = Math.cos(ang), dy = Math.sin(ang);
+  const dx = vx / (len || 1), dy = vy / (len || 1);
   return { tx: hx + dx * len, ty: hy + dy * len, dx, dy, len };
 }

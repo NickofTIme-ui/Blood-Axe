@@ -17,6 +17,7 @@ import { DEPTH, depthScale } from './depths.js';
 import { hangSprite } from './SnareHang.js';
 import { movePhase } from '../combat/MoveRunner.js';
 import { drawSmear, smearSparks, smearState } from './Smear.js';
+import { FLAT_CUTS } from '../data/rurikCombo.js';
 import { PaintedSmear, SMEAR_TEX, arcPath, bladePath } from './PaintedSmear.js';
 import { IMPALE, CHAIN, THROAT } from '../combat/Finisher.js';
 import { Heading, headingAnim } from './Heading.js';
@@ -364,7 +365,7 @@ export class SpriteFighterView {
     // left hanging where the blade was reads as a second, loose sword: Nick, 8 Dec)
     if (bt.leftAt != null) return true;
     const from = Math.min(0.92, fade ** 0.7);
-    this.painted.draw(this.smearTex(f), bladePath(path, { from, thick: 0.95 }),
+    this.painted.draw(this.smearTex(f), bladePath(path, { from, thick: 0.95, flat: FLAT_CUTS[this.key]?.[f.state] ?? 0 }),
       { alpha: 1 - fade ** 1.6, depth: f.z + 0.5, shadeA: 0.45 });
     return true;
   }

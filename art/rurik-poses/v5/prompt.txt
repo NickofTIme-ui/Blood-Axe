@@ -1,3 +1,6 @@
+HOW TO MAKE THE PICTURE (without this ChatGPT often paints from the words alone and returns a different man): call the image tool in EDIT mode with ALL the attached pictures passed in as input images. Do NOT generate from a text description only. Compare the result with images 2 and 3 before answering; if the armor or sword differs, edit again.
+Attach: the pose guide, look.png, and one finished pose for the grip.
+
 You are painting one frame of a hand-painted 2D game animation: an armored hero moving a huge greatsword in a big, heavy two-handed practice stroke. No opponent, no injury, just the hero alone on white.
 FIRST look on the internet at photos and videos of how a person holds and moves a two-handed longsword or greatsword (sword-class footage, fencing manuals): where each hand sits, how the elbows, shoulders, hips and knees move with the stroke. Then paint, using image generation directly, ONE pass, ONE finished square image.
 IMAGE 1 (pose) is the exact pose, position, size and sword angle to keep. IMAGE 2 (look) is what the hero and his sword really look like.
