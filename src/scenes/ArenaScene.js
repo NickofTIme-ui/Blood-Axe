@@ -75,6 +75,7 @@ import {MillRescueView} from '../view/MillRescueView.js';
 import {WellRescueView} from '../view/WellRescueView.js';
 import {WoodTrapsView} from '../view/WoodTrapsView.js';
 import {LanternView} from '../view/LanternView.js';
+import { cullToView } from '../view/ViewCull.js';
 import { LivingFog } from '../view/LivingFog.js';
 import { WoodWeather } from '../view/WoodWeather.js';
 import { runTickJobs } from '../core/TickJobs.js';
@@ -553,6 +554,7 @@ export class ArenaScene extends Phaser.Scene {
     // feet planted: contact spots, footfalls, prints, splashes, the settle (view/FootContact.js)
     this.footContact = new FootContact(this, this.stage);
     // the wood's drizzle, ground fog, lantern pools and foreground ferns (view/WoodWeather.js)
+    cullToView(this); // (what's off screen isn't drawn)
     this.livingFog = new LivingFog(this, this.stageData.theme);
     this.woodWeather = this.stageData.weather === 'drizzle' ? new WoodWeather(this, this.stage) : null;
     // the level's own light on everyone (view/LevelLight.js), and the air round them: floor light,
@@ -1998,7 +2000,7 @@ export class ArenaScene extends Phaser.Scene {
     // (on a 60 Hz screen: one tick a picture, on the dot, and nothing in between to show)
     const onTheDot = this.clock.locked && this.timeScale === 1 && !(s.stall > 0) && !this.skillOpen;
     if (onTheDot) this.accumulator = Math.max(STEP_MS, Math.floor(this.accumulator / STEP_MS + 0.01) * STEP_MS);
-    if (this.accumulator >= STEP_MS - 1e-6) this.motion.before();
+    if (this.accumulator >= STEP_MS - 1e-6) { if (onTheDot) this.motion.rest(); else this.motion.before(); }
     s.pump(s.tick);
     let steps = 0;
     while (this.accumulator >= STEP_MS - 1e-6 && steps < 5) {
@@ -2040,7 +2042,7 @@ export class ArenaScene extends Phaser.Scene {
     this.viewDelta = (this.viewDelta ?? 0) + Math.min(delta, 100);
     if (steps) {
       this.updateViews();
-      this.motion.after(steps);
+      if (!onTheDot) this.motion.after(steps);
       this.viewDelta = 0;
     } else if (this.viewDelta >= STEP_MS * 1.2) {
       this.updateViews();

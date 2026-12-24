@@ -57,6 +57,9 @@ export class SmoothMotion {
     }
   }
 
+  // A tick for every picture: nothing to slide between, so nothing to keep track of.
+  rest() { this.moved.length = 0; }
+
   before() {
     if (!this.enabled) return;
     this.stamp = (this.stamp ?? 0) + 1;

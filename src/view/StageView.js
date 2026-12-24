@@ -35,6 +35,27 @@ import { layFlat } from './floorDepth.js';
 import { gradient } from './atmosphere.js';
 
 
+// The soot over a join between two pavings, painted once: darkest down its middle, rising from
+// nothing over its first 48 px. (Drawn as shapes it was 1,400 little bars a join, every frame.)
+function sootSeam(scene, h) {
+  const key = 'soot-seam';
+  if (scene.textures.exists(key)) return key;
+  const HALF = 110; const RISE = 48;
+  const c = document.createElement('canvas'); c.width = HALF * 2; c.height = h;
+  const ctx = c.getContext('2d');
+  for (let k = 0; k < HALF * 2; k++) {
+    const t = 1 - Math.abs(k + 0.5 - HALF) / HALF;
+    ctx.fillStyle = `rgba(0,0,0,${(0.55 * t * t * (3 - 2 * t)).toFixed(3)})`;
+    ctx.fillRect(k, 0, 1, h);
+  }
+  ctx.globalCompositeOperation = 'destination-in';
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(RISE / h, '#000'); g.addColorStop(1, '#000');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, HALF * 2, h);
+  scene.textures.addCanvas(key, c);
+  return key;
+}
+
 // A bank of dust: a lumpy soft cloud, made once out of a few dozen soft blobs.
 function gradientPuff(scene) {
   const key = 'dust-bank';
@@ -813,6 +834,7 @@ export class StageView {
       scene.add.rectangle(from, DARK_TOP, to - from, H + 40 - DARK_TOP, 0x000000, mood).setOrigin(0).setDepth(DEPTH.floor + 3);
       if (next) {
         const g = scene.add.graphics().setDepth(DEPTH.floor + 3);
+        g.span = [sec.x1 - BLEND, sec.x1 + BLEND]; // (where it is, for view/ViewCull.js)
         const n = 40;
         const w = (BLEND * 2) / n;
         for (let k = 0; k < n; k++) {
@@ -831,15 +853,7 @@ export class StageView {
       // (not over the Ascent's painted scenes, which are one road already; and it comes up softly
       // from the street's back edge, not on a ruled line across the wall's foot)
       if (sec.x0 > 0 && !(sec.groundDecals && !grounds.includes(sec.ground))) {
-        const RISE = 48; const STEPS = 12;
-        const seam = scene.add.graphics().setDepth(DEPTH.floor + 3.1);
-        const half = 110;
-        for (let k = -half; k < half; k += 2) {
-          const t = 1 - Math.abs(k + 1) / half;
-          const a = 0.55 * t * t * (3 - 2 * t);
-          for (let q = 0; q < STEPS; q++) seam.fillStyle(0x000000, a * (q + 0.5) / STEPS).fillRect(sec.x0 + k, top + q * RISE / STEPS, 2, RISE / STEPS);
-          seam.fillStyle(0x000000, a).fillRect(sec.x0 + k, top + RISE, 2, H + 80 - top - RISE);
-        }
+        scene.add.image(sec.x0, top, sootSeam(scene, H + 80 - top)).setOrigin(0.5, 0).setDepth(DEPTH.floor + 3.1);
       }
     }
   }

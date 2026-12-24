@@ -143,6 +143,10 @@ const inPoly = (pts, x, y) => {
   return inside;
 };
 
+// reading the ground's colour off the screen (groundColour): a patch's size (px), how long one
+// reading is good for, and the least time between two (ms)
+const GROUND_READ = { wide: 160, deep: 28, keep: 30000, gap: 900 };
+
 export class FootContact {
   constructor(scene, stage) {
     this.scene = scene;
@@ -333,23 +337,30 @@ export class FootContact {
   // The colour the ground really shows just in front of a boot (lit, fogged, wet), read off
   // the screen now and then and kept per patch of floor: the lip over the boot is that, so it
   // blends in whatever the light and the mist are doing there. Null until read.
+  // (Reading the screen makes the graphics card finish everything it has in hand first, which is
+  // a hitch: it was up to 8 a second on the move. Big patches, kept long, and a patch not read
+  // yet borrows the one read nearest it: about one in a second at the very most, 2026-12-24.)
   groundColour(x, y) {
-    const key = `${Math.round(x / 40)},${Math.round(y / 14)}`;
+    const P = GROUND_READ;
+    const i = Math.round(x / P.wide); const j = Math.round(y / P.deep);
+    const key = `${i},${j}`;
     const now = this.scene.time.now;
-    let c = (this.ground ??= new Map()).get(key);
-    if (c && now - c.t < 4000) return c.col;
+    const map = this.ground ??= new Map();
+    const c = map.get(key);
+    if (c && now - c.t < P.keep) return c.col;
+    const known = c?.col ?? map.get(`${i - 1},${j}`)?.col ?? map.get(`${i + 1},${j}`)?.col ?? map.get(`${i},${j - 1}`)?.col ?? map.get(`${i},${j + 1}`)?.col ?? null;
     const r = this.scene.sys.renderer; const cam = this.scene.cameras.main;
-    if (!r?.snapshotPixel || this.reading || now - (this.lastRead ?? 0) < 120) return c?.col ?? null;
+    if (!r?.snapshotPixel || this.reading || now - (this.lastRead ?? -P.gap) < P.gap) return known;
     const sx = Math.round((x - cam.worldView.x) * cam.zoom); const sy = Math.round((y + 9 - cam.worldView.y) * cam.zoom);
-    if (sx < 0 || sy < 0 || sx >= r.width || sy >= r.height) return c?.col ?? null;
+    if (sx < 0 || sy < 0 || sx >= r.width || sy >= r.height) return known;
     this.reading = true; this.lastRead = now;
     try {
       r.snapshotPixel(sx, sy, (col) => {
         this.reading = false;
-        if (col?.color != null) this.ground.set(key, { col: col.color & 0xffffff, t: this.scene.time.now });
+        if (col?.color != null) map.set(key, { col: col.color & 0xffffff, t: this.scene.time.now });
       });
     } catch { this.reading = false; }
-    return c?.col ?? null;
+    return known;
   }
 
   spot() {
