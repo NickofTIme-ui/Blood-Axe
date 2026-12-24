@@ -19,9 +19,11 @@ const NOISE = 'living-noise';
 const HOLES = 8;
 
 // Per theme: tint, how thick, how fast it drifts (world px a second, back layer and front).
+// `clear`: how much of the ground shows bare between the banks (0.34: hardly any; the wood lay
+// under one grey blanket that way, its road and the wagon's wheels washed out: 2026-12-24).
 export const FOG = {
-  wood: { tint: 0xa9bac6, a: 0.5, drift: [-13, -24] },
-  gallows: { tint: 0xa9bac6, a: 0.5, drift: [-13, -24] },
+  wood: { tint: 0x9fb4c4, a: 0.42, clear: 0.5, drift: [-13, -24] },
+  gallows: { tint: 0x9fb4c4, a: 0.42, clear: 0.5, drift: [-13, -24] },
   village: { tint: 0x8d6f60, a: 0.24, drift: [-9, -17] },   // smoke off the burning street
   mine: { tint: 0x8a7664, a: 0.17, drift: [4, 8] },
   ascent: { tint: 0xc3ccd6, a: 0.2, drift: [-26, -48] },    // blown up from the gorge
@@ -39,6 +41,7 @@ precision mediump float;
 uniform sampler2D uMainSampler;
 uniform vec4 uArea;    // world x, y of the corner; width, height
 uniform vec4 uMove;    // drift of the two layers (px), time (s), 0 = lane fog, 1 = wisp
+uniform float uClear;
 uniform vec3 uHole[${HOLES}]; // x, z, how open
 varying vec2 outTexCoord;
 varying vec4 outTint;
@@ -53,7 +56,7 @@ void main ()
     vec2 bend = vec2(n(w / vec2(620.0, 260.0) + vec2(t * 0.011, t * 0.007)), n(w / vec2(540.0, 230.0) + vec2(0.4 - t * 0.009, t * 0.012))) - 0.5;
     float far = n((w - vec2(uMove.x, 0.0)) / vec2(760.0, 250.0) + bend * 0.22);
     float near = n((w - vec2(uMove.y, 0.0)) / vec2(390.0, 150.0) + bend * 0.34 + 0.37);
-    float d = smoothstep(0.34, 0.86, far * 0.62 + near * 0.5);
+    float d = smoothstep(uClear, uClear + 0.46, far * 0.62 + near * 0.5);
     float open = 1.0;
     for (int i = 0; i < ${HOLES}; i++) {
       vec2 q = (w - uHole[i].xy) / vec2(62.0, 26.0) + bend * 0.7;
@@ -85,7 +88,7 @@ function pipeline(game) {
       if (!F) return;
       this.manager.set(this, go);
       this.flush();
-      this.set4f('uArea', ...F.area); this.set4f('uMove', ...F.move);
+      this.set4f('uArea', ...F.area); this.set4f('uMove', ...F.move); this.set1f('uClear', F.clear ?? 0.34);
       this.set3fv('uHole', F.holes ?? this.flat);
       super.batchSprite(go, camera, parent);
       this.flush();
@@ -156,7 +159,7 @@ export class LivingFog {
       const y = top + (i * h) / 2;
       const img = scene.add.image(0, y, NOISE).setOrigin(0).setTint(this.F.tint).setAlpha(this.F.a * [0.85, 1, 1.1][i])
         .setDepth(y + h * 0.62).setPipeline(PIPE);
-      img.fog = { area: [0, y, 1, h], move: [i * 311, i * 173, i * 40, 0], holes: new Float32Array(HOLES * 3) };
+      img.fog = { area: [0, y, 1, h], move: [i * 311, i * 173, i * 40, 0], clear: this.F.clear, holes: new Float32Array(HOLES * 3) };
       this.strips.push(img);
     }
     this.width = SETTINGS.width + 160;
