@@ -6,6 +6,14 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 25 December 2026 (cloud, thread "Improve enemy looks and animations"). On main (Nick "push all"), not on
+  itch. Nick's enemy plan, phases 1 and 2 (doc https://claude.ai/artifact/Unmo2WBovYY5ZFG9r2ombs). CODE (view only,
+  online sim untouched): enemies taunt when they first see a hero and now and then while waiting (SpriteEnemyView.taunting),
+  flinch and lean away from an execution nearby (shaken / watchExecutions), hit lean overshoots; stalker and ghoul can be
+  dyed (red-clothed kinds can't: their blood turns blue). ART: ChatGPT idle/taunt/hurt/knock-down strips listed in
+  LIFE_DRAWN (data/enemyStrips.js), built by tools/build-enemy-strip.py (cell 0 = his old stance, new poses scaled to it).
+  Raws in /mnt/project-files/enemy-strategy/raw/. Left: ghoul taunt/hurt/knock, gladiator all four, gladiator + penitent
+  8-pose swings, gladiator recoil.
 - 25 December 2026 (cloud, thread "Fix Rurik's swings and walk"). On main (Nick "push all"), not on itch. Nick: "Ruriks
   sword swing with his default starter sword is atrociously bad, the swing when he gets graveoath is better". The starter
   sword now swings the same ten poses with the same timing (sheet `rurik-ulric-swingV5`, one PHASES table for both swords
