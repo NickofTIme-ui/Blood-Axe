@@ -22,7 +22,7 @@ const TRACK = 1290; // x where the empty (unfilled) track starts in every row
 
 export const HUD_ART = {}; // filled by buildHudArt: { scale, bars: { name: {...} } }
 
-function canvas(w, h) {
+export function canvas(w, h) {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(w));
   c.height = Math.max(1, Math.round(h));
@@ -30,7 +30,7 @@ function canvas(w, h) {
 }
 
 // Smooth downscale in halving steps (keeps the fine detail crisp).
-function shrink(src, w, h) {
+export function shrink(src, w, h) {
   let cur = src;
   while (cur.width / 2 > w && cur.height / 2 > h) {
     const n = canvas(cur.width / 2, cur.height / 2);
@@ -47,7 +47,7 @@ function shrink(src, w, h) {
 }
 
 // Black background -> transparent, flood-filled from the edges (dark metal inside stays).
-function keyBlack(c) {
+export function keyBlack(c) {
   const x = c.getContext('2d', { willReadFrequently: true });
   const img = x.getImageData(0, 0, c.width, c.height);
   const d = img.data;

@@ -6,25 +6,51 @@
 // a dark hand-inked stroke, laid on a soft smoked band that fades out at both ends, with
 // a thin gold rule and diamond either side. It rises in with the letters drawing together,
 // holds long enough to read (longer for longer lines), then lifts away.
-// API kept from the old bare Text: .active, .y/.setY(), .callout(text, colour, size).
+// WHERE IT GOES (setSlots, set by scenes/HUDScene.js each frame): a list of { y, half }, best
+// first, half = the clear width either side of the middle. A line takes the first place it
+// fits at a good size; a long one drops to the wider place under the hero bars, and only
+// then is it set smaller. So nothing ever runs into the bars or the style meter.
+// API kept from the old bare Text: .active, .callout(text, colour, size).
 import { epicFill } from './fonts.js';
 
 const FACE = "'Cinzel', Georgia, serif";
+
+// the metals, for whoever letters in the same hand (view/StyleMeter.js, view/BossBar.js)
+export const METAL = {
+  steel: ['#ffffff', '#dfe6f2', '#9aa4b8', '#4a5262'],
+  gold: ['#fff6d0', '#f2cf72', '#c48a26', '#5a3206'],
+  ember: ['#ffe2b0', '#f59a3a', '#c4540e', '#4a1402'],
+  ash: ['#f2e6d6', '#c8b49a', '#8a735a', '#3a2a1c'],
+  blood: ['#ffb4a0', '#e8402e', '#a00c10', '#3a0004'],
+};
+export const CARVED = FACE;
+
+// The place a line takes: slots { y, half }, `width(fs)` how wide it is at a size. It wants
+// `want`; below `good` of that (or `floor`) it would rather drop to the next place down.
+export function fitLine(slots, width, want, { good = 0.8, floor = 17, least = 11 } = {}) {
+  for (const slot of slots) {
+    for (let fs = want; fs >= Math.min(want, Math.max(floor, Math.round(want * good))); fs--) if (width(fs) <= slot.half * 2) return { slot, fs };
+  }
+  const slot = slots[slots.length - 1];
+  let fs = want;
+  while (fs > least && width(fs) > slot.half * 2) fs--;
+  return { slot, fs };
+}
 
 // call-out colour -> the gradient it's painted with (top to bottom) and its rule colour
 function look(color) {
   const c = String(color).toLowerCase();
   if (c === '#ffffff' || c === '#e8f0ff' || c === '#bfe8ff' || c === '#9fd0ff' || c === '#9ac0ff')
-    return { stops: ['#ffffff', '#dfe6f2', '#9aa4b8', '#4a5262'], rule: 0xc8d4e8 };            // steel
+    return { stops: METAL.steel, rule: 0xc8d4e8 };            // steel
   if (c === '#ffd24a' || c === '#e0c080' || c === '#ffd27a' || c === '#ffe0a0' || c === '#ffd070' || c === '#e7d8ad' || c === '#ffd890' || c === '#d8c8a0' || c === '#ffd090')
-    return { stops: ['#fff6d0', '#f2cf72', '#c48a26', '#5a3206'], rule: 0xd8a848 };            // gold
+    return { stops: METAL.gold, rule: 0xd8a848 };            // gold
   if (c === '#ff9a30' || c === '#ff9a40' || c === '#ff9a50' || c === '#ffb040' || c === '#ffb050' || c === '#ff7a30' || c === '#ffb070' || c === '#ff7a1a')
-    return { stops: ['#ffe2b0', '#f59a3a', '#c4540e', '#4a1402'], rule: 0xe08a3a };            // ember
+    return { stops: METAL.ember, rule: 0xe08a3a };            // ember
   if (c === '#c070ff' || c === '#b8a8ff')
     return { stops: ['#f0e0ff', '#c69af0', '#7a48b0', '#2a1040'], rule: 0xb088e0 };            // shadow (Vexa)
   if (c === '#a09080' || c === '#c0a080' || c === '#d8c8b0' || c === '#ff9a7a')
-    return { stops: ['#f2e6d6', '#c8b49a', '#8a735a', '#3a2a1c'], rule: 0xa89070 };            // ash
-  return { stops: ['#ffb4a0', '#e8402e', '#a00c10', '#3a0004'], rule: 0xc8483a };              // blood
+    return { stops: METAL.ash, rule: 0xa89070 };            // ash
+  return { stops: METAL.blood, rule: 0xc8483a };              // blood
 }
 
 // A smoked band: dark in the middle, fading out to nothing at the ends and soft at top and
@@ -60,23 +86,37 @@ export class CalloutBanner {
     this.scene = scene;
     this.x = x;
     this.y = y;
-    this.band = scene.add.image(x, y, bandTexture(scene)).setAlpha(0);
+    this.slots = [{ y, half: x * 0.72 }];
+    // (one holder at the banner's place: it can move while a line is still fading)
+    this.root = scene.add.container(x, y);
+    this.band = scene.add.image(0, 0, bandTexture(scene)).setAlpha(0);
     this.rules = scene.add.graphics().setAlpha(0);
-    this.text = scene.add.text(x, y, '', {
+    this.text = scene.add.text(0, 0, '', {
       fontFamily: FACE, fontSize: '26px', fontStyle: '700', color: '#ffffff', align: 'center',
     }).setOrigin(0.5).setStroke('#140806', 5).setAlpha(0);
     this.parts = [this.band, this.rules, this.text];
+    this.root.add(this.parts);
+    this.said = '';
   }
 
   get active() { return this.text.active; }
 
-  setVisible(v) { for (const o of this.parts) o.setVisible(v); return this; }
+  setVisible(v) { this.root.setVisible(v); return this; }
 
-  setY(y) {
-    if (y === this.y) return this;
-    const dy = y - this.y;
-    this.y = y;
-    for (const o of this.parts) o.y += dy;
+  // The clear places now. A line already up moves only if its place was taken from it (a boss
+  // bar or the hangman's plaque came up there).
+  setSlots(slots) {
+    this.slots = slots;
+    if (this.y < slots[0].y) this.moveTo(slots[0].y);
+    return this;
+  }
+
+  moveTo(y) { if (y !== this.y) { this.y = y; this.root.y = y; } }
+
+  // Whatever it's saying, not any more.
+  clear() {
+    for (const o of this.parts) { this.scene.tweens.killTweensOf(o); o.setAlpha(0); }
+    this.said = '';
     return this;
   }
 
@@ -86,23 +126,27 @@ export class CalloutBanner {
     const s = this.scene;
     const t = this.text;
     const L = look(color);
-    let fs = Math.round(Math.max(17, Math.min(40, size * 0.92)));
     for (const o of this.parts) s.tweens.killTweensOf(o);
-    t.setText(String(text)).setFontSize(fs).setLetterSpacing?.(Math.round(fs * 0.08));
-    // a long line (a hint, a skill-point note) is set smaller so it, its rules and band fit
-    const room = this.x * 2 * 0.72;
-    while (t.width > room && fs > 14) { fs -= 1; t.setFontSize(fs).setLetterSpacing?.(Math.round(fs * 0.08)); }
+    this.said = String(text);
+    const want = Math.round(Math.max(17, Math.min(40, size * 0.92)));
+    t.setText(this.said).setScale(1);
+    const width = (px) => { t.setFontSize(px).setLetterSpacing?.(Math.round(px * 0.08)); return t.width; };
+    const { slot, fs } = fitLine(this.slots, width, want);
+    width(fs);
+    this.moveTo(slot.y);
     t.setStroke('#140806', Math.max(4, Math.round(fs * 0.2)));
     epicFill(t, L.stops);
     t.setShadow(0, Math.round(fs * 0.1), 'rgba(0,0,0,0.9)', Math.round(fs * 0.35), true, true);
 
     // the smoked band (one soft painted texture, stretched) and the rules either side
     const w = t.width, h = t.height;
-    this.band.setPosition(this.x, this.y).setDisplaySize(w + fs * 6.5, h * 1.5);
-    const R = this.rules.clear().setPosition(0, 0);
-    const gap = fs * 0.7, len = fs * 2.2, ry = this.y + 1;
-    for (const side of [-1, 1]) {
-      const x0 = this.x + side * (w / 2 + gap);
+    this.band.setDisplaySize(Math.min(w + fs * 6.5, slot.half * 2 + 60), h * 1.5);
+    const R = this.rules.clear();
+    // (the rules take what room is left beside the words, and go without when there's none)
+    const gap = fs * 0.7, ry = 1;
+    const len = Math.min(fs * 2.2, slot.half - w / 2 - gap - fs * 0.4);
+    for (const side of len > fs * 0.5 ? [-1, 1] : []) {
+      const x0 = side * (w / 2 + gap);
       const x1 = x0 + side * len;
       R.lineStyle(2, 0x000000, 0.7).lineBetween(x0, ry + 1, x1, ry + 1);
       R.lineStyle(1.5, L.rule, 1).lineBetween(x0, ry, x1, ry);
@@ -114,13 +158,13 @@ export class CalloutBanner {
     // in: rise and settle, letters drawing together; hold to read; out: lift and fade
     const hold = 900 + Math.min(1600, String(text).length * 45);
     const rise = 10;
-    t.setAlpha(0).setY(this.y + rise).setScale(1.12, 1);
+    t.setAlpha(0).setY(rise).setScale(1.12, 1);
     this.band.setAlpha(0);
     this.rules.setAlpha(0);
-    s.tweens.add({ targets: t, alpha: 1, y: this.y, scaleX: 1, duration: 220, ease: 'Cubic.easeOut' });
+    s.tweens.add({ targets: t, alpha: 1, y: 0, scaleX: 1, duration: 220, ease: 'Cubic.easeOut' });
     s.tweens.add({ targets: this.band, alpha: 1, duration: 200, ease: 'Quad.easeOut' });
     s.tweens.add({ targets: this.rules, alpha: 1, duration: 260, delay: 80 });
-    s.tweens.add({ targets: t, alpha: 0, y: this.y - 8, delay: hold, duration: 420, ease: 'Quad.easeIn' });
+    s.tweens.add({ targets: t, alpha: 0, y: -8, delay: hold, duration: 420, ease: 'Quad.easeIn' });
     s.tweens.add({ targets: [this.band, this.rules], alpha: 0, delay: hold + 60, duration: 420 });
     return this;
   }
