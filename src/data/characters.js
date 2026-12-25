@@ -37,6 +37,8 @@
 //   lunge                                forward speed during startup+active
 //   hitbox { x, y, w, h, depth? }        relative to feet, facing right (see combat/Boxes.js)
 //   chains  [{ button, next, from, to }] press `button` between frames from..to to go to `next`
+//           (from: startup + active + 1 or later. A hero's chain never cuts a swing short of its
+//           last active frame whatever it says here: entities/fighterStates.js)
 //   cancels [{ from, to, into: [...] }]  actions allowed to interrupt the move during from..to
 // ---------------------------------------------------------------------------
 
@@ -104,7 +106,7 @@ export const CHARACTERS = {
         hitbox: { x: 4, y: 24, w: 80, h: 64 },
         smear: { arc: [-80, 150], r: 72, cx: 6, cy: 70, w: 30 },
         chains: [
-          { button: 'attack', next: 'light2', from: 9, to: 25 },
+          { button: 'attack', next: 'light2', from: 12, to: 25 },
           { button: 'heavy', next: 'heavy', from: 12, to: 25 },
         ],
         cancels: [{ from: 12, to: 25, into: ['dodge', 'block', 'kick'] }],
@@ -117,7 +119,7 @@ export const CHARACTERS = {
         hitbox: { x: 4, y: 30, w: 84, h: 60 },
         smear: { arc: [155, -40], r: 74, cx: 6, cy: 70, w: 30 },
         chains: [
-          { button: 'attack', next: 'light3', from: 9, to: 26 },
+          { button: 'attack', next: 'light3', from: 12, to: 26 },
           { button: 'heavy', next: 'launcher', from: 12, to: 26 }, // J, J, K: the RISING CLEAVE
         ],
         cancels: [{ from: 12, to: 26, into: ['dodge', 'block', 'kick'] }],
@@ -170,8 +172,24 @@ export const CHARACTERS = {
         hitbox: { x: 4, y: 8, w: 80, h: 104 },
         smear: { arc: [120, -110], r: 82, cx: 6, cy: 70, w: 36, heavy: true },
         // J, J, K, K (pad X, X, Y, Y): once it has connected, the SUNDER
-        chains: [{ button: 'heavy', next: 'sunder', from: 12, to: 32, onHit: true }],
+        chains: [{ button: 'heavy', next: 'sunder', from: 14, to: 32, onHit: true }],
         cancels: [{ from: 14, to: 32, into: ['jump', 'dodge'] }],
+      },
+      // OUT OF A ROLL (attack pressed in it): he comes up off the floor behind the blade, a
+      // short rising slash on the Rising Cleave's poses. It lifts nobody and he can be hit
+      // through it; the combo goes on from it. When: config/moveFeel.js rollOut.
+      rollSlash: {
+        cut: 'slash', poseOf: 'launcher',
+        startup: 6, active: 4, recovery: 16,
+        damage: 12, hitstun: 24, hitstop: 7, shake: 3,
+        knockback: { x: 110, y: 0 }, guardDamage: 12, lunge: 110,
+        hitbox: { x: 4, y: 12, w: 80, h: 92 },
+        smear: { arc: [120, -80], r: 76, cx: 6, cy: 70, w: 32 },
+        chains: [
+          { button: 'attack', next: 'light2', from: 11, to: 26 },
+          { button: 'heavy', next: 'heavy', from: 11, to: 26 },
+        ],
+        cancels: [{ from: 11, to: 26, into: ['dodge', 'block', 'kick'] }],
       },
       // the SUNDER: feet planted, he splits the man he launched in half with one overhead
       // cut as he drops (combat/Juggle.js SUNDER; timings there, not startup/active/
@@ -285,7 +303,7 @@ export const CHARACTERS = {
         hitbox: { x: 6, y: 34, w: 84, h: 44 },
         smear: { arc: [-60, 40], r: 84, cx: 0, cy: 70, w: 26, palette: 'arcane' },
         chains: [
-          { button: 'attack', next: 'light2', from: 10, to: 26 },
+          { button: 'attack', next: 'light2', from: 13, to: 26 },
           { button: 'heavy', next: 'heavy', from: 13, to: 26 },
         ],
         cancels: [{ from: 13, to: 26, into: ['dodge', 'block', 'kick', 'magic'] }],
@@ -298,7 +316,7 @@ export const CHARACTERS = {
         hitbox: { x: 6, y: 26, w: 86, h: 52 },
         smear: { arc: [70, -50], r: 84, cx: 0, cy: 66, w: 26, palette: 'arcane' },
         chains: [
-          { button: 'attack', next: 'light3', from: 9, to: 26 },
+          { button: 'attack', next: 'light3', from: 12, to: 26 },
           { button: 'heavy', next: 'heavy', from: 12, to: 26 },
           { button: 'kick', next: 'updraft', from: 12, to: 26 }, // X, X, RT: the UPDRAFT
         ],
@@ -314,7 +332,7 @@ export const CHARACTERS = {
         knockback: { x: 20, y: 700 }, knockdown: true, guardDamage: 22, manaCost: 8, lunge: 50,
         hitbox: { x: 4, y: 0, w: 86, h: 112 },
         smear: { arc: [120, -110], r: 84, cx: 4, cy: 70, w: 32, heavy: true, palette: 'arcane' },
-        chains: [{ button: 'heavy', next: 'skyfall', from: 10, to: 30, onHit: true }],
+        chains: [{ button: 'heavy', next: 'skyfall', from: 13, to: 30, onHit: true }],
         cancels: [{ from: 12, to: 30, into: ['jump', 'dodge'] }],
       },
       // X, X, RT, Y: the SKYFALL BOLT (his Sunder). He points the staff at the man he threw
@@ -375,7 +393,7 @@ export const CHARACTERS = {
         damage: 12, hitstun: 30, hitstop: 9, shake: 3,
         knockback: { x: 90, y: 0 }, guardDamage: 14, lunge: 150,
         hitbox: { x: 24, y: 52, w: 104, h: 30 },
-        chains: [{ button: 'attack', next: 'light2', from: 8, to: 22 }, { button: 'heavy', next: 'heavy', from: 9, to: 22 }],
+        chains: [{ button: 'attack', next: 'light2', from: 10, to: 22 }, { button: 'heavy', next: 'heavy', from: 10, to: 22 }],
         cancels: [{ from: 10, to: 22, into: ['dodge', 'block', 'kick', 'magic'] }],
       },
       // HOLD X: the STAFF TWIRL. He spins the staff in front of him: a hit every
@@ -600,7 +618,7 @@ export const CHARACTERS = {
         damage: 6, hitstun: 18, hitstop: 3, shake: 0,
         knockback: { x: 50, y: 0 }, guardDamage: 6, lunge: 80,
         hitbox: { x: 8, y: 36, w: 56, h: 40 },
-        chains: [{ button: 'attack', next: 'light2', from: 4, to: 14 }, { button: 'heavy', next: 'heavy', from: 5, to: 14 }],
+        chains: [{ button: 'attack', next: 'light2', from: 6, to: 14 }, { button: 'heavy', next: 'heavy', from: 6, to: 14 }],
         cancels: [{ from: 5, to: 14, into: ['dodge', 'block', 'kick', 'jump', 'magic'] }],
       },
       light2: { // reverse slash, rear dagger
@@ -609,7 +627,7 @@ export const CHARACTERS = {
         damage: 6, hitstun: 18, hitstop: 3, shake: 0,
         knockback: { x: 60, y: 0 }, guardDamage: 6, lunge: 80,
         hitbox: { x: 8, y: 30, w: 58, h: 44 },
-        chains: [{ button: 'attack', next: 'light3', from: 4, to: 14 }, { button: 'heavy', next: 'heavy', from: 5, to: 14 }],
+        chains: [{ button: 'attack', next: 'light3', from: 6, to: 14 }, { button: 'heavy', next: 'heavy', from: 6, to: 14 }],
         cancels: [{ from: 5, to: 14, into: ['dodge', 'block', 'kick', 'jump', 'magic'] }],
       },
       light3: { // spinning double-blade cross, stepping through
@@ -618,7 +636,7 @@ export const CHARACTERS = {
         damage: 8, hitstun: 20, hitstop: 4, shake: 1,
         knockback: { x: 80, y: 0 }, guardDamage: 8, lunge: 150,
         hitbox: { x: 0, y: 28, w: 66, h: 50 },
-        chains: [{ button: 'attack', next: 'light4', from: 5, to: 17 }, { button: 'heavy', next: 'heavy', from: 6, to: 17 }],
+        chains: [{ button: 'attack', next: 'light4', from: 8, to: 17 }, { button: 'heavy', next: 'heavy', from: 8, to: 17 }],
         cancels: [{ from: 6, to: 17, into: ['dodge', 'block', 'kick', 'jump', 'magic'] }],
       },
       light4: { // drop low, rotate, explode upward: rising double-dagger strike
@@ -627,8 +645,19 @@ export const CHARACTERS = {
         damage: 14, hitstun: 26, hitstop: 8, shake: 4,
         knockback: { x: 120, y: 470 }, knockdown: true, guardDamage: 18, lunge: 120, // (a true launcher: jump after him, or heavy for THOUSAND CUTS)
         hitbox: { x: 4, y: 20, w: 64, h: 74 },
-        chains: [{ button: 'heavy', next: 'cuts', onHit: true, from: 9, to: 26 }],
+        chains: [{ button: 'heavy', next: 'cuts', onHit: true, from: 11, to: 26 }],
         cancels: [{ from: 11, to: 26, into: ['dodge', 'jump', 'magic'] }],
+      },
+      // OUT OF A ROLL (attack pressed in it): up out of the tuck, both daggers rising, on the
+      // fourth cut's poses. No launch; the combo goes on from it (config/moveFeel.js rollOut).
+      rollSlash: {
+        cut: 'slash', fx: 'dagger', poseOf: 'light4',
+        startup: 4, active: 3, recovery: 10,
+        damage: 8, hitstun: 20, hitstop: 4, shake: 1,
+        knockback: { x: 70, y: 0 }, guardDamage: 8, lunge: 140,
+        hitbox: { x: 4, y: 20, w: 62, h: 66 },
+        chains: [{ button: 'attack', next: 'light2', from: 8, to: 17 }, { button: 'heavy', next: 'heavy', from: 8, to: 17 }],
+        cancels: [{ from: 8, to: 17, into: ['dodge', 'block', 'kick', 'jump', 'magic'] }],
       },
       // THOUSAND CUTS (attack x4, then heavy once the 4th has launched him; the 'cuts'
       // state, combat/Rogue.js): she springs up after him, a flurry of slashes keeps him in
@@ -688,7 +717,7 @@ export const CHARACTERS = {
         knockback: { x: 260, y: 0 }, guardDamage: 30, lunge: 90,
         hitbox: { x: 6, y: 50, w: 64, h: 40 },
         // land it and press kick again: the SPINNING ROUNDHOUSE to the head (Nick, 24 Nov 2026)
-        chains: [{ button: 'kick', next: 'roundhouse', onHit: true, from: 7, to: 19 }],
+        chains: [{ button: 'kick', next: 'roundhouse', onHit: true, from: 10, to: 19 }],
         cancels: [{ from: 9, to: 21, into: ['dodge', 'attack', 'jump', 'magic'] }],
       },
       // SPINNING ROUNDHOUSE (kick, then kick again once the first has landed; the

@@ -10,7 +10,9 @@
 
 import { SETTINGS } from '../config/settings.js';
 import { GUARD } from '../config/guardFeel.js';
-import { movePhase, totalFrames, inWindow } from '../combat/MoveRunner.js';
+import { MOVE_FEEL } from '../config/moveFeel.js';
+import { movePhase, totalFrames, inWindow, strikeOver } from '../combat/MoveRunner.js';
+import { walkFeel, stride, planAssist, runAssist } from './heroFeel.js';
 import { FINISH, FINISHERS, CHAIN, IMPALE, THROAT, impalePin, impalePierce, planFinisher, chainTimes, throatStagger } from '../combat/Finisher.js';
 import { mageStates, isMageFinisher, mageFinisherStart, runMageFinisher, cataclysmState, spireHold } from '../combat/Mage.js';
 import { rogueStates, rollMine,isRogueFinisher, rogueFinisherStart, runRogueFinisher, vaultTarget } from '../combat/Rogue.js';
@@ -246,15 +248,21 @@ export function actionCancel(f) {
   return cut;
 }
 
+// What may still cut a hero's swing while its blade is out: his defences and his jump. Another
+// blow waits for this one to have had its chance to land.
+const NEVER_WAITS = new Set(['dodge', 'block', 'jump']);
+
 // Builds a ground attack state from a move's frame data.
+// (enter's p.move: another move on this state's poses, the slash out of a roll)
 function makeAttackState(moveKey) {
   return {
-    enter(f) {
+    enter(f, p) {
       stopMoving(f);
       faceInput(f);
       f.chargeHeld = 0;
-      f.startMove(f.stats.moves[moveKey]);
+      f.startMove(f.stats.moves[p?.move ?? moveKey]);
       riposteLunge(f);
+      f.assist = f.riposteLunge ? null : planAssist(f, moveKey); // (a small step onto the man in front: heroFeel.js)
       if (f.move.cooldown) f.cool[moveKey] = f.move.cooldown; // (a boss's big moves: not twice in a row)
       f.world.events.emit('attackStart', { fighter: f, state: moveKey, move: f.move }); // sound on the button press
     },
@@ -288,6 +296,10 @@ function makeAttackState(moveKey) {
         f.vz = Math.max(-200, Math.min(200, (rl.target.z - f.z) * 8));
         if (rl.left === 0) f.vz = 0;
       }
+      if (f.assist) runAssist(f);
+      // (let go of a heavy blow before the man it struck: he stands over him, he doesn't walk
+      // on through him while he hangs there. combat/CombatSystem.js)
+      if (f.plantUntil >= f.world.frame) { f.vx = 0; f.vz = 0; }
 
       // The hitbox only exists during active frames.
       f.activeAttack = phase === 'active' ? f.attackInfo : null;
@@ -298,21 +310,35 @@ function makeAttackState(moveKey) {
         f.world.events.emit('whiff', { fighter: f, move: m, state: f.state });
       }
 
-      // Combo chains (e.g. light1 -> light2 -> light3).
-      for (const ch of m.chains ?? []) {
+      // Combo chains (e.g. light1 -> light2 -> light3). A hero's next swing never starts before
+      // this one's active frames are done: a state changes before the blows of its tick are
+      // counted, so a chain on the first active frame threw the swing away (tapping 7-8 times
+      // a second, none of Rurik's or Oryn's first two swings ever landed). A press made at any
+      // time in this swing is kept for it.
+      const hero = f.team === 'player';
+      let next = null;
+      for (const ch of hero && frame < strikeOver(m) ? [] : m.chains ?? []) {
         if (!inWindow(ch, frame)) continue;
         if (ch.onHit && !f.attackInfo?.hitList.size) continue; // (only once this swing has landed)
-        const next = f.stats.moves[ch.next];
         const into = stateFor(f, ch.next);
-        if (usable(f, next) && ready(f, next, into) && c.consume(ch.button)) {
-          f.fsm.change(into);
-          return;
-        }
+        if (!usable(f, f.stats.moves[ch.next]) || !ready(f, f.stats.moves[ch.next], into)) continue;
+        // (a hero's quick X, X, Y: the Y may have come in before the second swing had begun)
+        const window = FEEL.inputBufferFrames + (hero ? frame : 0);
+        if (!c.peek(ch.button, window)) continue;
+        // two presses waiting: the one pressed first goes first
+        if (!next || c.pressAge[ch.button] > c.pressAge[next.button]) next = { button: ch.button, into, window };
+      }
+      if (next) {
+        c.consume(next.button, next.window);
+        f.fsm.change(next.into);
+        return;
       }
 
       // Cancel windows (e.g. dodge out of recovery).
       for (const win of m.cancels ?? []) {
-        if (inWindow(win, frame) && tryActions(f, win.into)) return;
+        if (!inWindow(win, frame)) continue;
+        const into = hero && phase === 'active' ? win.into.filter((a) => NEVER_WAITS.has(a)) : win.into;
+        if (tryActions(f, into)) return;
       }
 
       if (frame >= totalFrames(m)) f.fsm.change('idle');
@@ -320,6 +346,7 @@ function makeAttackState(moveKey) {
     exit(f) {
       f.activeAttack = null;
       f.riposteLunge = null;
+      f.assist = null;
     },
   };
 }
@@ -503,7 +530,14 @@ function runChain(f, ex, frame) {
 export const FIGHTER_STATES = {
   idle: {
     // (a sprint survives a landing or a swing while he keeps a direction held)
-    enter(f) { stopMoving(f); if (!f.controller.moveX && !f.controller.moveZ) f.sprinting = false; },
+    enter(f) {
+      const c = f.controller;
+      const held = !!(c.moveX || c.moveZ);
+      // (landed still running: he keeps his pace, no second push-off. entities/heroFeel.js)
+      f.landPace = held && (f.fsm.prevName === 'jump' || f.fsm.prevName === 'airAttack') ? { vx: f.vx, vz: f.vz } : null;
+      stopMoving(f);
+      if (!held) f.sprinting = false;
+    },
     update(f) {
       if (!f.grounded) return f.fsm.change('jump');
       // (landed with the stick still pushed, then let go: the sprint is over. A sprint
@@ -513,6 +547,7 @@ export const FIGHTER_STATES = {
       if (tryActions(f)) return;
       if (f.stats.sprint && f.controller.consume('sprint')) { f.sprinting = !f.sprinting; f.sprintArmed = f.sprinting; } // (armed: he sets off at a sprint)
       if (f.controller.moveX || f.controller.moveZ) f.fsm.change('walk');
+      else f.landPace = null;
     },
   },
 
@@ -521,7 +556,14 @@ export const FIGHTER_STATES = {
       const c = f.controller;
       if (!f.grounded) return f.fsm.change('jump');
       if (tryActions(f)) return;
-      if (!c.moveX && !c.moveZ) return f.fsm.change('idle');
+      const W = walkFeel(f); // (a hero's weight: a push-off, a planted turn, a short slide to a stop)
+      if (!c.moveX && !c.moveZ) {
+        // (a sprint click now arms the next run, as it does standing: idle takes it)
+        if (!W || c.peek('sprint') || !(f.vx || f.vz)) return f.fsm.change('idle');
+        f.sprinting = false; // (the run is over the moment he lets go)
+        if (!stride(f, f.pace ?? 1, W)) f.fsm.change('idle');
+        return;
+      }
       // SPRINT: a click (left stick / C) switches it on or off; it lasts until he stops
       if (f.stats.sprint && c.consume('sprint')) {
         f.sprinting = !f.sprinting;
@@ -532,8 +574,19 @@ export const FIGHTER_STATES = {
       // jumps and his air speed still use the full walkSpeed, so no gap gets harder)
       // (WADING: knee-deep in the ford's shallows he slogs, sprint or not: Terrain.wadeAt)
       const k = (f.sprinting ? sprintMult(f) : sprintMult(f) * (f.stats.walkPace ?? 1)) * wadeMult(f);
-      f.vx = c.moveX * f.stats.walkSpeed * k;
-      f.vz = c.moveZ * f.stats.depthSpeed * k;
+      if (W) {
+        if (f.landPace) {
+          const { vx, vz } = f.landPace;
+          f.landPace = null;
+          if (vx * c.moveX > 0) f.vx = vx;
+          if (vz * c.moveZ > 0) f.vz = vz;
+        }
+        f.pace = k; // (what a slide to a stop slows from)
+        stride(f, k, W);
+      } else {
+        f.vx = c.moveX * f.stats.walkSpeed * k;
+        f.vz = c.moveZ * f.stats.depthSpeed * k;
+      }
       faceInput(f);
     },
   },
@@ -985,6 +1038,14 @@ export const FIGHTER_STATES = {
         rollMine(f);
       }
       if (frame >= d.duration) stopMoving(f);
+      // OUT OF THE ROLL SWINGING: attack pressed at any time in it comes out as a rising slash
+      // before the roll is quite done (config/moveFeel.js rollOut). A runner in reach is finished.
+      const R = f.team === 'player' ? MOVE_FEEL.rollOut[f.stats.id] : null;
+      if (R && frame >= R.from && f.grounded && f.stats.moves[R.move] && f.controller.consume('attack', frame)) {
+        f.invincible = false;
+        const plan = planFinisher(f, f.world.fighters, 'attack');
+        return plan ? f.fsm.change('execute', plan) : f.fsm.change(R.state, { move: R.move });
+      }
       if (frame >= d.duration + d.recovery) f.fsm.change('idle');
     },
   },

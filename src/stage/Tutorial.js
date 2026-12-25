@@ -57,7 +57,7 @@ export class Tutorial {
     if (!L || this.done || this.finished) return;
     const who = e?.fighter ?? e?.defender;
     if (!who || who !== this.hero) return;
-    if (name === 'attackStart') return this.saw(e.state);
+    if (name === 'attackStart') return e.move?.poseOf ? undefined : this.saw(e.state); // (a slash out of a roll borrows another move's poses: not that lesson)
     if (L.done.events?.includes(name)) this.credit();
   }
 
@@ -109,7 +109,7 @@ export class Tutorial {
     if (this.done) {
       if (++this.doneFor >= TUTORIAL.advance) this.next();
     } else if (!this.finished) {
-      if (p.state !== this.last) this.saw(p.state); // (a state entered: the hero's move)
+      if (p.state !== this.last && p.move?.poseOf !== p.state) this.saw(p.state); // (a state entered: the hero's move)
       const L = this.lesson;
       if (L.done.walk && p.state === 'walk') {
         this.walked += Math.hypot(p.x - (this.px ?? p.x), p.z - (this.pz ?? p.z));

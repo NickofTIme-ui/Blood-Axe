@@ -388,6 +388,7 @@ export function mageStates({ tryActions, stopMoving, friction, faceInput, aimTur
         if (f.blinkAir && f.air > 0) f.vh = f.stats.gravity / 60; // (held at that height: no fall while blinking)
         f.invincible = frame <= d.iframes;
         if (frame === B.vanishAt) f.blinkGone = true;
+        if (frame < B.actFrom) f.controller.keep('attack', frame); // (attack pressed anywhere in the blink comes out of it)
         if (frame === B.arriveAt) {
           f.x = f.blinkTo.x;
           f.z = f.blinkTo.z;

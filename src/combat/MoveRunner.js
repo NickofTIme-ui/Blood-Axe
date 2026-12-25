@@ -19,6 +19,9 @@ export function movePhase(move, frame) {
   return 'done';
 }
 
+// The first frame on which a move's hitbox has had every chance to land.
+export const strikeOver = (move) => move.startup + move.active + 1;
+
 export function inWindow(win, frame) {
   return frame >= win.from && frame <= win.to;
 }
