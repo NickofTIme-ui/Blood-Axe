@@ -12,6 +12,8 @@ branch, or ChatGPT's work gets lost.
   in src/data/rurikCombo.js). ChatGPT painted a plain steel longsword (art/rurik-poses/v5-steel/sword.png), it was laid on
   the blade line of each Graveoath pose (tools/rurik-poses/steel-guides.py) and ChatGPT painted each one over
   (v5-steel/prompt.txt). Rebuild both sheets with tools/rurik-poses/bake-v5.sh. `rurik-ulric-swingV4` is gone.
+  His ready stance with the starter sword is repainted to match (`rurik-ulric-idleHD`), so he no longer changes size,
+  sword and grip when a swing starts.
 - 24 December 2026 (cloud, thread "Fix Rurik's swings and walk"). On main (Nick "push"), not on itch. Nick: "take
   over chat gpt codex its on to something with ruriks swing but its messing up the art". Codex's eight-frame greatsword
   motion (art/rurik-poses/v5/codex-swing-*.png) repainted by ChatGPT as Rurik himself with the Graveoath, one picture per

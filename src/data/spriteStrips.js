@@ -126,10 +126,9 @@ export const RURIK_SHEET_GROW = {
 export const ANIM_OVERRIDES = {
   ulric: {
     // heavy, lumbering, determined: slower cadence + a planted bob (SpriteFighterView)
-    // idle: his ready stance (the pose every attack strip starts and ends on, so no pop
-    // going in or out of a swing) with smooth eased breathing on top (SpriteFighterView)
-    // (drawn 8% bigger from the feet, like all his older sheets: RURIK_SHEET_GROW below)
-    idle: { needs: ['combo1'], frames: seq('combo1', [0]), fps: 1, loop: true, breathe: true },
+    // idle: his ready stance, painted at the swings' size (data/rurikIdle.js), with smooth
+    // eased breathing on top (SpriteFighterView)
+    idle: { needs: ['idleHD'], frames: seq('idleHD', [0]), fps: 1, loop: true, breathe: true },
     // Continuous, distance-driven march; use every drawing without duplicate holds.
     // THE HERO STRUT (ChatGPT 2026-11-10, round 3: a true walk, feet low; docs/rurik-strut/).
     // Two steps of six poses: heel strike, weight down, the back foot lifting, passing, knee
@@ -208,8 +207,6 @@ ANIM_OVERRIDES.ulricOath = {
   // Firebolt: wind-up (draw back, coil), then the throw and the follow-through (SpriteFighterView
   // 'cast': two wind-up frames, then the rest across the recovery)
   cast: { needs: ['cast'], frames: seq('cast', [1, 2, 3, 4, 5]) },
-  // his ready stance repainted at the swings' size (Nick 2026-12-20 "tiny", "balloons": data/rurikIdle.js)
-  idle: { needs: ['idleHD'], frames: seq('idleHD', [0]), fps: 1, loop: true, breathe: true },
   jump: { needs: ['air'], rise: seq('air', [1]), fall: seq('air', [3]), crouch: seq('air', [0]), peak: seq('air', [2]) },
   airAttack: { needs: ['air'], phases: { startup: seq('air', [4, 5]), active: seq('air', [6]), recovery: seq('air', [7]) } },
   block: { needs: ['block'], frames: seq('block', [2]), fps: 1, loop: true, raise: seq('block', [1]), impact: seq('block', [3]) },
