@@ -89,14 +89,10 @@ export class QuakeFX {
     }
   }
 
-  // the split in the floor where the glaive went in: the painted crater where its level's art
-  // is in, else the streets' painted cracks, fading out over a few seconds
+  // the split in the floor where the glaive went in: the streets' black painted cracks over a
+  // soft dark bruise, so it takes any floor's colour, fading out over a few seconds
   crack(x, z) {
-    if(this.scene.textures.exists('lvl-ascent-crater')){
-      const im=this.scene.add.image(x,z,'lvl-ascent-crater').setDisplaySize(180,74).setDepth(DEPTH.decals+1);
-      this.scene.tweens.add({targets:im,alpha:0,delay:8000,duration:1600,onComplete:()=>im.destroy()});return;
-    }
-    groundCrack(this.scene, x, z, 210, { hold: 2200, fade: 1200 });
+    groundCrack(this.scene, x, z, 210, { hold: 2200, fade: 1200, bruise: 0.32 });
   }
 
   // Each frame: the live waves throw up stone and dust along their front, all the way

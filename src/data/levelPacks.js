@@ -52,11 +52,11 @@ export const CASTLE_GUARD = ['gladiator', 'butcher', 'berserker', 'stalker', 'pe
 const GUARD_STRIPS = ['guard', 'walkD', 'walk'];
 
 // Pieces of one level's scenery that the drawing code uses on any level: the rotten planks of a
-// crumbling block and its chains (TerrainView), a quake's crater (QuakeFX), the boulder, a
+// crumbling block and its chains (TerrainView), the boulder, a
 // chained man's chain and the hanged (NpcView), stepping stones, the street's lamp posts.
 const ANYWHERE = {
   mine: ['planks_rotten', 'duckboard_1', 'duckboard_3', 'timber_bridge', 'lift_chain', 'chain'],
-  ascent: ['crater', 'boulder'],
+  ascent: ['boulder'],
   wood: ['hanged_1', 'water_stone_1', 'water_stone_2', 'water_stone_3', 'water_stone_4', 'water_stone_5', 'water_stone_6'],
   village: ['decor_lantern'],
 };

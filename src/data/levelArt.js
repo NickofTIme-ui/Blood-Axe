@@ -148,7 +148,7 @@ export const LEVEL_ART = {
     wall: { height: 140 }, // (low: the Keep across the gorge shows over it)
     ground: true,
     pieces: ['lantern_cairn', 'lantern_pike', // (lantern posts: data/lanternPosts.js)
-      'overhang', 'palisade', 'camp', 'gates_view', 'causeway', 'gorge', 'crater', 'boulder',
+      'overhang', 'palisade', 'camp', 'gates_view', 'causeway', 'gorge', 'boulder',
       // the road's floor broken up (ChatGPT 2026-12-04, cut by tools/cut-floor-decals.py; StageView.groundDecals)
       ...[1, 2, 3, 4].flatMap((i) => [`floor_snow_${i}`, `floor_scree_${i}`, `floor_crack_${i}`])],
     // the whole climb as one long painting, five lengths of it end to end (view/AscentPlates.js;

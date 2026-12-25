@@ -11,11 +11,20 @@ export const CRACK_FILES = [1, 4, 6].map((n) => `assets/env/village/floor_crack_
 
 // The floor split open round (x, y), `w` across: three painted cracks crossing at the point,
 // tearing open at once, then fading as the dust settles into them.
-export function groundCrack(scene, x, y, w, { hold = 2400, fade = 1400 } = {}) {
+// `bruise` lays a soft dark patch under them first: the floor's own colour, only darker
+// (Nick 2026-12-25: no pale painted crater slab sitting on top of the floor and the blood).
+export function groundCrack(scene, x, y, w, { hold = 2400, fade = 1400, depth = DEPTH.decals + 1, bruise = 0 } = {}) {
   const keys = CRACKS.filter((k) => scene.textures.exists(k));
   if (!keys.length) return false;
+  if (bruise > 0 && scene.textures.exists('soft')) {
+    const b = scene.add.image(x, y, 'soft').setTint(0x000000).setAlpha(0).setDepth(depth - 0.005);
+    const k = (w * 0.8) / b.width;
+    b.setScale(k * 0.5, k * 0.16);
+    scene.tweens.add({ targets: b, alpha: bruise, scaleX: k, scaleY: k * 0.3, duration: 120, ease: 'Cubic.easeOut' });
+    scene.tweens.add({ targets: b, alpha: 0, delay: hold, duration: fade, onComplete: () => b.destroy() });
+  }
   keys.forEach((key, i) => {
-    const img = scene.add.image(x + rand(-4, 4), y + rand(-2, 2), key).setDepth(DEPTH.decals + 1 + i * 0.01)
+    const img = scene.add.image(x + rand(-4, 4), y + rand(-2, 2), key).setDepth(depth + i * 0.01)
       .setFlip(i % 2 === 1, i === 2).setAngle([0, 9, -11][i] + rand(-4, 4));
     const s = (w * [1, 0.92, 0.8][i]) / img.width;
     img.setScale(s * 0.45, s * 0.4);
