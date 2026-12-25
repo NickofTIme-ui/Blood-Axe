@@ -126,6 +126,7 @@ export class LoadingScene extends BootScene {
     if (this.short?.length) { console.warn(`[packs] not all in: ${[...new Set(this.short)].join(', ')}`); forget(this.short); this.short = null; }
     if (this.lots && this.lot < this.lots.length - 1) { this.nextLot(); return; }
     this.lots = null;
+    if (this.startedAt) super.showLoaded(1);
     if (this.startedAt) console.info(`[packs] ${this.run.stage ?? 'oath'} ready in ${Math.round(performance.now() - this.startedAt)} ms`);
     this.startedAt = 0;
     if (!this.session) { this.go(); return; }
