@@ -1343,7 +1343,7 @@ export class StageView {
     else if (def.heal || def.mana) playSfx(this.scene, REC.jar, { volume: 0.7, spread: 120, minGapMs: 0 });
     playSfx(this.scene, 'block', { volume: 0.25, pitch: 900, minGapMs: 0 });
     this.scene.gore.spark(pk.x, pk.z, 20, def.color, 14);
-    const what = def.heal && def.mana ? 'FULLY RESTORED' : def.heal ? `+HEALTH  (${def.label})` : def.mana ? '+MANA' : def.label;
+    const what = def.heal && def.mana ? 'FULLY RESTORED' : def.heal ? '+HEALTH' : def.mana ? '+MANA' : def.label;
     this.scene.callout(what, def.score ? '#ffd24a' : '#e0c080', 22);
   }
 

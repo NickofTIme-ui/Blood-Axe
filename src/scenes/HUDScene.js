@@ -2,14 +2,15 @@
 //
 //   top-left       the hero's knight-armour health / stamina / magic bars (view/hudArt.js)
 //   top-centre     the call-out banner (WAVE 2, GO, SAVED, boss names: view/CalloutBanner.js)
-//   top-right      the combo counter and style rank
-//   bottom strip   name + health of every enemy currently on screen
+//   top-centre     a boss's bar (view/BossBar.js); call-outs then go under it
+//   top-right      the combo counter and style rank (view/StyleMeter.js)
+//   over his head  a slim bar on the man my hero last hit (view/FoeBar.js)
 //
 // The plain readouts (where you are, the objective, kills, secrets, level, gore) are not on
 // screen in play: they're on the pause screen (pauseInfo, view/PauseMenu.js; Nick, 2026-10-25:
 // "everything except the health, stamina and magic bars goes, show it when you pause").
 //
-// Nothing is written over the fighters themselves. ArenaScene sends call-outs with
+// All the bars are cut from one set of painted iron (view/ironBars.js). ArenaScene sends call-outs with
 // `arena.callout(text, colour)`.
 //
 // Runs as its own scene so camera shake and zoom never move the HUD.
@@ -20,7 +21,10 @@ import { HUD_ART } from '../view/hudArt.js';
 import { says } from '../core/device.js';
 import { FONT, epicFill } from '../view/fonts.js';
 import { DeathScreen } from '../view/DeathScreen.js';
-import { StyleMeter } from '../view/StyleMeter.js';
+import { StyleMeter, STYLE_WIDTH } from '../view/StyleMeter.js';
+import { BossBar } from '../view/BossBar.js';
+import { FoeBar } from '../view/FoeBar.js';
+import { buildIronBars } from '../view/ironBars.js';
 import { DialogueBox } from '../view/DialogueBox.js';
 import { PauseMenu } from '../view/PauseMenu.js';
 import { AbilityNotice } from '../view/AbilityNotice.js';
@@ -36,8 +40,6 @@ const HURT_ROW = { warrior: 0, rogue: 1, mage: 2 };
 
 const SERIF = FONT.ui;
 
-const MAX_ENEMY_BARS = 4;
-
 
 export class HUDScene extends Phaser.Scene {
   constructor() {
@@ -50,12 +52,19 @@ export class HUDScene extends Phaser.Scene {
 
   create() {
     this.cameras.main.setOrigin(0, 0).setZoom(SETTINGS.renderScale ?? 1); // draw at full resolution
+    buildIronBars(this, SETTINGS.renderScale ?? 1); // the boss, foe and style bars' paint (view/ironBars.js)
     // my hero's bars top-left; in co-op my partner's top-right
     const p = this.arena.player;
     const first = this.children.list.length;
     this.barSets = [{ p, bars: this.makePlayerBars(p, 6) }];
     const mate = this.arena.players.find((q) => q !== p);
-    if (mate) this.barSets.push({ p: mate, bars: this.makePlayerBars(mate, SETTINGS.width - (HUD_ART.width ?? 290) - 10 - (this.textures.exists('hud-hurt') ? DAMAGE_FEEL.portrait.size + 8 : 0)) });
+    const setW = (HUD_ART.width ?? 290) + (this.textures.exists('hud-hurt') ? DAMAGE_FEEL.portrait.size + 8 : 0);
+    const mateX = SETTINGS.width - setW - 10;
+    if (mate) this.barSets.push({ p: mate, bars: this.makePlayerBars(mate, mateX) });
+    // the clear width either side of the middle: along the top, between the hero bars and the
+    // style meter (or my partner's bars); and lower, under the bars, beside the meter only
+    const mid = SETTINGS.width / 2, meterX = SETTINGS.width - 14 - STYLE_WIDTH;
+    this.clear = { top: Math.min(mid - 6 - setW, (mate ? mateX : meterX) - mid) - 10, low: meterX - mid - 10 };
     this.bars = this.barSets[0].bars;
     // a hero hit: his bars jolt (combat/Vitality.js heroHurt)
     this.onHeroHurt = (e) => { const set = this.barSets.find((b) => b.p === e.fighter); if (set) this.barsHurt(set, e.share); };
@@ -84,8 +93,6 @@ export class HUDScene extends Phaser.Scene {
     this.death = null; // the YOU DIED sequence (view/DeathScreen.js)
     this.pauseUi = null;
 
-    this.enemyBars = [];
-    this.focusId = null;
     this.makeStageHud();
     this.chrome = this.add.container(0, 0, chrome);
     this.chromeHidden = !!this.arena.stage?.opening?.active;
@@ -95,7 +102,7 @@ export class HUDScene extends Phaser.Scene {
     // (the hangman's about to drop Irvolino, stage/MillRescue.js: his clock jolts)
     this.onMillWarning = () => { if (this.rescueAlert) this.rescueAlert.jolt = this.time.now; };
     ev.on('millWarning', this.onMillWarning);
-    this.onHit = (e) => { if (e.attacker === this.arena.player && e.defender.team === 'enemy') this.focusId = e.defender.id; };
+    this.onHit = (e) => { if (e.defender.team === 'enemy') this.foeBars.find((b) => b.p === e.attacker)?.bar.hit(e.defender, this.time.now); };
     ev.on('wave', this.onWave);
     ev.on('hit', this.onHit);
     this.events.once('shutdown', () => { ev.off('wave', this.onWave); ev.off('hit', this.onHit); ev.off('millWarning', this.onMillWarning); });
@@ -123,8 +130,11 @@ export class HUDScene extends Phaser.Scene {
     this.cardTop = this.add.text(W / 2, H * 0.36 - 46, '', { fontFamily: FONT.display, fontSize: '18px', color: '#e8d8b8', align: 'center' })
       .setOrigin(0.5).setStroke('#000000', 5).setAlpha(0).setDepth(50);
     this.cardTop.setLetterSpacing?.(6);
-    // boss bar (top centre, under the call-out banner)
+    // boss bar (top centre; call-outs go under it), and the bar over the man I'm hitting (two of us on
+    // this machine: one each; online my partner's is on his own screen)
     this.bossUi = null;
+    const here = this.arena.session?.net ? [this.arena.player] : this.arena.players;
+    this.foeBars = here.map((p) => ({ p, bar: new FoeBar(this) }));
     this.makeRescueAlert();
     this.makeTally();
     this.makeDialogue();
@@ -132,6 +142,7 @@ export class HUDScene extends Phaser.Scene {
     const st = this.arena.stage;
     if (st?.section) this.sectionCard(st.index, st.section);
     if (st?.boss?.alive) this.showBoss(st.boss);
+    this.placeBanner();
     if (this.arena.paused) this.showPause(true);
   }
 
@@ -175,7 +186,7 @@ export class HUDScene extends Phaser.Scene {
     const f = r?.executioner;
     const on = !!r && r.started && !r.resolved && st.section?.id === 'mill' && !st.story?.holding;
     for (const o of A.parts) o.setVisible(on);
-    this.banner.setY(on ? A.below : 36); // (call-outs drop below it while it's up)
+    this.placeBanner(on ? A.below : 0); // (call-outs drop below it while it's up)
     if (!on) { A.mode = null; return; }
     const alive = !!f?.alive;
     const mode = !alive ? 'cut' : r.operating ? 'lever' : 'held';
@@ -200,6 +211,14 @@ export class HUDScene extends Phaser.Scene {
     const jolt = Math.max(0, 1 - (this.time.now - (A.jolt ?? -1e9)) / 400);
     A.title.setAlpha(beat).setScale((urgent ? 1 + 0.06 * Math.sin(this.time.now / 70) : 1) + 0.35 * jolt * jolt);
     A.panel.setAlpha(mode === 'lever' && !A.painted ? 0.85 + 0.15 * beat : 1);
+  }
+
+  // Where call-outs may go now (view/CalloutBanner.js setSlots): the top middle, or under the
+  // hero bars for a long line; under the boss bar or the hangman's plaque while one's up.
+  placeBanner(below = 0) {
+    const under = Math.max(below, this.bossUi ? this.bossUi.bottom + 20 : 0);
+    const low = { y: Math.max(108, under), half: this.clear.low };
+    this.banner.setSlots(under ? [low] : [{ y: 36, half: this.clear.top }, low]);
   }
 
   // A section's head count (section.tally, the barn): "VILLAGERS SAVED 3 / 9" and a figure
@@ -260,7 +279,7 @@ export class HUDScene extends Phaser.Scene {
   updateDialogue() {
     const cinema=this.arena.stage?.sentence?.running||this.arena.ascentFarewell?.active;
     this.card?.setVisible(!cinema);this.cardSub?.setVisible(!cinema);
-    if(cinema){this.go?.setVisible(false);this.bossUi?.parts.forEach(p=>p.setVisible(false));}
+    if(cinema){this.go?.setVisible(false);}
     const D = this.dialogue;
     const story = this.arena.stage?.story;
     const line = story?.line;
@@ -281,7 +300,7 @@ export class HUDScene extends Phaser.Scene {
       D.setAlpha(Math.min(1, D.alpha + 0.15));
     }
     D.update(this.time.now);
-    // what lives along the bottom edge (the enemy strip, the partner wait) steps up over the box
+    // what lives along the bottom edge (the partner wait) steps up over the box
     this.lift = D.onBottom ? D.alpha * D.height : 0;
   }
 
@@ -319,49 +338,21 @@ export class HUDScene extends Phaser.Scene {
   }
 
   showBoss(boss) {
-    const W = SETTINGS.width;
-    const w = 420;
-    const x = W / 2 - w / 2;
-    const y = 66;
-    this.bossUi?.parts.forEach((p) => p.destroy());
-    const parts = [
-      this.add.rectangle(x - 4, y - 4, w + 8, 18, 0x000000, 0.75).setOrigin(0).setStrokeStyle(2, 0x8a6430),
-      this.add.rectangle(x, y, w, 10, 0x2a0606).setOrigin(0),
-    ];
-    const trail = this.add.rectangle(x, y, w, 10, 0xfff0d0, 0.7).setOrigin(0);
-    const fill = this.add.rectangle(x, y, w, 10, 0xc0161c).setOrigin(0);
-    const name = this.add.text(W / 2, y + 22, boss.stats.name.toUpperCase(), { fontFamily: FONT.display, fontSize: '16px' })
-      .setOrigin(0.5, 0).setStroke('#000000', 4);
-    epicFill(name, ['#ff9a7a', '#d0101a', '#5a0006']);
-    parts.push(trail, fill, name);
-    // (a boss of phases: a notch on the bar at each; King Vaurath's composure: three pips under
-    // it while his duel is on, cracking as he's parried)
+    this.bossUi?.destroy();
     const st = this.arena?.stage;
-    const def = st?.section?.boss;
-    for (const ph of def?.phases ?? []) parts.push(this.add.rectangle(x + w * ph.at, y - 2, 2, 14, 0xffe0a0, 0.9).setOrigin(0.5, 0));
-    const pips = [];
-    if (def?.duel) {
-      const n = def.duel.composure ?? 3;
-      for (let i = 0; i < n; i++) {
-        const pip = this.add.rectangle(W / 2 + (i - (n - 1) / 2) * 22, y + 46, 16, 8, 0x3a2a40).setStrokeStyle(1, 0xa88aff);
-        pips.push(pip); parts.push(pip);
-      }
-    }
-    this.bossUi = { boss, fill, trail, w, shown: 1, parts, pips };
+    const twin = st?.twins?.find((f) => f !== boss && f.alive) ?? null;
+    this.bossUi = new BossBar(this, boss, st?.section?.boss, twin);
+    // (his name comes in with his bar: the call-out of it, sent in the same breath, would
+    // show it twice)
+    if (this.bossNamed(this.banner?.said)) this.banner.clear();
+  }
+
+  bossNamed(text) {
+    return !!text && !!this.bossUi?.rows.some((r) => r.f.stats.name.toUpperCase() === text);
   }
 
   updateBoss() {
-    const ui = this.bossUi;
-    if (!ui) return;
-    const r = Math.max(0, ui.boss.health / ui.boss.stats.maxHealth);
-    ui.shown = r > ui.shown ? r : ui.shown + (r - ui.shown) * 0.05;
-    ui.fill.scaleX = r;
-    ui.trail.scaleX = ui.shown;
-    // (warded: his guard up, or the Keep feeding him: the bar goes cold; his composure pips)
-    ui.fill.fillColor = (ui.boss.ward ?? 1) < 1 ? 0x8a6ab0 : 0xc0161c;
-    const duel = ui.pips?.length && ui.boss.phase === 0;
-    ui.pips?.forEach((pip, i) => { pip.setVisible(!!duel); pip.fillColor = (ui.boss.openFor ?? 0) > 0 || i < (ui.boss.composure ?? 0) ? 0xffe0a0 : 0x3a2a40; });
-    if (!ui.boss.alive && ui.shown < 0.01) { ui.parts.forEach((p) => p.destroy()); this.bossUi = null; }
+    if (this.bossUi && !this.bossUi.update()) { this.bossUi.destroy(); this.bossUi = null; }
   }
 
   // The stage is won: the same cinematic treatment as YOU DIED, in gold, with the tally.
@@ -580,67 +571,8 @@ export class HUDScene extends Phaser.Scene {
 
   callout(text, color = '#ff2a1a', size = 24) {
     if (!this.banner?.active) return; // (the HUD is between runs: a restart is in progress)
+    if (this.bossNamed(text)) return; // (it's on his bar)
     this.banner.callout(text, color, size);
-  }
-
-  // ------------------------------------------------------------ enemy strip (bottom)
-
-  enemyBar(i) {
-    if (this.enemyBars[i]) return this.enemyBars[i];
-    const w = 190;
-    const x = 14 + i * (w + 36);
-    const y = SETTINGS.height - 22;
-    const art = HUD_ART.bars?.stamina; // the bright yellow fill tints to a clean blood red
-    const bar = {
-      name: this.add.text(x, y - 16, '', { fontFamily: SERIF, fontSize: '12px', color: '#e8d0b0', fontStyle: 'normal' })
-        .setStroke('#000000', 3),
-      rim: this.add.rectangle(x - 2, y - 2, w + 4, 11, 0x1a1210).setOrigin(0).setStrokeStyle(1, 0xb08a4a),
-      trail: this.add.rectangle(x, y, w, 7, 0xffe8d0, 0.6).setOrigin(0),
-      fill: art
-        ? this.add.image(x, y, art.fill).setOrigin(0).setDisplaySize(w, 7).setTint(0xff4a3a)
-        : this.add.rectangle(x, y, w, 7, 0xc0282d).setOrigin(0),
-      w, shown: 1, id: null,
-    };
-    bar.baseY = Object.fromEntries(['name', 'rim', 'trail', 'fill'].map((k) => [k, bar[k].y]));
-    this.enemyBars[i] = bar;
-    return bar;
-  }
-
-  updateEnemyStrip() {
-    const arena = this.arena;
-    const view = arena.cameras.main.worldView;
-    const p = arena.player;
-    const onScreen = arena.world.fighters
-      .filter((f) => f.team === 'enemy' && f.alive && !f.cinematic && f.x > view.x - 20 && f.x < view.right + 20)
-      // only the man you're hitting, and the named ones (bosses, a section's champion):
-      // a bar for every grunt on screen was a row of clutter (Nick's level 1 review, 2026-11-03)
-      .filter((f) => f.id === this.focusId || f.stats.boss || f.stats.named)
-      // (a boss already on the big bar up top isn't shown a second time down here: Varek had two)
-      .filter((f) => f !== this.bossUi?.boss)
-      .sort((a, b) => (a.id === this.focusId ? -1 : b.id === this.focusId ? 1 : Math.abs(a.x - p.x) - Math.abs(b.x - p.x)))
-      .slice(0, MAX_ENEMY_BARS);
-    for (let i = 0; i < Math.max(onScreen.length, this.enemyBars.length); i++) {
-      const f = onScreen[i];
-      const bar = f || i < this.enemyBars.length ? this.enemyBar(i) : null;
-      if (!bar) continue;
-      const vis = !!f;
-      // (a bar the story's box hangs over, under a speaker, fades back so the line reads)
-      const under = vis && this.dialogue.covers(bar.rim.getBounds());
-      for (const k of ['name', 'rim', 'trail', 'fill']) bar[k].setVisible(vis).setY(bar.baseY[k] - (this.lift ?? 0)).setAlpha(under ? 0.18 : 1);
-      if (!f) continue;
-      if (bar.id !== f.id) { bar.id = f.id; bar.shown = f.health / f.stats.maxHealth; }
-      const ratio = Math.max(0, f.health / f.stats.maxHealth);
-      bar.shown = ratio > bar.shown ? ratio : bar.shown + (ratio - bar.shown) * 0.08;
-      bar.name.setText(f.stats.name.toUpperCase());
-      bar.rim.setStrokeStyle(1, f.id === this.focusId ? 0xffd070 : 0x8a6a3a);
-      if (bar.fill.setCrop && bar.fill.type === 'Image') {
-        const tw = bar.fill.frame.width;
-        bar.fill.setCrop(0, 0, tw * ratio, bar.fill.frame.height);
-      } else {
-        bar.fill.scaleX = ratio;
-      }
-      bar.trail.scaleX = bar.shown;
-    }
   }
 
   // the chrome comes up as the opening scene hands the heroes the fight
@@ -652,7 +584,7 @@ export class HUDScene extends Phaser.Scene {
 
   // ------------------------------------------------------------ per frame
 
-  update() {
+  update(_time, delta) {
     const p = this.arena.player;
     for (const set of this.barSets) {
       const q = set.p;
@@ -710,13 +642,19 @@ export class HUDScene extends Phaser.Scene {
     this.tutorialCard?.update();
     this.updateChrome();
     this.updateDialogue();
-    this.updateEnemyStrip();
     this.updateBoss();
     this.updateRescueAlert();
     this.updateTally();
     const quiet=this.arena.stage?.sentence?.running||this.arena.ascentFarewell?.active;
     this.banner.setVisible(!quiet);this.styleMeter.parts.forEach(p=>p.setVisible(!quiet));
-    if(quiet)this.bossUi?.parts.forEach(p=>p.setVisible(false));
+    this.bossUi?.setVisible(!quiet);
+    const hush = quiet || this.chromeHidden || this.arena.allDead, up = new Set(); // (both on one man: one bar)
+    for (const { bar } of this.foeBars) {
+      bar.update(this.arena, this.time.now, Math.min(delta || 16, 100), {
+        onBig: (f) => up.has(f) || !!this.bossUi?.has(f), covered: (r) => this.dialogue.covers(r), quiet: hush,
+      });
+      if (bar.root.visible) up.add(bar.f);
+    }
     this.waitText.setY(SETTINGS.height - 40 - this.lift);
     if (this.go.visible) this.go.setAlpha(0.55 + 0.45 * Math.sin(this.time.now * 0.008)).setX(SETTINGS.width - 24 + Math.sin(this.time.now * 0.008) * 6);
 
