@@ -3117,3 +3117,6 @@ Nick: "scorpion GET OVER HERE vibes", "not magic an upgraded hero weapon"; name 
 - Always kept once loaded ("shared"): effects, gore, common props, people, portraits, castle scenes' art, all sounds, and
   whatever the game bakes at runtime. Test modes on = the castle's art and the first roster are in every pack too.
 - Online both machines pass the loading screen at every start and wait for each other there (net/Session.js sayLoaded).
+- Foes load two at a time (levelPacks.js loadOrder), each painting let go once cut. view/leanCanvases.js stops Phaser keeping a
+  second copy of every canvas texture: don't use texture.getPixel / .data, read the canvas's context.
+- Decoded pictures in the rig (full detail): title 21 MB; levels 1-6: 3.4, 3.3, 2.6, 2.7, 2.9, 4.3 GB; training 1.3 GB.
