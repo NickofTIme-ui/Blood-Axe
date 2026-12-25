@@ -196,7 +196,7 @@ function madeFrom(key) {
   }
   return [key];
 }
-const T = { map: new Map(), exists(k) { return this.map.has(k); }, getTextureKeys() { return [...this.map.keys()]; }, remove(k) { assert.ok(this.map.delete(k), `${k} removed twice`); } };
+const T = { map: new Map(), exists(k) { return this.map.has(k); }, getTextureKeys() { return [...this.map.keys()]; }, get(k) { return { source: [this.img?.get(k)].filter(Boolean).map((image) => ({ image })) }; }, remove(k) { assert.ok(this.map.delete(k), `${k} removed twice`); } };
 const reg = new Map(); const registry = { get: (k) => reg.get(k), set: (k, v) => reg.set(k, v) };
 const onScreen = []; const anims = {};
 const scene = { textures: T, registry, game: { scene: { scenes: [{ children: { list: onScreen } }] }, anims: { anims: { entries: anims } } } };
@@ -260,6 +260,16 @@ onScreen.push({ list: [{ texture: { key: 'lvl-village-wall' } }] }); anims.x = {
   const pack = P.levelPack('gallowsWood');
   const freed = packs.freeUnused(scene, pack);
   ok(T.exists('lvl-village-wall') && T.exists('enemy-ghoul-walk') && freed.includes('enemy-ghoul-react'), 'held textures stay');
+}
+
+// the pixels go with a texture, but not a picture another texture still shows
+{
+  const cv = { tagName: 'CANVAS', width: 9, height: 9 }; const shared = { tagName: 'CANVAS', width: 9, height: 9 };
+  T.img = new Map([['gone', cv], ['src', shared], ['prop', shared]]);
+  for (const k of T.img.keys()) T.map.set(k, 1);
+  packs.dropTextures(T, ['gone', 'src']);
+  ok(cv.width === 0 && shared.width === 9 && !T.exists('src') && T.exists('prop'), 'emptied, unless still shown');
+  T.map.delete('prop'); T.img = null;
 }
 
 // ------------------------------------------------------------ the gate, and two machines

@@ -32,7 +32,7 @@ import { preloadSkillTreeArt } from '../data/skillTreeArt.js';
 import { scaleGearCoords } from '../data/ragdollGear.js';
 import { SelectScene } from './SelectScene.js';
 import { leanTiles } from '../view/wideTiles.js';
-import { sift, unsift, markLoaded, publish } from '../view/packs.js';
+import { sift, unsift, markLoaded, publish, dropTextures } from '../view/packs.js';
 import { CASTLE_GUARD } from '../data/levelPacks.js';
 
 // Enemy strips get the same crispness pass the heroes' sheets had (view/stripImporter.js
@@ -301,7 +301,7 @@ export class BootScene extends Phaser.Scene {
   // stutters. Only what Boot alone reads goes; pieces cut later in the game keep theirs.
   releaseSources() {
     const T = this.textures;
-    for (const key of T.getTextureKeys()) if (BOOT_ONLY_SOURCE.test(key)) T.remove(key);
+    dropTextures(T, T.getTextureKeys().filter((key) => BOOT_ONLY_SOURCE.test(key)));
   }
 
   // Character-select hero art: painted on black, cut out and trimmed to the figure here
@@ -352,6 +352,7 @@ export class BootScene extends Phaser.Scene {
           for (let i = 0; i < out.count; i++) tex.add(`f${i}`, 0, i * out.fw, 0, out.fw, out.fh);
           fw = out.fw; fh = out.fh;
           have.add(name);
+          dropTextures(this.textures, [`estrip-${id}-${name}`]); // (cut: his painting has done its work)
         } catch (err) {
           console.warn(`[boot] enemy strip ${id}/${name} failed`, err);
         }

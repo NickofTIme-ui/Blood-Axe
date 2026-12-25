@@ -55,6 +55,19 @@ function inUse(game) {
   return keys;
 }
 
+// Take textures away, and their pixels with them. The graphics card's copy goes at once; the
+// browser keeps its own (the picture, or the canvas it was cut on: as much again) until it next
+// tidies up, which it is in no hurry to do, so those are emptied by hand. Not one that another
+// texture shows too (a see-through prop's painting is its texture as it stands).
+export function dropTextures(T, keys) {
+  const images = new Set();
+  for (const key of keys) { for (const s of T.get(key).source ?? []) images.add(s.image); T.remove(key); }
+  for (const key of images.size ? T.getTextureKeys() : []) for (const s of T.get(key).source ?? []) images.delete(s.image);
+  for (const img of images) {
+    if (img?.tagName === 'CANVAS') { img.width = 0; img.height = 0; } else if (img?.tagName === 'IMG') img.removeAttribute('src');
+  }
+}
+
 // Let go of every loaded group the pack doesn't name, and of the textures made from it. A
 // texture nobody owns (data/levelPacks.js groupsOfTexture: null) stays, and so does one that is
 // still in use. Returns the keys freed.
@@ -65,9 +78,9 @@ export function freeUnused(scene, pack) {
   for (const key of T.getTextureKeys()) {
     const groups = groupsOfTexture(key);
     if (!groups || groups.some((g) => pack.has(g)) || held.has(key)) continue;
-    T.remove(key);
     freed.push(key);
   }
+  dropTextures(T, freed);
   for (const g of [...loaded]) if (!pack.has(g)) loaded.delete(g);
   // what was noted down about them goes too, so nothing asks for a picture that has gone
   const sheets = { ...R.get('enemySprites') }; const guard = { ...R.get('castleFigures') };
