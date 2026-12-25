@@ -36,6 +36,10 @@ for (const st of stages) for (const sec of st.sections) for (const hz of sec.haz
 const pics = Object.values(LEVEL_ART.ascent.pictures);
 assert.equal(pics.length, STRIP.tiles);
 for (const p of pics) assert(fs.existsSync(LEVEL_ART.ascent.dir + p), p);
+{ // (and the itch build packs it: its folder is in PACKS, and only the scenes it's baked from are left out)
+  const build = fs.readFileSync('tools/build-release.py', 'utf8');
+  assert(/'env': \[[^\]]*'assets\/env\/ascent'/.test(build) && /'\.jpg'/.test(build) && !build.includes('scene_strip'));
+}
 assert.equal(STRIP.x0 + STRIP.tiles * STRIP.tile, STRIP.x1 - 1);
 assert(STRIP.x0 < 0 && STRIP.x1 > ascent.width);
 
