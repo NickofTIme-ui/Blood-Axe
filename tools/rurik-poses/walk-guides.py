@@ -91,9 +91,9 @@ if __name__ == '__main__' and sys.argv[1] == 'poses':
 # python3 tools/rurik-poses/walk-guides.py steel   the starter sword's 12 poses. ChatGPT painted one
 # (v5-walk-steel/posemaster.png, step 1); above the forearm he is the same in every step, only turned
 # and moved, so that part is laid over each finished Graveoath pose and the sword never flickers.
-TOP = [(0, 0), (N, 0), (N, 775), (800, 775), (728, 768), (704, 748), (650, 748), (430, 722), (398, 668), (275, 742), (0, 752)]
+TOP = [(0, 0), (N, 0), (N, 775), (800, 775), (740, 768), (719, 745), (694, 742), (650, 748), (430, 722), (398, 668), (275, 742), (0, 752)]
 if __name__ == '__main__' and sys.argv[1] == 'steel':
-    T = 'art/rurik-poses/v5-walk-steel/'; m = Image.new('L', (N, N)); ImageDraw.Draw(m).polygon(TOP, fill=255); m = m.filter(ImageFilter.GaussianBlur(3))
+    T = 'art/rurik-poses/v5-walk-steel/'; m = Image.new('L', (N, N)); ImageDraw.Draw(m).polygon(TOP, fill=255); m = m.filter(ImageFilter.GaussianBlur(1.5))
     one = Image.open(T + 'posemaster.png').convert('RGB').resize((N, N)); lines = []; BLADE = 330     # guard to tip, as in steel-guides.py
     bx, by = round((BELT[1][0] - X) * K), round((BELT[1][1] - Y) * K); tilt = lambda i: 1.3 * math.cos(2 * math.pi * i / 6)
     for i, p in enumerate(json.load(open(D + 'lines.json'))):
