@@ -46,8 +46,9 @@ export class PaintedSmear {
   }
 
   // Draw the band along `path`. alpha fades the whole thing, depth places it.
+  // tint: the light's colour (the steel band turned violet for Oryn's hammer).
   // shadeA: how dark the mass under it is (0 = none).
-  draw(texKey, path, { alpha = 1, depth = 0, shadeA = 0.42, shadeGrow = 1.12 } = {}) {
+  draw(texKey, path, { alpha = 1, depth = 0, shadeA = 0.42, shadeGrow = 1.12, tint = null } = {}) {
     if (!this.ok) return false;
     const glow = this.rope(texKey, false);
     const shade = this.rope(texKey, true);
@@ -63,6 +64,7 @@ export class PaintedSmear {
       al.push(a, a);
       sl.push(a * shadeA, a * shadeA);
     }
+    if (tint != null) glow.setColors(tint);
     glow.alphas.set(al);
     shade.alphas.set(sl);
     glow.setVisible(true).setDepth(depth + 0.01);

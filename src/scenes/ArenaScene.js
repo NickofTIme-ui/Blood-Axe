@@ -44,7 +44,9 @@ import { ENEMY_ART } from '../view/enemyArt.js';
 import { Gore } from '../effects/Gore.js';
 import { CAMERA, CameraFX, easeOver } from '../effects/CameraFX.js';
 import { HitFlash } from '../view/HitFlash.js';
+import { Afterimages } from '../effects/Afterimages.js';
 import { ImpactLayers } from '../effects/ImpactLayers.js';
+import { groundCrack, dustRing } from '../effects/floorArt.js';
 import { STEP_MS, SmoothMotion, TickClock } from '../view/SmoothMotion.js';
 import { SpriteCuts } from '../effects/SpriteCut.js';
 import { finisherTargets, IMPALE, impalePierce } from '../combat/Finisher.js';
@@ -188,6 +190,7 @@ export class ArenaScene extends Phaser.Scene {
     this.clock = new TickClock();
     this.hitFlash = new HitFlash(this);
     this.impactLayers = new ImpactLayers(this);
+    this.afterimages = new Afterimages(this);
     this.motion = new SmoothMotion(() => this.children.list);
     this.cuts = new SpriteCuts(this); // finisher pieces (effects/SpriteCut.js)
     this.burning = new Burning(this); // bodies and parts cooking in the fire (effects/Burn.js)
@@ -461,36 +464,13 @@ export class ArenaScene extends Phaser.Scene {
       playSfx(this, 'block', { x, volume: 0.9, pitch: -1600, minGapMs: 0 });
       const y = z - Math.max(0, h);
       const tx = x + (fighter?.facing ?? 1) * 38; // where the point goes in
-      const star = this.add.graphics().setDepth(z + 0.6).setBlendMode(Phaser.BlendModes.ADD);
-      for (let i = 0; i < 10; i++) {
-        const a = Math.PI + (i / 9) * Math.PI; // a fan up off the floor
-        const len = 30 + Math.random() * 46;
-        star.lineStyle(i % 3 ? 2 : 4, 0xfff4d8, 1).lineBetween(tx, y, tx + Math.cos(a) * len, y + Math.sin(a) * len * 0.8);
-      }
-      star.fillStyle(0xffffff, 0.9).fillCircle(tx, y, 12);
-      this.tweens.add({ targets: star, alpha: 0, duration: 220, ease: 'Quad.easeIn', onComplete: () => star.destroy() });
-      // the floor split out from the point, in jagged branches flat on the lane
-      const crack = this.add.graphics().setDepth(DEPTH.decals + 1);
-      const branches = launch ? 9 : 7;
-      for (const [color, w] of [[0x140e09, 5], [0x3a2a1c, 2]]) {
-        for (let b = 0; b < branches; b++) {
-          let a = (b / branches) * Math.PI * 2 + (b * 0.7) % 0.5;
-          let cx = tx, cy = y;
-          crack.lineStyle(w, color, 0.9).beginPath().moveTo(cx, cy);
-          const reach = (launch ? 0.55 : 0.45) * radius;
-          for (let s = 0; s < 4; s++) {
-            a += ((b * 13 + s * 7) % 5 - 2) * 0.12;
-            cx += Math.cos(a) * reach / 4; cy += Math.sin(a) * reach / 4 * 0.3;
-            crack.lineTo(cx, cy);
-          }
-          crack.strokePath();
-        }
-      }
-      this.tweens.add({ targets: crack, alpha: 0, delay: 2400, duration: 1400, onComplete: () => crack.destroy() });
+      // the painted embers of steel on stone, a fan of them up off the floor
+      for (const a of [-2.35, -1.57, -0.79]) this.impactLayers.burst(tx, y - 2, a, { size: a === -1.57 ? 120 : 92, ticks: 7, depth: z + 0.6 });
+      // the floor split out from the point: painted cracks flat on the lane
+      groundCrack(this, tx, y, (launch ? 1.7 : 1.4) * radius);
       for (let i = 0; i < (launch ? 18 : 12); i++) this.quakeFX.rock(tx + (Math.random() - 0.5) * 30, z + (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 420, 200 + Math.random() * 300);
       this.quakeFX.dust(tx, z, launch ? 12 : 8, 1.2);
-      const ring = this.add.ellipse(x, y, 40, 12).setStrokeStyle(3, 0xd8c8a8, 0.9).setDepth(z + 0.5);
-      this.tweens.add({ targets: ring, scaleX: (radius * 2) / 40, scaleY: (radius * 0.5) / 12, alpha: 0, duration: 280, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+      dustRing(this, x, y, radius, { depth: z + 0.5 });
       for (let i = 0; i < 16; i++) this.gore.spawn({ x: x + (Math.random() - 0.5) * radius, z, h: Math.max(0, h) + 2, vx: (Math.random() - 0.5) * 300, vz: 0, vh: 120 + Math.random() * 220, tint: 0x8a7a60, texture: 'px', scale: 0.8 + Math.random(), decal: false, life: 30 + Math.random() * 20 });
     });
     ev.on('skillProc', ({ fighter, skill }) => {
@@ -664,8 +644,6 @@ export class ArenaScene extends Phaser.Scene {
     if (n === 1) this.fx.punch(0.035);
     const y = e.z - e.h;
     this.guardFX?.ring(e.x, y, dir, { tint: 0xffe6a0, scale: 1.1, ms: 240 });
-    lightFlash(this, e.x, y, 16, 0xfff0c0, { alpha: 0.6, grow: 2.2, ms: 110, depth: DEPTH.popups - 2 });
-    this.gore.spark(e.x, e.z, e.h, 0xffd070, 10);
     for (let i = 0; i < 14; i++) {
       this.gore.spawn({
         x: e.x, z: e.z + (Math.random() - 0.5) * 14, h: 2 + Math.random() * 10,
@@ -682,8 +660,7 @@ export class ArenaScene extends Phaser.Scene {
     this.fx.shake(9, 16);
     this.fx.punch(0.03);
     this.guardFX?.ring(x, z - h, dir, { tint: 0xfff0c0, scale: 1.2, ms: 260 });
-    this.gore.spark(x, z, h, 0xffffff, 18);
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 10; i++) { // (its spark: effects/ImpactLayers.js)
       this.gore.spawn({
         x: x - dir * 20, z: z + (Math.random() - 0.5) * 10, h: 2,
         vx: dir * (80 + Math.random() * 200), vz: (Math.random() - 0.5) * 60, vh: 60 + Math.random() * 120,
@@ -713,9 +690,12 @@ export class ArenaScene extends Phaser.Scene {
       if (region === 'gut') this.gore.burst(backX, def.z, e.h - 6, dir, Math.round(10 * this.gore.amount), 0.9);
     }
     // the tip standing out of his back
-    const tip = this.add.graphics().setDepth(def.z + 0.6);
+    // (the painted point once it's in, assets/fx/impale-tip.png: docs/art-prompts-round2-fx.md)
+    const painted = this.textures.exists('fx-impale-tip');
+    const tip = (painted ? this.add.image(0, 0, 'fx-impale-tip').setOrigin(0, 0.5) : this.add.graphics()).setDepth(def.z + 0.6);
     const len = 30;
     const draw = (x, y, a) => {
+      if (painted) { tip.setPosition(x, y).setAlpha(a).setScale(dir * len / tip.width, len / tip.width); return; }
       tip.clear().setAlpha(a);
       const s = dir;
       tip.fillStyle(0x6a0404, 1).fillTriangle(x, y - 2.6, x, y + 2.6, x + s * len * 0.35, y);   // blood-coated root
@@ -774,18 +754,16 @@ export class ArenaScene extends Phaser.Scene {
     playSfx(this, 'kick', { x: e, volume: 0.8, pitch: -400, spread: 80 });
     const g = this.gore;
     if (g.level > 0 && !e.move.noBlood) g.burst(e.x, e.z, e.h, e.dir, Math.round(30 * g.amount), 1.4);
-    else g.spark(e.x, e.z, e.h, 0xffd080, 14);
   }
 
   // OATHKEEPER biting (Rurik's sword, data/oathkeeper.js): the weight of it in the hit. A
-  // deep thud under the steel, hearth-embers knocked out of the blade at the contact, and
+  // deep thud under the steel, and
   // on the big cuts (the overhand, the cleave, the thrust, the whirlwind) the camera dips
-  // with the blow and a ring of gold sparks. View only: the frame data is untouched.
+  // with the blow and a ring of force runs out from it. View only: the frame data is untouched.
   oathkeeperBite(e) {
     const big = (e.move.hitstop ?? 0) >= 10 || e.move.knockdown;
     playSfx(this, 'kick', { x: e, volume: big ? 0.55 : 0.3, pitch: big ? -1700 : -1300, spread: 60, minGapMs: 40 });
-    this.gore.spark(e.x, e.z, e.h, 0xfff0c0, big ? 14 : 6);
-    this.gore.spark(e.x, e.z, e.h, 0xe0b450, big ? 10 : 4);
+    // (its light: the thin spark along the cut, effects/ImpactLayers.js)
     if (!big) return;
     this.fx.shake((e.move.shake ?? 4) + 3, 10);
     this.fx.punch(0.025);
@@ -815,12 +793,12 @@ export class ArenaScene extends Phaser.Scene {
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       const r = 34 + (i % 3) * 8;
-      const mote = this.add.circle(cx + Math.cos(a) * r, f.z - f.h - 4 + Math.sin(a) * 8, 3, cols[i % cols.length], 0.95)
+      const mote = this.add.image(cx + Math.cos(a) * r, f.z - f.h - 4 + Math.sin(a) * 8, 'soft').setTint(cols[i % cols.length]).setScale(0.2)
         .setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
-      this.tweens.add({ targets: mote, x: cx, y: cy, scale: 0.4, duration: 380 + (i % 4) * 40, delay: (i % 4) * 30, ease: 'Quad.easeIn', onComplete: () => mote.destroy() });
+      this.tweens.add({ targets: mote, x: cx, y: cy, scale: 0.08, duration: 380 + (i % 4) * 40, delay: (i % 4) * 30, ease: 'Quad.easeIn', onComplete: () => mote.destroy() });
     }
-    const glow = this.add.circle(cx, cy, 18, cols[0], 0).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
-    this.tweens.add({ targets: glow, alpha: 0.55, scale: 2.2, delay: 360, duration: 140, yoyo: true, onComplete: () => glow.destroy() });
+    const glow = this.add.image(cx, cy, 'soft').setTint(cols[0]).setAlpha(0).setScale(0.8).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: glow, alpha: 0.55, scale: 1.7, delay: 360, duration: 140, yoyo: true, onComplete: () => glow.destroy() });
     this.time.delayedCall(300, () => playSfx(this, 'fireWhoosh', { x: f, volume: 0.25, pitch: -900, spread: 60, minGapMs: 120 }));
   }
 
@@ -1867,20 +1845,15 @@ export class ArenaScene extends Phaser.Scene {
     try { this.shaker.big([...(navigator.getGamepads?.() ?? [])], [strong, weak, ms]); } catch { /* (a page may block the pads) */ }
   }
 
-  // The blade's path through a body: a hot white streak along the cut that flares and
+  // The blade's path through a body: the painted streak along the cut that flares and
   // thins out in a few frames (y = screen y of the cut).
   slashStreak(x, y, bodyW, dir, z, angle = null) {
     const len = bodyW * 2.6;
     const tilt = angle ?? (Math.random() - 0.5) * 0.12;
-    const g = this.add.graphics().setDepth(z + 1).setBlendMode(Phaser.BlendModes.ADD);
-    g.setPosition(x, y).setRotation(tilt);
-    g.fillStyle(0xff3020, 0.55).fillRect(-len / 2, -3, len, 6);
-    g.fillStyle(0xffd0b0, 0.9).fillRect(-len / 2, -1.2, len, 2.4);
-    g.fillStyle(0xffffff, 1).fillRect(-len * 0.35, -0.6, len * 0.7, 1.2);
-    g.scaleX = 0.2;
-    this.tweens.add({ targets: g, scaleX: 1, duration: 60, ease: 'Cubic.easeOut' });
-    this.tweens.add({ targets: g, alpha: 0, scaleY: 0.2, delay: 90, duration: 220, onComplete: () => g.destroy() });
-    this.gore.spark(x + dir * len * 0.45, z, z - y, 0xffffff, 8);
+    // (the painted streak, white-hot over a red one; the way the blade went)
+    const way = dir < 0 ? tilt + Math.PI : tilt;
+    this.impactLayers.line(x, y, way, { len: len * 1.1, thick: 0.9, tint: 0xff5a40, ticks: 14, depth: z + 1 });
+    this.impactLayers.line(x, y, way, { len, thick: 0.55, tint: 0xffe8d0, ticks: 9, depth: z + 1.1 });
   }
 
   // A mark over the runner you're right behind: execute him now.
@@ -2092,6 +2065,8 @@ export class ArenaScene extends Phaser.Scene {
     this.npcView?.update();
     this.footContact?.update(); // (before the shadows: it can move a pose onto the ground line)
     this.groundCopies?.update();
+    this.impactLayers.update();
+    this.afterimages.update();
     this.hitFlash.update(); // (first: it nudges the body the others copy)
     this.levelLight?.update();
     this.levelAir?.update(this.paused);

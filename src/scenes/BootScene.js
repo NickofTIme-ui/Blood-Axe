@@ -5,6 +5,7 @@ import { FONT } from '../view/fonts.js';
 import { TitleBackdrop, titleLogo } from '../view/TitleBackdrop.js';
 import { PORTRAIT_IDS } from '../data/speakers.js';
 import { SPRITES } from '../data/sprites.js';
+import { CRACKS, CRACK_FILES } from '../effects/floorArt.js';
 import { SETTINGS } from '../config/settings.js';
 import { MUSIC } from '../core/Music.js';
 import { SFX } from '../core/Sfx.js';
@@ -75,6 +76,9 @@ export class BootScene extends Phaser.Scene {
     this.load.image('smear-steel', 'assets/fx/smear/smear-steel.png');
     this.load.image('volley-mark', 'assets/fx/volley-mark.png'); // where an arrow volley will land (view/StageView.js drawBombard)
     this.load.image('catapult-mark', 'assets/fx/catapult-mark.png'); // where a catapult stone will land: cracked, scorched ground (view/StageView.js drawCatapultMark)
+    // (still to be painted, docs/art-prompts-round2-fx.md: they take over from drawn shapes when they're in)
+    for (const [k, f] of [['fx-aim-line', 'aim-line'], ['fx-impale-tip', 'impale-tip']]) this.load.image(k, `assets/fx/${f}.png`);
+    CRACKS.forEach((k, i) => this.load.image(k, CRACK_FILES[i])); // the floor split under a heavy landing, on any level (effects/floorArt.js)
     this.load.image('kingswrath-mark', 'assets/fx/kingswrath-mark.png'); // the brand Oathkeeper burns into the floor (effects/WrathFX.js cracks)
     this.load.image('rurik-oathkeeper-raised','assets/cinematics/rurik-oathkeeper-raised.png');
     this.load.image('hakon-farewell','assets/cinematics/church-hakon-farewell-somber.png');
@@ -162,7 +166,7 @@ export class BootScene extends Phaser.Scene {
     // the speakers' portraits for the dialogue box (data/speakers.js; one not painted yet gets a stand-in)
     for (const id of PORTRAIT_IDS) this.load.image(`portrait-${id}`, `assets/ui/portraits/${id}.png`);
     this.load.spritesheet('hud-hurt', 'assets/ui/hud-hurt.webp', { frameWidth: 128, frameHeight: 128 }); // the heroes' hurt faces by the bars, five each (ChatGPT, 25 Dec: scenes/HUDScene.js)
-    this.load.on('loaderror', (file) => { if (!file.key?.startsWith('plxsrc-') && !file.key?.startsWith('portrait-') && !isLevelArtKey(file.key) && !isPropArtKey(file.key) && file.key !== 'boss' && file.key !== 'fxsrc-earthwall' && file.key !== 'fxsrc-torchflame' && !['pickups-hd-src', 'village-torch-src', 'village-mill-src', 'gates-brazier-src'].includes(file.key) && !file.key?.startsWith('village-chimney-')) console.warn(`[boot] Could not load ${file.src}`); }); // (unpainted backdrop layers are expected)
+    this.load.on('loaderror', (file) => { if (!file.key?.startsWith('plxsrc-') && !file.key?.startsWith('portrait-') && !isLevelArtKey(file.key) && !isPropArtKey(file.key) && file.key !== 'boss' && file.key !== 'fxsrc-earthwall' && file.key !== 'fxsrc-torchflame' && !['fx-aim-line', 'fx-impale-tip','pickups-hd-src', 'village-torch-src', 'village-mill-src', 'gates-brazier-src'].includes(file.key) && !file.key?.startsWith('village-chimney-')) console.warn(`[boot] Could not load ${file.src}`); }); // (unpainted backdrop layers are expected)
 
     this.loadingScreen();
   }

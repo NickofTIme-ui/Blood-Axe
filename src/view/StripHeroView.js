@@ -20,7 +20,8 @@ import { MageHover } from '../effects/MageHover.js';
 import { HERO_STRIPS } from '../data/heroStrips.js';
 import { BodyFeel, easedSpread, swingBody } from './animFeel.js';
 import { softShadow } from './atmosphere.js';
-import { drawSmear, smearSparks } from './Smear.js';
+import { drawSmear, smearSparks, smearState } from './Smear.js';
+import { PaintedSmear, SMEAR_TEX, arcPath } from './PaintedSmear.js';
 
 const spread = (list, t) => list[Math.min(list.length - 1, Math.max(0, Math.floor(t * list.length)))];
 const FLIP_FRAMES = 40; // ticks the double-jump flip takes (about the time she's rising and turning over)
@@ -48,6 +49,7 @@ export class StripHeroView {
     this.hover = fighter.stats.hover ? new MageHover(scene, this) : null;
     // the swoosh along a swing (only heroes whose moves have a `smear`)
     this.smear = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
+    this.band = fighter.stats.archetype === 'mage' ? new PaintedSmear(scene) : null; // (the painted one, over the drawn)
   }
 
   // The staff's arc through a swing, and while he twirls it a spinning disc of it.
@@ -56,6 +58,7 @@ export class StripHeroView {
     const st = f.state;
     const fr = f.fsm.frame;
     const g = this.smear.clear().setDepth(f.z + 0.4);
+    this.band?.hide();
     let sm = null; let t = fr;
     if (SMEARED.includes(st) && f.move?.smear) sm = f.move;
     else if (st === 'twirl') {
@@ -65,9 +68,20 @@ export class StripHeroView {
       t = 4;
     }
     if (!sm) return;
-    drawSmear(g, f, sm, t);
+    if (!this.paintSwing(f, sm, t)) drawSmear(g, f, sm, t);
     const tick = f.world?.frame ?? 0;
     if (tick !== this.sparkTick && f.hitstop === 0) { this.sparkTick = tick; smearSparks(this.scene.gore, f, sm, t); }
+  }
+
+  // The painted steel band (view/PaintedSmear.js) in the storm's violet, behind the men and
+  // fainter while a blow holds them frozen: the drawn crescent stood solid white across the
+  // man being hit (Nick, round 2). False without the art or WebGL.
+  paintSwing(f, sm, t) {
+    if (!this.band?.ok) return false;
+    const s = smearState(f, sm, t);
+    if (!s || Math.abs(s.head - s.tail) < 2) return true;
+    const path = arcPath({ px: s.px, py: s.py, r: s.sm.r, tail: s.tail, head: s.head, facing: f.facing, T: s.sm.w * 1.5 });
+    return this.band.draw(SMEAR_TEX.steel, path, { alpha: (f.hitstop > 0 ? 0.35 : 0.75) * (1 - s.fade), depth: f.z - 0.4, shadeA: 0.25, tint: s.sm.palette === 'storm' ? 0xb8d4ff : 0xa898ff });
   }
 
   // Where the staff's tip is drawn right now (screen point), for poses whose strip marks
@@ -391,6 +405,7 @@ export class StripHeroView {
   // the Mage, the floor circle and motes with him.
   hide() {
     this.smear.clear();
+    this.band?.hide();
     this.sprite.setVisible(false);
     this.shadow.setVisible(false);
     this.hover?.hide();
@@ -399,6 +414,7 @@ export class StripHeroView {
   destroy() {
     this.hover?.destroy();
     this.smear.destroy();
+    this.band?.destroy();
     this.sprite.destroy();
     this.shadow.destroy();
   }

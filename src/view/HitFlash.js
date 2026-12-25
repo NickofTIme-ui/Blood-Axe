@@ -1,8 +1,9 @@
 // HitFlash.js — A blow lights a body up instead of painting it out. View only.
 //
 // Everyone struck used to turn solid white and blink. Now a copy of his own picture is laid
-// over him as light: a thin hot edge all round him and a soft lift of his paint, strongest
-// for two ticks and gone in a handful more, cooling from pale gold to blood red. He keeps his
+// over him as light: a thin hot edge all round him and a faint lift of his paint (it was three
+// times this and washed his face and his wound pale: Nick, round 2), strongest for two ticks
+// and gone in a handful more, cooling from pale gold to blood red. He keeps his
 // face and his armour the whole time. On top of it he is knocked a hair the way the blow went.
 //
 // One place for every kind of body: the fighters' views (one sprite, or `flashParts`) and
@@ -10,6 +11,7 @@
 
 const PIPE = 'HitFlash';
 const TICKS = 9;
+const BODY = 0.1; // how far his paint is lifted at the blow
 const EDGE_PX = 1.7; // how thick the hot edge is, in game pixels
 export const SHOVE = 3; // px at the blow
 
@@ -18,7 +20,7 @@ export function flashAt(t) {
   if (t < 0 || t >= TICKS) return null;
   const k = t < 2 ? 1 : 1 - (t - 2) / (TICKS - 2);
   const hot = Math.max(0, 1 - t / 4);
-  return { body: 0.3 * k * k, edge: 0.5 * k, color: [1, 0.3 + 0.62 * hot, 0.2 + 0.52 * hot], shove: t < 5 ? (1 - t / 5) ** 2 : 0 };
+  return { body: BODY * k * k, edge: 0.32 * k, color: [1, 0.3 + 0.62 * hot, 0.2 + 0.52 * hot], shove: t < 5 ? (1 - t / 5) ** 2 : 0 };
 }
 
 const FRAG = `

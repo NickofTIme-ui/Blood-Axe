@@ -463,7 +463,7 @@ export class PropShatter {
 
   makeFire(b) {
     const y = b.z - (b.y ?? 0);
-    const scorch = b.cart ? null : this.scene.add.ellipse(b.x, y, b.w, b.d * 0.6, 0x120a06, 0.55).setDepth(DEPTH.floor + 3.6);
+    const scorch = b.cart ? null : this.scene.add.image(b.x, y, 'soft').setTint(0x120a06).setAlpha(0.7).setDisplaySize(b.w * 1.5, b.d).setDepth(DEPTH.floor + 3.6);
     if (scorch) this.scene.tweens.add({ targets: scorch, alpha: 0, delay: 20000, duration: 5000, onComplete: () => scorch.destroy() });
     const glow = this.scene.add.image(b.x, y - 14, 'glow').setTint(0xff6020).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(b.w * 2, b.d * 3).setDepth(b.z - 0.5);
     const n = b.cart ? 0 : 3; // (a hay cart alight is painted burning: its glow and embers only)

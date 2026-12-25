@@ -240,9 +240,10 @@ export class Gore {
   // ------------------------------------------------------------ reactions
 
   onHit(e) {
-    if (this.level === 0) return this.spark(e.x, e.z, e.h, 0xffffff, 6);
-    // the blow lands: a painted flash where it struck, and a spray of blood thrown the way it went
-    this.fx('fx-flash', e.x, e.z - e.h, e.z + 3, { size: 34 + Math.min(40, e.damage * 1.5), tint: 0xffe0c0, add: true, dur: 110, grow: 1.5 });
+    // (the light of the blow is effects/ImpactLayers.js: a thin spark along the cut, never a
+    // flash over the wound)
+    if (this.level === 0) return;
+    // a spray of blood thrown the way it went
     if (!this.fxAnim('blood', e.x + e.dir * 22, e.z - e.h, e.z + 2, { size: (70 + Math.min(70, e.damage * 2.4)) * (this.level === 1 ? 0.7 : 1), ms: 40, flip: e.dir < 0 })) this.fx('fx-drops', e.x + e.dir * 18, e.z - e.h, e.z + 2, { size: (50 + Math.min(60, e.damage * 2)) * (this.level === 1 ? 0.7 : 1), dur: 260, grow: 1.25, flip: e.dir < 0, alpha: 0.95, drift: -8 });
     const count = Math.round(Math.min(40, 4 + e.damage * 1.3) * this.amount);
     this.burst(e.x, e.z, e.h, e.dir, count, e.move.hitstop >= 8 ? 1.4 : 1);
