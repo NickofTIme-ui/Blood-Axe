@@ -96,7 +96,7 @@ def main():
     rb = rA[armour(rA)][:, :3].astype(np.float32); frames = []
     for arg in sys.argv[4:]:
         k, _, c = arg.partition('@'); X, Y, S = map(int, c.split(','))
-        im = shrink(Image.fromarray(key(np.asarray(Image.open(f'{A5}pose{k}.png').convert('RGB')), lines.get(k) if k not in BEHIND else None, sys.argv[1] in ('v5-air', 'v5-walk') and k != 'smash'), 'RGBA'), S)
+        im = shrink(Image.fromarray(key(np.asarray(Image.open(f'{A5}pose{k}.png').convert('RGB')), lines.get(k) if k not in BEHIND else None, sys.argv[1] == 'v5-air' and k != 'smash'), 'RGBA'), S)
         b = armour(np.asarray(im)); b[:, int(465 - X) if X < 465 else S:] = False  # his boots, not the sword's tip
         low = np.nonzero(b.sum(1) > 6)[0].max() + 1
         if k in AIR: low = GROUND - Y - OY

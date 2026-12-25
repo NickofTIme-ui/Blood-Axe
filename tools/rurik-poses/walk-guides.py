@@ -7,7 +7,7 @@
 # Run from the repo root. Every guide shows the crop X,Y,S of the 696x600 walk frame.
 import json, math, sys
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
 H, D = 'assets/sprites/heroes-hd/', 'art/rurik-poses/v5-walk/'
 X, Y, S, N = 150, 5, 475, 1254
@@ -87,3 +87,19 @@ if __name__ == '__main__' and sys.argv[1] == 'poses':
         f.alpha_composite(legs(i).crop((X, Y, X + S, Y + S)).resize((N, N), Image.LANCZOS)); f.alpha_composite(up(body))
         o = Image.new('RGB', (N, N), 'white'); o.paste(f, (0, 0), f); o.save(D + f'guide-{i}.png')
     json.dump(lines, open(D + 'lines.json', 'w'))
+
+# python3 tools/rurik-poses/walk-guides.py steel   the starter sword's 12 poses. ChatGPT painted one
+# (v5-walk-steel/posemaster.png, step 1); above the forearm he is the same in every step, only turned
+# and moved, so that part is laid over each finished Graveoath pose and the sword never flickers.
+TOP = [(0, 0), (N, 0), (N, 775), (800, 775), (728, 768), (704, 748), (650, 748), (430, 722), (398, 668), (275, 742), (0, 752)]
+if __name__ == '__main__' and sys.argv[1] == 'steel':
+    T = 'art/rurik-poses/v5-walk-steel/'; m = Image.new('L', (N, N)); ImageDraw.Draw(m).polygon(TOP, fill=255); m = m.filter(ImageFilter.GaussianBlur(3))
+    one = Image.open(T + 'posemaster.png').convert('RGB').resize((N, N)); lines = []; BLADE = 330     # guard to tip, as in steel-guides.py
+    bx, by = round((BELT[1][0] - X) * K), round((BELT[1][1] - Y) * K); tilt = lambda i: 1.3 * math.cos(2 * math.pi * i / 6)
+    for i, p in enumerate(json.load(open(D + 'lines.json'))):
+        how = dict(center=(bx, by), translate=(0, round((BELT[i][1] - BELT[1][1]) * K))); turn = tilt(i) - tilt(1)
+        f = Image.open(D + f'pose{i}.png').convert('RGB').resize((N, N))
+        f.paste(one.rotate(turn, resample=Image.BICUBIC, fillcolor='white', **how), (0, 0), m.rotate(turn, **how))
+        g, t = np.array(p['guard']), np.array(p['tip']); q = dict(p); q['tip'] = [round(float(c), 1) for c in g + (t - g) / np.hypot(*(t - g)) * BLADE]
+        lines.append(q); f.save(T + f'pose{i}.png')
+    json.dump(lines, open(T + 'lines.json', 'w'))
