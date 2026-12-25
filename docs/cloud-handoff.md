@@ -3105,3 +3105,15 @@ Nick: "scorpion GET OVER HERE vibes", "not magic an upgraded hero weapon"; name 
   inputs in art/bloodtether/, her old sheets in art/bloodtether/old/). Painted chain and blade: assets/fx/bloodtether-*.png.
   Select figure and bust: tools/bloodtether/bake-select.py.
 - On main 23 Dec 2026; the last 18 poses (grab, rolls, smoke bomb) followed on 24 Dec, so every pose now has the new daggers.
+
+## Pictures load level by level (25 Dec 2026, cloud)
+- Boot loads only what the title, select and menus show. ArenaScene.create asks view/packs.js goLoad first; when something
+  the level needs isn't in, scenes/LoadingScene.js (BootScene with another list: same painting, logo, bar) lets go of what
+  the next level doesn't use, loads and cuts the rest, and starts the arena again with the same data. No caller changed.
+- data/levelPacks.js sorts every file into a group by its key and works a level's pack out from its own data. New art still goes
+  in BootScene.queueArt. A key nothing there knows loads at boot: safe, but give shared art its prefix in SHARED.
+- A foe sent by code, not by the level's data: add him to CODE_FOES. A level's painting drawn on any level: ANYWHERE.
+  tests/level-packs-test.js fails if either is forgotten.
+- Always kept once loaded ("shared"): effects, gore, common props, people, portraits, castle scenes' art, all sounds, and
+  whatever the game bakes at runtime. Test modes on = the castle's art and the first roster are in every pack too.
+- Online both machines pass the loading screen at every start and wait for each other there (net/Session.js sayLoaded).
