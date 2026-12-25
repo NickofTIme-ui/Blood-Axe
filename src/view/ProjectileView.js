@@ -41,9 +41,9 @@ export class ProjectileView {
         const loud = projectile.team === 'player' ? 1 : 0.5;
         this.fire = { loud, hits: 0 };
         // (the Hearthfire Bolt has its own cast, Nick's recording, 2026-11-30)
-        if (this.hearth && scene.cache.audio.exists('hearthfireCast')) playSfx(scene, 'hearthfireCast', { volume: 0.9 * loud, spread: 60, minGapMs: 30 });
-        else playSfx(scene, 'fireWhoosh', { volume: 0.8 * loud, spread: 100, minGapMs: 30 });
-        this.loop = startLoop(scene, 'fireLoop', { volume: 0.45 * loud });
+        if (this.hearth && scene.cache.audio.exists('hearthfireCast')) playSfx(scene, 'hearthfireCast', { x: projectile, volume: 0.9 * loud, spread: 60, minGapMs: 30 });
+        else playSfx(scene, 'fireWhoosh', { x: projectile, volume: 0.8 * loud, spread: 100, minGapMs: 30 });
+        this.loop = startLoop(scene, 'fireLoop', { x: projectile, volume: 0.45 * loud });
       }
     } else if (d.look === 'knife' || d.look === 'shuriken') {
       // thrown steel (the Rogue): a spinning blade or star, no glow — just a glint
@@ -149,7 +149,7 @@ export class ProjectileView {
   // the fireball bursting on a body (or a guard)
   burst() {
     this.fire.hits = this.p.hitList.size;
-    playSfx(this.scene, 'fireImpact', { volume: 0.9 * this.fire.loud, spread: 120, minGapMs: 60 });
+    playSfx(this.scene, 'fireImpact', { x: this.p, volume: 0.9 * this.fire.loud, spread: 120, minGapMs: 60 });
   }
 
   destroy() {

@@ -181,7 +181,7 @@ export class FurnaceFire {
       this.embers?.explode(24, this.mx, this.my - 10);
       const near = Math.abs((s.player?.x ?? this.mx) - this.mx) < SETTINGS.width * 0.7;
       if (near) {
-        playSfx(s, 'fireWhoosh', { volume: 0.55, pitch: -700, spread: 200, minGapMs: 300 });
+        playSfx(s, 'fireWhoosh', { x: this.mx, volume: 0.55, pitch: -700, spread: 200, minGapMs: 300 });
         s.cameras.main.shake(180, 0.0025);
       }
     }

@@ -23,6 +23,7 @@ import { groundUnder, moveGround, PROP_LIGHT, lightProp } from './propGround.js'
 import { SETTINGS } from '../config/settings.js';
 import { DEPTH } from './depths.js';
 import { playSfx, playSplash } from '../core/Sfx.js';
+import { blockMid } from '../core/SoundPlace.js';
 import { VillageBackdrop } from './VillageView.js';
 import { WoodBackdrop } from './WoodView.js';
 import { MineBackdrop } from './MineView.js';
@@ -2072,20 +2073,20 @@ export class TerrainView {
   listen() {
     const ev = this.scene.world.events;
     ev.on('plankCreak', ({ block: b }) => {
-      playSfx(this.scene, 'block', { volume: 0.35, pitch: -1400, minGapMs: 60 });
+      playSfx(this.scene, 'block', { x: blockMid(b), volume: 0.35, pitch: -1400, minGapMs: 60 });
       this.dust(b, 6);
     });
     ev.on('plankFall', ({ block: b }) => {
-      playSfx(this.scene, 'kick', { volume: 0.6, pitch: -900, minGapMs: 0 });
+      playSfx(this.scene, 'kick', { x: blockMid(b), volume: 0.6, pitch: -900, minGapMs: 0 });
       this.dust(b, 18);
     });
     // going over: a scream, never the same one twice running — or, into water, a splash
     ev.on('pitDrop', ({ fighter }) => {
-      if (this.water) { playSplash(this.scene); return; }
+      if (this.water) { playSplash(this.scene, fighter); return; }
       if (this.scene.fallScream) { this.scene.fallScream(fighter); return; } // (shared with thrown men: scenes/ArenaScene.js)
       const keys = ['fallScream1', 'fallScream2', 'fallScream3'].filter((k) => k !== this.lastScream);
       this.lastScream = keys[Math.floor(Math.random() * keys.length)];
-      playSfx(this.scene, this.lastScream, { volume: 0.9, spread: 60, minGapMs: 0 });
+      playSfx(this.scene, this.lastScream, { x: fighter, volume: 0.9, spread: 60, minGapMs: 0 });
     });
     ev.on('pitFall', ({ fighter }) => {
       if (fighter.team === 'player') {

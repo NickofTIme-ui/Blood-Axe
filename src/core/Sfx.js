@@ -2,8 +2,14 @@
 // playSfx() varies pitch and volume a little every time so repeats don't sound robotic,
 // and rate-limits each sound so a pile-up of hits doesn't turn into noise.
 // Volume: SETTINGS.audio.sfx (M mutes music only).
+//
+// A SOUND IN THE WORLD is given `x` (a world x, or the fighter / prop / hazard making it): it is
+// panned to its place on screen and fades when far off it (core/SoundPlace.js). No `x` (menus,
+// the story, level beds): the middle, at full level, as before.
 
 import { SETTINGS } from '../config/settings.js';
+import { SOUND_FEEL } from '../config/soundFeel.js';
+import { placeSound } from './SoundPlace.js';
 
 export const SFX = {
   heroRoll: 'assets/audio/sfx/hero-roll.wav',
@@ -230,45 +236,61 @@ Object.assign(SFX, {
 const lastPlayed = {};
 
 // A looping sound tied to something (a projectile in flight). Returns a handle with
-// stop(fadeMs) — always call it, e.g. from the owner's destroy().
-export function startLoop(scene, key, { volume = 1, fadeInMs = 80 } = {}) {
+// stop(fadeMs) — always call it, e.g. from the owner's destroy(). With `x` it stays on its
+// owner as he, it or the camera moves.
+export function startLoop(scene, key, { volume = 1, fadeInMs = 80, x, far } = {}) {
   if (!scene.cache.audio.exists(key) || scene.sound.locked) return { stop() {}, setVolume() {} };
   const target = (SETTINGS.audio.sfx ?? 0.8) * volume;
   const snd = scene.sound.add(key, { loop: true, volume: 0 });
   snd.play();
-  scene.tweens.add({ targets: snd, volume: target, duration: fadeInMs });
+  // (placed: the fades run on `lv`, and the sound gets that times its distance)
+  const lv = x == null ? snd : { volume: 0 };
+  let unplace = () => {};
+  if (x != null) {
+    let pan = 0;
+    const follow = () => {
+      const at = placeSound(scene, x, far);
+      snd.volume = lv.volume * at.gain;
+      if (Math.abs(at.pan - pan) > SOUND_FEEL.place.follow) snd.pan = pan = at.pan;
+    };
+    unplace = () => { scene.events.off('postupdate', follow); scene.events.off('shutdown', unplace); };
+    scene.events.on('postupdate', follow);
+    scene.events.once('shutdown', unplace);
+    follow();
+  }
+  scene.tweens.add({ targets: lv, volume: target, duration: fadeInMs });
   let stopped = false;
   return {
     // (a new level, of the sfx volume like `volume`, reached over fadeMs)
     setVolume(v, fadeMs = 1000) {
       if (stopped) return;
-      scene.tweens.killTweensOf(snd);
-      scene.tweens.add({ targets: snd, volume: (SETTINGS.audio.sfx ?? 0.8) * v, duration: fadeMs });
+      scene.tweens.killTweensOf(lv);
+      scene.tweens.add({ targets: lv, volume: (SETTINGS.audio.sfx ?? 0.8) * v, duration: fadeMs });
     },
     stop(fadeMs = 250) {
       if (stopped) return;
       stopped = true;
-      scene.tweens.killTweensOf(snd);
-      if (!scene.sys.isActive() || fadeMs <= 0) { snd.stop(); snd.destroy(); return; }
-      scene.tweens.add({ targets: snd, volume: 0, duration: fadeMs, onComplete: () => snd.destroy() });
+      scene.tweens.killTweensOf(lv);
+      if (!scene.sys.isActive() || fadeMs <= 0) { unplace(); snd.stop(); snd.destroy(); return; }
+      scene.tweens.add({ targets: lv, volume: 0, duration: fadeMs, onComplete: () => { unplace(); snd.destroy(); } });
       // belt and braces: never let a loop outlive its fade
-      scene.time.delayedCall(fadeMs + 100, () => { if (snd.isPlaying) { snd.stop(); snd.destroy(); } });
+      scene.time.delayedCall(fadeMs + 100, () => { unplace(); if (snd.isPlaying) { snd.stop(); snd.destroy(); } });
     },
   };
 }
 
 // A man going into water, as one sound: the splash, his air let go under it a moment
 // later, then the last bubble as the splash dies away.
-export function playSplash(scene) {
-  playSfx(scene, 'waterSplash', { volume: 1, spread: 60, minGapMs: 0 });
-  scene.time.delayedCall(350, () => playSfx(scene, 'waterAir', { volume: 0.55, spread: 60, minGapMs: 0 }));
-  scene.time.delayedCall(2300, () => playSfx(scene, 'waterBubble', { volume: 0.8, spread: 60, minGapMs: 0 }));
+export function playSplash(scene, x) {
+  playSfx(scene, 'waterSplash', { x, volume: 1, spread: 60, minGapMs: 0 });
+  scene.time.delayedCall(350, () => playSfx(scene, 'waterAir', { x, volume: 0.55, spread: 60, minGapMs: 0 }));
+  scene.time.delayedCall(2300, () => playSfx(scene, 'waterBubble', { x, volume: 0.8, spread: 60, minGapMs: 0 }));
 }
 
 // A body part hitting the floor. A man blown apart drops a dozen pieces at once: each
 // sound holds the floor a moment, so they come as a few wet thuds, not a roar.
-export function landThud(scene, small = false) {
-  playSfx(scene, 'goreLand', { volume: small ? 0.45 : 0.85, pitch: small ? 250 : 0, spread: 200, minGapMs: 110 });
+export function landThud(scene, small = false, x) {
+  playSfx(scene, 'goreLand', { x, volume: small ? 0.45 : 0.85, pitch: small ? 250 : 0, spread: 200, minGapMs: 110 });
 }
 
 // The cut-in-half splatter was mixed hot next to the swings: it is played at this
@@ -303,7 +325,7 @@ export const DK = {
 };
 
 // key can be a list of [key, weight] pairs to pick one at random (variations).
-export function playSfx(scene, key, { volume = 1, pitch = 0, spread = 150, minGapMs = 45 } = {}) {
+export function playSfx(scene, key, { volume = 1, pitch = 0, spread = 150, minGapMs = 45, x, far } = {}) {
   if (Array.isArray(key)) {
     const total = key.reduce((s, [, w]) => s + w, 0);
     let r = Math.random() * total;
@@ -313,8 +335,10 @@ export function playSfx(scene, key, { volume = 1, pitch = 0, spread = 150, minGa
   const now = performance.now();
   if (now - (lastPlayed[key] ?? 0) < minGapMs) return;
   lastPlayed[key] = now;
+  const at = placeSound(scene, x, far);
   scene.sound.play(key, {
-    volume: (SETTINGS.audio.sfx ?? 0.8) * volume * (TRIM[key] ?? 1) * (0.85 + Math.random() * 0.3),
+    volume: (SETTINGS.audio.sfx ?? 0.8) * volume * (TRIM[key] ?? 1) * (0.85 + Math.random() * 0.3) * at.gain,
     detune: pitch + (Math.random() - 0.5) * 2 * spread,
+    ...(at.pan ? { pan: at.pan } : null),
   });
 }

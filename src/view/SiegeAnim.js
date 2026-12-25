@@ -181,7 +181,7 @@ export class SiegeAnim {
             angle: V.kick, duration: V.snap, ease: 'Cubic.easeIn',
             onComplete: () => { // the loose
               if (pr.broken) return;
-              if (near) playSfx(this.scene, 'whiff', { volume: 0.35, pitch: 1500 + i * 120, minGapMs: 0 });
+              if (near) playSfx(this.scene, 'whiff', { x: pr, volume: 0.35, pitch: 1500 + i * 120, minGapMs: 0 });
               this.shootArrow(pr, v, i);
             },
           },
@@ -220,7 +220,7 @@ export class SiegeAnim {
     if (v.throwing) return;
     v.throwing = true;
     const sync = () => this.seatStone(pr, v);
-    if (near) playSfx(this.scene, 'block', { volume: 0.35, pitch: -1800, minGapMs: 0 }); // (the windlass creaks)
+    if (near) playSfx(this.scene, 'block', { x: pr, volume: 0.35, pitch: -1800, minGapMs: 0 }); // (the windlass creaks)
     this.scene.tweens.chain({
       targets: arm,
       tweens: [
@@ -239,8 +239,8 @@ export class SiegeAnim {
   loose(pr, v, near) {
     if (pr.broken) return;
     if (near) {
-      playSfx(this.scene, 'heavySwing', { volume: 0.7, pitch: -1100, minGapMs: 0 });
-      playSfx(this.scene, 'kick', { volume: 0.6, pitch: -1500, minGapMs: 0 });
+      playSfx(this.scene, 'heavySwing', { x: pr, volume: 0.7, pitch: -1100, minGapMs: 0 });
+      playSfx(this.scene, 'kick', { x: pr, volume: 0.6, pitch: -1500, minGapMs: 0 });
       this.scene.fx?.shake(4, 10);
     }
     const st = v.stone;
@@ -292,8 +292,8 @@ export class SiegeAnim {
     if (!v) return;
     const sc = this.scene;
     sc.fx?.shake(9, 22);
-    playSfx(sc, 'kick', { volume: 1, pitch: -1300, minGapMs: 0 });
-    playSfx(sc, 'block', { volume: 0.6, pitch: -1500, minGapMs: 0 });
+    playSfx(sc, 'kick', { x: pr, volume: 1, pitch: -1300, minGapMs: 0 });
+    playSfx(sc, 'block', { x: pr, volume: 0.6, pitch: -1500, minGapMs: 0 });
     const img = v.img;
     const key = img.texture.key;
     const tex = sc.textures.get(key).getSourceImage();

@@ -90,10 +90,10 @@ export class RogueFX {
     });
     ev.on('hit', (e) => {
       if (isRogue(e.attacker) && e.kind === 'melee') {
-        this.sound(fleshBite() ? 'hitFlesh' : 'hit', e.attacker);
+        this.sound(fleshBite() ? 'hitFlesh' : 'hit', e.attacker, e);
         this.steelFlash(e.x, e.z - e.h, e.dir, e.z);
       }
-      if (isRogue(e.attacker) && e.move.fx === 'shuriken') { this.sound('starHit', e.attacker); scene.gore.spark(e.x, e.z, e.h, 0xe8eef8, 5); }
+      if (isRogue(e.attacker) && e.move.fx === 'shuriken') { this.sound('starHit', e.attacker, e); scene.gore.spark(e.x, e.z, e.h, 0xe8eef8, 5); }
     });
     ev.on('block', (e) => { if (isRogue(e.defender)) { this.sound('block', e.defender); scene.gore.spark(e.x, e.z, e.h, 0xfff2c0, 10); } });
     ev.on('shadowWindow', ({ fighter }) => {
@@ -118,9 +118,9 @@ export class RogueFX {
     ev.on('projectileGround', ({ projectile: p }) => {
       if (p.data.look === 'shuriken' || p.data.look === 'knife') { scene.gore.spark(p.x, p.z, 1, 0xd8dde4, 3); this.stuck(p); }
     });
-    ev.on('mineDrop', ({ mine }) => { this.sound('mineDrop', mine.owner); this.mines.set(mine, new MineView(scene, mine)); });
-    ev.on('mineArmed', ({ mine }) => { this.sound('mineArm', mine.owner); this.mines.get(mine)?.arm(); });
-    ev.on('mineCue', ({ mine }) => this.sound('mineCue', mine.owner));
+    ev.on('mineDrop', ({ mine }) => { this.sound('mineDrop', mine.owner, mine); this.mines.set(mine, new MineView(scene, mine)); });
+    ev.on('mineArmed', ({ mine }) => { this.sound('mineArm', mine.owner, mine); this.mines.get(mine)?.arm(); });
+    ev.on('mineCue', ({ mine }) => this.sound('mineCue', mine.owner, mine));
     ev.on('mineFizzle', ({ mine }) => { this.mines.get(mine)?.destroy(); this.mines.delete(mine); });
     ev.on('mineBlast', ({ mine }) => { this.mines.get(mine)?.destroy(); this.mines.delete(mine); this.blast(mine.x, mine.z, mine.cfg.outer, mine.owner); });
     ev.on('finisherBeat', (b) => this.finisher(b));
@@ -199,9 +199,9 @@ export class RogueFX {
     }
   }
 
-  sound(name, near) {
+  sound(name, near, at = near) {
     const loud = !near || near.team === 'player' ? 1 : 0.5;
-    for (const [key, o] of ROGUE_SOUNDS[name] ?? []) playSfx(this.scene, key, { spread: 120, minGapMs: 35, ...o, volume: (o.volume ?? 1) * loud });
+    for (const [key, o] of ROGUE_SOUNDS[name] ?? []) playSfx(this.scene, key, { spread: 120, minGapMs: 35, ...o, x: at, volume: (o.volume ?? 1) * loud });
   }
 
   // a short, hot streak of steel along the cut
@@ -265,7 +265,7 @@ export class RogueFX {
   // violet stays in the flash, so it still reads as hers.)
   blast(x, z, r, owner) {
     const s = this.scene;
-    this.sound('mineBlast', owner);
+    this.sound('mineBlast', owner, x);
     s.fx.shake(10, 18);
     s.rumble(1, 0.8, 220);
     softTex(s);

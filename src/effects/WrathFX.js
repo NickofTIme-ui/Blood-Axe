@@ -45,8 +45,8 @@ export class WrathFX {
       const K = kingsfireOf(f);
       this.gather = { f, wrath, t: 0, frames: K?.startup ?? 20 };
       scene.callout(wrath ? "THE KING'S WRATH" : 'KINGSFIRE', wrath ? '#ff7a1a' : '#ffb040', wrath ? 34 : 26);
-      playSfx(scene, 'heavySwing', { volume: 0.9, pitch: -700, minGapMs: 0 });
-      playSfx(scene, 'fireWhoosh', { volume: 0.7, pitch: wrath ? -900 : -400, minGapMs: 0 });
+      playSfx(scene, 'heavySwing', { x: f, volume: 0.9, pitch: -700, minGapMs: 0 });
+      playSfx(scene, 'fireWhoosh', { x: f, volume: 0.7, pitch: wrath ? -900 : -400, minGapMs: 0 });
       if (wrath) {
         scene.fx.shake(2, K.startup);
         const cam = scene.cameras.main;
@@ -61,8 +61,8 @@ export class WrathFX {
       scene.rumble(1, 1, wrath ? 600 : 320);
       scene.cameras.main.flash(wrath ? 160 : 90, 255, 170, 70);
       if (wrath) scene.cameras.main.zoomTo(scene.baseZoom, 600, 'Quad.easeInOut', true);
-      playSfx(scene, 'kick', { volume: 1, pitch: -1700, minGapMs: 0 });
-      playSfx(scene, 'block', { volume: 0.8, pitch: -1500, minGapMs: 0 });
+      playSfx(scene, 'kick', { x, volume: 1, pitch: -1700, minGapMs: 0 });
+      playSfx(scene, 'block', { x, volume: 0.8, pitch: -1500, minGapMs: 0 });
       this.flare(tx, y, wrath ? 2.4 : 1.6);
       this.cracks(tx, z, y, wrath ? 12 : 7, wrath);
       this.endGather();
@@ -70,8 +70,8 @@ export class WrathFX {
 
     ev.on('wrathPillar', ({ x, z, floor, i, wrath }) => {
       this.pillar(x, z, floor ?? 0, wrath ? 1.25 : 1);
-      if (i % 2 === 0) playSfx(scene, 'fireWhoosh', { volume: 0.55, pitch: rand(-300, 300), spread: 80, minGapMs: 40 });
-      if (i % 3 === 0) playSfx(scene, 'kick', { volume: 0.5, pitch: -1500, spread: 60, minGapMs: 40 });
+      if (i % 2 === 0) playSfx(scene, 'fireWhoosh', { x, volume: 0.55, pitch: rand(-300, 300), spread: 80, minGapMs: 40 });
+      if (i % 3 === 0) playSfx(scene, 'kick', { x, volume: 0.5, pitch: -1500, spread: 60, minGapMs: 40 });
       scene.fx.shake(wrath ? 4 : 3, 6);
     });
 
@@ -241,8 +241,8 @@ export class WrathFX {
       this.flame(x, z, h, Math.cos(a) * sp, rand(-40, 40), Math.abs(Math.sin(a)) * sp + 140, rand(0.35, 0.7), Math.round(rand(26, 46)), 900);
     }
     for (let i = 0; i < 4; i++) s.time.delayedCall(i * 60, () => this.smoke(x + rand(-20, 20), z, h + rand(0, 30), 2.2 * k));
-    playSfx(s, 'kick', { volume: 0.9, pitch: -1900, spread: 80, minGapMs: 30 });
-    playSfx(s, 'fireWhoosh', { volume: 0.7, pitch: rand(-600, 0), spread: 80, minGapMs: 30 });
+    playSfx(s, 'kick', { x, volume: 0.9, pitch: -1900, spread: 80, minGapMs: 30 });
+    playSfx(s, 'fireWhoosh', { x, volume: 0.7, pitch: rand(-600, 0), spread: 80, minGapMs: 30 });
     s.fx.shake(8 * k, 14);
   }
 

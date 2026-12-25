@@ -28,7 +28,7 @@ export class QuakeFX {
     // the tell: the glaive goes up, the ground starts to tremble and grit runs off it
     ev.on('attackStart', ({ fighter, move }) => {
       if (!move?.shockwave) return;
-      playSfx(scene, 'heavySwing', { volume: 0.9, pitch: -900, spread: 60, minGapMs: 0 });
+      playSfx(scene, 'heavySwing', { x: fighter, volume: 0.9, pitch: -900, spread: 60, minGapMs: 0 });
       scene.fx.shake(2, move.startup);
       scene.callout('JUMP!', '#ff9a30', 26);
       for (let i = 0; i < 6; i++) {
@@ -38,8 +38,8 @@ export class QuakeFX {
 
     // the slam: the hardest shake in the game, a burst of stone, and a crack in the floor
     ev.on('quakeSlam', ({ x, z }) => {
-      playSfx(scene, 'kick', { volume: 1, pitch: -1900, spread: 40, minGapMs: 0 });
-      playSfx(scene, 'block', { volume: 0.8, pitch: -1400, spread: 40, minGapMs: 0 });
+      playSfx(scene, 'kick', { x, volume: 1, pitch: -1900, spread: 40, minGapMs: 0 });
+      playSfx(scene, 'block', { x, volume: 0.8, pitch: -1400, spread: 40, minGapMs: 0 });
       scene.fx.shake(16, 32);
       scene.rumble(1, 1, 550);
       for (let i = 0; i < 18; i++) this.rock(x + rand(-30, 30), z + rand(-8, 8), rand(-260, 260), rand(220, 520));
@@ -49,7 +49,7 @@ export class QuakeFX {
 
     ev.on('quakeHit', ({ fighter }) => {
       scene.gore.spark(fighter.x, fighter.z, 6, DUST, 10);
-      playSfx(scene, 'kick', { volume: 0.7, pitch: -900, spread: 120, minGapMs: 40 });
+      playSfx(scene, 'kick', { x: fighter, volume: 0.7, pitch: -900, spread: 120, minGapMs: 40 });
     });
   }
 

@@ -136,8 +136,8 @@ export class MageFX {
         // every staff blow lands with a crackle: the man jolts, sparks of the lantern's fire
         // and the staff's blue light burst off him, little arcs lick over him
         const big = fx === 'pulse' || fx === 'vault' || fx === 'thunderStaff' || fx === 'updraft';
-        this.sound(big ? 'hammerBig' : 'hammerImpact', e.attacker);
-        this.sound('staffShock', e.attacker);
+        this.sound(big ? 'hammerBig' : 'hammerImpact', e.attacker, e);
+        this.sound('staffShock', e.attacker, e);
         this.staffShock(e, big ? 1.6 : 1);
         this.hammerCrack(e, big);
         if (fx === 'pulse') this.pulse(e.attacker.x + e.attacker.facing * 60, e.attacker.z, 2, 0xb8a8ff, 80);
@@ -184,7 +184,7 @@ export class MageFX {
     ev.on('barrierDown', ({ barrier, broken }) => this.wallDown(barrier, broken));
     ev.on('barrierGone', ({ barrier }) => { this.walls.get(barrier)?.destroy(); this.walls.delete(barrier); });
     ev.on('barrierHit', (e) => {
-      this.sound('earthHit', e.by);
+      this.sound('earthHit', e.by, e.barrier);
       this.walls.get(e.barrier)?.cracked(e);
     });
 
@@ -203,7 +203,7 @@ export class MageFX {
     // THE SPIKED WALL (combat/Barrier.js)
     ev.on('wallImpale', (e) => this.impaled(e));
     ev.on('wallGraze', (e) => {
-      this.sound('graze', e.barrier.owner);
+      this.sound('graze', e.barrier.owner, e);
       this.scene.gore.burst(e.x, e.z, e.h, e.side, 10, 0.7);
       this.walls.get(e.barrier)?.bloody?.(e.z, e.h, 0.4, e.side);
     });
@@ -250,7 +250,7 @@ export class MageFX {
   // Y, Y, X: the lightning comes down through the staff onto him.
   thunderStaff(e) {
     const d = e.defender;
-    this.sound('thunderStaff', e.attacker);
+    this.sound('thunderStaff', e.attacker, d);
     this.bolt({ x: d.x + rand(-10, 10), y: d.z - d.h - 420 }, { x: d.x, y: d.z - d.h - 10 }, d.z, true, 1);
     this.pulse(d.x, d.z, 2, 0xe0f0ff, 90);
     this.blastAt('magethunder', d.x, d.z, 110);
@@ -259,7 +259,7 @@ export class MageFX {
 
   // His marks set off: the man lights up from within.
   staticBurst(by, t, n) {
-    this.sound('staticBurst', by);
+    this.sound('staticBurst', by, t);
     const c = { x: t.x, y: t.z - t.h - t.stats.body.h * 0.55 };
     this.flashAt(c, 0xe0f0ff, 14 + n * 6);
     this.scene.gore.spark(t.x, t.z, t.h + t.stats.body.h * 0.55, 0xffffff, 8 + n * 4);
@@ -279,7 +279,7 @@ export class MageFX {
         this.bolt({ x: c.x + Math.cos(a) * rand(8, 20), y: c.y + Math.sin(a) * rand(10, 34) }, { x: c.x + Math.cos(a + 2) * rand(20, 44), y: c.y + Math.sin(a + 2) * rand(20, 50) }, t.z, false, 0.5);
       }
       if (k % 4 === 0) this.scene.gore.spark(t.x, t.z, t.h + t.stats.body.h * 0.55, 0xe0f0ff, 5);
-      if (k === Math.floor(b.delay / 2)) this.sound('elecCharge', b.by);
+      if (k === Math.floor(b.delay / 2)) this.sound('elecCharge', b.by, t);
       return true;
     });
   }
@@ -288,7 +288,7 @@ export class MageFX {
   overchargeBurst(by, t) {
     const s = this.scene;
     const c = { x: t.x, y: t.z - t.h - t.stats.body.h * 0.5 };
-    this.sound('storm', by);
+    this.sound('storm', by, t);
     this.flashAt(c, 0xe8f2ff, 46);
     this.paint('magezap', c.x, c.y, { h: 260, depth: t.z + 3, fps: 20 });
     for (let i = 0; i < 6; i++) {
@@ -304,7 +304,7 @@ export class MageFX {
   // A man run through on the spikes of his wall.
   impaled(e) {
     const s = this.scene;
-    this.sound('impale', e.by);
+    this.sound('impale', e.by, e);
     s.gore.burst(e.x, e.z, e.h, e.side, 34, 1.2);
     s.gore.burst(e.x, e.z, e.h, -e.side, 10, 0.5); // (out of his back too, onto the stone)
     s.fx.shake(9, 18);
@@ -332,14 +332,14 @@ export class MageFX {
       this.flashAt(p, 0xffffff, 40);
       this.blastAt('magethunder', t.x, t.z, 130);
     }
-    this.sound('storm', caster);
+    this.sound('storm', caster, list[0]);
     this.scene.fx?.shake(12, 18);
     this.scene.slowmo?.(0.55, 220);
   }
 
   // Meteor Drop lands: the floor bursts in a ring of arcane fire and stone.
   meteor(f, x, z) {
-    this.sound('meteorLand', f);
+    this.sound('meteorLand', f, x);
     this.blastAt('magemeteor', x, z, 170, { fps: 16 });
     this.pulse(x, z, 0, 0xffa040, 120);
     this.pulse(x, z, 0, 0x9ab8ff, 90);
@@ -353,8 +353,8 @@ export class MageFX {
   stoneSpike({ line, i, x, z, hits }) {
     const s = this.scene;
     const names = [0, 1, 2, 3, 4, 5].map((n) => `collapse-spike-${n}`);
-    this.sound('stoneSpike', line.by);
-    if (hits.length) this.sound('spikeImpale', line.by);
+    this.sound('stoneSpike', line.by, x);
+    if (hits.length) this.sound('spikeImpale', line.by, x);
     s.quakeFX?.dust(x, z, 2, 0.6);
     for (let k = 0; k < 4; k++) s.quakeFX?.rock(x + rand(-10, 10), z, rand(-80, 80), rand(120, 260), 0.45);
     const P = FX.magespikes;
@@ -386,7 +386,7 @@ export class MageFX {
   // Shatter: the slabs of a wall thrown outward as it comes down.
   shatter(b, hits) {
     const s = this.scene;
-    this.sound('earthBreak', b.owner);
+    this.sound('earthBreak', b.owner, b);
     s.fx?.shake(hits.length ? 8 : 5, 14);
     const bd = s.world.bounds;
     for (let z = bd.minZ; z < bd.maxZ; z += 24) {
@@ -406,9 +406,9 @@ export class MageFX {
 
   // ------------------------------------------------------------ helpers
 
-  sound(name, near) {
+  sound(name, near, at = near) {
     const loud = !near || near.team === 'player' ? 1 : 0.5;
-    for (const [key, o] of MAGE_SOUNDS[name] ?? []) playSfx(this.scene, key, { spread: 120, minGapMs: 40, ...o, volume: (o.volume ?? 1) * loud });
+    for (const [key, o] of MAGE_SOUNDS[name] ?? []) playSfx(this.scene, key, { spread: 120, minGapMs: 40, ...o, x: at, volume: (o.volume ?? 1) * loud });
   }
 
   // the lantern on his staff: where his painted pose has it marked, else about where it
@@ -651,7 +651,7 @@ export class MageFX {
     this.rune(s.x, s.z, s.radius * 2, { life: 26, bright: true });
     this.pulse(s.x, s.z, 0, 0x9ad0ff, s.radius);
     this.scene.fx?.shake(10, 18);
-    this.sound('storm', s.by);
+    this.sound('storm', s.by, s);
   }
 
   // One jump of the chain: from the staff (or the last body) into this one.
@@ -662,8 +662,8 @@ export class MageFX {
     const big = stage === 3;
     this.bolt(a, b, to.z, charged || big, 1 + (stage - 1) * 0.35);
     if (big && gen === 0) this.bolt(a, b, to.z, true, 1.4); // the finale: a double bolt
-    this.sound(gen === 0 ? 'boltImpact' : 'boltJump', caster);
-    if (gen === 0) this.sound(big ? 'storm' : 'staffImpact', caster); // a heavy crack under the zap: it BITES
+    this.sound(gen === 0 ? 'boltImpact' : 'boltJump', caster, to);
+    if (gen === 0) this.sound(big ? 'storm' : 'staffImpact', caster, to); // a heavy crack under the zap: it BITES
     this.flashAt(b, 0xffe0b0, (gen === 0 ? 16 : 11) + stage * 4);
     this.scene.gore.spark(to.x, to.z, to.h + to.stats.body.h * 0.6, 0xffd890, (gen === 0 ? 14 : 8) + stage * 6);
     if (gen === 0 && stage > 1) this.pulse(to.x, to.z, 2, 0xffd890, 40 + stage * 20);
@@ -802,14 +802,14 @@ export class MageFX {
   // ------------------------------------------------------------ barriers
 
   wallUp(b) {
-    this.sound('rockWall', b.owner);
+    this.sound('rockWall', b.owner, b);
     this.scene.fx.shake(7, 14);
     const v = new EarthWallView(this.scene, b);
     this.walls.set(b, v);
   }
 
   wallDown(b, broken) {
-    this.sound(broken ? 'earthBreak' : 'earthDown', b.owner);
+    this.sound(broken ? 'earthBreak' : 'earthDown', b.owner, b);
     this.walls.get(b)?.collapse(broken);
   }
 

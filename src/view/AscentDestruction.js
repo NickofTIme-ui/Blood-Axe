@@ -4,7 +4,7 @@ export class AscentDestruction {
  constructor(scene,stage){this.scene=scene;this.stage=stage;this.craters=[];stage.world.events.on('shellLand',({hazard:h,shell:s})=>{if(h.destructive&&h.look!=='arrows')this.impact(h,s);});}
  impact(h,s){
   const scene=this.scene,y=s.y??0,ground=s.z-y,near=Math.abs(scene.player.x-s.x)<900;
-  if(near){playSfx(scene,'kick',{volume:1,pitch:-2100,minGapMs:0});playSfx(scene,'block',{volume:.7,pitch:-1600,minGapMs:0});scene.fx?.shake(12,22);scene.rumble?.(.8,.5,280);}
+  if(near){playSfx(scene,'kick',{ x: s, volume:1,pitch:-2100,minGapMs:0});playSfx(scene,'block',{ x: s, volume:.7,pitch:-1600,minGapMs:0});scene.fx?.shake(12,22);scene.rumble?.(.8,.5,280);}
   const surface=this.stage.terrain?.blocks.find(b=>b.solid&&s.x>=b.x0&&s.x<=b.x1&&s.z>=b.z0&&s.z<=b.z1&&Math.abs(b.top-y)<5);
   const d=surface?surface.z0-.2:DEPTH.decals;
   if(!h.visualOnly&&s.z>=282&&scene.textures.exists('lvl-ascent-crater')){

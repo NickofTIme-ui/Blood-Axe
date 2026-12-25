@@ -372,7 +372,7 @@ export class FootContact {
       const cam = s.cameras.main.worldView;
       const near = ft.x > cam.left - 40 && ft.x < cam.right + 40;
       if (near && m.f.state !== 'bossEntrance') { // (a boss's entrance stomps have their own)
-        playSfx(s, 'kick', { volume: Math.min(0.55, 0.18 + (m.tall - FEET.heavyTall) / 200), pitch: -1700, spread: 120, minGapMs: 90 });
+        playSfx(s, 'kick', { x: ft, volume: Math.min(0.55, 0.18 + (m.tall - FEET.heavyTall) / 200), pitch: -1700, spread: 120, minGapMs: 90 });
         if (m.tall >= FEET.shakeTall) s.fx?.shake?.(1.2, 5);
       }
     }

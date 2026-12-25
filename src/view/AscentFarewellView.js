@@ -9,7 +9,7 @@ export class AscentFarewellView {
   this.scene=scene;this.active=false;
   events.on('orskWoundHit',({boss,npc})=>{
    scene.gore.burst(npc.x,npc.z,(npc.h??0)+55,boss.facing,22,1.2);
-   playSfx(scene,'dkBone',{volume:.65,pitch:-150,minGapMs:0});
+   playSfx(scene,'dkBone',{ x: npc, volume:.65,pitch:-150,minGapMs:0});
    scene.cameras.main.shake(200,.004);
   });
   events.on('npcStruck',({npc})=>{

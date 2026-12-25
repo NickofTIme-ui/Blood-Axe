@@ -102,9 +102,9 @@ export class VitalityFX {
     g?.dust(f.x, f.z, 10, -1, 1.3);
     s.fx?.shake(10, 12);
     s.rumble?.(1, 1, 260);
-    playSfx(s, 'dkBlast', { volume: 0.8, pitch: -300, spread: 60, minGapMs: 0 });
-    playSfx(s, DK.bodyBig, { volume: 0.55, pitch: -500, spread: 60, minGapMs: 0 });
-    if (men.length) playSfx(s, REC.mageSpell, { volume: 0.25, pitch: -700, spread: 60, minGapMs: 0 });
+    playSfx(s, 'dkBlast', { x: f, volume: 0.8, pitch: -300, spread: 60, minGapMs: 0 });
+    playSfx(s, DK.bodyBig, { x: f, volume: 0.55, pitch: -500, spread: 60, minGapMs: 0 });
+    if (men.length) playSfx(s, REC.mageSpell, { x: f, volume: 0.25, pitch: -700, spread: 60, minGapMs: 0 });
   }
 
   lastStand({ fighter: f }) {
@@ -114,7 +114,7 @@ export class VitalityFX {
     if (wash) { s.tweens.killTweensOf(wash); wash.setAlpha(0.35); s.tweens.add({ targets: wash, alpha: 0, duration: 700, ease: 'Quad.easeOut' }); }
     s.fx?.shake(8, 14);
     s.rumble?.(1, 1, 420);
-    playSfx(s, DK.bodyBig, { volume: 0.9, pitch: -900, spread: 40, minGapMs: 0 });
+    playSfx(s, DK.bodyBig, { x: f, volume: 0.9, pitch: -900, spread: 40, minGapMs: 0 });
     this.nextBeat = 0;
   }
 

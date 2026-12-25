@@ -38,7 +38,7 @@ export function voicePain(scene, f, { big = false, down = false } = {}) {
   if (v.machine) { // (iron rings at every blow, not every other: only a fast flurry is thinned)
     if (now - (lastPain.get(f) ?? -1e9) < 130) return;
     lastPain.set(f, now);
-    playSfx(scene, v.pain, { volume: big ? 0.7 : 0.55, pitch: v.pitch, spread: v.spread, minGapMs: 60 });
+    playSfx(scene, v.pain, { x: f, volume: big ? 0.7 : 0.55, pitch: v.pitch, spread: v.spread, minGapMs: 60 });
     return;
   }
   if (now - (lastPain.get(f) ?? -1e9) < (hero ? 380 : PAIN_EACH)) return;
@@ -48,8 +48,8 @@ export function voicePain(scene, f, { big = false, down = false } = {}) {
   lastPain.set(f, now);
   if (!hero) lastPainAny = now;
   // an enemy knocked off his feet: one of the deep cries (where his voice has them)
-  if (!hero && down && v.down) { playSfx(scene, v.down, { volume: 0.6, pitch: v.pitch, spread: 80, minGapMs: 60 }); return; }
-  playSfx(scene, v.pain, { volume: hero ? 0.62 : 0.55, pitch: v.pitch, spread: v.spread, minGapMs: 60 });
+  if (!hero && down && v.down) { playSfx(scene, v.down, { x: f, volume: 0.6, pitch: v.pitch, spread: 80, minGapMs: 60 }); return; }
+  playSfx(scene, v.pain, { x: f, volume: hero ? 0.62 : 0.55, pitch: v.pitch, spread: v.spread, minGapMs: 60 });
 }
 
 // A man killed: his last cry. Not for a man beheaded, one already screaming as he falls, or an
@@ -58,14 +58,14 @@ export function voiceDeath(scene, e) {
   const f = e.defender;
   const v = voiceOf(f);
   if (!v || e.pit) return;
-  if (v.machine) { playSfx(scene, v.death, { volume: 0.8, pitch: v.pitch, spread: v.spread, minGapMs: 40 }); return; } // (the wreck: whatever brought it down)
+  if (v.machine) { playSfx(scene, v.death, { x: f, volume: 0.8, pitch: v.pitch, spread: v.spread, minGapMs: 40 }); return; } // (the wreck: whatever brought it down)
   if (e.finisher || e.fatality === 'decap') return;
   if (f.screamedAt != null && scene.world && scene.world.frame - f.screamedAt < 120) return;
   const now = performance.now();
   if (now - lastDeathAny < DEATH_ANY) return;
   lastDeathAny = now;
   const hero = f.team === 'player';
-  playSfx(scene, v.death, { volume: hero ? 0.8 : 0.62, pitch: v.pitch, spread: v.spread, minGapMs: 40 });
+  playSfx(scene, v.death, { x: f, volume: hero ? 0.8 : 0.62, pitch: v.pitch, spread: v.spread, minGapMs: 40 });
 }
 
 // An enemy swinging: a war cry now and then, more often on his heavy blows.
@@ -79,5 +79,5 @@ export function voiceAttack(scene, f, state) {
   const heavy = HEAVY.test(state ?? '') || f.stats.boss;
   if (Math.random() > (heavy ? 0.4 : 0.12)) return;
   lastYellAny = now;
-  playSfx(scene, v.yell, { volume: f.stats.id === 'hound' ? 0.45 : 0.42, pitch: v.pitch, spread: v.spread, minGapMs: 200 });
+  playSfx(scene, v.yell, { x: f, volume: f.stats.id === 'hound' ? 0.45 : 0.42, pitch: v.pitch, spread: v.spread, minGapMs: 200 });
 }

@@ -198,7 +198,7 @@ export class PropShatter {
     }
     this.spill(pr, dir, power, key);
     this.dust(pr, S.dust, power);
-    for (const [k, pitch, vol] of S.sound ?? []) playSfx(this.scene, k, { volume: vol * Math.min(1, 0.75 + power * 0.12), pitch: pitch + rand(-120, 120), minGapMs: 0 });
+    for (const [k, pitch, vol] of S.sound ?? []) playSfx(this.scene, k, { x: pr, volume: vol * Math.min(1, 0.75 + power * 0.12), pitch: pitch + rand(-120, 120), minGapMs: 0 });
   }
 
   addPiece(o) {
@@ -214,8 +214,8 @@ export class PropShatter {
   gush(pr, dir, power, S) {
     const g = this.scene.gore;
     const y = pr.z - (pr.y ?? 0);
-    playSfx(this.scene, REC.crusherClank, { volume: 0.32, pitch: 700 + rand(-200, 200), minGapMs: 0 });
-    this.scene.time.delayedCall(rand(220, 380), () => playSfx(this.scene, REC.crusherClank, { volume: 0.18, pitch: 1100 + rand(-200, 200), minGapMs: 0 }));
+    playSfx(this.scene, REC.crusherClank, { x: pr, volume: 0.32, pitch: 700 + rand(-200, 200), minGapMs: 0 });
+    this.scene.time.delayedCall(rand(220, 380), () => playSfx(this.scene, REC.crusherClank, { x: pr, volume: 0.18, pitch: 1100 + rand(-200, 200), minGapMs: 0 }));
     if (S.ember) {
       g.fx('fx-smoke', pr.x, y - pr.h * 0.5, pr.z + 1, { size: pr.w * 2.4, dur: 1400, grow: 1.8, alpha: 0.7, drift: 60, tint: 0x3a3430 });
       g.spark(pr.x, pr.z, pr.h * 0.5, 0xffa040, 14);
@@ -277,7 +277,7 @@ export class PropShatter {
       const pd = this.scene.add.ellipse(pr.x + dir * 10, pr.z + 2, 14, 5, S.puddle, 0.6).setDepth(DEPTH.floor + 3.5);
       this.scene.tweens.add({ targets: pd, width: pr.w * 1.8, height: 16, x: pr.x + dir * 26, duration: 900, ease: 'Cubic.easeOut' });
       this.scene.tweens.add({ targets: pd, alpha: 0, delay: 9000, duration: 4000, onComplete: () => pd.destroy() });
-      playSfx(this.scene, 'waterSplash', { volume: 0.25, pitch: 300, minGapMs: 0 });
+      playSfx(this.scene, 'waterSplash', { x: pr, volume: 0.25, pitch: 300, minGapMs: 0 });
     }
   }
 
@@ -316,7 +316,7 @@ export class PropShatter {
     const shift = (LAMP_ART.postX - 0.5) * img.displayWidth;
     img.setOrigin(LAMP_ART.postX, 1).setPosition(img.x + shift, img.y);
     v.falling = { t: 0, dir: d, ticks: fallTicks };
-    playSfx(this.scene, 'doorOpen1', { volume: 0.7, pitch: -700, minGapMs: 0 }); // (the post's foot creaking as it goes)
+    playSfx(this.scene, 'doorOpen1', { x: pr, volume: 0.7, pitch: -700, minGapMs: 0 }); // (the post's foot creaking as it goes)
   }
 
   // where the lantern is on the picture right now (it turns with the post)
@@ -342,9 +342,9 @@ export class PropShatter {
     }
     const L = paired ? { x: pr.x + 80, y: pr.z - 50 } : this.lanternAt(v);
     v.glow?.destroy(); v.glow = null;
-    playSfx(this.scene, 'kick', { volume: 1, pitch: -1100, minGapMs: 0 });
-    playSfx(this.scene, REC.glassBreak, { volume: 0.9, minGapMs: 0 }); // (glass: Kenney CC0)
-    playSfx(this.scene, 'fireWhoosh', { volume: 0.7, pitch: -200, minGapMs: 0 });
+    playSfx(this.scene, 'kick', { x: pr, volume: 1, pitch: -1100, minGapMs: 0 });
+    playSfx(this.scene, REC.glassBreak, { x: pr, volume: 0.9, minGapMs: 0 }); // (glass: Kenney CC0)
+    playSfx(this.scene, 'fireWhoosh', { x: pr, volume: 0.7, pitch: -200, minGapMs: 0 });
     this.scene.fx?.shake(5, 12);
     const gore = this.scene.gore;
     const h = Math.max(4, pr.z - L.y);
@@ -396,7 +396,7 @@ export class PropShatter {
           if (Math.abs(p.vh) > 120) {
             // a bounce: it clatters, loses most of its speed, its spin knocked about
             p.vh = -p.vh * 0.32; p.vx *= 0.55; p.vz *= 0.5; p.spin = -p.spin * 0.45 + rand(-3, 3);
-            if (p.rest === 0 && Math.random() < 0.25) playSfx(this.scene, 'roll', { volume: 0.12, pitch: rand(600, 1200), minGapMs: 40 });
+            if (p.rest === 0 && Math.random() < 0.25) playSfx(this.scene, 'roll', { x: p, volume: 0.12, pitch: rand(600, 1200), minGapMs: 40 });
             p.rest = 1;
           } else {
             // skidding to a stop, turning over flat (lying along its length)

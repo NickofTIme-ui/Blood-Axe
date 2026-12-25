@@ -70,6 +70,8 @@ import {AscentFarewellView} from '../view/AscentFarewellView.js';
 import { playMusic, playCue, stopMusic, toggleMute, currentMusic } from '../core/Music.js';
 import { syncSanctuaryMusic } from '../core/SanctuaryMusic.js';
 import { syncWoodMusic } from '../core/WoodMusic.js';
+import { MusicFlow } from '../core/MusicFlow.js';
+import { HitRumble, PadShaker } from '../core/HitRumble.js';
 import { playSfx, fleshBite, FLESH_CUT, PARRY, DK, REC } from '../core/Sfx.js';
 import { voicePain, voiceDeath, voiceAttack } from '../core/Voices.js';
 import { BattlefieldAudio } from '../core/BattlefieldAudio.js';
@@ -202,6 +204,9 @@ export class ArenaScene extends Phaser.Scene {
     // Views follow the world: one view per fighter.
     const ev = this.world.events;
     this.battlefieldAudio = new BattlefieldAudio(this);
+    this.musicFlow = new MusicFlow(this); // the track opens up in a fight and settles after (core/MusicFlow.js)
+    this.shaker = new PadShaker();
+    this.hitRumble = new HitRumble(this, this.shaker); // the pad's tick, thump and knock on every blow (core/HitRumble.js)
     ev.on('fighterAdded', (f) => this.views.set(f.id, this.makeView(f)));
     ev.on('fighterRemoved', (f) => {
       this.views.get(f.id)?.lingerCorpse?.(); // (a dead man's body stays a while: a picture only)
@@ -229,7 +234,7 @@ export class ArenaScene extends Phaser.Scene {
       // (not on iron: the Ore Crusher rings instead, core/Voices.js)
       if (e.kind === 'melee' && e.attacker?.team === 'player' && !e.attacker.stats.archetype && !e.defender?.stats.machine
         && e.move.fx !== 'kick' && !e.move.shoulder && e.move.cut !== 'fire' && fleshBite()) {
-        playSfx(this, FLESH_CUT, { volume: 0.75, spread: 120, minGapMs: 60 });
+        playSfx(this, FLESH_CUT, { x: e, volume: 0.75, spread: 120, minGapMs: 60 });
       }
       // Deadly Kombat body hits (2026-11-15): every cut lands with a low thud under the steel,
       // crits crack bone, and a hero being hit (silent until now) takes it in the body or face
@@ -237,10 +242,10 @@ export class ArenaScene extends Phaser.Scene {
       if (!e.move.noBlood && D) {
         if (D.team === 'player') {
           const big = e.crit || e.superCrit || (e.damage ?? 0) >= (D.stats.maxHealth ?? 100) * 0.12;
-          playSfx(this, big ? DK.bodyBig : [...DK.body, ...DK.face.map(([k]) => [k, 0.6])], { volume: big ? 0.85 : 0.7, spread: 100, minGapMs: 70 });
+          playSfx(this, big ? DK.bodyBig : [...DK.body, ...DK.face.map(([k]) => [k, 0.6])], { x: e, volume: big ? 0.85 : 0.7, spread: 100, minGapMs: 70 });
         } else if (e.kind === 'melee' && e.attacker?.team === 'player' && !D.stats.machine) {
-          if (e.move.fx !== 'kick' && !e.attacker.stats.archetype) playSfx(this, DK.body, { volume: 0.35, pitch: -150, spread: 120, minGapMs: 60 });
-          if (e.superCrit || e.crit) playSfx(this, 'dkBone', { volume: e.superCrit ? 0.8 : 0.55, spread: 120, minGapMs: 80 });
+          if (e.move.fx !== 'kick' && !e.attacker.stats.archetype) playSfx(this, DK.body, { x: e, volume: 0.35, pitch: -150, spread: 120, minGapMs: 60 });
+          if (e.superCrit || e.crit) playSfx(this, 'dkBone', { x: e, volume: e.superCrit ? 0.8 : 0.55, spread: 120, minGapMs: 80 });
         }
       }
       // ...and he cries out (core/Voices.js; a killing blow gets his death cry from 'kill' instead)
@@ -252,16 +257,16 @@ export class ArenaScene extends Phaser.Scene {
     ev.on('attackStart', ({ fighter: f, state }) => {
       if (state !== 'shoulder') return;
       const loud = f.team === 'player' ? 1 : 0.4;
-      playSfx(this, 'heavySwing', { volume: 0.55 * loud, pitch: -700, spread: 80 });
-      playSfx(this, 'jump', { volume: 0.6 * loud, pitch: -300, minGapMs: 0 });
+      playSfx(this, 'heavySwing', { x: f, volume: 0.55 * loud, pitch: -700, spread: 80 });
+      playSfx(this, 'jump', { x: f, volume: 0.6 * loud, pitch: -300, minGapMs: 0 });
       this.gore.spark(f.x - f.facing * 24, f.z, 2, 0x8a7a60, 12);
     });
     // hold-attack power thrust: a scrape of steel as both hands lock on, a ring when full
     ev.on('chargeStart', ({ fighter }) => {
-      if (fighter.team === 'player') playSfx(this, 'swingAlt', { volume: 0.25, pitch: -500, spread: 60 });
+      if (fighter.team === 'player') playSfx(this, 'swingAlt', { x: fighter, volume: 0.25, pitch: -500, spread: 60 });
     });
     ev.on('chargeFull', ({ fighter }) => {
-      playSfx(this, 'block', { volume: 0.22, pitch: 700, spread: 40 });
+      playSfx(this, 'block', { x: fighter, volume: 0.22, pitch: 700, spread: 40 });
       // a small cold glint running up the blade — no big glow
       const tipX = fighter.x + fighter.facing * 70;
       const tipY = fighter.z - fighter.h - 44;
@@ -270,7 +275,7 @@ export class ArenaScene extends Phaser.Scene {
       this.tweens.add({ targets: glint, x: fighter.x + fighter.facing * 20, scaleX: 0.2, alpha: 0, duration: 220, onComplete: () => glint.destroy() });
     });
     ev.on('bowl', (e) => {
-      playSfx(this, 'kick', { volume: 0.45, pitch: -250, spread: 150, minGapMs: 70 }); // bodies crashing into bodies
+      playSfx(this, 'kick', { x: e, volume: 0.45, pitch: -250, spread: 150, minGapMs: 70 }); // bodies crashing into bodies
       this.fx.shake(4, 8);
       this.gore.spark(e.x, e.z, e.h, 0xffe0a0, 10);
       // one call-out per pile-up: count the pins instead of stacking popups
@@ -283,15 +288,15 @@ export class ArenaScene extends Phaser.Scene {
     // GRAB AND THROW (combat/Grab.js): hurled away screaming, the same screams as a man going
     // over a ledge (view/TerrainView.js pitDrop, never the same one twice running); the heave
     // whooshes, and he hits the ground with a thud, a jolt and dust
-    ev.on('grabCatch', () => playSfx(this, REC.grabCloth, { volume: 0.8, spread: 100, minGapMs: 60 })); // (the fist closing on his tunic)
+    ev.on('grabCatch', ({ victim: v }) => playSfx(this, REC.grabCloth, { x: v, volume: 0.8, spread: 100, minGapMs: 60 })); // (the fist closing on his tunic)
     ev.on('grabThrow', ({ victim }) => {
-      playSfx(this, 'heavySwing', { volume: 0.5, pitch: -300, spread: 100 });
+      playSfx(this, 'heavySwing', { x: victim, volume: 0.5, pitch: -300, spread: 100 });
       this.fx.shake(2, 5);
       this.fallScream(victim);
     });
     ev.on('grabSlam', ({ fighter: f }) => {
-      playSfx(this, 'kick', { volume: 0.55, pitch: -600, spread: 120, minGapMs: 40 });
-      playSfx(this, 'goreLand', { volume: 0.5, pitch: -200, spread: 120, minGapMs: 40 });
+      playSfx(this, 'kick', { x: f, volume: 0.55, pitch: -600, spread: 120, minGapMs: 40 });
+      playSfx(this, 'goreLand', { x: f, volume: 0.5, pitch: -200, spread: 120, minGapMs: 40 });
       this.fx.shake(5, 9);
       this.gore.spark(f.x, f.z, f.floor ?? 0, 0xb09a7a, 14);
     });
@@ -313,7 +318,7 @@ export class ArenaScene extends Phaser.Scene {
       this.kills++;
       voiceDeath(this, e); // his last cry (core/Voices.js)
       if (e.finisher) return; // executions do their own gore (setupFinishers)
-      if (!e.move?.noBlood) playSfx(this, DK.kill, { volume: 0.55, spread: 100, minGapMs: 90 }); // the killing blow lands (Deadly Kombat)
+      if (!e.move?.noBlood) playSfx(this, DK.kill, { x: e, volume: 0.55, spread: 100, minGapMs: 90 }); // the killing blow lands (Deadly Kombat)
       // killed by fire (a grate, or a fire spell that didn't blow him apart): no fountain
       // of blood — he burns (the 'burning' state, effects/Burn.js)
       const byFire = ['fire', 'shock'].includes(e.move?.cut) && (!e.fatality || e.fatality === 'none') && e.defender.team === 'enemy';
@@ -330,7 +335,7 @@ export class ArenaScene extends Phaser.Scene {
     ev.on('maim', (e) => {
       this.gore.onMaim(e, this.views.get(e.defender.id));
       this.fx.shake(4, 10);
-      playSfx(this, 'limbOff', { volume: 0.85, spread: 80, minGapMs: 60 });
+      playSfx(this, 'limbOff', { x: e, volume: 0.85, spread: 80, minGapMs: 60 });
       this.popup(e.x, e.z - e.h - 30, e.limb === 'armF' ? 'DISARMED!' : 'ARM OFF!', '#ff3a2a');
     });
     ev.on('swing', ({ fighter, move }) => {
@@ -343,7 +348,7 @@ export class ArenaScene extends Phaser.Scene {
     // are view/GuardFX.js's (the 2026-12-18 overhaul; its numbers: config/guardFeel.js).
     // Under them, one of Nick's sword blocks or the old clash still rings on a hero's block.
     ev.on('block', (e) => {
-      if (e.defender?.team === 'player' && e.defender.stats.id === 'warrior') playSfx(this, BLOCK_SOUNDS, { volume: 0.55 });
+      if (e.defender?.team === 'player' && e.defender.stats.id === 'warrior') playSfx(this, BLOCK_SOUNDS, { x: e, volume: 0.55 });
     });
     ev.on('parry', () => this.callout('PARRY!', '#ffffff'));
     ev.on('guardBreak', (e) => {
@@ -368,7 +373,7 @@ export class ArenaScene extends Phaser.Scene {
       if (!key || fighter.stats.archetype) return; // (heroes with their own kit sound their own swings)
       const loud = fighter.team === 'player' ? 1 : 0.4;
       const vol = state === 'heavy' || state === 'thrust' || state === 'sunder' ? 0.8 : state === 'light3' ? 0.7 : 0.6;
-      playSfx(this, key, { volume: vol * loud, spread: state === 'heavy' ? 100 : 150, minGapMs: 40 });
+      playSfx(this, key, { x: fighter, volume: vol * loud, spread: state === 'heavy' ? 100 : 150, minGapMs: 40 });
     });
     // Graveoath (Rurik's greatsword, once his father gives it him): every swing carries the
     // blade's own swoosh under the usual swing sound, heavier on the big moves
@@ -377,41 +382,41 @@ export class ArenaScene extends Phaser.Scene {
     ev.on('attackStart', ({ fighter, state }) => {
       const v = GRAVEOATH_LOUD[state];
       if (!v || fighter.stats.sprite !== 'ulricOath') return;
-      playSfx(this, GRAVEOATH, { volume: v * (fighter.team === 'player' ? 1 : 0.4), pitch: state === 'heavy' || state === 'sunder' ? -250 : 0, spread: 120, minGapMs: 60 });
+      playSfx(this, GRAVEOATH, { x: fighter, volume: v * (fighter.team === 'player' ? 1 : 0.4), pitch: state === 'heavy' || state === 'sunder' ? -250 : 0, spread: 120, minGapMs: 60 });
     });
     ev.on('attackStart', ({ fighter, state }) => {
-      if (state === 'airAttack') playSfx(this, [['whiff', 2], ['swingAlt', 1], ...NICK_SWINGS], { volume: fighter.team === 'player' ? 0.6 : 0.25 });
+      if (state === 'airAttack') playSfx(this, [['whiff', 2], ['swingAlt', 1], ...NICK_SWINGS], { x: fighter, volume: fighter.team === 'player' ? 0.6 : 0.25 });
     });
     // the Sunder (X, X, Y, Y) slams into the floor: the cut goes on into the ground
     ev.on('sunderLand', ({ fighter, hit }) => {
-      playSfx(this, 'kick', { volume: 0.85, pitch: -1400, spread: 60, minGapMs: 0 });
+      playSfx(this, 'kick', { x: fighter, volume: 0.85, pitch: -1400, spread: 60, minGapMs: 0 });
       this.fx.shake(hit ? 9 : 5, 12);
       if (hit) this.rumble?.(0.7, 0.3, 160);
       for (let i = 0; i < 10; i++) this.gore.spawn({ x: fighter.x + fighter.facing * 40 + (Math.random() - 0.5) * 50, z: fighter.z, h: 2, vx: (Math.random() - 0.5) * 220, vz: 0, vh: 60 + Math.random() * 140, tint: 0x8a7a60, scale: 0.5 + Math.random() * 0.6, decal: false, life: 22 });
     });
     ev.on('kill', (e) => { if (e.sunder) this.callout('SUNDERED!', '#ff2a1a', 34); });
-    ev.on('diggersHeard', () => {
+    ev.on('diggersHeard', ({ prop }) => {
       this.callout('THEY\'RE DIGGING FROM THE OTHER SIDE!', '#ffd27a', 22);
-      for (let i = 0; i < 3; i++) this.time.delayedCall(i * 520, () => playSfx(this, REC.dig, { volume: 0.7, spread: 120, minGapMs: 0 }));
+      for (let i = 0; i < 3; i++) this.time.delayedCall(i * 520, () => playSfx(this, REC.dig, { x: prop, volume: 0.7, spread: 120, minGapMs: 0 }));
     });
-    ev.on('diggerBlow', () => playSfx(this, REC.dig, { volume: 0.55, spread: 150, minGapMs: 200 })); // (each blow of their picks through the rock) // (the mine's last passage: Stage.updateDiggers)
+    ev.on('diggerBlow', ({ prop }) => playSfx(this, REC.dig, { x: prop, volume: 0.55, spread: 150, minGapMs: 200 })); // (each blow of their picks through the rock) // (the mine's last passage: Stage.updateDiggers)
     ev.on('roll', ({ fighter }) => {
       const heroRoll=fighter.team==='player'&&['warrior','rogue'].includes(fighter.stats.id);
-      playSfx(this, heroRoll?'heroRoll':'roll', { volume: fighter.team === 'player' ? 0.7 : 0.3, spread: heroRoll?65:120 });
+      playSfx(this, heroRoll?'heroRoll':'roll', { x: fighter, volume: fighter.team === 'player' ? 0.7 : 0.3, spread: heroRoll?65:120 });
     });
     ev.on('jump', ({ fighter, airJump }) => {
       // push-off: a lighter, higher tap of the same impact
-      playSfx(this, 'stoneJump', { volume: (fighter.team === 'player' ? 0.55 : 0.2) * (airJump ? 0.7 : 1), pitch: 0, spread: 65, minGapMs: 80 });
+      playSfx(this, 'stoneJump', { x: fighter, volume: (fighter.team === 'player' ? 0.55 : 0.2) * (airJump ? 0.7 : 1), pitch: 0, spread: 65, minGapMs: 80 });
     });
     ev.on('jumpLand', ({ fighter }) => {
-      playSfx(this, 'jump', { volume: fighter.team === 'player' ? 0.75 : 0.3, spread: 120, minGapMs: 80 });
+      playSfx(this, 'jump', { x: fighter, volume: fighter.team === 'player' ? 0.75 : 0.3, spread: 120, minGapMs: 80 });
       // (the dust off the landing: view/LevelAir.js, the colour of the floor)
     });
     // the opening (stage/VillageOpening.js): the heroes' boots skidding them to a stop, and
     // Varek's mace coming down on the kneeling villager
     ev.on('openingSkid', ({ fighter, first }) => {
       this.gore.spark(fighter.x + fighter.facing * 10, fighter.z, 2, 0x9a8a70, 9);
-      if (first) playSfx(this, 'jump', { volume: 0.6, pitch: -400, minGapMs: 0 });
+      if (first) playSfx(this, 'jump', { x: fighter, volume: 0.6, pitch: -400, minGapMs: 0 });
     });
     ev.on('openingKill', ({ x, z, dir }) => {
       // the mace lands on the back of his head (about 70 px up on a kneeling man): the
@@ -423,28 +428,28 @@ export class ArenaScene extends Phaser.Scene {
         this.gore.splat(x + dir * 30, z + 2, 1.6);
       }
       this.fx.shake(10, 20);
-      playSfx(this, 'stationaryKill', { volume: 1, minGapMs: 0 });
+      playSfx(this, 'stationaryKill', { x, volume: 1, minGapMs: 0 });
     });
     // Busy fight = the occasional distant sword clash, mixed low.
     this.actionHits = [];
-    ev.on('hit', () => {
+    ev.on('hit', (e) => {
       const now = this.time.now;
       this.actionHits.push(now);
       while (this.actionHits.length && now - this.actionHits[0] > 2500) this.actionHits.shift();
       const busy = this.actionHits.length >= 4;
       if (busy && now - (this.lastClash ?? 0) > 2200 && Math.random() < 0.45) {
         this.lastClash = now;
-        playSfx(this, 'clash', { volume: 0.28, spread: 200 });
+        playSfx(this, 'clash', { x: e, volume: 0.28, spread: 200 });
       }
     });
     ev.on('landHard', ({ fighter }) => this.fx.shake(fighter.alive ? 1.5 : 3, 6));
     // the skill tree's moves (combat/Skills.js)
     // Leap Smash: the blade goes into the floor point first just ahead of his feet — a white
     // flash at the point, the floor split out from it, stone and dust thrown up
-    ev.on('plungeStart', () => playSfx(this, 'heavySwing', { volume: 0.8, pitch: -500, minGapMs: 0 }));
+    ev.on('plungeStart', ({ fighter }) => playSfx(this, 'heavySwing', { x: fighter, volume: 0.8, pitch: -500, minGapMs: 0 }));
     ev.on('plungeWrench', ({ fighter }) => {
       const tx = fighter.x + fighter.facing * 38;
-      playSfx(this, 'block', { volume: 0.5, pitch: -1100, minGapMs: 0 });
+      playSfx(this, 'block', { x: fighter, volume: 0.5, pitch: -1100, minGapMs: 0 });
       for (let i = 0; i < 6; i++) this.quakeFX.rock(tx + (Math.random() - 0.5) * 12, fighter.z, fighter.facing * -(40 + Math.random() * 120), 140 + Math.random() * 160, 0.6);
       this.quakeFX.dust(tx, fighter.z, 3, 0.7);
     });
@@ -452,8 +457,8 @@ export class ArenaScene extends Phaser.Scene {
       this.fx.punch(0.035);
       this.fx.shake(launch ? 12 : 9, 16);
       this.rumble(1, 1, launch ? 380 : 260);
-      playSfx(this, 'kick', { volume: 1, pitch: -1300, minGapMs: 0 });
-      playSfx(this, 'block', { volume: 0.9, pitch: -1600, minGapMs: 0 });
+      playSfx(this, 'kick', { x, volume: 1, pitch: -1300, minGapMs: 0 });
+      playSfx(this, 'block', { x, volume: 0.9, pitch: -1600, minGapMs: 0 });
       const y = z - Math.max(0, h);
       const tx = x + (fighter?.facing ?? 1) * 38; // where the point goes in
       const star = this.add.graphics().setDepth(z + 0.6).setBlendMode(Phaser.BlendModes.ADD);
@@ -653,8 +658,8 @@ export class ArenaScene extends Phaser.Scene {
     const f = e.attacker;
     const n = f?.attackInfo?.hitList.size ?? 1;
     const dir = e.dir;
-    playSfx(this, 'kick', { volume: 1, pitch: -900, spread: 80, minGapMs: 30 });
-    playSfx(this, 'block', { volume: 0.5, pitch: -1300, spread: 80, minGapMs: 30 }); // plate on plate
+    playSfx(this, 'kick', { x: e, volume: 1, pitch: -900, spread: 80, minGapMs: 30 });
+    playSfx(this, 'block', { x: e, volume: 0.5, pitch: -1300, spread: 80, minGapMs: 30 }); // plate on plate
     this.fx.shake(n === 1 ? 11 : 7, 16);
     if (n === 1) this.fx.punch(0.035);
     const y = e.z - e.h;
@@ -672,8 +677,8 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   kickImpact(x, z, h, dir) {
-    playSfx(this, 'kick', { volume: 1, spread: 90, minGapMs: 60 });
-    playSfx(this, DK.bodyBig, { volume: 0.75, pitch: -200, spread: 90, minGapMs: 60 }); // (Deadly Kombat: the boot in the body)
+    playSfx(this, 'kick', { x, volume: 1, spread: 90, minGapMs: 60 });
+    playSfx(this, DK.bodyBig, { x, volume: 0.75, pitch: -200, spread: 90, minGapMs: 60 }); // (Deadly Kombat: the boot in the body)
     this.fx.shake(9, 16);
     this.fx.punch(0.03);
     this.guardFX?.ring(x, z - h, dir, { tint: 0xfff0c0, scale: 1.2, ms: 260 });
@@ -697,8 +702,8 @@ export class ArenaScene extends Phaser.Scene {
     const rel = Math.max(0, Math.min(1, (e.h - def.h) / def.stats.body.h)); // 0 feet .. 1 head
     const region = rel > 0.8 ? 'neck' : rel > 0.58 ? 'chest' : rel > 0.4 ? 'gut' : 'leg';
     const lead = e.nth ?? 1;
-    playSfx(this, 'kick', { volume: lead === 1 ? 0.9 : 0.55, pitch: lead === 1 ? -350 : -150, spread: 80, minGapMs: 30 });
-    playSfx(this, 'finisher', { volume: 0.4, pitch: -200, spread: 80, minGapMs: 30 });
+    playSfx(this, 'kick', { x: e, volume: lead === 1 ? 0.9 : 0.55, pitch: lead === 1 ? -350 : -150, spread: 80, minGapMs: 30 });
+    playSfx(this, 'finisher', { x: e, volume: 0.4, pitch: -200, spread: 80, minGapMs: 30 });
     this.fx.shake(lead === 1 ? 5 : 2.5, 7);
     if (this.gore.level > 0) {
       // out of the back: a hard directional jet; a little back out of the entry wound
@@ -750,8 +755,8 @@ export class ArenaScene extends Phaser.Scene {
     this.fx.punch(0.04);
     this.rumble(1, 1, 220);
     this.slowmo(0.4, 260);
-    playSfx(this, 'kick', { volume: 1, pitch: -900, minGapMs: 0 });
-    playSfx(this, 'finisher', { volume: 0.9, pitch: -500, minGapMs: 0 });
+    playSfx(this, 'kick', { x: e, volume: 1, pitch: -900, minGapMs: 0 });
+    playSfx(this, 'finisher', { x: e, volume: 0.9, pitch: -500, minGapMs: 0 });
     const g = this.gore;
     if (g.level > 0) {
       g.burst(e.x, e.z, e.h, e.dir, Math.round(90 * g.amount), 2);
@@ -766,7 +771,7 @@ export class ArenaScene extends Phaser.Scene {
     this.callout(e.riposte ? 'RIPOSTE!' : e.counter ? 'CRITICAL COUNTER!' : 'CRITICAL!', e.riposte ? '#ffffff' : '#ff8a2a', e.riposte ? 30 : 26);
     if (!e.riposte) this.fx.shake(6, 10); // (a riposte's punch is view/GuardFX.js's)
     this.rumble(0.6, 0.6, 120);
-    playSfx(this, 'kick', { volume: 0.8, pitch: -400, spread: 80 });
+    playSfx(this, 'kick', { x: e, volume: 0.8, pitch: -400, spread: 80 });
     const g = this.gore;
     if (g.level > 0 && !e.move.noBlood) g.burst(e.x, e.z, e.h, e.dir, Math.round(30 * g.amount), 1.4);
     else g.spark(e.x, e.z, e.h, 0xffd080, 14);
@@ -778,7 +783,7 @@ export class ArenaScene extends Phaser.Scene {
   // with the blow and a ring of gold sparks. View only: the frame data is untouched.
   oathkeeperBite(e) {
     const big = (e.move.hitstop ?? 0) >= 10 || e.move.knockdown;
-    playSfx(this, 'kick', { volume: big ? 0.55 : 0.3, pitch: big ? -1700 : -1300, spread: 60, minGapMs: 40 });
+    playSfx(this, 'kick', { x: e, volume: big ? 0.55 : 0.3, pitch: big ? -1700 : -1300, spread: 60, minGapMs: 40 });
     this.gore.spark(e.x, e.z, e.h, 0xfff0c0, big ? 14 : 6);
     this.gore.spark(e.x, e.z, e.h, 0xe0b450, big ? 10 : 4);
     if (!big) return;
@@ -816,7 +821,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     const glow = this.add.circle(cx, cy, 18, cols[0], 0).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({ targets: glow, alpha: 0.55, scale: 2.2, delay: 360, duration: 140, yoyo: true, onComplete: () => glow.destroy() });
-    this.time.delayedCall(300, () => playSfx(this, 'fireWhoosh', { volume: 0.25, pitch: -900, spread: 60, minGapMs: 120 }));
+    this.time.delayedCall(300, () => playSfx(this, 'fireWhoosh', { x: f, volume: 0.25, pitch: -900, spread: 60, minGapMs: 120 }));
   }
 
   // Big dismemberment: shout it, punch the camera.
@@ -828,14 +833,14 @@ export class ArenaScene extends Phaser.Scene {
       this.fx.punch(0.045);
     }
     if (e.fatality === 'explode') cam.flash(120, 140, 10, 10);
-    if (e.fatality === 'halfH' || e.fatality === 'halfV') playSfx(this, 'bloodSplatter', { volume: 0.9, spread: 80, minGapMs: 60 });
-    if (e.fatality === 'halfH' || e.fatality === 'halfV') playSfx(this, REC.splitStab, { volume: 0.85, spread: 60, minGapMs: 60 }); // (Nick's gore stabs, 2026-11-30)
-    if (e.fatality === 'halfV') playSfx(this, 'splitGore', { volume: 0.85, spread: 80, minGapMs: 60 }); // split top to bottom: the guts too
-    if (e.fatality === 'decap') playSfx(this, [['headOff', 1], ['limbOff', 1]], { volume: 0.9, spread: 80, minGapMs: 60 });
-    if (e.fatality === 'limbs') playSfx(this, 'limbOff', { volume: 0.9, spread: 80, minGapMs: 60 });
+    if (e.fatality === 'halfH' || e.fatality === 'halfV') playSfx(this, 'bloodSplatter', { x: e, volume: 0.9, spread: 80, minGapMs: 60 });
+    if (e.fatality === 'halfH' || e.fatality === 'halfV') playSfx(this, REC.splitStab, { x: e, volume: 0.85, spread: 60, minGapMs: 60 }); // (Nick's gore stabs, 2026-11-30)
+    if (e.fatality === 'halfV') playSfx(this, 'splitGore', { x: e, volume: 0.85, spread: 80, minGapMs: 60 }); // split top to bottom: the guts too
+    if (e.fatality === 'decap') playSfx(this, [['headOff', 1], ['limbOff', 1]], { x: e, volume: 0.9, spread: 80, minGapMs: 60 });
+    if (e.fatality === 'limbs') playSfx(this, 'limbOff', { x: e, volume: 0.9, spread: 80, minGapMs: 60 });
     if (e.fatality === 'headPop') { // a skull caved in: the crack of bone and the wet crunch under it
-      playSfx(this, 'dkBone', { volume: 0.95, spread: 60, minGapMs: 60 });
-      playSfx(this, 'impaleKick', { volume: 0.8, spread: 80, minGapMs: 60 });
+      playSfx(this, 'dkBone', { x: e, volume: 0.95, spread: 60, minGapMs: 60 });
+      playSfx(this, 'impaleKick', { x: e, volume: 0.8, spread: 80, minGapMs: 60 });
       this.fx?.shake?.(5, 10);
     }
   }
@@ -869,14 +874,14 @@ export class ArenaScene extends Phaser.Scene {
     // the boss walks in: every footfall a thud that shakes the whole screen
     ev.on('bossStomp', ({ x, z }) => {
       this.fx.punch(0.03);
-      playSfx(this, 'kick', { volume: 0.9, pitch: -1600, spread: 60, minGapMs: 0 });
+      playSfx(this, 'kick', { x, volume: 0.9, pitch: -1600, spread: 60, minGapMs: 0 });
       this.fx.shake(6, 12);
       this.rumble(0.8, 0.2, 140);
       for (let i = 0; i < 8; i++) this.gore.spawn({ x: x + (Math.random() - 0.5) * 60, z, h: 2, vx: (Math.random() - 0.5) * 160, vz: 0, vh: 40 + Math.random() * 90, tint: 0x8a7a60, scale: 0.5 + Math.random() * 0.5, decal: false, life: 20 });
     });
-    ev.on('bossArrived', () => {
+    ev.on('bossArrived', ({ boss }) => {
       this.fx.shake(10, 20);
-      playSfx(this, 'kick', { volume: 1, pitch: -1900, minGapMs: 0 });
+      playSfx(this, 'kick', { x: boss, volume: 1, pitch: -1900, minGapMs: 0 });
     });
     ev.on('bossSpawn', ({ boss }) => {
       // (his view was made as he was added, before Stage.makeBoss gave him his own `look`:
@@ -893,14 +898,14 @@ export class ArenaScene extends Phaser.Scene {
       playMusic(this, this.stage.section?.boss?.music ?? 'boss'); // (a boss's own `music`: King Vaurath keeps the finale's track)
       this.callout(boss.stats.name.toUpperCase(), '#ff2a1a', 26);
       this.fx.shake(6, 20);
-      playSfx(this, 'kick', { volume: 1, pitch: -1200, minGapMs: 0 });
+      playSfx(this, 'kick', { x: boss, volume: 1, pitch: -1200, minGapMs: 0 });
       hud()?.showBoss?.(boss);
     });
     // (the twins) one is down: his brother takes his place on the bar, and goes wild
     ev.on('twinFall', ({ left }) => {
       this.callout('HE AVENGES HIS BROTHER!', '#ff9a30', 26);
       this.fx.shake(7, 18);
-      playSfx(this, 'kick', { volume: 0.9, pitch: -1500, minGapMs: 0 });
+      playSfx(this, 'kick', { x: left, volume: 0.9, pitch: -1500, minGapMs: 0 });
       hud()?.showBoss?.(left);
     });
     ev.on('bossRage', () => {
@@ -909,16 +914,16 @@ export class ArenaScene extends Phaser.Scene {
       this.fx.shake(5, 14);
     });
     // a boss with phases moves on to the next: a roar, the screen shakes, its call-out
-    ev.on('bossPhase', ({ phase }) => {
+    ev.on('bossPhase', ({ phase, boss }) => {
       this.callout(phase.callout ?? 'HE FIGHTS HARDER!', '#ff9a30', 26);
       this.fx.shake(7, 18);
       this.rumble(0.7, 0.4, 300);
-      playSfx(this, 'kick', { volume: 0.9, pitch: -1500, minGapMs: 0 });
+      playSfx(this, 'kick', { x: boss, volume: 0.9, pitch: -1500, minGapMs: 0 });
     });
     ev.on('npcLost', ({ npc }) => {
       this.netSave?.lose(npc.id);
       this.callout(`${npc.name.toUpperCase()}  ·  LOST`, '#a09080', 24);
-      playSfx(this, 'kick', { volume: 0.5, pitch: -2200, minGapMs: 0 });
+      playSfx(this, 'kick', { x: npc, volume: 0.5, pitch: -2200, minGapMs: 0 });
     });
     ev.on('npcFollow', ({ npc }) => this.callout(`${npc.name.toUpperCase()}  ·  FOLLOWS YOU`, '#e8f0ff', 20));
     ev.on('npcRescued', ({ npc }) => {
@@ -928,7 +933,7 @@ export class ArenaScene extends Phaser.Scene {
       // The Wood carts drop their padlock at the painted door. BattlefieldAudio
       // already plays the cage opening here.
       if (npc.cartArt && this.textures.exists(npc.cartArt) && this.textures.exists(npc.cartArt + '-broken')) return;
-      playSfx(this, 'block', { volume: 0.5, pitch: 400, minGapMs: 0 });
+      playSfx(this, 'block', { x: npc, volume: 0.5, pitch: 400, minGapMs: 0 });
       this.gore.spark(npc.x, npc.z, Math.max(0, npc.h) + 40, 0xe8f0ff, 16);
     });
     ev.on('hazardHit', ({ fighter, kind }) => {
@@ -1165,7 +1170,7 @@ export class ArenaScene extends Phaser.Scene {
     if (this.veteranGiven > 0) this.time.delayedCall(2600, () => this.callout(`+${this.veteranGiven} SKILL POINTS  ·  kneel at a shrine to spend them`, '#ffd24a', 30));
     ev.on('allyDown', ({ fighter }) => this.callout(`${fighter.stats.name.toUpperCase()} FALLS BACK`, '#c0a080', 18));
     // the Keep's set pieces (stage/KeepSetPieces.js): the war drums, the line breaking, the fire climbing
-    ev.on('drumBeat', () => { playSfx(this, 'dkSlam', { volume: 0.55, pitch: -1000, minGapMs: 0 }); this.cameras.main.shake(90, 0.0025); });
+    ev.on('drumBeat', ({ x }) => { playSfx(this, 'dkSlam', { x, volume: 0.55, pitch: -1000, minGapMs: 0 }); this.cameras.main.shake(90, 0.0025); });
     ev.on('formationBroken', () => { this.callout('THE DRUMS ARE SILENT  ·  THE LINE BREAKS!', '#ffd24a', 24); playSfx(this, 'clash', { volume: 0.6, pitch: -300 }); });
     ev.on('fireRises', ({ level, section }) => {
       this.callout(level >= section.rise.tiers.length ? 'THE FIRE REACHES THE TOP!' : 'THE FIRE CLIMBS A TIER!', '#ff7a30', 22);
@@ -1174,23 +1179,23 @@ export class ArenaScene extends Phaser.Scene {
     // King Vaurath's blade lock (stage/BladeLock.js) and his last swing (Stage lastSwing)
     ev.on('bladeLock', ({ hero, boss }) => {
       this.callout('BLADES LOCKED!  ·  MASH ATTACK!', '#ffb050', 26);
-      playSfx(this, 'clash', { volume: 0.9, pitch: -200, minGapMs: 0 });
+      playSfx(this, 'clash', { x: hero, volume: 0.9, pitch: -200, minGapMs: 0 });
       this.cameras.main.shake(160, 0.006);
       this.gore?.spark((hero.x + boss.x) / 2, boss.z, 70, 0xffb050, 18);
     });
     ev.on('bladePush', ({ hero, boss }) => {
       this.gore?.spark((hero.x + boss.x) / 2, boss.z, 70, 0xffd890, 4);
-      playSfx(this, 'clash', { volume: 0.35, pitch: 200, minGapMs: 70 });
+      playSfx(this, 'clash', { x: hero, volume: 0.35, pitch: 200, minGapMs: 70 });
     });
     ev.on('bladeLockEnd', ({ won }) => {
       this.callout(won ? 'HIS GUARD IS THROWN WIDE!' : 'HE THROWS YOU OFF!', won ? '#ffd24a' : '#ff6040', 24);
       if (won) this.slowmo(0.5, 260);
       this.cameras.main.shake(200, won ? 0.008 : 0.005);
     });
-    ev.on('kingLastSwing', () => {
+    ev.on('kingLastSwing', ({ boss }) => {
       this.callout('HIS LAST SWING  ·  PARRY IT!', '#ff9a50', 28);
       this.slowmo(0.3, 1300);
-      playSfx(this, 'dkSlam', { volume: 0.7, pitch: -1200, minGapMs: 0 });
+      playSfx(this, 'dkSlam', { x: boss, volume: 0.7, pitch: -1200, minGapMs: 0 });
     });
   }
 
@@ -1226,10 +1231,10 @@ export class ArenaScene extends Phaser.Scene {
     ev.on('secretFound', ({ pickup }) => {
       if (P.claim(`${this.stageId}:secret:${Math.round(pickup.x)}`)) this.time.delayedCall(900, () => gain('+1 SKILL POINT'));
     });
-    ev.on('challengeStart', () => {
+    ev.on('challengeStart', ({ prop }) => {
       this.callout('THE BELL TOLLS — HE ANSWERS', '#ff9a30', 24);
-      playSfx(this, REC.bellToll, { volume: 1, spread: 60, minGapMs: 0 }); // (the bell, tolling: Kenney CC0)
-      this.time.delayedCall(1500, () => playSfx(this, REC.bellToll, { volume: 0.7, pitch: -100, spread: 60, minGapMs: 0 }));
+      playSfx(this, REC.bellToll, { x: prop, volume: 1, spread: 60, minGapMs: 0 }); // (the bell, tolling: Kenney CC0)
+      this.time.delayedCall(1500, () => playSfx(this, REC.bellToll, { x: prop, volume: 0.7, pitch: -100, spread: 60, minGapMs: 0 }));
     });
     ev.on('challengeWon', ({ prop }) => {
       if (P.claim(`${this.stageId}:bell:${Math.round(prop.x)}`)) gain('CHALLENGE WON  ·  +1 SKILL POINT');
@@ -1285,14 +1290,14 @@ export class ArenaScene extends Phaser.Scene {
     const cam = this.cameras.main;
     ev.on('kingMet', () => { cam.zoomTo(this.baseZoom * 1.06, 1400, 'Sine.easeInOut', true); });
     ev.on('kingCard', () => this.scene.get('HUD')?.kingCard?.());
-    ev.on('kingSwing', ({ move }) => playSfx(this, move === 'kick' ? 'kick' : 'heavySwing', { volume: 0.85, minGapMs: 0 }));
-    ev.on('kingStrike', ({ move, last }) => {
-      playSfx(this, move === 'kick' ? 'impaleKick' : 'fireImpact', { volume: 0.9, minGapMs: 0 });
-      playSfx(this, 'fireWhoosh', { volume: 0.6, minGapMs: 0 });
+    ev.on('kingSwing', ({ king, move }) => playSfx(this, move === 'kick' ? 'kick' : 'heavySwing', { x: king, volume: 0.85, minGapMs: 0 }));
+    ev.on('kingStrike', ({ move, last, x }) => {
+      playSfx(this, move === 'kick' ? 'impaleKick' : 'fireImpact', { x, volume: 0.9, minGapMs: 0 });
+      playSfx(this, 'fireWhoosh', { x, volume: 0.6, minGapMs: 0 });
       this.fx.shake(last ? 12 : 8, last ? 24 : 14);
       if (last) { this.slowmo(0.25, 1400); cam.flash(160, 255, 200, 120); }
     });
-    ev.on('kingRoar', () => { this.fx.shake(5, 40); playSfx(this, 'fireImpact', { volume: 0.7, pitch: -500, minGapMs: 0 }); });
+    ev.on('kingRoar', ({ king }) => { this.fx.shake(5, 40); playSfx(this, 'fireImpact', { x: king, volume: 0.7, pitch: -500, minGapMs: 0 }); });
     ev.on('kingLeaves', () => { cam.zoomTo(this.baseZoom, 1200, 'Sine.easeInOut', true); this.kingArt?.clear(); });
     // the oath: father and son, the painted still over the screen (scenes/BirthrightScene.js)
     ev.on('storyCue', ({ beat, cue }) => {
@@ -1471,21 +1476,21 @@ export class ArenaScene extends Phaser.Scene {
     if (f) f.screamedAt = now;
     const keys = ['fallScream1', 'fallScream2', 'fallScream3'].filter((k) => k !== this.lastScream);
     this.lastScream = keys[Math.floor(Math.random() * keys.length)];
-    playSfx(this, this.lastScream, { volume: 0.9, spread: 60, minGapMs: 0 });
+    playSfx(this, this.lastScream, { x: f, volume: 0.9, spread: 60, minGapMs: 0 });
   }
 
   setupFinishers(ev) {
-    ev.on('finisherStart', ({ kind, targets }) => {
+    ev.on('finisherStart', ({ kind, targets, attacker }) => {
       this.cameras.main.zoomTo(this.baseZoom * 1.1, 240, 'Quad.easeOut', true);
       this.execCam = true;
-      playSfx(this, 'swingAlt', { volume: 0.4, pitch: -600, spread: 60 });
+      playSfx(this, 'swingAlt', { x: attacker, volume: 0.4, pitch: -600, spread: 60 });
       if (kind === 'chain') this.callout(`EXECUTION x${targets.length}`, '#ff2a1a');
     });
     ev.on('finisherBeat', (b) => this.finisherFX(b));
     ev.on('executionRestore', (e) => this.restoreFX(e));
     ev.on('executionRestore', ({ fighter: f }) => { // (and a soft rising chime with it, so the +20% is heard)
       if (f?.team !== 'player') return;
-      playSfx(this, REC.mageSpell, { volume: 0.3, pitch: 500, spread: 60, minGapMs: 0 });
+      playSfx(this, REC.mageSpell, { x: f, volume: 0.3, pitch: 500, spread: 60, minGapMs: 0 });
       playSfx(this, 'uiConfirm', { volume: 0.35, pitch: 200, minGapMs: 0 });
     }); // (combat/Executions.js: +20% health, stamina, mana)
     // a finisher cut him in two: the pieces are the sprite itself (effects/SpriteCut.js)
@@ -1558,14 +1563,14 @@ export class ArenaScene extends Phaser.Scene {
       cam.zoomTo(this.baseZoom * SENTENCE_CAM.start, 1600, 'Sine.easeInOut', true);
       this.sentenceCam = true;
       this.spotlight.start(b, h);
-      playSfx(this, 'swingAlt', { volume: 0.5, pitch: -1100, spread: 30, minGapMs: 0 });
+      playSfx(this, 'swingAlt', { x: b, volume: 0.5, pitch: -1100, spread: 30, minGapMs: 0 });
       this.popup(b.x, b.z - b.h - b.stats.body.h * (b.stats.size ?? 1) - 40, 'BEATEN', '#d8c8b0', 22);
     });
     ev.on('sentenceKneel', ({ boss: b }) => {
       // the knees hit the ground
       this.time.delayedCall(260, () => {
         if (!this.sys.isActive()) return;
-        playSfx(this, 'kick', { volume: 0.9, pitch: -1900, minGapMs: 0 });
+        playSfx(this, 'kick', { x: b, volume: 0.9, pitch: -1900, minGapMs: 0 });
         this.fx.shake(3, 8);
         for (const s of [-1, 1]) this.gore.spark(b.x + s * 16, b.z, 4, 0x8a7a60, 8);
       });
@@ -1584,10 +1589,10 @@ export class ArenaScene extends Phaser.Scene {
       this.spotlight.strike();
       cam.zoomTo(this.baseZoom * SENTENCE_CAM.punch, 110, 'Quad.easeOut', true);
       this.time.delayedCall(1500, () => { if (this.sys.isActive() && this.sentenceCam) cam.zoomTo(this.baseZoom * SENTENCE_CAM.after, 900, 'Quad.easeInOut', true); });
-      playSfx(this, 'heavySwing', { volume: 1, spread: 30, minGapMs: 0 });
-      playSfx(this, 'finisher', { volume: 1, pitch: -650, spread: 30, minGapMs: 0 });
-      playSfx(this, 'kick', { volume: 0.9, pitch: -1400, minGapMs: 0 });
-      playSfx(this, 'bloodSplatter', { volume: 1, spread: 40, minGapMs: 0 });
+      playSfx(this, 'heavySwing', { x: b, volume: 1, spread: 30, minGapMs: 0 });
+      playSfx(this, 'finisher', { x: b, volume: 1, pitch: -650, spread: 30, minGapMs: 0 });
+      playSfx(this, 'kick', { x: b, volume: 0.9, pitch: -1400, minGapMs: 0 });
+      playSfx(this, 'bloodSplatter', { x: b, volume: 1, spread: 40, minGapMs: 0 });
       this.slashStreak(b.x, neck, b.stats.body.w * 1.6, dir, b.z);
       this.gore.spark(b.x, b.z, b.h + kneck, 0xffffff, 26);
       const g = this.gore;
@@ -1647,8 +1652,8 @@ export class ArenaScene extends Phaser.Scene {
         // hitting Rurik's chest
         this.fx.shake(3, 6);
         this.rumble(0.5, 0.3, 90);
-        playSfx(this, 'kick', { volume: 0.55, pitch: -900, spread: 40, minGapMs: 0 });
-        playSfx(this, 'block', { volume: 0.25, pitch: -700, spread: 40 });
+        playSfx(this, 'kick', { x: v, volume: 0.55, pitch: -900, spread: 40, minGapMs: 0 });
+        playSfx(this, 'block', { x: v, volume: 0.25, pitch: -700, spread: 40 });
         break;
       }
       case 'slit': {
@@ -1667,8 +1672,8 @@ export class ArenaScene extends Phaser.Scene {
         this.time.delayedCall(600, () => { if (this.sys.isActive() && this.execCam) cam.zoomTo(this.baseZoom * 1.1, 500, 'Quad.easeInOut', true); });
         // Nick's pick for the cut (5 Nov): Deadly Kombat blade_hit_07, with the wet
         // splatter under it for the pour
-        playSfx(this, 'bladeHit7', { volume: 1, spread: 0, minGapMs: 0 });
-        playSfx(this, 'bloodSplatter', { volume: 0.55, spread: 40, minGapMs: 0 });
+        playSfx(this, 'bladeHit7', { x: v, volume: 1, spread: 0, minGapMs: 0 });
+        playSfx(this, 'bloodSplatter', { x: v, volume: 0.55, spread: 40, minGapMs: 0 });
         this.slashStreak(cut.x - dir * 8, v.z - nh, v.stats.body.w * 0.8, dir, v.z, -0.1 * dir);
         g.spark(cut.x, v.z, nh, 0xffffff, 10);
         this.popup(v.x, v.z - v.h - H - 34, 'THROAT CUT!', '#ff2a1a', 24);
@@ -1714,12 +1719,12 @@ export class ArenaScene extends Phaser.Scene {
         break;
       }
       case 'shove':
-        playSfx(this, 'swingAlt', { volume: 0.45, pitch: -400, spread: 40 });
+        playSfx(this, 'swingAlt', { x: v, volume: 0.45, pitch: -400, spread: 40 });
         this.fx.shake(2, 4);
         break;
       case 'knees':
         // his knees hit the ground
-        playSfx(this, 'kick', { volume: 0.7, pitch: -1700, spread: 30, minGapMs: 0 });
+        playSfx(this, 'kick', { x: v, volume: 0.7, pitch: -1700, spread: 30, minGapMs: 0 });
         this.fx.shake(2, 6);
         // (a puff of dirt, not sparks: knees, not steel)
         for (const s of [-1, 1]) g.fx('fx-dust', v.x + s * 10, v.z - 6, v.z + 1, { size: 46, tint: 0x6a5a48, alpha: 0.7, dur: 320, grow: 1.6, drift: -6 });
@@ -1731,8 +1736,8 @@ export class ArenaScene extends Phaser.Scene {
         break;
       case 'down':
         // face down in the dirt; the pool spreads out from his neck
-        playSfx(this, 'goreLand', { volume: 0.8, pitch: -500, spread: 30, minGapMs: 0 });
-        playSfx(this, 'roll', { volume: 0.7, pitch: -400, spread: 30, minGapMs: 0 });
+        playSfx(this, 'goreLand', { x: v, volume: 0.8, pitch: -500, spread: 30, minGapMs: 0 });
+        playSfx(this, 'roll', { x: v, volume: 0.7, pitch: -400, spread: 30, minGapMs: 0 });
         this.fx.shake(3, 7);
         if (bloody) {
           const hx = v.x + dir * H * 0.7; // (his head, where he lies)
@@ -1746,8 +1751,8 @@ export class ArenaScene extends Phaser.Scene {
         const wound = () => this.views.get(v.id)?.rig?.pin;
         const outX = () => wound()?.x ?? (v.x + dir * v.stats.body.w * 0.4);
         const outH = () => wound() ? v.z-wound().y : v.h+ph;
-        playSfx(this, 'kick', { volume: 1, pitch: -500, spread: 40, minGapMs: 0 });
-        playSfx(this, 'finisher', { volume: 0.95, pitch: -450, spread: 40, minGapMs: 0 });
+        playSfx(this, 'kick', { x: v, volume: 1, pitch: -500, spread: 40, minGapMs: 0 });
+        playSfx(this, 'finisher', { x: v, volume: 0.95, pitch: -450, spread: 40, minGapMs: 0 });
         this.fx.shake(6, 5);
         this.rumble(1, 0.8, 140);
         this.popup(v.x, v.z - v.h - H - 34, 'SKEWERED!', '#ff2a1a', 24);
@@ -1768,8 +1773,8 @@ export class ArenaScene extends Phaser.Scene {
         // wound opens as he slides down the steel
         this.fx.shake(4, 8);
         this.rumble(0.8, 0.3, 160);
-        playSfx(this, 'finisher', { volume: 0.6, pitch: -900, spread: 30, minGapMs: 0 });
-        playSfx(this, 'swingAlt', { volume: 0.4, pitch: -1000, spread: 30, minGapMs: 0 });
+        playSfx(this, 'finisher', { x: v, volume: 0.6, pitch: -900, spread: 30, minGapMs: 0 });
+        playSfx(this, 'swingAlt', { x: v, volume: 0.4, pitch: -1000, spread: 30, minGapMs: 0 });
         const pin = this.views.get(v.id)?.rig?.pin;
         if (bloody && pin) {
           g.burst(pin.x, v.z, v.z - pin.y, dir, Math.round(22 * amt), 1.1);
@@ -1787,9 +1792,9 @@ export class ArenaScene extends Phaser.Scene {
           : { x: p.x + dir * 72, y: p.z - p.h - 78 };
         const woundX = pin?.x ?? v.x, woundH = pin ? v.z - pin.y : v.h + H * 0.68;
         // the boot: the face-hit crack in place of the old kick thud (Nick's pick)
-        playSfx(this, 'impaleKick', { volume: 1.3, spread: 30, minGapMs: 0 });
-        playSfx(this, 'bladeOut', { volume: 1, spread: 40, minGapMs: 0 });
-        playSfx(this, 'bloodSplatter', { volume: 0.9, spread: 60, minGapMs: 0 });
+        playSfx(this, 'impaleKick', { x: v, volume: 1.3, spread: 30, minGapMs: 0 });
+        playSfx(this, 'bladeOut', { x: v, volume: 1, spread: 40, minGapMs: 0 });
+        playSfx(this, 'bloodSplatter', { x: v, volume: 0.9, spread: 60, minGapMs: 0 });
         this.fx.shake(10, 12);
         this.rumble(1, 1, 180);
         this.slowmo(0.55, 160);
@@ -1815,9 +1820,9 @@ export class ArenaScene extends Phaser.Scene {
       case 'sever':
         this.slowmo(0.28, 420);
         this.fx.shake(7, 12);
-        playSfx(this, 'heavySwing', { volume: 0.8, spread: 60 });
-        playSfx(this, 'finisher', { volume: 0.7, pitch: -500, spread: 60 });
-        playSfx(this, 'bloodSplatter', { volume: 0.9, spread: 80, minGapMs: 0 });
+        playSfx(this, 'heavySwing', { x: v, volume: 0.8, spread: 60 });
+        playSfx(this, 'finisher', { x: v, volume: 0.7, pitch: -500, spread: 60 });
+        playSfx(this, 'bloodSplatter', { x: v, volume: 0.9, spread: 80, minGapMs: 0 });
         g.spark(v.x, v.z, v.h + H * 0.5, 0xdfe8ff, 16);
         this.popup(v.x, v.z - v.h - H - 34, 'CUT IN HALF!', '#ff2a1a', 24);
         break;
@@ -1827,7 +1832,7 @@ export class ArenaScene extends Phaser.Scene {
         const up = v.pieces?.upper;
         const hx = up ? up.x : v.x;
         this.kickImpact(hx - dir * 6, v.z, (up?.h ?? H * 0.5), dir);
-        playSfx(this, 'kick', { volume: 1, pitch: -200, spread: 60, minGapMs: 0 });
+        playSfx(this, 'kick', { x: v, volume: 1, pitch: -200, spread: 60, minGapMs: 0 });
         const w = (a, b, k) => a + this.world.roll(v.id, 60 + k) * (b - a); // (repeatable: it bowls men over)
         this.cuts.launch(up, dir * w(720, 860, 0), w(300, 380, 1), dir * w(11, 16, 2), { bowl: true });
         if (bloody) g.burst(hx, v.z, up?.h ?? H * 0.5, dir, Math.round(30 * amt), 1.2);
@@ -1845,24 +1850,21 @@ export class ArenaScene extends Phaser.Scene {
         this.slashStreak(v.x, v.z - hh, v.stats.body.w * (big ? 1.25 : 1), dir, v.z, tilt * dir);
         this.fx.shake(big ? 5 : 2.5, big ? 6 : 4);
         this.rumble(big ? 0.9 : 0.5, big ? 0.9 : 0.6, big ? 110 : 60);
-        playSfx(this, 'finisher', { volume: big ? 1 : 0.75, pitch: style === 'down' ? 60 : style === 'up' ? 260 : -320, spread: 30, minGapMs: 0 });
-        if (last) playSfx(this, 'heavySwing', { volume: big ? 0.8 : 0.5, spread: 30, minGapMs: 0 });
+        playSfx(this, 'finisher', { x: v, volume: big ? 1 : 0.75, pitch: style === 'down' ? 60 : style === 'up' ? 260 : -320, spread: 30, minGapMs: 0 });
+        if (last) playSfx(this, 'heavySwing', { x: v, volume: big ? 0.8 : 0.5, spread: 30, minGapMs: 0 });
         g.spark(v.x, v.z, hh, 0xdfe8ff, big ? 14 : 8);
         break;
       }
       case 'chainCut': // (the blade through and gone: he comes apart)
-        playSfx(this, 'bloodSplatter', { volume: 0.8, spread: 80, minGapMs: 60 });
+        playSfx(this, 'bloodSplatter', { x: v, volume: 0.8, spread: 80, minGapMs: 60 });
         break;
     }
   }
 
-  // Controller vibration (strong = the heavy low motor, weak = the buzzy one), 0..1.
+  // Controller vibration (strong = the heavy low motor, weak = the buzzy one), 0..1: the big
+  // moments, on every pad. Each blow's own small shake: core/HitRumble.js.
   rumble(strong, weak, ms) {
-    try {
-      for (const pad of navigator.getGamepads?.() ?? []) {
-        pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {});
-      }
-    } catch { /* no rumble on this pad / browser */ }
+    try { this.shaker.big([...(navigator.getGamepads?.() ?? [])], [strong, weak, ms]); } catch { /* (a page may block the pads) */ }
   }
 
   // The blade's path through a body: a hot white streak along the cut that flares and
@@ -2063,6 +2065,7 @@ export class ArenaScene extends Phaser.Scene {
     this.parallax.update(Math.min(delta, 100) / 1000 * (this.paused ? 0 : 1));
     this.guardFX.update(delta);
     this.vitalityFX.update(delta, this.paused);
+    this.musicFlow.update(delta);
     this.woodWeather?.update();
     this.livingFog.update(this.paused ? 0 : delta);
     this.updateStageCamera(delta);
