@@ -141,7 +141,7 @@ for (const [stageId, D] of Object.entries(ARENAS)) for (const heroes of [['warri
 const OWN = { 'view/VillageView.js': 'village', 'view/WoodView.js': 'wood', 'view/WoodWeather.js': 'wood', 'view/WoodTrapsView.js': 'wood', 'view/MineView.js': 'mine', 'view/OreCarts.js': 'mine', 'view/AscentView.js': 'ascent', 'view/AscentRouteView.js': 'ascent', 'view/AscentFinish.js': 'ascent', 'view/AscentPlates.js': 'ascent', 'view/AscentDestruction.js': 'ascent', 'view/GatesView.js': 'gates', 'view/KeepView.js': 'keep' };
 const GUARDED = new Set([ // (TerrainView: each behind `this.mine`, `this.village`, `this.theme === ...`)
   'mine/chasm', 'mine/chasm_wide', 'mine/pillar', 'mine/portcullis', 'mine/lift', 'mine/stone_0', 'mine/ore_cart',
-  'keep/surf-chasm', 'keep/tile-forge', 'keep/surf-crucible', 'keep/surf-chain', 'ascent/gorge', 'gates/surf-rock_front',
+  'keep/surf-chasm', 'keep/tile-forge', 'keep/surf-crucible', 'keep/surf-chain', 'ascent/gorge', 'gates/surf-rock_front', 'gates/surf-ledge_lip',
   'village/roof_gap', 'village/surf-roof_front', 'village/roof_gable', 'village/roof_house',
 ]);
 const BORROWERS = { 'view/MineView.js': 'hollowMountain', 'scenes/CutawayScene.js': 'village' };

@@ -93,7 +93,7 @@ export function groupOf(key, type = 'image') {
   if (m) { const h = HERO_KEYS[m[1]]; return `hero:${h}${WALK_STRIPS[h].has(m[2]) ? '/walk' : ''}`; }
   m = /^estrip-([^-]+)-(.+)$/.exec(key);
   if (m) return `enemy:${m[1]}${CASTLE_GUARD.includes(m[1]) && GUARD_STRIPS.includes(m[2]) ? '/guard' : ''}`;
-  m = /^lvlsrc-([^-]+)-(.+)$/.exec(key);
+  m = /^lvl(?:src)?-([^-]+)-(.+)$/.exec(key); // (lvl-: a whole picture, loaded under the name it's drawn by: levelArt.js `pictures`)
   if (m) {
     if (m[1] === 'fx' || ANYWHERE[m[1]]?.includes(m[2])) return 'shared';
     if (BORROWED[m[1]]?.includes(m[2])) return `piece:${m[1]}/${m[2]}`;
