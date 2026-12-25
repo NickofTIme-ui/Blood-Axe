@@ -540,3 +540,7 @@ for (const id of Object.keys(LIFE_DRAWN)) {
   A.knockLie = { needs: ['knock'], frames: seq('knock', [2]) };
   A.knockUp = { needs: ['knock'], frames: seq('knock', [2, 3, 4, 5]) };
 }
+// the archers' life and recoil strips are painted on magenta like the rest of theirs
+for (const id of ['bowman', 'arbalest']) {
+  for (const n of ['idle', 'taunt', 'hurt', 'knock', 'recoil']) if (ENEMY_STRIPS[id][n]) ENEMY_STRIPS[id][n].bg = 'magenta';
+}
