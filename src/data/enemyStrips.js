@@ -432,8 +432,12 @@ export const RECOIL_CENTERS = {
   penitent: [0.089, 0.2362, 0.4105, 0.6029, 0.76, 0.9186],
   berserker: [0.081, 0.237, 0.3937, 0.5816, 0.7575, 0.9197],
   gladiator: [0.0816, 0.2535, 0.4376, 0.5818, 0.7493, 0.9154], // (hips, 2026-12-25)
+  wagonmaster: [0.0846, 0.251, 0.4288, 0.5897, 0.7486, 0.9183],
+  overseer: [0.0837, 0.2529, 0.4209, 0.5888, 0.7491, 0.9171],
+  hornblower: [0.0821, 0.2496, 0.4177, 0.5885, 0.7484, 0.9153],
 };
-export const RECOIL_DRAWN = ['grunt', 'stalker', 'butcher', 'ghoul', 'penitent', 'berserker', 'gladiator'];
+export const RECOIL_DRAWN = ['grunt', 'stalker', 'butcher', 'ghoul', 'penitent', 'berserker', 'gladiator',
+  'wagonmaster', 'overseer', 'hornblower'];
 for (const id of RECOIL_DRAWN) {
   if (!ENEMY_STRIPS[id]) continue;
   ENEMY_STRIPS[id].recoil = { file: `${DIR}/${id}_recoil.png`, frames: 6, ref: 0, centers: RECOIL_CENTERS[id], ground: 'drawn', optional: true, ...(ENEMY_STRIPS[id].walk?.wide ? { wide: ENEMY_STRIPS[id].walk.wide } : {}) };
@@ -499,6 +503,9 @@ export const LIFE_DRAWN = {
   berserker: ['idle', 'taunt', 'hurt', 'knock'],
   ghoul: ['idle', 'taunt', 'hurt', 'knock'],
   gladiator: ['idle', 'taunt', 'hurt', 'knock'],
+  wagonmaster: ['idle', 'taunt', 'hurt', 'knock'],
+  overseer: ['idle', 'taunt', 'hurt', 'knock'],
+  hornblower: ['idle', 'taunt', 'hurt', 'knock'],
 };
 const LIFE_FRAMES = { idle: 5, taunt: 5, hurt: 4, knock: 6 };
 for (const [id, names] of Object.entries(LIFE_DRAWN)) {
