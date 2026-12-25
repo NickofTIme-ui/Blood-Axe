@@ -21,19 +21,22 @@ X0, TILES, OVER = -180, 5, 2  # (OVER: world px each tile runs on under the next
 HAVE = lambda n: os.path.exists(f'{ENV}/scene_{n}.png')
 
 # [left edge (world), its foot (world), painting, where the cut into it may run:
-#  (from this height down, x from, x to), ...]
+#  (from this height down, x from, x to), ...], and, where a cliff has to end against open sky,
+#  the outline it ends on: (height, x) down it, cut hard along the painting's own rocks]
 SPOTS = [
     (-180, 450, 'road', None),
     (700, 450, 'road_c', [(TOP, 720, 890)]),
     (1580, 450, 'road_b', [(TOP, 1600, 1770)]),
-    (2440, 450, 'road', [(TOP, 2460, 2650)]),
+    (2340, 450, 'road', [(TOP, 2360, 2640), (200, 2470, 2540), (330, 2360, 2560)],
+     [(-60, 2566), (-34, 2568), (-20, 2558), (2, 2566), (8, 2556), (40, 2560), (48, 2551), (84, 2556), (100, 2566), (130, 2575), (145, 2566), (160, 2545), (178, 2525), (190, 2515)]),
     (3217, 450, 'refuge', [(TOP, 3235, 3500)]),
     (3760, 450, 'road_c', [(TOP, 4095, 4290)]),
     (4757, 450, 'causeway', [(TOP, 4762, 4840)]),
     (5700, 450, 'road_b', [(TOP, 5715, 5830)]),
     (6200, 380, 'battery', [(TOP, 6215, 6770), (50, 6215, 6420)]),
     (6960, 450, 'road_c', [(TOP, 6970, 7270), (100, 7000, 7086)]),
-    (7560, 450, 'camp_b', [(TOP, 7570, 7740)]),
+    (7560, 450, 'camp_b', [(TOP, 7570, 7770), (140, 7570, 7740)],
+     [(-24, 7603), (-4, 7624), (14, 7629), (20, 7652), (46, 7660), (52, 7684), (80, 7692), (88, 7714), (112, 7722), (120, 7742), (134, 7748)]),
     (8330, 450, 'camp', [(TOP, 8335, 8430)]),
     (8900, 450, 'pass', [(TOP, 8905, 9000)]),
 ]
@@ -59,26 +62,35 @@ def cut(ga, gb, allowed):
     return np.repeat(np.array(path[::-1]) * 4 + 2, 4)
 
 
-def blend(a, b, m):
+def blend(a, b, m, soft=(2, 7, 20, 46)):
     """b over a where m is 1: fine detail changes hard on the line, colour and light gently"""
     out = 0; pa, pb = a, b
-    for s, f in ((2, 2), (8, 7), (26, 20), (None, 46)):
+    for s, f in zip((2, 8, 26, None), soft):
         la, lb = (blur(a, (s, s, 0), mode='nearest'), blur(b, (s, s, 0), mode='nearest')) if s else (0, 0)
         k = blur(m, (f, f, 0), mode='nearest')
         out = out + (pa - la) * (1 - k) + (pb - lb) * k; pa, pb = la, lb
     return np.clip(out, 0, 255)
 
 
-def join(a, b, lap, windows=None, x0=0):
+def join(a, b, lap, windows=None, x0=0, crag=None):
     """b laid on the end of a, `lap` pixels of it over a"""
     ca, cb = a[:, -lap:], b[:, :lap]
     ok = np.zeros((len(a), lap), bool)
     for y, lo, hi in windows or [(TOP, x0 + 10, x0 + lap / 2 - 10)]:
         r = slice(max(0, int((y - TOP) * 2)), None); ok[r] = False
         ok[r, int((lo - x0) * 2):int((hi - x0) * 2)] = True
+    if crag:
+        rows = np.arange(int((crag[0][0] - TOP) * 2), int((crag[-1][0] - TOP) * 2))
+        line = np.interp(rows / 2 + TOP, *zip(*crag))
+        for r, x in zip(rows, line):
+            ok[r] = False; ok[r, int((x - x0) * 2) - 8:int((x - x0) * 2) + 9] = True
     p = cut(blur(ca, (3, 3, 0)), blur(cb, (3, 3, 0)), ok)[:len(a)]
     p = blur1(np.pad(p, (0, len(a) - len(p)), mode='edge').astype(float), 2)
-    mid = blend(ca, cb, (np.arange(lap)[None] > p[:, None]).astype(np.float32)[..., None])
+    m = (np.arange(lap)[None] > p[:, None]).astype(np.float32)[..., None]
+    mid = blend(ca, cb, m)
+    if crag: # (rock against sky: its outline is hard in light and colour too, or it hangs there in a haze)
+        y = np.arange(len(a)); w = np.clip(np.minimum(y - rows[0], rows[-1] - y) / 24, 0, 1)[:, None, None]
+        mid = mid * (1 - w) + blend(ca, cb, m, (1, 1.2, 1.6, 2)) * w
     # (and at the lap's two ends exactly the neighbours' own paint)
     x = np.arange(lap); e = np.clip(np.minimum(x, lap - 1 - x) / 40, 0, 1)[None, :, None]
     mid = mid * e + np.where(x[None, :, None] < lap / 2, ca, cb) * (1 - e)
@@ -101,14 +113,17 @@ def full(n, foot, k):
         a = join(s.transpose(1, 0, 2), a.transpose(1, 0, 2), 90, [(TOP, 2, 43)]).transpose(1, 0, 2)
     a = a[-(foot - TOP) * 2:]
     under = H - len(a)
-    return np.concatenate([a, a[-under:][::-1]], 0) if under > 0 else a
+    if under > 0: # (the high pass's road, joined on round its stones; its own foot turned over made patterns)
+        g = paint('pass')[-(under + 70):]
+        a = join(a.transpose(1, 0, 2), g.transpose(1, 0, 2), 70, [(TOP, 4, 31)]).transpose(1, 0, 2)
+    return a
 
 
 if __name__ == '__main__':
     SKY = sky(); strip = None
-    for k, (x, foot, n, win) in enumerate(SPOTS):
+    for k, (x, foot, n, win, *crag) in enumerate(SPOTS):
         b = full(n, foot, k)
-        strip = b if strip is None else join(strip, b, strip.shape[1] - (x - X0) * 2, win, x)
+        strip = b if strip is None else join(strip, b, strip.shape[1] - (x - X0) * 2, win, x, *crag)
     w = strip.shape[1] // TILES
     print('strip', strip.shape, 'tile width (world)', w / 2)
     im = Image.fromarray(strip.astype('uint8'))
