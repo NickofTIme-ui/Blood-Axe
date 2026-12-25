@@ -111,6 +111,8 @@ export function groupOf(key, type = 'image') {
 // (-laid, -vpad4, -fade-..., -soft, -broken, a catapult's arm). null: nobody's, never freed.
 const PROP_TEXTURE = new Map();
 for (const [theme, A] of Object.entries(LEVEL_ART)) for (const [k, p] of Object.entries(A.props ?? {})) PROP_TEXTURE.set(p.texture ?? `prop-${k}`, [...(PROP_TEXTURE.get(p.texture ?? `prop-${k}`) ?? []), `prop:${theme}/${k}`]);
+// (a strip cut into pictures of its own, `horse-gallop-0..5`: view/levelArt.js)
+for (const [theme, A] of Object.entries(LEVEL_ART)) for (const [k, s] of Object.entries(A.strips ?? {})) for (let i = 0; i < s.frames; i++) PROP_TEXTURE.set(`${k}-${i}`, [groupOf(`lvlsrc-${theme}-strip-${k}`)]);
 const PIECES = Object.fromEntries(Object.entries(BORROWED).map(([t, list]) => [t, [...list, ...(ANYWHERE[t] ?? [])]]));
 export function groupsOfTexture(key) {
   let m = /^enemy-([^-]+)-(.+)$/.exec(key);

@@ -181,6 +181,7 @@ function madeFrom(key) {
   if ((m = /^lvlsrc-(\w+)-(.+)$/.exec(key))) {
     const p = m[2].startsWith('prop-') && LEVEL_ART[m[1]].props[m[2].slice(5)];
     if (p) { const t = p.texture ?? m[2]; return p.pair ? [t, `${t}-broken`, `${t}-arm`] : [t]; }
+    if (m[2].startsWith('strip-')) return Array.from({ length: LEVEL_ART[m[1]].strips[m[2].slice(6)].frames }, (_, i) => `${m[2].slice(6)}-${i}`);
     const k = `lvl-${m[1]}-${m[2]}`;
     return m[2] === 'ground' ? [k, `${k}-laid`] : [k, `${k}-vpad4`, `${k}-fade-0.1-0.1-0-0`, `${k}-soft`];
   }

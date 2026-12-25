@@ -49,7 +49,7 @@ export function publish(scene, name, made, exists = () => true) {
 // every texture something on screen, or an animation, still holds
 function inUse(game) {
   const keys = new Set();
-  const look = (o) => { if (o?.texture?.key) keys.add(o.texture.key); for (const c of (Array.isArray(o?.list) ? o.list : [])) look(c); };
+  const look = (o) => { for (const t of [o?.texture, o?.displayTexture]) if (t?.key) keys.add(t.key); for (const c of (Array.isArray(o?.list) ? o.list : [])) look(c); };
   for (const s of game.scene?.scenes ?? []) for (const o of s.children?.list ?? []) look(o);
   for (const a of Object.values(game.anims?.anims?.entries ?? {})) for (const f of a.frames ?? []) keys.add(f.textureKey);
   return keys;
