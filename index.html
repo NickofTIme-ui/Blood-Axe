@@ -1,6 +1,16 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <!-- A test link (githack.com/<owner>/<repo>/<commit>/index.html): githack hands out this one
+       page, and everything else comes from jsDelivr, the same commit, which is many times
+       faster. The code then comes as the one-file bundle, not the 300 files of src/. -->
+  <script>
+    (function () {
+      var m = /(^|\.)githack\.com$/.test(location.hostname) && /^\/([^\/]+\/[^\/]+)\/([0-9a-f]{40})\//.exec(location.pathname);
+      window.FAST_HOST = !!m;
+      if (m) document.write('<base href="https://cdn.jsdelivr.net/gh/' + m[1] + '@' + m[2] + '/">');
+    })();
+  </script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Oathkeepers</title>
@@ -65,6 +75,8 @@
   </script>
 
   <!-- The game itself (ES modules) -->
-  <script type="module" src="src/main.js"></script>
+  <script>
+    document.write('<script type="module" src="src/main.js"><\/script>'.replace('src/main.js', window.FAST_HOST ? 'dist/game.js' : 'src/main.js'));
+  </script>
 </body>
 </html>
