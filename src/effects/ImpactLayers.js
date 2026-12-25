@@ -1,10 +1,11 @@
 // ImpactLayers.js — What a blow throws off, in layers, each on its own clock. View only.
 //
 //   1  the cut      one thin painted spark lying along the line of the cut, on the side of him
-//                   the blade came in by, gone in 2 to 3 ticks even while the two stand frozen,
-//                   and a few white-hot slivers thrown on the way of the blow. A heavy blow's
-//                   is longer and throws the guard's painted burst of embers after it. (It was a
-//                   big gold star over the wound that outlasted the freeze: Nick, round 2.)
+//                   the blade came in by, gone in 2 to 3 ticks even while the two stand frozen.
+//                   A heavy blow's is longer and throws the guard's painted burst of embers
+//                   and two or three short slivers after it. (Slivers on a light cut too
+//                   crossed the wound like matchsticks; before that it was a big gold star
+//                   over the wound that outlasted the freeze: Nick, round 2.)
 //   2  the puff     blood haze off flesh, stone dust off iron and big bodies: slow, soft, lazy
 //   3  the bits     lit chips off armour (or the floor under a heavy blow) that arc, bounce,
 //                   cool from orange to dark and lie where they land for a while
@@ -26,9 +27,10 @@ export function layersFor(e) {
   const st = e.defender?.stats ?? {};
   const iron = !!(st.machine || st.armorTint || (st.armor ?? 0) > 0 || (st.body?.h ?? 0) >= 124);
   const heavy = w > 0.6 || !!m.knockdown;
+  const big = !!m.knockdown || (m.hitstop ?? 0) >= 12 || !!e.crit || !!e.superCrit; // (earns the bigger spark)
   return {
-    sparks: Math.round(1 + 4 * w), puff: m.noBlood ? 0 : heavy ? 3 : 1, blood: !st.machine,
-    big: !!m.knockdown || (m.hitstop ?? 0) >= 12 || !!e.crit || !!e.superCrit, // (earns the bigger spark)
+    sparks: big ? Math.round(1 + 2 * w) : 0, puff: m.noBlood ? 0 : heavy ? 3 : 1, blood: !st.machine,
+    big,
     chips: iron ? Math.round(2 + 4 * w) : heavy ? 3 : 0, iron, heavy, w,
   };
 }
@@ -156,7 +158,7 @@ export class ImpactLayers {
       if (L.big) this.burst(at.x, at.y, boot ? (dir > 0 ? 0 : Math.PI) : angle, { size: boot ? 70 : 54, depth: depth - 0.1 });
     }
     // (strung out along the way they fly: all from one point they made a white star of their own)
-    for (let i = 0; i < L.sparks; i++) G.sparks(at.x + dir * rand(2, 26), at.y + rand(-12, 12), 1, { dir, speed: [620, 1150], spread: 0.9, up: 0.12, tint: mage ? ICE : HOT, scale: 0.75 + 0.5 * L.w, life: [36, 56] });
+    for (let i = 0; i < L.sparks; i++) G.sparks(at.x + dir * rand(2, 26), at.y + rand(-12, 12), 1, { dir, speed: [300, 560], spread: 0.9, up: 0.12, tint: mage ? ICE : HOT, scale: 0.6 + 0.4 * L.w, life: [36, 56] });
     for (let i = 0; i < L.puff; i++) {
       G.bit({
         tex: 'gfx-dust', frame: G.painted ? (Math.random() < 0.5 ? 'dust0' : 'dust1') : null, x: e.x + dir * rand(4, 16), y: y + rand(-8, 8),

@@ -268,8 +268,8 @@ export class MageFX {
 
   // The storm hammer's head landing: the storm crystal in it discharges into the man (a
   // forked bolt from the head to him), arcs hugging the head, and a ring of broken arcs
-  // jumping off the contact. Only the big ground smash flashes white, for two or three ticks
-  // (rush), then its painted lightning reads. Heavier blows shake the screen.
+  // jumping off the contact. The big ground smash starts its floor lightning at the frame where
+  // the middle has opened: the ones before it are a white ball. Heavier blows shake the screen.
   hammerCrack(e, big) {
     const a = e.attacker; const d = e.defender;
     const tip = this.staffTip(a);
@@ -278,13 +278,13 @@ export class MageFX {
     // ChatGPT's painted discharge (art/hammer-fx/): a blue-white star and shock ring with
     // violet arcs on him, and on the heavy blows the lightning bursting along the floor
     // (played from the frame its white star has burnt out: the arcs and the broken ring)
-    this.paint('hammercrackle', tip.x, tip.y, { h: big ? 84 : 62, depth: a.z + 2.6, fps: 30, from: Math.floor(rand(0, 4)), rot: rand(0, Math.PI * 2), alpha: 0.75 });
+    if (!big) this.paint('hammercrackle', tip.x, tip.y, { h: 62, depth: a.z + 2.6, fps: 30, from: Math.floor(rand(0, 4)), rot: rand(0, Math.PI * 2), alpha: 0.75 });
     // (a swing through a crowd: the first two men carry the show, the rest only crawl)
     const now = this.scene.world.frame;
     if (now !== this.crackAt) { this.crackAt = now; this.crackN = 0; }
     if (this.crackN++ < 2) {
-      this.paint('hammerzap', hit.x, hit.y, { h: big ? 135 : 88, depth: d.z + 2.6, from: 4, fps: 22, rot: rand(-0.5, 0.5), flip: Math.random() < 0.5, alpha: 0.9 });
-      if (big) this.paint('hammerslam', d.x, d.z + 4, { h: 105, oy: 1, depth: d.z + 1.3, from: 1, rush: [2, 30], alpha: 0.8, flip: Math.random() < 0.5 });
+      this.paint('hammerzap', hit.x, hit.y, { h: big ? 120 : 88, depth: d.z + 2.6, from: big ? 5 : 4, fps: 22, rot: rand(-0.5, 0.5), flip: Math.random() < 0.5, alpha: big ? 0.7 : 0.9 });
+      if (big) this.paint('hammerslam', d.x, d.z + 4, { h: 120, oy: 1, depth: d.z + 1.3, from: 3, alpha: 0.85, flip: Math.random() < 0.5 });
     }
     this.scene.fx?.shake(big ? 6 : 2.5, big ? 10 : 6);
   }
