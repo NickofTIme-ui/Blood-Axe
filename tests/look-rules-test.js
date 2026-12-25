@@ -5,6 +5,7 @@ import { flashAt } from '../src/view/HitFlash.js';
 import { layersFor, cutAngle, entryPoint, sparkAt, SPARK_TICKS } from '../src/effects/ImpactLayers.js';
 import { Afterimages } from '../src/effects/Afterimages.js';
 import { CHARACTERS } from '../src/data/characters.js';
+import { StripHeroView } from '../src/view/StripHeroView.js';
 import { tongues } from '../src/view/RoofFire.js';
 import { rowAt } from '../src/view/floorDepth.js';
 
@@ -53,6 +54,16 @@ for (const dir of [1, -1]) {
   ok((60 * dir - at.x) * dir >= 13 && 400 - at.y <= 96 * 0.7 + 0.01, `it sits off his middle, on the blade's side, below the face (${dir})`);
 }
 ok(!layersFor(cut('warrior', 'light1', 1)).big && layersFor(cut('warrior', 'light3', 1)).big && !layersFor(cut('rogue', 'light1', 1)).big, 'only the heavy blows earn the bigger spark');
+
+// Oryn's swing: the painted band in violet behind the men, fainter while a blow holds them
+{
+  const f = { x: 0, z: 400, h: 0, facing: 1, hitstop: 0, state: 'light1', stats: CHARACTERS.mage };
+  const sm = CHARACTERS.mage.moves.light1; const drawn = [];
+  const paint = (ok, hitstop) => StripHeroView.prototype.paintSwing.call({ band: ok ? { ok, draw: (k, path, o) => drawn.push(o) && true } : null }, { ...f, hitstop }, sm, sm.startup + 2);
+  ok(paint(true, 0) && paint(true, 9) && drawn.length === 2, 'his swing is the painted band');
+  ok(drawn.every((o) => o.depth < f.z && o.tint) && drawn[1].alpha <= drawn[0].alpha * 0.5, 'behind the men, and faint during the freeze');
+  ok(paint(false, 0) === false, 'without the painting the drawn crescent still shows');
+}
 
 // afterimages: copies of the picture itself, pooled, never more than a dozen
 {
