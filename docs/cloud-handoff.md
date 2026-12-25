@@ -3143,3 +3143,9 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 - Bars: `view/BossBar.js`, `FoeBar.js`, `StyleMeter.js`, `ironBars.js`, all cut from the painted hero bars.
 - Level 4's backdrop is one strip baked by `tools/bake-ascent-strip.py` from the painted scenes: change a scene, bake again.
 - Climbs: `view/ClimbRelief.js`. Paintings still wanted (the L5 gatehouse first): `docs/art-prompts-round2-levels.md`, `-fx.md`.
+
+## Level 5 gatehouse climb painted (25 Dec 2026, cloud)
+
+- The steps either side of the murder pit are one ChatGPT painting now: `assets/env/gates/climb_gatehouse.png`, cut and laid on the ledges by `tools/cut-gatehouse-climb.py <left> <right>` (raws in project files, `visuals-feel-round2/gatehouse/`). The pit and the planks are drawn by the game as before.
+- To paint another climb: put the outline and the style sheet on magenta in front of ChatGPT, ask for each side as its own enlarged picture (twice the sharpness), and no iron rings, which made the steps look like treasure chests.
+- Test links on githack now take everything but the page itself from GitHub's raw host, and run `dist/game.js`: run `npm run bundle` before committing, and use the full 40-character commit.
