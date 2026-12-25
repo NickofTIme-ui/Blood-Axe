@@ -29,6 +29,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('id'); p.add_argument('raw')
     p.add_argument('--count', type=int, default=8)
+    p.add_argument('--react', help='his old react strip, if not assets/enemies/strips/ID_react.png (the executioner)')
     p.add_argument('--stance', type=int, default=0, help='which new pose is his ready stance')
     p.add_argument('--near', type=int, default=5)
     p.add_argument('--grow', type=float, default=1.0, help='extra size on top of the stance match')
@@ -37,7 +38,7 @@ def main():
     p.add_argument('--drop', default='', help='poses painted in the air (flung, leaping) set down on the ground line: '
                    'the game lifts him itself, so drawn height would lift him twice')
     o = p.parse_args()
-    old = bfs.poses(os.path.join(STRIPS, f'{o.id}_react.png'), 6, 2)[0]
+    old = bfs.poses(o.react or os.path.join(STRIPS, f'{o.id}_react.png'), 6, 2)[0]
     new = bfs.poses(o.raw, o.count, o.near)
     k = old[1] / new[o.stance][1] * o.grow  # (foot-to-top of the two ready stances)
     gain = np.clip(bfs.tone([old]) / bfs.tone([new[o.stance]]), 0.8, 1.25)
