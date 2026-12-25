@@ -18,7 +18,7 @@ import { HERO_STRIPS, HERO_ANIMS } from '../data/heroStrips.js';
 import { ENEMIES } from '../data/enemies.js';
 import { CHARACTERS } from '../data/characters.js';
 import { HUD_SRC, buildHudArt } from '../view/hudArt.js';
-import { preloadGrounds, buildGrounds, buildSky, buildPillars, buildParallax } from '../view/envArt.js';
+import { preloadGrounds, buildGrounds, buildSky, buildPillars, buildParallax, makeSeamless } from '../view/envArt.js';
 import { PARALLAX_LAYERS } from '../data/parallax.js';
 import { preloadLevelArt, buildLevelArt, isLevelArtKey } from '../view/levelArt.js';
 import { preloadPropArt, buildPropArt, isPropArtKey } from '../view/propArt.js';
@@ -53,7 +53,7 @@ const ENEMY_HD = {
 };
 
 // Textures read only by Boot itself, to cut the game's sheets from (released once it has).
-const BOOT_ONLY_SOURCE = /^(props2src-|estrip-|hstrip-|lvlsrc-|sprsrc-|plxsrc-|plxcut-|groundsrc-|fxsrc-|hero-src-)|^(skysrc|pillarsrc)$/;
+const BOOT_ONLY_SOURCE = /^(props2src-|estrip-|hstrip-|lvlsrc-|sprsrc-|plxsrc-|plxcut-|groundsrc-|fxsrc-|hero-src-)|^(skysrc|pillarsrc|yard-backdrop-src)$/;
 
 const LOAD_SHARE = 0.75; // (how much of the loading bar is the download; the rest is cutting the sprites)
 
@@ -167,6 +167,7 @@ export class BootScene extends Phaser.Scene {
     for (const id of Object.keys(CHARACTERS)) this.load.image(`hero-src-${id}`, `assets/ui/hero-${id}-hd.png`);
     this.load.image('oathkeeper-art', 'assets/ui/oathkeeper.png'); // Rurik's blade, painted (the skill screen's lore page)
     preloadSkillTreeArt(this); // (the skill tree, painted: data/skillTreeArt.js)
+    this.load.image('yard-backdrop-src', 'assets/env/yard/backdrop.jpg'); // THE TRAINING YARD's own calm panorama (ChatGPT, 25 Dec)
     this.load.image('props-hd-src', 'assets/env/props-hd.png'); // the breakables, repainted
     this.load.image('props-src', 'assets/env/props.png'); // painted props & traps (view/propSheet.js)
     this.load.image('pickups-hd-src', 'assets/env/pickups-hd.png'); // the pickups, repainted (until then: cut from props.png)
@@ -275,6 +276,7 @@ export class BootScene extends Phaser.Scene {
       this.registry.set('pillars', buildPillars(this));
     }
     publish(this, 'parallax', buildParallax(this, PARALLAX_LAYERS));
+    if (this.textures.exists('yard-backdrop-src')) makeSeamless(this, 'yard-backdrop-src', 'yard-backdrop', 0.06); // (it tiles: ArenaScene.drawOwnBackdrop)
     publish(this, 'levelArt', buildLevelArt(this));
     publish(this, 'propArt', buildPropArt(this));
     this.buildHeroArt();

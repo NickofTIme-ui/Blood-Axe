@@ -32,5 +32,5 @@ assert.ok(Math.abs(bp(1).x-100)<1e-6&&Math.abs(mid.ix+mid.x/100)<1e-6,'head on t
 const ap=arcPath({px:0,py:0,r:80,tail:-90,head:0,facing:-1,T:60});
 assert.ok(ap(1).x<0&&Math.abs(ap(1).y)<1e-9,'mirrored when he faces left');
 // heavier swings than the old flicks: a longer wind-up on every combo cut and the cleave
-for(const [k,min] of [['light1',8],['light2',8],['light3',12],['heavy',22]])assert.ok(moves[k].startup>=min,`${k} wind-up ${moves[k].startup}`);
+for(const [k,min] of [['light1',8],['light2',8],['light3',12],['heavy',20]])assert.ok(moves[k].startup>=min,`${k} wind-up ${moves[k].startup}`);
 console.log('Rurik combo: preserved attack/chain timing and blade-locked trails, mirrored and rotated.');

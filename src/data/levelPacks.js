@@ -18,6 +18,7 @@
 //   theme:<theme>     a level's scenery (data/levelArt.js); piece:<theme>/<name> a layer of it
 //                     another level shows too; prop:<theme>/<name> a painted prop of it
 //   ground:<name>     one paving (view/envArt.js GROUNDS)
+//   backdrop:<name>   a stage's own painted panorama (its data's `backdrop`: the training yard)
 //   road              the backdrop of the stages with no theme of their own
 //
 // levelPack() walks a stage's data for the words that name these things, so a wave or a prop
@@ -102,6 +103,8 @@ export function groupOf(key, type = 'image') {
   }
   m = /^groundsrc-(.+)$/.exec(key);
   if (m) return `ground:${m[1]}`;
+  m = /^(yard)-backdrop(-src)?$/.exec(key);
+  if (m) return `backdrop:${m[1]}`;
   if (/^(skysrc|pillarsrc|plxsrc-.+)$/.test(key)) return 'road';
   return SHARED.test(key) ? 'shared' : 'menu';
 }
@@ -128,6 +131,7 @@ export function groupsOfTexture(key) {
   m = /^ground-(?!edge-)(.+)$/.exec(key);
   if (m) { const g = groupOf(`groundsrc-${m[1]}`); return [g]; }
   if (key === 'sky' || /^pillar-\d+$/.test(key) || (/^plx-/.test(key) && key !== 'plx-fog')) return ['road'];
+  if (/^yard-backdrop/.test(key)) return [groupOf(key)];
   if (key.startsWith('epilogue-')) return ['epilogue']; // (loaded by scenes/EpilogueScene.js itself, for the one time it shows)
   // (a prop: whole, broken, and the siege pieces' moving parts, view/SiegeAnim.js)
   return PROP_TEXTURE.get(key) ?? PROP_TEXTURE.get(key.replace(/(-broken)?(-(man\d+|arm|stone|base))?$/, '')) ?? null;
@@ -193,6 +197,7 @@ export function levelPack(stageId, { heroes = ['warrior'], oldSword = false, dev
     }
   }
   for (const w of words) if (GROUNDS[w] && w !== D.theme) add(`ground:${w}`);
+  if (D.backdrop) add(groupOf(D.backdrop.key));
   if (!D.theme) add('road', ...['cathedral', 'village', 'castle'].map((g) => `ground:${g}`));
   add(...(BORROWS[id] ?? []));
   // --- the king's scene after it

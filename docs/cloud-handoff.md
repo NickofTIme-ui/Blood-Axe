@@ -12,8 +12,9 @@ branch, or ChatGPT's work gets lost.
   flinch and lean away from an execution nearby (shaken / watchExecutions), hit lean overshoots; stalker and ghoul can be
   dyed (red-clothed kinds can't: their blood turns blue). ART: ChatGPT idle/taunt/hurt/knock-down strips listed in
   LIFE_DRAWN (data/enemyStrips.js), built by tools/build-enemy-strip.py (cell 0 = his old stance, new poses scaled to it).
-  Raws in /mnt/project-files/enemy-strategy/raw/. Left: ghoul taunt/hurt/knock, gladiator all four, gladiator + penitent
-  8-pose swings, gladiator recoil.
+  Raws in /mnt/project-files/enemy-strategy/raw/. All seven first foes done (LIFE_DRAWN); gladiator
+  recoil (RECOIL_DRAWN, centres = hip centre per cell); penitent + gladiator 8-pose swings (FULL_SWINGS; gladiator
+  atk1 needs --part 1150 1501, new poses --grow 0.8-0.9 to match). Next in the plan: phase 3 (newer foes).
 - 25 December 2026 (cloud, thread "Fix Rurik's swings and walk"). On main (Nick "push all"), not on itch. Nick: "Ruriks
   sword swing with his default starter sword is atrociously bad, the swing when he gets graveoath is better". The starter
   sword now swings the same ten poses with the same timing (sheet `rurik-ulric-swingV5`, one PHASES table for both swords
@@ -1655,6 +1656,13 @@ copy them into a cloud clone's `.git/objects`, then cherry-pick the commits list
 
 The local machine only collects art now (ChatGPT can't be reached from the cloud).
 Everything below is code work for the cloud session.
+
+## Rurik's Y smash and jump attack (25 Dec 2026, ON MAIN, Nick "push all done work", not on itch)
+Nick: Y "a big overhead downstroke and a boom on impact"; jump "a little knee bend and an over-the-top sword motion".
+- 9 new ChatGPT poses per sword, sheet `airV5`: crouch rise peak fall top over low smash wind. Paintings, guides, prompts: art/rurik-poses/v5-air/ and v5-air-steel/. Rebuild: `bash tools/rurik-poses/bake-air.sh` (cuts both sheets, writes data/rurikCombo.js, bakes the fire).
+- Y (`heavy`): wind-up, overhead, down, floor. Startup 22 -> 20, active 4 -> 6, recovery 28 unchanged. Boom (thud, rocks, dust, cracks) is effects/QuakeFX.js `smash`, 70 ms after the swing starts so it lands with the blade. The generic white quake sparks are skipped for Rurik.
+- Jump: `JUMP` in data/rurikCombo.js (knee bend on take-off and landing); `airAttack` goes overhead and over the top.
+- ChatGPT finds uploads by file name in its library: give every guide a unique name or it edits a picture from another chat.
 
 ## What changed locally since `bcbf732`
 
