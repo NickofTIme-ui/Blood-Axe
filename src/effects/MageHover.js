@@ -6,14 +6,15 @@
 //     boots and lantern are found in each frame and left still, so only cloth moves.
 //   - the float itself: a layered drift instead of one sine (a slow swell under a
 //     quicker bob), a little sway with it, and the floor shadow breathing with height.
-//   - magic: a slow-turning rune circle on the floor under him, a glow at his boots,
-//     motes rising through the updraft under his hem, and the lantern breathing light
-//     and shedding sparks.
+//   - magic: the painted rune circle on the floor under him, a glow at his boots,
+//     motes rising through the updraft under his hem, and the hammer's crystal breathing
+//     light and shedding sparks.
 //
 // All of it fades in while he hovers (idle / gliding) and out for everything else, so
 // attacks, spells and finishers look exactly as before. On the canvas renderer the cloth
 // shader is skipped; the rest still runs.
 
+import { FX } from '../view/stripImporter.js';
 import { DEPTH } from '../view/depths.js';
 
 const TAU = Math.PI * 2;
@@ -215,7 +216,7 @@ export class MageHover {
     this.speedK = 0;
     this.motes = [];
     this.sparks = [];
-    this.floor = scene.add.graphics().setDepth(DEPTH.shadows + 1).setBlendMode(Phaser.BlendModes.ADD);
+    this.glows = [];
     this.back = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
     this.front = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
   }
@@ -282,46 +283,30 @@ export class MageHover {
   draw(sprite, info) {
     const f = this.f;
     const k = this.k;
-    const fl = this.floor; const bk = this.back; const fr = this.front;
-    fl.clear(); bk.clear(); fr.clear();
+    const bk = this.back; const fr = this.front;
+    bk.clear(); fr.clear();
+    for (const g of this.glows) g?.setVisible(false);
     bk.setDepth(f.z - 0.3); fr.setDepth(f.z + 0.3);
     const alpha = sprite.alpha;
     const frozen = f.hitstop > 0;
     const t = this.t;
     const s = Math.abs(sprite.scaleX) * this.view.sheet.res; // world scale (depth)
 
-    // ---- the rune circle on the floor, turning slowly, brighter as he sinks
+    // ---- the rune circle on the floor, brighter as he sinks
     if (k > 0.02) {
       const gx = f.x; const gy = f.z;
       const near = 0.75 + 0.25 * Math.sin(t * f.stats.hover.driftRate + Math.PI);
       const a0 = k * alpha * (0.42 + 0.18 * near);
-      const R = 26 * s; const sq = 0.3;
-      fl.lineStyle(1.6, 0xff7a2a, 0.45 * a0).strokeEllipse(gx, gy, R * 2, R * 2 * sq);
-      fl.lineStyle(1, 0xffc070, 0.35 * a0).strokeEllipse(gx, gy, R * 1.55, R * 1.55 * sq);
-      fl.lineStyle(1, 0x8090ff, 0.22 * a0).strokeEllipse(gx, gy, R * 2.3, R * 2.3 * sq);
-      // runes: little ticks and dots spaced round the ring, turning
-      const rot = t * 0.012;
-      for (let i = 0; i < 12; i++) {
-        const an = rot + (i * TAU) / 12;
-        const c = Math.cos(an); const sn = Math.sin(an);
-        const r0 = R * 0.8; const r1 = R * 0.98;
-        const p0 = { x: gx + c * r0, y: gy + sn * r0 * sq };
-        const p1 = { x: gx + c * r1, y: gy + sn * r1 * sq };
-        if (i % 3 === 0) fl.fillStyle(0xffd890, 0.6 * a0).fillCircle(p1.x, p1.y, 1.3);
-        else fl.lineStyle(1.2, 0xffa050, 0.5 * a0).lineBetween(p0.x, p0.y, p1.x, p1.y);
+      // the painted circle of runes (assets/fx/mage-runes-floor-strip.png) lying under him; it
+      // breathes, and now and then a rune flares (it was rings, spokes and a star drawn in lines)
+      const P = FX.magerunes;
+      if (P) {
+        this.circle ??= this.scene.add.image(gx, gy, P.key, 'f0').setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.shadows + 1);
+        const flare = Math.sin(t * 0.021) + Math.sin(t * 0.13) > 1.9;
+        this.circle.setVisible(true).setFrame(flare ? 'f1' : 'f0').setPosition(gx, gy)
+          .setScale((92 * s) / P.fw * (0.97 + 0.03 * near)).setAlpha(Math.min(1, a0 * (flare ? 0.9 : 1.5)));
       }
-      // an inner star turning the other way
-      const rot2 = -t * 0.02;
-      fl.lineStyle(1, 0xffb060, 0.3 * a0);
-      for (let i = 0; i < 5; i++) {
-        const a1 = rot2 + (i * TAU) / 5; const a2 = rot2 + ((i + 2) * TAU) / 5;
-        const r = R * 0.74;
-        fl.lineBetween(gx + Math.cos(a1) * r, gy + Math.sin(a1) * r * sq, gx + Math.cos(a2) * r, gy + Math.sin(a2) * r * sq);
-      }
-      // the soft pool of light in the middle
-      fl.fillStyle(0xff6a20, 0.1 * a0).fillEllipse(gx, gy, R * 1.5, R * 1.5 * sq);
-      fl.fillStyle(0xffa050, 0.08 * a0).fillEllipse(gx, gy, R * 0.8, R * 0.8 * sq);
-    }
+    } else this.circle?.setVisible(false);
 
     if (!info) { this.tickParticles(frozen, alpha); return; }
 
@@ -329,16 +314,7 @@ export class MageHover {
     const feet = this.toWorld(sprite, info.feet.x, info.feet.y);
     if (k > 0.02) {
       const pulse = 0.8 + 0.2 * Math.sin(t * 0.09);
-      fr.fillStyle(0xff7a30, 0.12 * k * alpha * pulse).fillEllipse(feet.x, feet.y + 2, 26 * s, 9 * s);
-      fr.fillStyle(0xffc080, 0.1 * k * alpha * pulse).fillEllipse(feet.x, feet.y + 1, 12 * s, 4 * s);
-      // a faint column of light from the circle up to his hem
-      const gap = f.z - feet.y;
-      if (gap > 2) {
-        for (let i = 0; i < 4; i++) {
-          const yy = feet.y + (gap * i) / 4;
-          fl.fillStyle(0xff8a40, 0.04 * k * alpha).fillEllipse(f.x, yy, (22 - i * 2) * s, 5 * s);
-        }
-      }
+      this.glow(0, feet.x, feet.y + 2, 34 * s, 12 * s, 0x8a7aff, 0.3 * k * alpha * pulse, f.z + 0.3);
       if (!frozen && Math.random() < 0.3 * k) {
         const front = Math.random() < 0.5;
         this.motes.push({
@@ -356,15 +332,20 @@ export class MageHover {
       const flick = 0.85 + Math.sin(t * 0.21) * 0.08 + Math.sin(t * 0.63) * 0.05 + (Math.random() - 0.5) * 0.05;
       const a0 = k * alpha * flick;
       // the wide halo goes behind him (a rim of light, not a wash over his face)
-      bk.fillStyle(0xff4a10, 0.12 * a0).fillCircle(L.x, L.y, 18 * s);
-      bk.fillStyle(0xff7a20, 0.12 * a0).fillCircle(L.x, L.y, 11 * s);
-      fr.fillStyle(0xff8a30, 0.1 * a0).fillCircle(L.x, L.y, 7 * s);
-      fr.fillStyle(0xffd890, 0.14 * a0).fillCircle(L.x, L.y, 3.5 * s);
+      this.glow(1, L.x, L.y, 52 * s, 52 * s, 0x6a5aff, 0.3 * a0, f.z - 0.3);
+      this.glow(2, L.x, L.y, 16 * s, 16 * s, 0xb8c8ff, 0.28 * a0, f.z + 0.3);
       if (!frozen && Math.random() < 0.12 * k) {
         this.sparks.push({ x: L.x + (Math.random() - 0.5) * 8 * s, y: L.y - 4 * s, vx: (Math.random() - 0.5) * 0.5 - f.vx * 0.003, vy: -(0.4 + Math.random() * 0.7), life: 0, max: 30 + Math.random() * 30 });
       }
     }
     this.tickParticles(frozen, alpha);
+  }
+
+  // a soft pool of light (the shared soft puff), one image to each of the three places
+  glow(i, x, y, w, h, tint, alpha, depth) {
+    if (!this.scene.textures.exists('soft')) return;
+    const g = this.glows[i] ??= this.scene.add.image(0, 0, 'soft').setBlendMode(Phaser.BlendModes.ADD);
+    g.setVisible(true).setPosition(x, y).setDisplaySize(w, h).setTint(tint).setAlpha(alpha).setDepth(depth);
   }
 
   tickParticles(frozen, alpha) {
@@ -396,13 +377,15 @@ export class MageHover {
     this.speedK = 0;
     this.motes = [];
     this.sparks = [];
-    this.floor.clear();
+    for (const g of this.glows) g?.setVisible(false);
+    this.circle?.setVisible(false);
     this.back.clear();
     this.front.clear();
   }
 
   destroy() {
-    this.floor.destroy();
+    for (const g of this.glows) g?.destroy();
+    this.circle?.destroy();
     this.back.destroy();
     this.front.destroy();
   }

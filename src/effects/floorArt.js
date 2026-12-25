@@ -1,0 +1,45 @@
+// floorArt.js — Painted marks for blows that land on the floor: the split stone and the dust
+// driven out along it. They stand where flat drawn rings and zig-zag lines used to (Nick,
+// round 2: no flat code-drawn shapes). View only.
+
+import { DEPTH } from '../view/depths.js';
+
+const rand = (a, b) => a + Math.random() * (b - a);
+// (the village streets' painted cracks: black, no colour of their own, so they sit on any floor)
+export const CRACKS = ['fx-crack-0', 'fx-crack-1', 'fx-crack-2'];
+export const CRACK_FILES = [1, 4, 6].map((n) => `assets/env/village/floor_crack_${n}.png`);
+
+// The floor split open round (x, y), `w` across: three painted cracks crossing at the point,
+// tearing open at once, then fading as the dust settles into them.
+export function groundCrack(scene, x, y, w, { hold = 2400, fade = 1400 } = {}) {
+  const keys = CRACKS.filter((k) => scene.textures.exists(k));
+  if (!keys.length) return false;
+  keys.forEach((key, i) => {
+    const img = scene.add.image(x + rand(-4, 4), y + rand(-2, 2), key).setDepth(DEPTH.decals + 1 + i * 0.01)
+      .setFlip(i % 2 === 1, i === 2).setAngle([0, 9, -11][i] + rand(-4, 4));
+    const s = (w * [1, 0.92, 0.8][i]) / img.width;
+    img.setScale(s * 0.45, s * 0.4);
+    scene.tweens.add({ targets: img, scaleX: s, scaleY: s * 0.85, duration: 90, ease: 'Cubic.easeOut' });
+    scene.tweens.add({ targets: img, alpha: 0, delay: hold, duration: fade, onComplete: () => img.destroy() });
+  });
+  return true;
+}
+
+// Dust driven out flat along the floor from (x, y) to `r` away on every side: painted puffs,
+// low and quick at first, swelling and thinning as they slow.
+export function dustRing(scene, x, y, r, { tint = 0xb8a890, n = 10, ms = 420, alpha = 0.6, depth = y + 0.5 } = {}) {
+  const atlas = scene.guardFX?.painted;
+  if (!atlas) return false;
+  for (let i = 0; i < n; i++) {
+    const a = ((i + rand(-0.3, 0.3)) / n) * Math.PI * 2;
+    const c = Math.cos(a); const s = Math.sin(a) * 0.27;
+    const w = Math.max(16, r * rand(0.34, 0.5));
+    const img = scene.add.image(x + c * r * 0.2, y + s * r * 0.2, 'guard-fx-atlas', i % 2 ? 'dust0' : 'dust1')
+      .setOrigin(0.5, 0.75).setTint(tint).setAlpha(alpha).setFlipX(c < 0).setDepth(depth + s * r * 0.02);
+    const k = w / img.width;
+    img.setScale(k * 0.4, k * 0.3);
+    scene.tweens.add({ targets: img, x: x + c * r, y: y + s * r, scaleX: k * 1.3, scaleY: k * 1.1, duration: ms * rand(0.8, 1.1), ease: 'Cubic.easeOut' });
+    scene.tweens.add({ targets: img, alpha: 0, delay: ms * 0.25, duration: ms, ease: 'Quad.easeIn', onComplete: () => img.destroy() });
+  }
+  return true;
+}

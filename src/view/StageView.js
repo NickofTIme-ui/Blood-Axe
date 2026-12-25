@@ -5,6 +5,7 @@
 // Props and pickups are painted here as small canvas textures (pixel art at 2x), so the
 // stage works with no extra image files.
 
+import { dustRing } from '../effects/floorArt.js';
 import { texPiece } from './texPiece.js';
 import { wobble } from './placeNoise.js';
 import { says } from '../core/device.js';
@@ -1194,8 +1195,7 @@ export class StageView {
     sc.gore.spark(pr.x, pr.z, pr.h * 0.5, WAGON_SPARK, 26);
     this.ironBits(pr, 14, dir, pr.x, pr.h * 0.5); this.ironBits(pr, 8, -dir, pr.x, pr.h * 0.4);
     // a ring of dust off the road
-    const ring = sc.add.ellipse(pr.x, pr.z, 60, 16).setStrokeStyle(4, 0xb8a890, 0.7).setDepth(DEPTH.shadows + 0.1);
-    sc.tweens.add({ targets: ring, scaleX: 6, scaleY: 5, alpha: 0, duration: 420, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    dustRing(sc, pr.x, pr.z, 170, { n: 14, ms: 480 });
     const n = this.stage.story?.npcs?.find((q) => q.pose === 'convoy' && q.tag === pr.tag);
     if (n) { n.helpText = 'OUT! ALL OF YOU, RUN!'; n.helpAge = 120; }
   }
@@ -1247,8 +1247,7 @@ export class StageView {
       // burst on an enemy: splinters both ways, a ring of dust, a hard flash
       this.chips(pr, 30, -dir);
       this.scene.gore.spark(pr.x, pr.z - pr.h / 2, 26, 0xffd9a0, 22);
-      const ring = this.scene.add.ellipse(pr.x, pr.z, 30, 10).setStrokeStyle(3, 0xe8d8c0, 0.8).setDepth(DEPTH.shadows + 0.1);
-      this.scene.tweens.add({ targets: ring, scaleX: 6, scaleY: 6, alpha: 0, duration: 260, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+      dustRing(this.scene, pr.x, pr.z, 95, { ms: 340 });
     }
     // what's left of it stays where it stood: the smashed barrel, the shards, the chest
     // thrown open (painted states from the prop sheet) — not just a vanished object
@@ -2642,8 +2641,7 @@ export class StageView {
       for (let i = 0; i < 22; i++) {
         this.scene.gore.spawn({ x: s.x + rand(-30, 30), z: s.z + rand(-8, 8), h: y + 4, vx: rand(-220, 220), vz: rand(-40, 40), vh: rand(120, 360), tint: i % 3 ? 0x4a4650 : 0x8a8070, texture: 'px', scale: rand(0.8, 2), decal: false, life: rand(30, 70) });
       }
-      const ring = this.scene.add.ellipse(s.x, s.z - y, 30, 10).setStrokeStyle(3, 0xd8c8b0, 0.8).setDepth(DEPTH.shadows + 0.1);
-      this.scene.tweens.add({ targets: ring, scaleX: 5, scaleY: 5, alpha: 0, duration: 300, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+      dustRing(this.scene, s.x, s.z - y, 80, { ms: 360 });
     });
     ev.on('collapseStart', ({ chained }) => {
       playSfx(this.scene, 'kick', { volume: 1, pitch: -2200, minGapMs: 0 });

@@ -12,6 +12,7 @@ import { DEPTH, depthScale, HERO_VISUAL_SCALE } from '../view/depths.js';
 import { tetherPose, TETHER_HANDS } from '../data/vexaArt.js';
 import { SETTINGS } from '../config/settings.js';
 import { softTex } from './Gore.js';
+import { dustRing } from './floorArt.js';
 import { playSfx, fleshBite, DK, REC } from '../core/Sfx.js';
 import { FX } from '../view/stripImporter.js';
 
@@ -91,9 +92,8 @@ export class RogueFX {
     ev.on('hit', (e) => {
       if (isRogue(e.attacker) && e.kind === 'melee') {
         this.sound(fleshBite() ? 'hitFlesh' : 'hit', e.attacker);
-        this.steelFlash(e.x, e.z - e.h, e.dir, e.z);
-      }
-      if (isRogue(e.attacker) && e.move.fx === 'shuriken') { this.sound('starHit', e.attacker); scene.gore.spark(e.x, e.z, e.h, 0xe8eef8, 5); }
+      } // (the light of the cut: effects/ImpactLayers.js)
+      if (isRogue(e.attacker) && e.move.fx === 'shuriken') this.sound('starHit', e.attacker);
     });
     ev.on('block', (e) => { if (isRogue(e.defender)) { this.sound('block', e.defender); scene.gore.spark(e.x, e.z, e.h, 0xfff2c0, 10); } });
     ev.on('shadowWindow', ({ fighter }) => {
@@ -147,8 +147,7 @@ export class RogueFX {
     ev.on('nightCut', ({ fighter: f, victim: v }) => {
       this.sound('nightCut', f);
       this.afterimages(f, 2, CRIMSON);
-      this.steelFlash(v.x, v.z - v.h - v.stats.body.h * 0.55, f.facing, v.z);
-      scene.gore.spark(v.x, v.z, v.h + v.stats.body.h * 0.55, 0xe8eef8, 8);
+      this.steelFlash(v.x, v.z - v.h - v.stats.body.h * 0.55, f.facing, v.z, 1.6);
     });
     ev.on('nightLifts', ({ fighter: f, cut }) => { this.dark(f, false); if (cut) scene.callout('NIGHT FALLS', '#b8a8ff', 22); });
     ev.on('markSpread', ({ from, to }) => {
@@ -157,7 +156,7 @@ export class RogueFX {
     ev.on('skullStep', ({ fighter: f, victim: v }) => { this.sound('skullStep', f); scene.gore.spark(v.x, v.z, v.h + v.stats.body.h, 0xd8d0c0, 5); });
     // the Bloodtether (combat/Bloodtether.js)
     ev.on('tetherThrow', ({ fighter: f }) => this.sound('tetherThrow', f));
-    ev.on('tetherHook', ({ fighter: f, x, z, h }) => { this.sound('tetherHook', f); scene.gore.spark(x, z, h, 0xe8eef8, 6); scene.fx.shake(2, 5); });
+    ev.on('tetherHook', ({ fighter: f, x, z, h }) => { this.sound('tetherHook', f); scene.impactLayers?.line(x, z - h, f.facing > 0 ? 0 : Math.PI, { len: 56, tint: 0xe8eef8, depth: z + 2 }); scene.fx.shake(2, 5); });
     ev.on('tetherMiss', ({ fighter: f }) => this.sound('tetherMiss', f));
     ev.on('tetherPull', ({ fighter: f, kind }) => {
       this.sound(kind === 'yank' ? 'tetherYank' : 'tetherReel', f);
@@ -204,27 +203,18 @@ export class RogueFX {
     for (const [key, o] of ROGUE_SOUNDS[name] ?? []) playSfx(this.scene, key, { spread: 120, minGapMs: 35, ...o, volume: (o.volume ?? 1) * loud });
   }
 
-  // a short, hot streak of steel along the cut
-  steelFlash(x, y, dir, z) {
-    const g = this.scene.add.graphics().setDepth(z + 1).setBlendMode(ADD()).setPosition(x, y).setRotation(rand(-0.6, 0.6));
-    g.fillStyle(0xffffff, 0.95).fillRect(-14, -0.7, 28, 1.4);
-    g.fillStyle(CRIMSON, 0.45).fillRect(-18, -2, 36, 4);
-    g.scaleX = 0.3;
-    this.scene.tweens.add({ targets: g, scaleX: 1, alpha: 0, duration: 120, onComplete: () => g.destroy() });
+  // a short, hot streak of steel along the cut (the painted one: effects/ImpactLayers.js)
+  steelFlash(x, y, dir, z, k = 1) {
+    const L = this.scene.impactLayers;
+    const a = (dir < 0 ? Math.PI : 0) + rand(-0.8, 0.8);
+    L?.line(x, y, a, { len: 62 * k, tint: CRIMSON, ticks: 7, depth: z + 1 });
+    L?.line(x, y, a, { len: 52 * k, thick: 0.6, tint: 0xffe8f0, ticks: 5, depth: z + 1.1 });
   }
 
-  // violet afterimages left behind her (dodges, lunges, launches): soft silhouettes
-  // that fade where she was
+  // violet afterimages left behind her (dodges, lunges, launches): copies of the very pose
+  // she is in, fading where she was (effects/Afterimages.js)
   afterimages(f, n, color = VIOLET) {
-    for (let i = 0; i < n; i++) {
-      this.scene.time.delayedCall(i * 30, () => {
-        const v = this.scene.views.get(f.id);
-        const h = f.stats.body.h;
-        const ghost = this.scene.add.ellipse(f.x - f.facing * i * 6, f.z - f.h - h * 0.5, f.stats.body.w * 0.9, h, color, 0.28).setDepth(f.z - 0.2).setBlendMode(ADD());
-        this.scene.tweens.add({ targets: ghost, alpha: 0, scaleX: 0.6, duration: 200, onComplete: () => ghost.destroy() });
-        v?.ghost?.(color);
-      });
-    }
+    this.scene.afterimages?.trail(this.scene.views.get(f.id), n, { color: color === VIOLET ? 0xb888ff : 0xff7088 });
   }
 
   // EXPOSED: a small violet-red glint over him while it lasts
@@ -294,8 +284,7 @@ export class RogueFX {
       s.tweens.addCounter({ from: 0, to: 1, duration: 300, onUpdate: (tw) => f.active && f.setTint(Phaser.Display.Color.GetColor(255, Math.round(200 - 150 * tw.getValue()), Math.round(80 - 70 * tw.getValue()))) });
     }
     // the shock ring, and the dust it drives out low along the floor
-    const ring = s.add.ellipse(x, z, 20, 8).setStrokeStyle(3, 0xffd8a8, 0.8).setDepth(z + 0.5).setBlendMode(ADD());
-    s.tweens.add({ targets: ring, scaleX: r / 9, scaleY: r / 14, alpha: 0, duration: 300, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    dustRing(s, x, z, r, { tint: 0xffd8b0, n: 14, ms: 320, alpha: 0.75 });
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2 + rand(-0.2, 0.2);
       const dd = puff(x, z - 4, z + 1, 0x6a5a48, 0.5, 0.5, false);
@@ -481,10 +470,8 @@ export class RogueFX {
 
   // a thrown star's path, drawn as a quick steel streak
   streak(a, b, z) {
-    const g = this.scene.add.graphics().setDepth(z + 1).setBlendMode(ADD());
-    g.lineStyle(1.4, 0xe8eef8, 0.9).lineBetween(a.x, a.y, b.x, b.y);
-    this.scene.tweens.add({ targets: g, alpha: 0, duration: 180, onComplete: () => g.destroy() });
-    this.scene.gore.spark(b.x, z, z - b.y, 0xe8eef8, 3);
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    this.scene.impactLayers?.line((a.x + b.x) / 2, (a.y + b.y) / 2, Math.atan2(b.y - a.y, b.x - a.x), { len, thick: Math.min(1, 40 / len), tint: 0xe8eef8, ticks: 8, depth: z + 1 });
   }
 
   destroy() {

@@ -345,9 +345,11 @@ export class SiegeAnim {
   // soft clouds of dust (or smoke) billowing out and fading
   puffs(x, y, z, n, size, color = 0x7a6a58) {
     for (let i = 0; i < n; i++) {
-      const p = this.scene.add.circle(x + rand(-40, 40) * size, y + rand(-20, 10) * size, rand(16, 26) * size, color, 0.42).setDepth(z + 0.5);
+      const p = this.scene.add.image(x + rand(-40, 40) * size, y + rand(-20, 10) * size, 'soft').setTint(color).setAlpha(0.6).setDepth(z + 0.5);
+      const s0 = (rand(16, 26) * size * 2.6) / p.width; // (soft-edged: most of a puff is its faint rim)
+      p.setScale(s0);
       this.scene.tweens.add({
-        targets: p, scale: rand(2.2, 3.4), alpha: 0, x: p.x + rand(-60, 60) * size, y: p.y - rand(20, 70) * size,
+        targets: p, scale: s0 * rand(2.2, 3.4), alpha: 0, x: p.x + rand(-60, 60) * size, y: p.y - rand(20, 70) * size,
         duration: rand(700, 1200), ease: 'Cubic.easeOut', onComplete: () => p.destroy(),
       });
     }

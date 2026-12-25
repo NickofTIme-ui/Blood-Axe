@@ -21,6 +21,7 @@ import { playSfx } from '../core/Sfx.js';
 import { kingsfireOf } from '../combat/Skills.js';
 import { SETTINGS } from '../config/settings.js';
 import { FX } from '../view/stripImporter.js';
+import { dustRing } from './floorArt.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -32,10 +33,9 @@ export class WrathFX {
     this.scene = scene;
     softTex(scene);
     this.parts = [];   // flames, embers, smoke: { img, x, z, h, vx, vz, vh, grav, life, max, s0, s1, a0, fade }
-    this.rings = [];   // the wrath's ring and the blasts' shock rings, redrawn each frame
+    this.rings = [];   // the wrath's ring of painted flames racing out: { x, z, r0, r1, t, n, imgs }
     this.glows = [];   // floor left glowing where a pillar stood
     this.gather = null;
-    this.ringG = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.shadows + 2);
     // (just under the fighters: the world darkens, the men and the fire don't)
     this.dim = scene.add.rectangle(0, 0, 6000, 4000, 0x0a0204, 1).setDepth(SETTINGS.world.floorTop - 1).setAlpha(0).setVisible(false);
     this.burned = { n: 0, at: 0 };
@@ -76,7 +76,7 @@ export class WrathFX {
     });
 
     ev.on('wrathNova', ({ x, z, radius }) => {
-      this.rings.push({ x, z, r0: 20, r1: radius * 1.25, t: 0, n: 18, w: 26, fire: true });
+      this.rings.push({ x, z, r0: 20, r1: radius * 1.25, t: 0, n: 18, imgs: this.fireRing() });
       for (let k = 0; k < 40; k++) {
         const a = rand(0, Math.PI * 2);
         const sp = rand(260, 520);
@@ -234,7 +234,7 @@ export class WrathFX {
       const img = this.sprite(color).setPosition(x, y).setScale(size * 0.4 * k).setDepth(z + 0.5).setAlpha(a);
       s.tweens.add({ targets: img, scale: size * 1.15 * k, y: y - 26 * k, alpha: 0, duration: 380 + size * 80, ease: 'Cubic.easeOut', onComplete: () => img.destroy() });
     }
-    this.rings.push({ x, z, r0: 10, r1: 120 * k, t: 0, n: 14, w: 10, fire: false });
+    dustRing(this.scene, x, z, 120 * k, { tint: 0xd8b890, n: 12, ms: 300 });
     for (let i = 0; i < 14; i++) {
       const a = rand(0, Math.PI * 2);
       const sp = rand(140, 420) * k;
@@ -293,29 +293,34 @@ export class WrathFX {
     });
 
     // rings racing out along the floor
-    const g = this.ringG.clear();
     this.rings = this.rings.filter((r) => {
       r.t++;
       const u = r.t / r.n;
-      if (u >= 1) return false;
+      if (u >= 1) { for (const im of r.imgs) im.destroy(); return false; }
       const e = 1 - (1 - u) ** 2;
       const rad = r.r0 + (r.r1 - r.r0) * e;
       const a = 1 - u;
-      if (r.fire) {
-        g.lineStyle(r.w * (1 - u * 0.5), 0xff5a10, 0.7 * a).strokeEllipse(r.x, r.z, rad * 2, rad * 0.62);
-        g.lineStyle(r.w * 0.45, 0xffc040, 0.9 * a).strokeEllipse(r.x, r.z, rad * 2, rad * 0.62);
-        g.lineStyle(3, 0xfff0c0, a).strokeEllipse(r.x, r.z, rad * 2, rad * 0.62);
-        if (r.t % 2 === 0) {
-          for (let k = 0; k < 6; k++) {
-            const ang = rand(0, Math.PI * 2);
-            this.flame(r.x + Math.cos(ang) * rad, r.z + Math.sin(ang) * rad * 0.31, 4, 0, 0, rand(80, 220), rand(0.5, 0.9), 16);
-          }
+      r.imgs.forEach((im, i) => {
+        const ang = (i / r.imgs.length) * Math.PI * 2;
+        const w = (rad * 2 * Math.PI / r.imgs.length) * 1.15; // (side by side all the way round)
+        im.setPosition(r.x + Math.cos(ang) * rad, r.z + Math.sin(ang) * rad * 0.31 + 6).setDepth(r.z + Math.sin(ang) * rad * 0.31)
+          .setDisplaySize(Math.max(40, w), Math.max(34, Math.min(90, w * 0.9)) * (0.6 + 0.4 * a)).setAlpha(Math.min(1, a * 1.6));
+      });
+      if (r.t % 2 === 0) {
+        for (let k = 0; k < 6; k++) {
+          const ang = rand(0, Math.PI * 2);
+          this.flame(r.x + Math.cos(ang) * rad, r.z + Math.sin(ang) * rad * 0.31, 4, 0, 0, rand(80, 220), rand(0.5, 0.9), 16);
         }
-      } else {
-        g.lineStyle(r.w * a, 0xffd8a0, 0.6 * a).strokeEllipse(r.x, r.z, rad * 2, rad * 0.5);
       }
       return true;
     });
+  }
+
+  // the painted burst of fire (props2 fx_hits), sixteen of them to stand in a ring
+  fireRing() {
+    if (!this.scene.textures.exists('fx-fireburst')) return [];
+    return Array.from({ length: 16 }, (_, i) => this.scene.add.image(0, 0, 'fx-fireburst').setOrigin(0.5, 1).setFlipX(i % 2 === 1)
+      .setBlendMode(Phaser.BlendModes.ADD).setAlpha(0));
   }
 
   endGather() {
@@ -328,8 +333,8 @@ export class WrathFX {
     this.endGather();
     for (const p of this.parts) p.img.destroy();
     this.parts = [];
+    for (const r of this.rings) for (const im of r.imgs) im.destroy();
     this.rings = [];
-    this.ringG.clear();
     this.dim.setVisible(false).setAlpha(0);
   }
 }

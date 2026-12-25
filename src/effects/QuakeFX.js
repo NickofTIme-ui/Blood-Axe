@@ -6,6 +6,7 @@
 import {SPRITES} from '../view/levelArt.js';
 import { DEPTH } from '../view/depths.js';
 import { softTex } from './Gore.js';
+import { groundCrack } from './floorArt.js';
 import { playSfx } from '../core/Sfx.js';
 import { SETTINGS } from '../config/settings.js';
 
@@ -71,23 +72,14 @@ export class QuakeFX {
     }
   }
 
-  // the split in the floor where the glaive went in: a jagged dark line across the lane
-  // at the impact, fading out over a few seconds
+  // the split in the floor where the glaive went in: the painted crater where its level's art
+  // is in, else the streets' painted cracks, fading out over a few seconds
   crack(x, z) {
     if(this.scene.textures.exists('lvl-ascent-crater')){
       const im=this.scene.add.image(x,z,'lvl-ascent-crater').setDisplaySize(180,74).setDepth(DEPTH.decals+1);
       this.scene.tweens.add({targets:im,alpha:0,delay:8000,duration:1600,onComplete:()=>im.destroy()});return;
     }
-    const g = this.scene.add.graphics().setDepth(DEPTH.decals + 1);
-    const lines = [[0x1a120c, 5], [0x3a2a1c, 2]];
-    for (const [color, w] of lines) {
-      g.lineStyle(w, color, 0.9);
-      g.beginPath();
-      g.moveTo(x + rand(-6, 6), z - 26);
-      for (let y = z - 18; y <= z + 26; y += 8) g.lineTo(x + rand(-12, 12), y);
-      g.strokePath();
-    }
-    this.scene.tweens.add({ targets: g, alpha: 0, delay: 2200, duration: 1200, onComplete: () => g.destroy() });
+    groundCrack(this.scene, x, z, 210, { hold: 2200, fade: 1200 });
   }
 
   // Each frame: the live waves throw up stone and dust along their front, all the way

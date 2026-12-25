@@ -15,6 +15,7 @@
 // one place to swap them.
 
 import { lightFlash } from './lightFlash.js';
+import { dustRing } from './floorArt.js';
 import { DEPTH } from '../view/depths.js';
 import { playSfx, DK, REC } from '../core/Sfx.js';
 import { FX } from '../view/stripImporter.js';
@@ -23,6 +24,7 @@ import { MAGE_FINISHERS } from '../combat/Mage.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const ADD = () => Phaser.BlendModes.ADD;
+const FLASH_MAX = 150; // px: the biggest a zap burst gets (additive: bigger is only whiter)
 
 // Each sound event of his kit -> [sample, options] layers (core/Sfx.js keys).
 // (2026-11-24: recorded spell, stone and fire takes layered in: REC.mageSpell / mageStone /
@@ -117,8 +119,7 @@ export class MageFX {
     ev.on('cometGo', (e) => this.comet(e));
     ev.on('cometHit', ({ fighter, target }) => {
       const c = { x: target.x, y: target.z - target.h - target.stats.body.h * 0.6 };
-      this.flashAt(c, 0xd8e4ff, 20);
-      this.scene.gore.spark(target.x, target.z, target.h + target.stats.body.h * 0.6, 0x9ab8ff, 14);
+      this.crawl(target, 1.4);
       this.bolt({ x: c.x - fighter.facing * 30, y: c.y - 30 }, { x: c.x + fighter.facing * 20, y: c.y + 30 }, target.z, false, 0.7);
       this.sound('boltImpact', fighter);
     });
@@ -191,7 +192,7 @@ export class MageFX {
     ev.on('finisherBeat', (b) => this.finisher(b));
 
     // STATIC (combat/Mage.js): crackling on the men his staff has marked; set off by a bolt
-    ev.on('staticMark', ({ target, n }) => this.scene.gore.spark(target.x, target.z, target.h + target.stats.body.h * 0.6, 0x9ab8ff, 3 + n * 2));
+    ev.on('staticMark', ({ target, n }) => this.crawl(target, 0.6 + n * 0.2));
     ev.on('staticBurst', ({ by, target, n }) => this.staticBurst(by, target, n));
     // THE OVERCHARGE BURST (Y held, combat/Storm.js burst): held up crackling, then he blows apart
     ev.on('overchargeHold', ({ burst, target }) => this.overchargeHold(burst, target));
@@ -214,36 +215,77 @@ export class MageFX {
   // A staff blow's crackle on the man it lands on.
   staffShock(e, power = 1) {
     const d = e.defender;
-    const g = this.scene.gore;
-    // the storm crystal's colours: ice-blue and violet (2026-12-20, was the lantern's amber)
-    g.spark(e.x, e.z, e.h, 0xb070ff, Math.round(5 * power));
-    g.spark(e.x, e.z, e.h, 0x9ad8ff, Math.round(7 * power));
+    // the storm crystal's colours: ice-blue and violet (2026-12-20, was the lantern's amber).
+    // Arcs crawling round his outline, his face and the wound left open in the middle: it used
+    // to be two stars and a soft flash stacked over both men, a white ball (Nick, round 2)
+    this.crawl(d, power);
     const top = d.z - d.h - d.stats.body.h;
-    for (let i = 0; i < Math.round(2 * power); i++) {
-      const y0 = top + rand(10, d.stats.body.h * 0.8);
-      const x0 = d.x + rand(-d.stats.body.w * 0.5, d.stats.body.w * 0.5);
-      this.bolt({ x: x0, y: y0 }, { x: x0 + rand(-26, 26), y: y0 + rand(-22, 22) }, d.z, false, 0.3, 'hammerbolts');
+    for (let i = 0; i < Math.round(1.4 * power); i++) {
+      const side = i % 2 ? 1 : -1; // (down his flanks, not across his chest)
+      const y0 = top + rand(10, d.stats.body.h * 0.6);
+      const x0 = d.x + side * d.stats.body.w * rand(0.4, 0.6);
+      this.bolt({ x: x0, y: y0 }, { x: x0 + side * rand(0, 14), y: y0 + rand(24, 40) }, d.z, false, 0.45, 'hammerbolts');
     }
-    if (!FX.hammerzap) this.paint('magezap', e.x, e.z - e.h, { h: 70 * power, depth: e.z + 2.5, fps: 34, from: 1, rot: rand(0, Math.PI * 2) });
-    const fl = this.scene.add.image(e.x, e.z - e.h, 'soft').setTint(0x9ab8ff).setBlendMode(ADD()).setScale(0.4 * power).setDepth(e.z + 2);
-    this.scene.tweens.add({ targets: fl, scale: 0.9 * power, alpha: 0, duration: 130, onComplete: () => fl.destroy() });
+    if (!FX.hammerzap) this.paint('magezap', e.x, e.z - e.h, { h: 60 * power, depth: e.z + 2.5, fps: 30, from: 4, rot: rand(0, Math.PI * 2) });
+  }
+
+  // Lightning crawling over a man for a few ticks: the hammer's painted arcs, whose middle is
+  // left dark, stretched to his height and swapped every other tick. One set to a man however
+  // many blows land on him, so they never pile up into white.
+  crawl(d, power = 1) {
+    const P = FX.hammercrackle;
+    if (!P) return;
+    this.crawls ??= new Map();
+    const life = Math.round(9 + 5 * power);
+    const on = this.crawls.get(d);
+    if (on) { on.left = Math.max(on.left, life); on.power = Math.max(on.power, power); return; }
+    const c = { left: life, power, img: this.scene.add.image(d.x, d.z, P.key, 'f0').setBlendMode(ADD()) };
+    this.crawls.set(d, c);
+    this.dressCrawl(d, c);
+  }
+
+  dressCrawl(d, c) {
+    const P = FX.hammercrackle; const B = d.stats.body;
+    if (c.left % 2 === 0 || !c.dressed) {
+      c.dressed = true;
+      c.img.setFrame(`f${Math.floor(Math.random() * P.count)}`).setFlip(Math.random() < 0.5, Math.random() < 0.5);
+      c.k = rand(0.92, 1.08);
+    }
+    const h = B.h * (1.02 + 0.1 * c.power) * c.k; const w = Math.max(B.w * 1.9, B.h * 0.72) * c.k;
+    c.img.setPosition(d.x, d.z - d.h - B.h * 0.52).setDepth(d.z + 1.4).setDisplaySize(w * P.fw / P.fh, h)
+      .setAlpha(Math.min(0.85, c.left / 7) * rand(0.75, 1));
+  }
+
+  tickCrawls() {
+    if (!this.crawls?.size) return;
+    const now = this.scene.world.frame;
+    if (now === this.crawlTick) return;
+    this.crawlTick = now;
+    for (const [d, c] of this.crawls) {
+      if (--c.left <= 0 || d.removeMe) { c.img.destroy(); this.crawls.delete(d); } else this.dressCrawl(d, c);
+    }
   }
 
   // The storm hammer's head landing: the storm crystal in it discharges into the man (a
-  // forked bolt from the head to him), a white crack of light at the contact and a ring
-  // of sparks thrown off the iron. Heavier blows shake the screen.
+  // forked bolt from the head to him), arcs hugging the head, and a ring of broken arcs
+  // jumping off the contact. Only the big ground smash flashes white, for two or three ticks
+  // (rush), then its painted lightning reads. Heavier blows shake the screen.
   hammerCrack(e, big) {
     const a = e.attacker; const d = e.defender;
     const tip = this.staffTip(a);
     const hit = { x: e.x, y: e.z - e.h };
-    this.bolt(tip, hit, d.z, big, big ? 0.6 : 0.4, 'hammerbolts');
-    if (big) this.bolt({ x: tip.x, y: tip.y - 6 }, { x: hit.x + rand(-18, 18), y: hit.y + rand(-14, 14) }, d.z, false, 0.35, 'hammerbolts');
+    this.bolt(tip, hit, d.z, false, big ? 0.6 : 0.4, 'hammerbolts');
     // ChatGPT's painted discharge (art/hammer-fx/): a blue-white star and shock ring with
     // violet arcs on him, and on the heavy blows the lightning bursting along the floor
-    this.paint('hammerzap', hit.x, hit.y, { h: big ? 170 : 115, depth: d.z + 2.6, rot: rand(-0.5, 0.5), flip: Math.random() < 0.5 });
-    if (big) this.paint('hammerslam', d.x, d.z + 4, { h: 130, oy: 1, depth: d.z + 1.3, flip: Math.random() < 0.5 });
-    this.flashAt(hit, 0xd8e8ff, big ? 22 : 15);
-    this.scene.gore.spark(e.x, e.z, e.h, 0xd0e4ff, big ? 12 : 6);
+    // (played from the frame its white star has burnt out: the arcs and the broken ring)
+    this.paint('hammercrackle', tip.x, tip.y, { h: big ? 84 : 62, depth: a.z + 2.6, fps: 30, from: Math.floor(rand(0, 4)), rot: rand(0, Math.PI * 2), alpha: 0.9 });
+    // (a swing through a crowd: the first two men carry the show, the rest only crawl)
+    const now = this.scene.world.frame;
+    if (now !== this.crackAt) { this.crackAt = now; this.crackN = 0; }
+    if (this.crackN++ < 2) {
+      this.paint('hammerzap', hit.x, hit.y, { h: big ? 135 : 88, depth: d.z + 2.6, from: 4, fps: 22, rot: rand(-0.5, 0.5), flip: Math.random() < 0.5, alpha: 0.9 });
+      if (big) this.paint('hammerslam', d.x, d.z + 4, { h: 120, oy: 1, depth: d.z + 1.3, from: 1, rush: [2, 45], flip: Math.random() < 0.5 });
+    }
     this.scene.fx?.shake(big ? 6 : 2.5, big ? 10 : 6);
   }
 
@@ -253,7 +295,7 @@ export class MageFX {
     this.sound('thunderStaff', e.attacker);
     this.bolt({ x: d.x + rand(-10, 10), y: d.z - d.h - 420 }, { x: d.x, y: d.z - d.h - 10 }, d.z, true, 1);
     this.pulse(d.x, d.z, 2, 0xe0f0ff, 90);
-    this.blastAt('magethunder', d.x, d.z, 110);
+    this.blastAt('magethunder', d.x, d.z, 110, { rush: [2, 50] });
     this.scene.fx.shake(8, 14);
   }
 
@@ -261,8 +303,8 @@ export class MageFX {
   staticBurst(by, t, n) {
     this.sound('staticBurst', by);
     const c = { x: t.x, y: t.z - t.h - t.stats.body.h * 0.55 };
-    this.flashAt(c, 0xe0f0ff, 14 + n * 6);
-    this.scene.gore.spark(t.x, t.z, t.h + t.stats.body.h * 0.55, 0xffffff, 8 + n * 4);
+    this.crawl(t, 1 + n * 0.3);
+    this.paint('hammerzap', c.x, c.y, { h: 80 + n * 20, depth: t.z + 2.6, from: 3, fps: 24, alpha: 0.9 });
     for (let i = 0; i < n + 1; i++) {
       const a = rand(0, Math.PI * 2);
       this.bolt(c, { x: c.x + Math.cos(a) * rand(30, 60), y: c.y + Math.sin(a) * rand(20, 46) }, t.z, false, 0.45);
@@ -278,7 +320,7 @@ export class MageFX {
         const a = rand(0, Math.PI * 2);
         this.bolt({ x: c.x + Math.cos(a) * rand(8, 20), y: c.y + Math.sin(a) * rand(10, 34) }, { x: c.x + Math.cos(a + 2) * rand(20, 44), y: c.y + Math.sin(a + 2) * rand(20, 50) }, t.z, false, 0.5);
       }
-      if (k % 4 === 0) this.scene.gore.spark(t.x, t.z, t.h + t.stats.body.h * 0.55, 0xe0f0ff, 5);
+      if (k % 4 === 0) this.crawl(t, 1);
       if (k === Math.floor(b.delay / 2)) this.sound('elecCharge', b.by);
       return true;
     });
@@ -330,7 +372,7 @@ export class MageFX {
       this.bolt({ x: p.x + rand(-20, 20), y: p.y - 520 }, p, t.z, true, 1.6);
       this.bolt({ x: p.x + rand(-60, 60), y: p.y - 520 }, { x: p.x, y: t.z - 6 }, t.z, true, 1.2);
       this.flashAt(p, 0xffffff, 40);
-      this.blastAt('magethunder', t.x, t.z, 130);
+      this.blastAt('magethunder', t.x, t.z, 130, { rush: [2, 50] });
     }
     this.sound('storm', caster);
     this.scene.fx?.shake(12, 18);
@@ -422,18 +464,20 @@ export class MageFX {
   flashAt(p, color, r) {
     // painted: a zap burst of about the flash's size (the flash is a crack of light)
     if (FX.magezap && r >= 14) {
-      this.paint('magezap', p.x, p.y, { h: r * 4.2, depth: DEPTH.popups - 4, fps: 30, from: 1 });
-      lightFlash(this.scene, p.x, p.y, r * 0.8, 0xffffff, { alpha: 0.5, grow: 1.6, ms: 110, depth: DEPTH.popups - 4 });
+      // (the frames with a white heart are over in two ticks; its arcs and embers are the show)
+      this.paint('magezap', p.x, p.y, { h: Math.min(FLASH_MAX, r * 4.2), depth: DEPTH.popups - 4, fps: 30, from: 1, rush: [2, 34], alpha: 0.9 });
       return;
     }
-    lightFlash(this.scene, p.x, p.y, r, color, { alpha: 0.8, grow: 1.8, ms: 160, depth: DEPTH.popups - 4 });
+    lightFlash(this.scene, p.x, p.y, Math.min(r, 26), color, { alpha: 0.45, grow: 1.6, ms: 130, depth: DEPTH.popups - 4 });
   }
 
   // Play one of the painted spell strips once at (x, y). h: height on screen; oy: origin
   // (1 = feet on the point, for blasts on the floor); add: drawn as light (the glow sheets);
   // glow: an extra additive copy over a solid sheet (fire and smoke); from/to: frame range.
+  // rush: [frame, ms]: the frames up to that one all go by in that time (a strip's white-hot
+  // start: a flash, not a ball standing in front of the fight).
   // Returns the image, or null when the strip isn't in.
-  paint(name, x, y, { h = 100, oy = 0.5, ox = 0.5, depth = 0, add = true, glow = 0, fps, flip = false, rot = 0, alpha = 1, from = 0, to, sx = 1, rev = false } = {}) {
+  paint(name, x, y, { h = 100, oy = 0.5, ox = 0.5, depth = 0, add = true, glow = 0, fps, flip = false, rot = 0, alpha = 1, from = 0, to, sx = 1, rev = false, rush = null } = {}) {
     const P = FX[name];
     if (!P) return null;
     const s = this.scene;
@@ -446,13 +490,20 @@ export class MageFX {
       if (add || g) img.setBlendMode(ADD());
       imgs.push(img);
     }
-    const t = { f: from };
+    const t = { f: 0 };
     const n = last - from + 1;
     const at = (q) => `f${rev ? last - (Math.min(last, q) - from) : Math.min(last, q)}`;
     for (const im of imgs) im.setFrame(at(from));
+    const hot = rush ? Math.max(0, rush[0] - from + 1) : 0; // how many frames rush by
+    const total = (hot ? rush[1] : 0) + ((n - hot) / (fps ?? P.fps)) * 1000;
+    const frameAt = (u) => {
+      const ms = u * total;
+      if (hot && ms < rush[1]) return from + Math.floor(ms / rush[1] * hot);
+      return from + hot + Math.floor((ms - (hot ? rush[1] : 0)) * (fps ?? P.fps) / 1000);
+    };
     s.tweens.add({
-      targets: t, f: last + 0.99, duration: (n / (fps ?? P.fps)) * 1000, ease: 'Linear',
-      onUpdate: () => { for (const im of imgs) if (im.active) im.setFrame(at(Math.floor(t.f))); },
+      targets: t, f: 0.999, duration: total, ease: 'Linear',
+      onUpdate: () => { for (const im of imgs) if (im.active) im.setFrame(at(frameAt(t.f))); },
       onComplete: () => { for (const im of imgs) im.destroy(); },
     });
     return imgs[0];
@@ -508,10 +559,22 @@ export class MageFX {
     return this.paint(name, x, z + 4, { h, oy: 1, depth: z + 1.2, add: false, glow: 0.55, ...opts });
   }
 
-  // a flat ring spreading over the floor
+  // A ring spreading over the floor: the painted ring of arcs laid flat (ice-blue off the
+  // hammer strip, amber off the zap strip, by the colour asked for), dust driven out for the
+  // force's grey. (It was a drawn ellipse, stretched till its outline showed teeth like a comb.)
   pulse(x, z, h, color, r) {
-    const ring = this.scene.add.ellipse(x, z - h, 10, 4).setStrokeStyle(2, color, 0.9).setDepth(z + 0.5).setBlendMode(ADD());
-    this.scene.tweens.add({ targets: ring, scaleX: r / 5, scaleY: r / 7, alpha: 0, duration: 260, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    const red = (color >> 16) & 255; const green = (color >> 8) & 255; const blue = color & 255;
+    if (Math.min(red, green, blue) > 0xe8) { dustRing(this.scene, x, z - h, r, { depth: z + 0.4 }); return; }
+    const P = FX[blue >= red ? 'hammerzap' : 'magezap'];
+    if (!P) return;
+    const s = this.scene;
+    // (frames 4 to 6: the ring open, its middle empty, breaking up)
+    const img = s.add.image(x, z - h, P.key, 'f4').setDepth(z - 0.4).setBlendMode(ADD()).setAlpha(0.85).setFlipX(Math.random() < 0.5);
+    const k = (r * 2) / (P.fh * 0.8);
+    img.setScale(k * 0.35, k * 0.12);
+    const t = { u: 0 };
+    s.tweens.add({ targets: img, scaleX: k, scaleY: k * 0.34, duration: 300, ease: 'Cubic.easeOut' });
+    s.tweens.add({ targets: t, u: 1, duration: 300, onUpdate: () => { if (img.active) img.setFrame(`f${4 + Math.min(2, Math.floor(t.u * 3))}`).setAlpha(0.85 * (1 - t.u * t.u)); }, onComplete: () => img.destroy() });
   }
 
   // a rune ripple round the staff on a block; brighter, with a pulse, on a parry
@@ -529,8 +592,6 @@ export class MageFX {
       this.scene.gore.spark(x + f.facing * 14, f.z, f.h + 70, parry ? 0xffe0a0 : 0xffa040, parry ? 18 : 8);
       return;
     }
-    const ring = this.scene.add.ellipse(x, y, 20, 46).setStrokeStyle(parry ? 3 : 2, 0xffb050, 0.9).setDepth(f.z + 1).setBlendMode(ADD());
-    this.scene.tweens.add({ targets: ring, scaleX: parry ? 2.4 : 1.6, scaleY: parry ? 1.6 : 1.2, alpha: 0, duration: parry ? 320 : 200, onComplete: () => ring.destroy() });
     this.scene.gore.spark(x, f.z, f.h + 70, parry ? 0xffe0a0 : 0xffa040, parry ? 16 : 7);
   }
 
@@ -622,23 +683,7 @@ export class MageFX {
         }
         return t < f.life - 1;
       });
-      return;
     }
-    const ring = this.scene.add.ellipse(f.x, f.z, f.radius * 2, f.depth * 2).setStrokeStyle(2, 0x9ad0ff, 0.8).setDepth(f.z - 1).setBlendMode(ADD());
-    const glow = this.scene.add.ellipse(f.x, f.z, f.radius * 2, f.depth * 2, 0x6aa0ff, 0.18).setDepth(f.z - 1.1).setBlendMode(ADD());
-    this.scene.everyTick(f.life, (t) => {
-      if (!ring.active) return false;
-      const k = 1 - t / f.life;
-      ring.setAlpha(0.4 + 0.5 * k * (0.6 + 0.4 * Math.sin(t * 0.7)));
-      glow.setAlpha(0.18 * k);
-      if (t % 9 === 0) {
-        const a = rand(0, Math.PI * 2);
-        const p = { x: f.x + Math.cos(a) * f.radius * 0.8, y: f.z + Math.sin(a) * f.depth * 0.8 };
-        this.bolt(p, { x: p.x + rand(-18, 18), y: p.y - rand(14, 30) }, f.z, false, 0.4);
-      }
-      if (t >= f.life - 1) { ring.destroy(); glow.destroy(); }
-      return true;
-    });
   }
 
   // THUNDERHEAD: a bolt straight down out of the dark, a flash, the floor rings
@@ -647,7 +692,7 @@ export class MageFX {
     this.bolt(top, { x: s.x, y: s.z - 6 }, s.z, true, 1.6);
     this.bolt({ x: top.x + 40, y: top.y }, { x: s.x + rand(-40, 40), y: s.z - 6 }, s.z, false, 1);
     this.flashAt({ x: s.x, y: s.z - 20 }, 0xeef4ff, 50);
-    this.blastAt('magethunder', s.x, s.z, 150);
+    this.blastAt('magethunder', s.x, s.z, 150, { rush: [2, 50] });
     this.rune(s.x, s.z, s.radius * 2, { life: 26, bright: true });
     this.pulse(s.x, s.z, 0, 0x9ad0ff, s.radius);
     this.scene.fx?.shake(10, 18);
@@ -664,10 +709,11 @@ export class MageFX {
     if (big && gen === 0) this.bolt(a, b, to.z, true, 1.4); // the finale: a double bolt
     this.sound(gen === 0 ? 'boltImpact' : 'boltJump', caster);
     if (gen === 0) this.sound(big ? 'storm' : 'staffImpact', caster); // a heavy crack under the zap: it BITES
-    this.flashAt(b, 0xffe0b0, (gen === 0 ? 16 : 11) + stage * 4);
-    this.scene.gore.spark(to.x, to.z, to.h + to.stats.body.h * 0.6, 0xffd890, (gen === 0 ? 14 : 8) + stage * 6);
+    // (his outline crawling with it and a burst of arcs at the chest: no stars over him)
+    this.crawl(to, 0.8 + stage * 0.4);
+    this.paint('magezap', b.x, b.y, { h: (gen === 0 ? 84 : 62) + stage * 14, depth: to.z + 2.6, fps: 26, from: 2, rush: [3, 40], alpha: 0.85, rot: rand(0, Math.PI * 2) });
     if (gen === 0 && stage > 1) this.pulse(to.x, to.z, 2, 0xffd890, 40 + stage * 20);
-    if (big && gen === 0) { this.scene.cameras.main.flash(70, 255, 220, 170); this.scene.rumble(1, 0.9, 180); }
+    if (big && gen === 0) this.scene.rumble(1, 0.9, 180);
     // the light of it on the floor under him, and a curl of smoke
     this.pulse(to.x, to.z, 1, 0xff9040, 30);
     this.scene.burning?.puff?.(to.x, to.z, to.h + to.stats.body.h * 0.7, 0.4);
@@ -792,11 +838,8 @@ export class MageFX {
     this.scene.gore.spark(x, z, h, 0xffa040, out ? 18 : 12);
     this.scene.gore.spark(x, z, h, 0x8a9cff, out ? 10 : 6);
     for (let i = 0; i < 4; i++) this.scene.burning?.puff?.(x + rand(-14, 14), z, h + rand(-30, 30), 0.35);
-    if (out) {
-      // the collapsing outline of where he stood
-      const ghost = this.scene.add.ellipse(x, z - h, 36, 104, 0x7a8cff, 0.22).setDepth(z + 0.5).setBlendMode(ADD());
-      this.scene.tweens.add({ targets: ghost, scaleX: 0.1, scaleY: 1.15, alpha: 0, duration: 220, ease: 'Cubic.easeIn', onComplete: () => ghost.destroy() });
-    } else this.pulse(x, z, 2, 0xffc070, 34);
+    if (out) this.scene.afterimages?.drop(this.scene.views?.get(f.id), { color: 0x9aa8ff, ms: 220, at: { x, z } }); // (the shape of him, left where he stood)
+    else this.pulse(x, z, 2, 0xffc070, 34);
   }
 
   // ------------------------------------------------------------ barriers
@@ -815,6 +858,7 @@ export class MageFX {
 
   update() {
     for (const v of this.walls.values()) v.update();
+    this.tickCrawls();
     this.hammerIdle();
   }
 
