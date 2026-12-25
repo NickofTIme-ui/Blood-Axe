@@ -1037,7 +1037,7 @@ export class MageFX {
       case 'embersSlam':
         this.sound('barrierCast', f);
         s.fx.shake(4, 8);
-        for (const t of b.targets) this.sigilCircle(t);
+        for (const t of b.targets) if (!this.rune(t.x, t.z, 110, { life: 70, bright: true })) this.sigilCircle(t);
         break;
       case 'embersErupt': {
         this.flameColumn(v);
@@ -1289,6 +1289,8 @@ export class MageFX {
 
   // flames tearing up out of the gate around and through a body
   flameColumn(v) {
+    // (the painted pillar of fire when it's in, as Rurik's: effects/WrathFX.js)
+    if (this.paint('kingsfire', v.x, v.z + 4, { h: 210, oy: 0.97, depth: v.z + 1, add: false, glow: 0.4, fps: 12 })) return;
     const imgs = Array.from({ length: 7 }, () => this.scene.add.image(v.x, v.z, 'burn-flame').setOrigin(0.5, 1).setBlendMode(ADD()));
     this.scene.everyTick(44, (t) => {
       const grow = t < 6 ? t / 6 : t > 30 ? (44 - t) / 14 : 1;

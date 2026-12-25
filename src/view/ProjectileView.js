@@ -26,15 +26,16 @@ export class ProjectileView {
     this.age = 0;
     this.shadow = scene.add.ellipse(0, 0, d.w, 8, 0x000000, 0.3).setDepth(DEPTH.shadows);
     if (this.fx) {
-      this.glow = scene.add.ellipse(0, 0, this.fx.fw * 0.9, this.fx.fh * 1.1, d.color, 0.28)
-        .setBlendMode(Phaser.BlendModes.ADD);
+      // (soft light round the fire: these were flat ovals with a hard edge)
+      this.glow = scene.add.image(0, 0, 'soft').setTint(d.color).setBlendMode(Phaser.BlendModes.ADD);
+      this.glowSize = { x: this.fx.fw * 1.5 / this.glow.width, y: this.fx.fh * 1.8 / this.glow.height };
       // the flame's hot core is at its right edge: anchor there so it leads the hitbox
       this.core = scene.add.image(0, 0, this.fx.key, 'f0').setOrigin(0.82, 0.5);
       this.core.setScale(projectile.dir, 1);
       if (this.hearth) {
         if (!this.painted) this.core.setScale(projectile.dir * 1.45, 1.45);
-        this.glow.setFillStyle(0xffb030, 0.3).setScale(1.5);
-        this.heart = scene.add.ellipse(0, 0, d.w * 0.7, d.h * 0.55, 0xfff2c0, 0.85).setBlendMode(Phaser.BlendModes.ADD);
+        this.glow.setTint(0xffb030);
+        this.heart = scene.add.image(0, 0, 'soft').setTint(0xfff2c0).setDisplaySize(d.w * 1.1, d.h * 0.9).setBlendMode(Phaser.BlendModes.ADD);
       }
       if (d.cut === 'fire') {
         // cast whoosh + the lava roar riding along with the fireball, together
@@ -108,7 +109,8 @@ export class ProjectileView {
       this.core.setFrame(`f${frame}`).setPosition(p.x + p.dir * d.w / 2, y).setDepth(p.z + 0.2);
       const big = this.hearth ? 1.5 : 1;
       this.glow.setPosition(p.x - p.dir * 10, y).setDepth(p.z + 0.1)
-        .setAlpha(0.22 + Math.random() * 0.12).setScale(big * (1 + Math.sin(this.age * 0.5) * 0.06));
+        .setAlpha(0.34 + Math.random() * 0.14)
+        .setScale(this.glowSize.x * big * (1 + Math.sin(this.age * 0.5) * 0.06), this.glowSize.y * big * (1 + Math.sin(this.age * 0.5) * 0.06));
       this.heart?.setPosition(p.x + p.dir * d.w * 0.25, y).setDepth(p.z + 0.3).setAlpha(0.6 + Math.random() * 0.35);
       // embers shed off the tail
       const gore = this.scene.gore;
