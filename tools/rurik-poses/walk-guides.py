@@ -26,6 +26,7 @@ def legs(i):  # below the belt: armour, boots and belt cloth; no cape, no free h
     A = np.asarray(cell(i)).copy(); solid, red = parts(A); yy, xx = np.mgrid[:600, :696]; x, y = BELT[i]
     cape = nd.binary_dilation(red & (xx < x - 20), iterations=7) & (xx < x - 28)
     A[..., 3][(yy < y - 6) | cape | ((xx < x - 37) & (yy < y + 45)) | ((xx > x + 38) & (yy < y + 36))] = 0
+    if i == 2: A[..., 3][(xx > x + 26) & (yy < y + 50)] = 0     # walk12's hand hung low here
     lab, n = nd.label(A[..., 3] > 60); size = np.bincount(lab.ravel()); size[0] = 0
     A[..., 3][size[lab] < 250] = 0
     return Image.fromarray(A)
@@ -50,3 +51,35 @@ if __name__ == '__main__' and sys.argv[1] == 'master':
     f.paste(Image.fromarray(arm), (6, -4)); cape = np.asarray(t).copy(); cape[..., 3][yy < BELT[1][1] + 9] = 0
     f.alpha_composite(Image.fromarray(cape)); f.alpha_composite(legs(1)); body = np.asarray(t).copy(); body[..., 3][yy >= BELT[1][1] + 9] = 0
     f.alpha_composite(Image.fromarray(body)); view(f).save(D + 'guide-master.png')
+
+K = N / S
+SHOULDER = (633, 640)                                # his far shoulder in posemaster.png
+ARM = [(640, 742), (700, 735), (775, 850), (768, 918), (695, 908), (690, 866), (652, 806)]   # and what shows of that arm
+swing = lambda i: math.cos(2 * math.pi * i / 12)     # +1 the free arm is furthest forward (pose 0), -1 furthest back (pose 6)
+
+def master():  # the painted body in layers: cape, free arm, the rest above the belt
+    rgb = np.asarray(Image.open(D + 'posemaster.png').convert('RGB').resize((N, N))); d = 255 - rgb.min(2)
+    lab, n = nd.label(d < 14); size = np.bincount(lab.ravel()); edge = np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]])
+    out = np.isin(lab, edge[edge > 0]) | ((lab > 0) & (size[lab] > 150)); A = np.dstack([rgb, np.where(nd.binary_dilation(out), 0, 255)]).astype(np.uint8)
+    yy, xx = np.mgrid[:N, :N]; bx, by = round((BELT[1][0] - X) * K), round((BELT[1][1] - Y) * K)
+    m = Image.new('1', (N, N)); ImageDraw.Draw(m).polygon(ARM, fill=1); arm = np.asarray(m)
+    solid, red = parts(A); cape = nd.binary_dilation(red & (xx < bx - 55), iterations=5) & (A[..., 3] > 0) & (yy > 560) & (xx < bx - 50)
+    lab, n = nd.label(cape); size = np.bincount(lab.ravel()); size[0] = 0; cape = nd.binary_fill_holes(lab == size.argmax())
+    cut = lambda k: Image.fromarray(np.dstack([rgb, np.where(k, A[..., 3], 0).astype(np.uint8)]))
+    return cut(cape), cut(arm), cut(~arm & ~cape & (yy < by + 24)), (bx, by)
+
+def sway(cape, i):  # heavy cloth: the hem lags behind each footfall, the shoulder end stays put
+    yy, xx = np.mgrid[:N, :N].astype(np.float32); far = np.clip(np.hypot(xx - 430, yy - 640) / 420, 0, 1) ** 1.5
+    t = 2 * math.pi * i / 6; dy = 20 * far * np.sin(t - 2.2 * far); dx = 14 * far * np.sin(t - 1.2 - 2.2 * far); A = np.asarray(cape)
+    return Image.fromarray(np.dstack([nd.map_coordinates(A[..., c], [yy - dy, xx - dx], order=1, mode='nearest' if c < 3 else 'constant') for c in range(4)]))
+
+if __name__ == '__main__' and sys.argv[1] == 'poses':
+    cape, arm, body, (bx, by) = master()
+    for i in range(12):
+        off = (round((BELT[i][0] - BELT[1][0]) * K), round((BELT[i][1] - BELT[1][1]) * K)); turn = 1.3 * math.cos(2 * math.pi * i / 6)
+        up = lambda im: im.rotate(turn, resample=Image.BICUBIC, center=(bx, by), translate=off)
+        f = Image.new('RGBA', (N, N)); f.alpha_composite(up(sway(cape, i)))
+        a = arm.copy(); ImageDraw.Draw(a).line([SHOULDER, (668, 760)], fill=(92, 58, 44, 255), width=52)
+        f.alpha_composite(up(a.rotate(28 + 11 * swing(i) - 32, resample=Image.BICUBIC, center=SHOULDER)))   # 32: how far forward it is in the master
+        f.alpha_composite(legs(i).crop((X, Y, X + S, Y + S)).resize((N, N), Image.LANCZOS)); f.alpha_composite(up(body))
+        o = Image.new('RGB', (N, N), 'white'); o.paste(f, (0, 0), f); o.save(D + f'guide-{i}.png')
