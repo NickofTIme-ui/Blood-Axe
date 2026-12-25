@@ -1664,6 +1664,11 @@ copy them into a cloud clone's `.git/objects`, then cherry-pick the commits list
 The local machine only collects art now (ChatGPT can't be reached from the cloud).
 Everything below is code work for the cloud session.
 
+## Floor craters: dark cracks, no pale slab (25 Dec 2026, ON MAIN, Nick "push all", not on itch)
+
+- Nick: "something is creating these big craters on the floor i dont like how this is done". The light grey ascent crater painting (assets/env/ascent/crater.png) was stamped by Rurik's Y smash on every level (QuakeFX.crack) and by level 4 catapult stones (AscentDestruction, up to 48 kept).
+- Both now use floorArt.groundCrack: the black painted floor cracks over a soft dark bruise (new `bruise` and `depth` options), fading out (smash 2.2 s, stones 7 s). crater.png no longer loads (removed from levelArt and levelPacks ANYWHERE). Don't bring the slab back.
+
 ## Iron Penitent / Brother Cinder: real ball and chain (25 Dec 2026, ON MAIN 3c326ab, Nick "push all", not on itch)
 
 Nick: "could his chain be completely physics based and not static art?" and "make his ball and chain physics based".
