@@ -2399,7 +2399,7 @@ export class ArenaScene extends Phaser.Scene {
     floor.fillRect(0, W.floorTop - 50, W.width, H - W.floorTop + 50);
     floor.fillStyle(0x1f1916, 1);
     floor.fillRect(0, W.floorTop - 50, W.width, 12);
-    const hasGround = this.makeGround();
+    const hasGround = this.makeGround(this.stageData.ground);
     // Pillars along the back wall so scrolling is easy to see (drawn over the ground's top edge)
     const kinds = this.registry.get('pillars') ?? 0;
     if (kinds) {
@@ -2414,6 +2414,7 @@ export class ArenaScene extends Phaser.Scene {
         const img = this.add.image(x, baseY, key).setOrigin(0.5, 1).setDepth(DEPTH.floor + 2);
         img.setScale(Math.min(tall / src.height, 150 / src.width)); // cap width on squat ones
         if (n % 2) img.setFlipX(true);
+        if (this.stageData.calm) this.calmDown(img, this.stageData.calm);
       }
     } else {
       const pillars = this.add.graphics().setDepth(DEPTH.floor + 2);
@@ -2426,6 +2427,31 @@ export class ArenaScene extends Phaser.Scene {
       }
     }
     if (!hasGround) this.drawFloorLines(floor);
+    // THE TRAINING YARD (Nick 2026-12-25 "the art hurts my eyes"): the Oath Road's red
+    // hell sky drained and dimmed, no ash, so the lesson card and the hero read first
+    const calm = this.stageData.calm;
+    if (calm && this.parallax) {
+      for (const L of this.parallax.layers) this.calmDown(L.t, calm);
+      for (const a of this.parallax.ash ?? []) a.img.setVisible(false);
+    }
+  }
+
+  // drain a picture's colour and dim it: a calm copy of its texture, made once (works on
+  // either renderer, and costs nothing per frame)
+  calmDown(img, { saturate = -0.7, brightness = 0.8 } = {}) {
+    const key = img.texture?.key;
+    if (!key || key === '__MISSING') return;
+    const calm = `${key}-calm`;
+    if (!this.textures.exists(calm)) {
+      const src = this.textures.get(key).getSourceImage();
+      const c = document.createElement('canvas');
+      c.width = src.width; c.height = src.height;
+      const ctx = c.getContext('2d');
+      ctx.filter = `saturate(${Math.round((1 + saturate) * 100)}%) brightness(${Math.round(brightness * 100)}%)`;
+      ctx.drawImage(src, 0, 0);
+      this.textures.addCanvas(calm, c);
+    }
+    img.setTexture(calm);
   }
 
   // Floor stones (placeholder, only when there's no ground art)
