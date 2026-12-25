@@ -125,6 +125,7 @@ export const LEVEL_ART = {
       'stone_0', 'stone_1', 'stone_2', 'timber_bridge', 'ore_cart', 'ore_cart_broken', 'lift', 'lift_chain', 'planks_rotten', 'duckboard_1', 'duckboard_3', // (duckboard: the rotten plank decks over the drops, ONE painting each: ChatGPT 2026-12-20)
       'portcullis', 'pillar', 'chasm', 'chasm_wide', 'keep_far',
       'chain', // (the prisoners' chain: one long straight run of links, laid post to ankle by view/NpcView.js paintedChain: ChatGPT 2026-11-28)
+      'climb_shaft', 'climb_spur', 'climb_gallery', // (not painted yet: one painting per climb, data/stageMine.js `climbs`)
       'tunnel_mouth'], // (the last leap's back wall breaking open on the daylight, ONE painting: view/MineView.js paintedMouth) // (its stepping stones and the pit-prop bridge, cut out: ChatGPT 2026-11-26)
     props: {
       shackle: { file: 'prop_shackle.png', pair: true }, // (a tall stake, an iron band and ring; split and burst: ChatGPT 2026-11-28)
@@ -147,9 +148,12 @@ export const LEVEL_ART = {
     wall: { height: 140 }, // (low: the Keep across the gorge shows over it)
     ground: true,
     pieces: ['lantern_cairn', 'lantern_pike', // (lantern posts: data/lanternPosts.js)
-      'overhang', 'palisade', 'camp', 'gates_view', 'causeway', 'gorge', 'crater', 'scene_road', 'scene_refuge', 'scene_battery', 'scene_camp', 'scene_road_b', 'scene_road_c', 'scene_causeway', 'scene_camp_b', 'scene_pass', 'boulder',
+      'overhang', 'palisade', 'camp', 'gates_view', 'causeway', 'gorge', 'crater', 'boulder',
       // the road's floor broken up (ChatGPT 2026-12-04, cut by tools/cut-floor-decals.py; StageView.groundDecals)
       ...[1, 2, 3, 4].flatMap((i) => [`floor_snow_${i}`, `floor_scree_${i}`, `floor_crack_${i}`])],
+    // the whole climb as one long painting, five lengths of it end to end (view/AscentPlates.js;
+    // baked from the painted scenes, scene_road.png and the rest, by tools/bake-ascent-strip.py)
+    pictures: { scene_strip_0: 'scene_strip_0.jpg', scene_strip_1: 'scene_strip_1.jpg', scene_strip_2: 'scene_strip_2.jpg', scene_strip_3: 'scene_strip_3.jpg', scene_strip_4: 'scene_strip_4.jpg' },
       tiles: { refuge_floor: {height: 348}, siege_floor: {height: 348} },
     props: { catapult: { file: 'prop_catapult.png', pair: true } },
     surfaces: { rock_top: { px: 348 }, siege_top: { px: 348 }, rock_front: { px: 140 }, siege_front: { px: 140 }, plank: { fit: true },
@@ -165,6 +169,7 @@ export const LEVEL_ART = {
     wall: { height: 200 },
     ground: true,
     pieces: ['gatehouse', 'winch_room', 'town', 'inner_wall', 'keep_road', 'lantern_standard', 'lantern_gibbet', // (lantern posts: data/lanternPosts.js)
+      'climb_gatehouse', // (not painted yet: data/stageGates.js `climbs`)
       'decor_rack', 'decor_tent', 'decor_banner'], // (the garrison's gear in the yard: data/stageGates.js `decor`)
     // (ram: the burned-out ram on the road, a block's `look`, view/TerrainView.js drawPaintedBlock)
     props: { winch: { file: 'prop_winch.png', pair: true }, ram: { file: 'prop_ram.png' },
@@ -180,7 +185,7 @@ export const LEVEL_ART = {
     // (prompts: docs/gates-art-prompts.md)
     // (stones at a man's scale, and lit like the floor round them: 2026-11-27 polish pass)
     surfaces: { rock_top: { px: 150, tint: 0x9a948c }, rock_front: { px: 160, tint: 0xb0aaa2 }, plank: { fit: true },
-      ledge_lip: {}, ledge_endL: {}, ledge_endR: {}, ledge_rubble: {} }, // (the ledge kit, ChatGPT 2026-12-15, TerrainView.ledgeKit)
+      ledge_lip: { floorTop: true }, ledge_endL: {}, ledge_endR: {}, ledge_rubble: {} }, // (the ledge kit, ChatGPT 2026-12-15, TerrainView.ledgeKit)
   },
   // THE BLACK KEEP (view/KeepView.js): each part of the Keep has its own wall (`tiles`);
   // what isn't painted stays drawn in code. Prompts: docs/keep-art-prompts.md

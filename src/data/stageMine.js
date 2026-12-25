@@ -281,6 +281,17 @@ export const STAGE_MINE = {
     { kind: 'block', tag: 'passage', mat: 'rubble', x0: 10880, x1: 10950, ...FULL, top: 320 },
   ],
 
+  // Each climb as ONE painting (view/TerrainView.js drawClimbs), wired and waiting for its art:
+  // assets/env/mine/<art>.png on magenta, laid over exactly this rectangle of the world, in place
+  // of the ledges, faces and drops inside it (they're baked from the level's own floors till
+  // then). The prompts and the outlines to paint to: docs/art-prompts-round2-levels.md,
+  // tools/climb-guides.mjs. Move a ledge and its painting must be done again.
+  climbs: [
+    { art: 'climb_shaft', x0: 2880, x1: 3960, y0: 40, y1: 580 },
+    { art: 'climb_spur', x0: 7980, x1: 8520, y0: 40, y1: 580 },
+    { art: 'climb_gallery', x0: 8640, x1: 9900, y0: 40, y1: 580 },
+  ],
+
   // torches on the walls marking the way
   lanternLight: { color: 0xffb050, r: 290, k: 0.9 },
   lanterns: [
