@@ -43,6 +43,14 @@ branch, or ChatGPT's work gets lost.
   penitent, arbalest, one-armed grunt and stalker back to front). The headsman's react pose 5 was a standing
   pose (he died on his feet): ChatGPT painted him a proper one (art/headsman-lying/source.png, fitted by fit.py). His
   pose 4 (knocked through the air) is still a crouch. Test: tests/lying-half-test.js.
+- 25 December 2026 (cloud, same thread, "Make damage harder and easier to read"). Nick: "more difficult, still too much
+  HP ... clear when you take damage or are low ... looks hurt like the old school doom games". config/damageFeel.js
+  `incoming` 1.4 (enemy blows/arrows on heroes, traps unchanged), rally share 0.5, string floor 0.7. HURT PORTRAIT by
+  the bars: assets/ui/hud-hurt.webp (ChatGPT chat "Create HUD Portrait Sheet", raw sheets art/hurt-portraits/, cut by
+  tools/cut-hurt-portraits.py), 5 faces per hero by health (portrait.stages), a blow shows the next face + red wash.
+  Health fill turns gold under 50%, red under 25%, quarter marks. view/VitalityFX.js afterViews: under 40% the hero
+  breathes hard, hunches, winces; under 30% blood drops at his feet (floor only, nothing on his body); colour drains
+  (postGrade `drain`) and sound goes muffled (low-pass on the master) near death.
 - 24 December 2026 (cloud, thread "Make taking damage strategic and fun"). Nick: "improve when main characters take
   hits and damage, as well as the health and magic bar ... challenging, rewarding, fun ... more strategic". New
   combat/Vitality.js, every number in config/damageFeel.js: WIN IT BACK (60% of each blow stays on the health bar as a
