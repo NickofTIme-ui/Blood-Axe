@@ -1,6 +1,7 @@
 # Cuts the V5 swing paintings (art/rurik-poses/v5/pose<key>.png, one 1254 px picture per pose)
 # into one sheet of 760x640 frames, feet at 380,502.
-#   python3 tools/rurik-poses/bake-poses.py <out.png> <cols> <key@X,Y,S>...
+#   python3 tools/rurik-poses/bake-poses.py <v5|v5-steel> <out.png> <cols> <key@X,Y,S>...
+# v5 = Graveoath, v5-steel = the starter sword.
 # X,Y,S = the crop of the old 696x600 frame the picture shows (guide crops: v5/crops.json).
 # Unlike bake-grid.py nothing here recolours pale edge pixels: that pass ate the sword's silver
 # edge. White is taken out from the outside in, the edge is unmixed from white, and that is all.
@@ -8,7 +9,9 @@ import json, sys
 import numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage as nd
-A5, REF = 'art/rurik-poses/v5/', 'assets/sprites/heroes-hd/rurik-ulricOath-idleHD.png'
+A5, REF = f'art/rurik-poses/{sys.argv[1]}/', 'assets/sprites/heroes-hd/rurik-ulricOath-idleHD.png'
+# poses whose blade has hair or cape right behind it: no straight edge to follow there
+BEHIND = ('1', '9', '10') if sys.argv[1] == 'v5-steel' else ('9', '10')
 FW, FH, GROUND, OX, OY = 760, 640, 502, 32, 40
 
 def blade_edges(d, guard, tip):
@@ -75,12 +78,12 @@ def sharp(f, p):
     q = f.convert('RGB').filter(ImageFilter.UnsharpMask(1, p, 2)).convert('RGBA'); q.putalpha(f.getchannel('A')); return q
 
 def main():
-    out, cols = sys.argv[1], int(sys.argv[2]); R = Image.open(REF).convert('RGBA'); rA = np.asarray(R)
+    out, cols = sys.argv[2], int(sys.argv[3]); R = Image.open(REF).convert('RGBA'); rA = np.asarray(R)
     lines = {str(p['key']): (p['guard'], p['tip']) for p in json.load(open(A5 + 'lines.json'))}
     rb = rA[armour(rA)][:, :3].astype(np.float32); frames = []
-    for arg in sys.argv[3:]:
+    for arg in sys.argv[4:]:
         k, _, c = arg.partition('@'); X, Y, S = map(int, c.split(','))
-        im = shrink(Image.fromarray(key(np.asarray(Image.open(f'{A5}pose{k}.png').convert('RGB')), lines.get(k) if k not in ('9', '10') else None), 'RGBA'), S)
+        im = shrink(Image.fromarray(key(np.asarray(Image.open(f'{A5}pose{k}.png').convert('RGB')), lines.get(k) if k not in BEHIND else None), 'RGBA'), S)
         b = armour(np.asarray(im)); b[:, int(465 - X) if X < 465 else S:] = False  # his boots, not the sword's tip
         low = np.nonzero(b.sum(1) > 6)[0].max() + 1
         f = Image.new('RGBA', (FW, FH)); f.paste(im, (X + OX, GROUND - low)); frames.append(f)

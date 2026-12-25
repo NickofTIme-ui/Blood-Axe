@@ -6,6 +6,12 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 25 December 2026 (cloud, thread "Fix Rurik's swings and walk"). NOT ON MAIN YET, waiting for Nick's OK. Nick: "Ruriks
+  sword swing with his default starter sword is atrociously bad, the swing when he gets graveoath is better". The starter
+  sword now swings the same ten poses with the same timing (sheet `rurik-ulric-swingV5`, one PHASES table for both swords
+  in src/data/rurikCombo.js). ChatGPT painted a plain steel longsword (art/rurik-poses/v5-steel/sword.png), it was laid on
+  the blade line of each Graveoath pose (tools/rurik-poses/steel-guides.py) and ChatGPT painted each one over
+  (v5-steel/prompt.txt). Rebuild both sheets with tools/rurik-poses/bake-v5.sh. `rurik-ulric-swingV4` is gone.
 - 24 December 2026 (cloud, thread "Fix Rurik's swings and walk"). On main (Nick "push"), not on itch. Nick: "take
   over chat gpt codex its on to something with ruriks swing but its messing up the art". Codex's eight-frame greatsword
   motion (art/rurik-poses/v5/codex-swing-*.png) repainted by ChatGPT as Rurik himself with the Graveoath, one picture per
@@ -13,7 +19,7 @@ branch, or ChatGPT's work gets lost.
   sweeps back, X X X lifts, holds at the top and comes straight down into the floor. Hands never swap (far hand at the
   guard, near hand at the pommel, as in his stance). Rebuild with tools/rurik-poses/bake-v5.sh (its cutter keeps the pale
   steel edge the old one ate). The fire trail lies flat on the side cuts (FLAT_CUTS) and no longer bunches into a seam on
-  a held pose (view/PaintedSmear.js). Left: the starter sword still swings V4; Y and the jump attack are untouched.
+  a held pose (view/PaintedSmear.js). Left: Y and the jump attack are untouched.
 - 24 December 2026 (cloud, thread "Deep visual pass for AAA look"). Nick picked items 1, 3 to 10, S9, S10 and S12 from
   the visual review, then "make the game bug check and optimise so it runs smooth as butter". View code only: the
   60-tick simulation is untouched. SMOOTH: core view/SmoothMotion.js draws everyone between two ticks on screens faster
