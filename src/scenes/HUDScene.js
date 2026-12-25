@@ -216,7 +216,7 @@ export class HUDScene extends Phaser.Scene {
   // Where call-outs may go now (view/CalloutBanner.js setSlots): the top middle, or under the
   // hero bars for a long line; under the boss bar or the hangman's plaque while one's up.
   placeBanner(below = 0) {
-    const under = Math.max(below, this.bossUi ? this.bossUi.bottom + 20 : 0);
+    const under = Math.max(below, this.bossUi ? this.bossUi.bottom + 23 : 0);
     const low = { y: Math.max(108, under), half: this.clear.low };
     this.banner.setSlots(under ? [low] : [{ y: 36, half: this.clear.top }, low]);
   }

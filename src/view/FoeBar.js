@@ -23,6 +23,8 @@ export const FOE_BAR = {
   step: 7, steps: 6,      // it rises this much at a time to clear a face, at most so often
 };
 
+const LOW = new Set(['knockdown', 'getup', 'dead']); // he's down, or on his way
+
 // How much of the bar shows, `since` ms after the last blow.
 export function foeBarAlpha(since, alive) {
   const hold = alive ? FOE_BAR.hold : FOE_BAR.deadHold;
@@ -76,6 +78,8 @@ export class FoeBar {
     for (const p of this.bar?.parts ?? []) p.destroy();
     if (IRON[kind]) {
       this.bar = ironBar(this.scene, kind);
+      // (a dark edge all round, so it reads over fire and blood)
+      this.bar.parts.unshift(this.scene.add.rectangle(3, -1, this.bar.w - 6, this.bar.h + 2, 0x000000, 0.65).setOrigin(0));
       for (const p of this.bar.parts) p.x -= Math.round(this.bar.w / IRON.ts / 2) * IRON.ts;
     } else { // (the paintings didn't load)
       const w = named ? 90 : 64, s = this.scene;
@@ -94,8 +98,16 @@ export class FoeBar {
     let tall = 0;
     if (img?.active && v.sheet?.ay) tall = this.top(arena, v.sheet) * Math.abs(img.scaleY);
     if (!tall) tall = (f.stats.body?.h ?? 105) * (f.stats.size ?? 1) * 1.12;
-    const lying = (f.state === 'knockdown' || f.state === 'dead') && (f.h ?? 0) < 20;
-    return { x: img?.active && img.visible ? img.x : f.x, top: f.z - (f.h ?? 0) - tall * (lying ? 0.45 : 1), tall };
+    // (knocked down: the top of him as he's drawn now, all the way to the floor)
+    let up = tall;
+    if (LOW.has(f.state)) up = Math.min(tall, this.topNow(arena, img) || tall * 0.5);
+    return { x: img?.active && img.visible ? img.x : f.x, top: f.z - (f.h ?? 0) - up, tall };
+  }
+
+  // the top of the pose he's in, over his feet, world px (0: no telling)
+  topNow(arena, img) {
+    if (!img?.active || !img.frame || !img.texture) return 0;
+    try { const m = measure(arena, img.texture.key, img.frame.name); return m.rows ? Math.max(12, (img.originY * m.h - m.top) * Math.abs(img.scaleY)) : 0; } catch { return 0; }
   }
 
   top(arena, sheet) {

@@ -4,7 +4,8 @@
 //   phases      a gold star on the lower rail at each (section.boss.phases), dark once passed
 //   the pale chunk behind the fill is what he just lost
 //   warded      the fill goes cold and violet (his guard up, or the Keep feeding him)
-//   composure   King Vaurath's duel: gold stars under his name, one goes dark at each parry
+//   composure   King Vaurath's duel: gold stars under his name, one goes dark at each parry,
+//               all of them while he staggers open
 //   twins       both up: the second has a slimmer bar of his own underneath. When one falls
 //               the HUD shows the bar again with the brother left standing.
 //
@@ -68,7 +69,7 @@ export class BossBar {
     // (the frame's edge on a whole screen pixel, so the paint stays sharp)
     const k = 1 / IRON.ts, left = Math.round(-bar.w / 2 * k) / k;
     for (const p of bar.parts) { p.x = Math.round((p.x + left) * k) / k; p.y = Math.round((p.y + y) * k) / k; this.add(p); }
-    const row = { f, bar, shown: 1, left };
+    const row = { f, bar, shown: Math.max(0, Math.min(1, f.health / f.stats.maxHealth)), left };
     this.rows.push(row);
     return row;
   }
@@ -94,7 +95,7 @@ export class BossBar {
     const t = this.add(this.scene.add.text(0, y, f.stats.name.toUpperCase(), { fontFamily: CARVED, fontSize: `${size}px`, fontStyle: '700' }).setOrigin(0.5).setStroke('#140806', 4));
     t.setLetterSpacing?.(1.5);
     for (let px = size; t.width > 380 && px > 10;) t.setFontSize(--px);
-    epicFill(t, METAL.blood);
+    epicFill(t, METAL.gold); // (blood red was lost against the Keep)
     return t;
   }
 
@@ -119,7 +120,7 @@ export class BossBar {
     }
     const b = this.boss, duel = b.phase === 0;
     this.pips.forEach((pip, i) => {
-      const lit = (b.openFor ?? 0) > 0 || i < (b.composure ?? 0);
+      const lit = !((b.openFor ?? 0) > 0) && i < this.pips.length - (b.composure ?? 0); // (b.composure counts the cracks)
       pip.setVisible(duel);
       if (pip.setTint) lit ? pip.clearTint() : pip.setTint(0x40363c);
       else pip.fillColor = lit ? 0xffe0a0 : 0x3a2a40;

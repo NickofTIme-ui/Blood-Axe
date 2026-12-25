@@ -21,12 +21,13 @@ const FULL = { top: 118, bot: 322 }; // the whole frame, upper rail and spikes
 const SLIM = { top: 181, bot: 279 }; // only the two rails of the channel
 const CAP = 1500;                    // the spiked cap starts here
 
-// key: how big (world px a source px), how long (world px, the whole frame), and its fills
+// key: how big (world px a source px), how long (world px, the whole frame), its fills, and how
+// much brighter they're lit (a small bar over a dark crowd has to catch the eye)
 const SPECS = {
   boss: { s: 0.25, full: true, fills: ['blood', 'cold'] },
   twin: { s: 0.115, length: 300, fills: ['blood', 'cold'] },
-  foe: { s: 0.07, length: 66, fills: ['blood'] },
-  champion: { s: 0.08, length: 92, fills: ['blood'] },
+  foe: { s: 0.1, length: 82, lit: 1.5, fills: ['blood'] },
+  champion: { s: 0.11, length: 108, lit: 1.5, fills: ['blood'] },
   gauge: { s: 0.08, length: 122, fills: ['gold'] },
 };
 
@@ -95,6 +96,7 @@ export function cutBar(src, spec, k) {
   fx.drawImage(half, len - half.width, 0);
   fx.save(); fx.translate(half.width, 0); fx.scale(-1, 1); fx.drawImage(half, 0, 0); fx.restore();
   recolour(frame, NO_SPILL);
+  if (spec.lit) recolour(frame, (r, g, b) => [r * spec.lit, g * spec.lit, b * spec.lit]);
   keyBlack(frame);
   if (spec.full) { // (the dark band between its two upper rails is iron, not a hole)
     fx.globalCompositeOperation = 'destination-over';
@@ -114,7 +116,7 @@ export function cutBar(src, spec, k) {
   for (const name of spec.fills) {
     // (gold: the stamina row, 277 px further down the picture)
     const c = runs(src, ROW.fillFrom, ROW.fillTo, ROW.chTop + (name === 'gold' ? 277 : 0), chH, chW);
-    out.fills[name] = at(name === 'gold' ? c : recolour(c, name === 'cold' ? COLD : BLOOD));
+    out.fills[name] = at(name === 'gold' ? c : recolour(recolour(c, name === 'cold' ? COLD : BLOOD), (r, g, b) => [r * (spec.lit ?? 1), g * (spec.lit ?? 1), b * (spec.lit ?? 1)]));
   }
   return out;
 }

@@ -95,6 +95,8 @@ assert.equal(clearLift(100, 300, 66, 7, [{ ...face, x: 400 }]), 0, 'a face elsew
   const twin = { alive: true, health: 100, stats: { name: 'Ser Berric', maxHealth: 100 } };
   const B = new BossBar(scene(), boss, { duel: { composure: 3 }, phases: [{ at: 0.5 }] });
   assert.equal(B.pips.length, 3);
+  const dark = []; B.pips.forEach((p, i) => { p.setTint = () => { dark[i] = true; }; p.clearTint = () => { dark[i] = false; }; });
+  boss.composure = 1; B.update(); assert.deepEqual(dark, [false, false, true], 'one parry: one star dark');
   assert.equal(B.root.list.filter((o) => o.text === 'KING VAURATH').length, 1);
   assert.ok(B.update() && B.has(boss) && !B.has(twin));
   boss.alive = false; boss.health = 0;
