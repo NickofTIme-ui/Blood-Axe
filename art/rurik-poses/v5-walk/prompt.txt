@@ -1,0 +1,19 @@
+Attach: guide-<pose>.png as image1-pose.png, ../v5/look.png as image2-look.png. One picture per message, new chat each.
+Paint "master" first; walk-guides.py builds the 12 step guides from it.
+
+EDIT THE ATTACHED PICTURE. This is a retouch of image 1 (image1-pose.png), not a new picture. When you call the image tool you MUST pass image1-pose.png and image2-look.png in as the input/reference images. If you send only words, a completely different man comes back and the result is useless; that has already gone wrong several times. The finished picture must overlay image 1 exactly: bearded man with very long curly reddish-brown hair blowing back to the left, riveted reddish-brown plate armor with thin gold trim, tattered bright red cape with gold crosses, red belt cloth with a gold cross. Before answering, look at your result next to image 1: if it is not the same man in the same pose at the same size, throw it away and call the tool again with the input images attached.
+
+IMAGE 1 is a rough cut-and-paste of one frame of a hand-painted 2D game walk cycle: a noble armored knight walking to the right, his huge greatsword resting on his shoulder. No opponent, no injury, just the hero alone on white. His upper body and his legs come from two different frames, so there are hard seams at the belt and hips, white gaps, loose scraps, and legs that are shinier than the rest. IMAGE 2 shows what the hero and his sword really look like.
+FIRST look on the internet at photos and videos of the real movement (Muybridge's walking man, people walking in full plate armor, a man carrying a heavy greatsword on one shoulder, animators' walk cycle charts): how the shoulders turn against the hips and how a relaxed heavy arm hangs and swings. Then use image generation directly, ONE pass, ONE finished square image.
+Finish image 1 so it looks painted in one go:
+- THE LEGS AND BOOTS STAY EXACTLY WHERE THEY ARE: same outline, same knees, same feet, same boot soles, to the pixel. Only their surface changes: the same riveted reddish-brown plate as his chest, less shine. Boots whole.
+- Body language: a proud, calm, dangerous nobleman. Broad chest up, shoulders back, head high and level, eyes ahead. Never hunched, never leaning into a run.
+- THE SWORD ARM is the arm nearest to us. That one fist holds the black grip near the pommel and the blade rests on that shoulder. No other hand is on the sword.
+- THE FREE ARM is his far arm, on the other side of his chest. It grows from the far shoulder, hidden behind the chest at the top, and comes out in FRONT of him (to the right), slightly bent, with a full-length armored upper arm, forearm and gauntlet of the same thickness as the sword arm, hand loosely closed. It is never behind his back, never on top of the cape, never short or stunted. Exactly two arms and two hands.
+- The cape is heavy cloth hanging from the shoulders and trailing behind him, not a flag in a storm.
+- The sword is one perfectly straight line from pommel to tip, never bent, never doubled, same angle and length.
+- Fill every white gap with the hair, armor, cape or cloth that belongs there and remove loose scraps. Do not move him, do not zoom.
+- Same painting style, colors, sharpness and fine detail as image 2.
+Plain pure white background, no ground line, no shadow, no motion trail, no text, no border.
+THIS POSE:
+master: front foot just planted flat, back heel lifting. The free arm swings a little forward, the hand at hip height in front of him.
