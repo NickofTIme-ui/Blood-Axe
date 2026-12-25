@@ -5,7 +5,7 @@ Oath Road's red hell sky and blood-tiled floor; a stopgap drains and dims it
 (stagePractice.js `calm`). This picture replaces it.
 
 Where it goes: `assets/env/yard/backdrop.png`, loaded in BootScene as `yard-backdrop`
-(add the `this.load.image` line when the file lands). ArenaScene.drawOwnBackdrop draws it,
+(loaded and made seamless in BootScene). ArenaScene.drawOwnBackdrop draws it,
 opaque, from the top of the screen to the floor's far edge, sliding at 0.3 of the camera
 and tiling sideways. The floor stays the Iron Gates' plain yard paving (`g-yard`).
 

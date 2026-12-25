@@ -2456,6 +2456,11 @@ export class ArenaScene extends Phaser.Scene {
     const floor = this.add.graphics().setDepth(DEPTH.floor);
     floor.fillStyle(0x2e2622, 1).fillRect(0, W.floorTop - 50, W.width, H - W.floorTop + 50);
     if (!this.makeGround(this.stageData.ground)) this.drawFloorLines(floor);
+    // the wall's foot in shadow, so the painting and the paving meet without a ruled edge
+    const edge = W.floorTop - 50;
+    const shade = this.add.graphics().setDepth(DEPTH.floor + 2);
+    shade.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.45, 0.45).fillRect(-pad, edge - 26, W.width + pad * 2, 26);
+    shade.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.45, 0.45, 0, 0).fillRect(-pad, edge, W.width + pad * 2, 30);
   }
 
   // drain a picture's colour and dim it: a calm copy of its texture, made once (works on
