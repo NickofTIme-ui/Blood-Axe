@@ -443,10 +443,12 @@ export const RECOIL_CENTERS = {
   stonebreaker: [0.0797, 0.2585, 0.4453, 0.5789, 0.7516, 0.9147],
   warden5: [0.0893, 0.2561, 0.4194, 0.5828, 0.75, 0.9226],
   ironclad: [0.0768, 0.2553, 0.4371, 0.6001, 0.7487, 0.9145],
+  bowman: [0.0843, 0.2435, 0.4282, 0.5909, 0.748, 0.9141],
+  arbalest: [0.0783, 0.2503, 0.42, 0.5788, 0.7463, 0.9119],
 };
 export const RECOIL_DRAWN = ['grunt', 'stalker', 'butcher', 'ghoul', 'penitent', 'berserker', 'gladiator',
   'wagonmaster', 'overseer', 'hornblower', 'woodsman', 'executioner', 'siegeguard',
-  'stonebreaker', 'warden5', 'ironclad'];
+  'stonebreaker', 'warden5', 'ironclad', 'bowman', 'arbalest'];
 for (const id of RECOIL_DRAWN) {
   if (!ENEMY_STRIPS[id]) continue;
   ENEMY_STRIPS[id].recoil = { file: `${DIR}/${id}_recoil.png`, frames: 6, ref: 0, centers: RECOIL_CENTERS[id], ground: 'drawn', optional: true, ...(ENEMY_STRIPS[id].walk?.wide ? { wide: ENEMY_STRIPS[id].walk.wide } : {}) };
@@ -521,6 +523,8 @@ export const LIFE_DRAWN = {
   stonebreaker: ['idle', 'taunt', 'hurt', 'knock'],
   warden5: ['idle', 'taunt', 'hurt', 'knock'],
   ironclad: ['idle', 'taunt', 'hurt', 'knock'],
+  bowman: ['idle', 'taunt', 'hurt', 'knock'],
+  arbalest: ['idle', 'taunt', 'hurt', 'knock'],
 };
 const LIFE_FRAMES = { idle: 5, taunt: 5, hurt: 4, knock: 6 };
 for (const [id, names] of Object.entries(LIFE_DRAWN)) {
@@ -548,6 +552,10 @@ for (const id of Object.keys(LIFE_DRAWN)) {
   A.knockAir = { needs: ['knock'], frames: seq('knock', [1]) };
   A.knockLie = { needs: ['knock'], frames: seq('knock', [2]) };
   A.knockUp = { needs: ['knock'], frames: seq('knock', [2, 3, 4, 5]) };
+}
+// the archers' life and recoil strips are painted on magenta like the rest of theirs
+for (const id of ['bowman', 'arbalest']) {
+  for (const n of ['idle', 'taunt', 'hurt', 'knock', 'recoil']) if (ENEMY_STRIPS[id][n]) ENEMY_STRIPS[id][n].bg = 'magenta';
 }
 
 // A real ball and chain (data/flails.js): every one of his strips has its painted flail cut off
