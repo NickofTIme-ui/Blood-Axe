@@ -1664,7 +1664,7 @@ copy them into a cloud clone's `.git/objects`, then cherry-pick the commits list
 The local machine only collects art now (ChatGPT can't be reached from the cloud).
 Everything below is code work for the cloud session.
 
-## Iron Penitent / Brother Cinder: real ball and chain (25 Dec 2026, branch claude/project-thread-gaon6b, NOT pushed)
+## Iron Penitent / Brother Cinder: real ball and chain (25 Dec 2026, ON MAIN 3c326ab, Nick "push all", not on itch)
 
 Nick: "could his chain be completely physics based and not static art?" and "make his ball and chain physics based".
 - At boot `src/view/flailCut.js` takes the painted flail off every penitent pose (no black gaps left between links) and notes his fist and the ball spot. Hand fixes for poses it misreads sit in `src/data/flails.js` (`fix`, `[x, y]` or `[x, y, r, fistX, fistY]`).
