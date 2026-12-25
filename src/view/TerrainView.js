@@ -16,6 +16,7 @@
 // z0), its front face just in front of them (depth z1), so whoever is on it, behind it or
 // in front of it is drawn the right way round.
 
+import { drawRelief, hasRelief } from './ClimbRelief.js';
 import { texPiece } from './texPiece.js';
 import { wobble } from './placeNoise.js';
 import { groundUnder, moveGround, PROP_LIGHT, lightProp } from './propGround.js';
@@ -331,6 +332,7 @@ export class TerrainView {
     this.drawFloor();
     this.drawVeils(data.veils ?? []);
     this.drawWades();
+    this.drawClimbs(data.climbs ?? []);
     this.drawPits();
     this.blockGfx = new Map();
     for (const b of this.terrain?.blocks ?? []) this.blockGfx.set(b.id, this.makeBlock(b));
@@ -536,6 +538,18 @@ export class TerrainView {
       if (ruled && p.z0 > SETTINGS.world.floorTop) g.lineBetween(p.x0, p.z0, p.x1, p.z0);
     }
   }
+
+  // A whole climb as one painting (the stage's `climbs`): laid once over its rectangle, under
+  // everyone and over the drops, and the ledges inside it are no longer drawn (climbed()). The
+  // planks, the lift and the gates, which move, are drawn as ever.
+  drawClimbs(list) {
+    this.climbs = list.filter((c) => this.scene.textures.exists(artKey(this.theme, c.art)));
+    for (const c of this.climbs) {
+      this.scene.add.image(c.x0, c.y0, artKey(this.theme, c.art)).setOrigin(0).setDisplaySize(c.x1 - c.x0, c.y1 - c.y0).setDepth(DEPTH.floor + 4.2);
+    }
+  }
+
+  climbed(b) { return this.climbs?.some((c) => b.x0 >= c.x0 && b.x1 <= c.x1); }
 
   // THE FORD'S SHALLOWS (terrain 'wade'): the stream spread out wide and shallow over a bed of
   // stones, knee-deep, so it reads as water you can walk into (Nick, 2026-11-16: no more
@@ -963,6 +977,18 @@ export class TerrainView {
     const C = mat === 'plank' ? [COL.plankTop, COL.plankRim, COL.plankFront]
       : mat === 'iron' ? [COL.iron, COL.ironRim, COL.ironDark] : [COL.rockTop, COL.rockRim, COL.rockFront];
     if (this.theme === 'ascent') { if (mat === 'rock') C[1] = 0x93988f; else if (mat === 'plank') { C[0]=0x5e5950; C[1]=0x939081; C[2]=0x292b28; } }
+    // (the mine's climbs and the gatehouse's steps: the level's own floor carried up onto the
+    // ledge and a shored, shadowed face under it: view/ClimbRelief.js)
+    if (mat === 'rock' && !b.tag && b.kind === 'block' && hasRelief(this.theme)) {
+      if (this.climbed(b)) { top.setVisible(false); front.setVisible(false); return; } // (in the climb's own painting)
+      const over = this.terrain.inPit((x0 + x1) / 2, b.z1 - 1); const down = Math.max(0, b.top) + (over ? 120 : 0);
+      if (drawRelief(this, v, x0, x1, yTop0, yTop1, down, over)) {
+        this.ledgeKit(v, x0, x1, yTop0, yTop1, down, this.theme === 'ascent' ? 'siege' : 'ledge');
+        if (this.minePillar(v, x0, x1, w, yTop1)) v.relief[1].setVisible(false);
+        top.setVisible(false); front.setVisible(false);
+        return;
+      }
+    }
     // top face (where you stand): the lightest surface around (painted, when its tile exists)
     const sceneDeck=false; // Deck remains under the proportionally sized scene.
     // (rock: its outline broken well in, ends and lip, not a ruled box cut square against the
@@ -1028,7 +1054,8 @@ export class TerrainView {
         front.lineStyle(1, 0x797e71, .25).lineBetween(x0, yTop1 + 2, x1, yTop1 + 2);
       } else {
       // hung on two ropes from above
-      front.fillStyle(0x8a7a5a, 0.9).fillRect(x0 + 6, yTop1 - 400, 2, 400).fillRect(x1 - 8, yTop1 - 400, 2, 400);
+      // (the painted lift chain where it's in, a ruled line only without it)
+      if (!this.hangChains(v, [x0 + 8, x1 - 8], yTop1 + 2, 600, 0.3, b.z1 + 0.45)) front.fillStyle(0x8a7a5a, 0.9).fillRect(x0 + 6, yTop1 - 400, 2, 400).fillRect(x1 - 8, yTop1 - 400, 2, 400);
       }
     }
     if (this.theme === 'ascent') {
@@ -1036,17 +1063,21 @@ export class TerrainView {
       if (mat === 'rock' && depthDown > 60) vFade(front,x0,yTop1+18,w,depthDown-18,0x0a1014,0,.5); // (a tall face falls into shade toward its foot: it reads as a drop, not a grey slab)
       if (mat === 'rock' && !b.bridgePier) vFade(top,x0,yTop0,w,14,0x101820,.22,0);
     }
-    // (the mine's broken gallery: a pillar left standing over the drop wears its painted face,
-    // timber-braced and iron-banded, fading into the black below: ChatGPT 2026-11-26)
-    const pk = artKey('mine', 'pillar');
-    if (this.mine && mat === 'rock' && w <= 90 && b.top >= 100 && this.terrain.inPit((x0 + x1) / 2, b.z1 + 2) && this.scene.textures.exists(pk)) {
-      v.art ??= this.scene.add.image(0, 0, pk).setOrigin(0.5, 0.1);
-      const kx = (w * 1.16) / (v.art.frame.width * 0.8);
-      v.art.setPosition((x0 + x1) / 2, yTop1).setScale(kx, kx * 1.35).setDepth(b.z1 + 0.5).setVisible(true);
-      front.setVisible(false);
-    }
+    if (mat === 'rock' && this.minePillar(v, x0, x1, w, yTop1)) front.setVisible(false);
     top.setDepth(b.z0 - .5);
     front.setDepth(b.z1 + .5);
+  }
+
+  // The mine's broken gallery: a pillar left standing over the drop wears its painted face,
+  // timber-braced and iron-banded, fading into the black below: ChatGPT 2026-11-26. False for
+  // any other block.
+  minePillar(v, x0, x1, w, yTop1) {
+    const { b } = v; const pk = artKey('mine', 'pillar');
+    if (!this.mine || w > 90 || b.top < 100 || !this.terrain.inPit((x0 + x1) / 2, b.z1 + 2) || !this.scene.textures.exists(pk)) return false;
+    v.art ??= this.scene.add.image(0, 0, pk).setOrigin(0.5, 0.1);
+    const kx = (w * 1.16) / (v.art.frame.width * 0.8);
+    v.art.setPosition((x0 + x1) / 2, yTop1).setScale(kx, kx * 1.35).setDepth(b.z1 + 0.5).setVisible(true);
+    return true;
   }
 
   // The mine's rotten planks (assets/env/mine/planks_rotten.png, ChatGPT 2026-11-26): the
@@ -1110,10 +1141,21 @@ export class TerrainView {
     }
     const pk = artKey('mine', 'timber_bridge');
     if (b.top > 0 && this.scene.textures.exists(pk)) {
-      v.post ??= this.scene.add.image(0, 0, pk).setOrigin(0.5, 0.5).setAngle(90).setTint(this.mine ? 0xc8b49a : 0x8a8076);
-      const pf = v.post.frame; const len = 260;
-      v.post.setPosition((x0 + x1) / 2, yTop1 + 6 + len / 2).setScale(len / pf.width, Math.min(w * 0.5, 30) / pf.height)
-        .setDepth(b.z1 + 0.55).setVisible(true);
+      // (a braced trestle: two legs a little apart at the foot, a beam across under the boards.
+      // One post in the middle made a signboard of it)
+      const pf = this.scene.textures.getFrame(pk); const len = 260; const leg = Math.min(w * 0.2, 13);
+      if (!v.post) {
+        const tint = this.mine ? 0xc8b49a : 0x8a8076;
+        const wood = (x, y, long, thick, deg) => {
+          const im = this.scene.add.image(0, 0, pk).setTint(tint).setAngle(deg);
+          const cut = Math.min(pf.width * 0.94, (long / thick) * pf.height); // (a length of the timber, its grain not squeezed)
+          im.setCrop(0, 0, cut, pf.height).setOrigin(cut / 2 / pf.width, 0.5).setPosition(x, y).setScale(long / cut, thick / pf.height);
+          return im;
+        };
+        v.post = this.scene.add.container(0, 0, [
+          wood(-w * 0.32, len / 2, len, leg, 91.5), wood(w * 0.32, len / 2, len, leg, 88.5), wood(0, 40, w * 0.74, leg * 0.7, 22), wood(0, 5, w * 0.94, leg, 0)]);
+      }
+      v.post.setPosition((x0 + x1) / 2, yTop1 + 4).setDepth(b.z1 + 0.55).setVisible(true);
       // (fading into the dark of the drop)
       v.postFade ??= this.scene.add.graphics();
       v.postFade.clear().fillGradientStyle(0x05070a, 0x05070a, 0x05070a, 0x05070a, 0, 0, 1, 1)
@@ -1144,6 +1186,25 @@ export class TerrainView {
       });
     }
     top.setVisible(false); front.setVisible(false);
+  }
+
+  // Painted chains (assets/env/mine/lift_chain.png) from each of `xs` at y up out of sight.
+  // False if they aren't in. They stir a little: swayChains, every frame.
+  hangChains(v, xs, y, up, scale, depth) {
+    const s = this.scene; const ck = artKey('mine', 'lift_chain');
+    if (!s.textures.exists(ck)) return false;
+    const cf = s.textures.getFrame(ck);
+    v.chains ??= xs.map(() => s.add.tileSprite(0, 0, cf.width, 10, ck).setOrigin(0.5, 1));
+    v.chains.forEach((c, i) => c.setPosition(xs[i], y).setSize(cf.width, up / scale).setScale(scale).setDepth(depth).setVisible(true));
+    return true;
+  }
+
+  // What hangs on chains stirs on them: a slow swing of a px or two at eye height, held at the
+  // hook (the platform itself never moves: you stand on it). The mine's lift and its gate.
+  swayChains(v) {
+    if (!v.chains) return;
+    const t = this.scene.time.now / 1000;
+    v.chains.forEach((c, i) => c.setRotation((Math.sin(t * 0.9 + v.b.id + i * 0.7) + 0.5 * Math.sin(t * 1.7 + i)) * 0.006));
   }
 
   // Stepping stones in a wood stream: two or three wet boulders filling the block's footing,
@@ -1672,15 +1733,6 @@ export class TerrainView {
           .setCrop(0, top ? 0 : cut, fw0.width, top ? cut : fw0.height - cut)
           .setDepth(top ? b.z0 - 0.44 : b.z1 + 0.56).setTint(tint).setVisible(true);
       }
-      // where the top reads as ground: its side edge is broken stone too, all the way back up
-      // the lane, not a ruled line where the painting stops (the lift shaft's steps)
-      if (floorTop) {
-        const H = yTop1 - yTop0 + 26;
-        const img = v.kit[side === 'L' ? 7 : 8] ??= s.add.image(0, 0, k(`end${side}`));
-        const sx = Math.min(fw, 46) / fw0.width;
-        img.setOrigin(side === 'L' ? 0.34 : 0.66, 0).setPosition(ex, yTop0 - 8).setScale(sx, H / fw0.height)
-          .setDepth(b.z0 - 0.43).setTint(0xb49a86).setVisible(true); // (warmed to the floor it edges)
-      }
       // rubble fallen at its foot (on the floor, not over a drop)
       if (!over && b.top > 20 && s.textures.exists(k('rubble'))) {
         const rb = v.kit[i + 2] ??= s.add.image(0, 0, k('rubble'));
@@ -2085,6 +2137,6 @@ export class TerrainView {
   update() {
     this.backdrop?.update();
     if (this.shrines?.length) this.lightShrines();
-    for (const v of this.blockGfx.values()) if (v.b.kind !== 'block' || v.b.tag) this.drawBlock(v);
+    for (const v of this.blockGfx.values()) { if (v.b.kind !== 'block' || v.b.tag) this.drawBlock(v); this.swayChains(v); }
   }
 }
