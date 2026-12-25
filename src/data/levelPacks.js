@@ -204,3 +204,20 @@ export function levelPack(stageId, { heroes = ['warrior'], oldSword = false, dev
 export function castlePack() {
   return ['enemy:grunt', 'enemy:grunt/guard', ...CASTLE_GUARD.map((id) => `enemy:${id}/guard`), ...CASTLE_VIEW];
 }
+
+// The order a level's missing groups are loaded in: everything but the foes, then the foes a few
+// at a time. A foe's paintings take more memory than the strips cut from them, and all of a
+// level's at once (some 1.8 GB, twice over: the browser's copy and the graphics card's) is what
+// a small machine can't hold; each lot is cut and its paintings let go before the next comes in.
+const FOES_AT_ONCE = 2;
+export function loadOrder(groups) {
+  const lots = [new Set()]; const foes = new Map();
+  for (const g of groups) {
+    const id = /^enemy:([^/]+)/.exec(g)?.[1];
+    if (!id) lots[0].add(g);
+    else foes.set(id, [...(foes.get(id) ?? []), g]);
+  }
+  const each = [...foes.values()];
+  for (let i = 0; i < each.length; i += FOES_AT_ONCE) lots.push(new Set(each.slice(i, i + FOES_AT_ONCE).flat()));
+  return lots.filter((l) => l.size);
+}

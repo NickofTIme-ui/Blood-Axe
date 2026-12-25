@@ -157,6 +157,15 @@ for (const f of [...all('view'), ...all('effects'), ...all('scenes'), ...all('st
 }
 for (const k of ['ascent-sky', 'ascent-far', 'ascent-mid']) ok(P.levelPack('hollowMountain').has(P.groupOf(`lvlsrc-${k}`)), `the mine's end: ${k}`);
 
+// ---- loaded in lots: every group once, a foe never split, no more than two foes together
+for (const s of Object.keys(ARENAS)) {
+  const pack = P.levelPack(s, { dev: true }); const lots = P.loadOrder(pack);
+  assert.deepEqual(lots.flatMap((l) => [...l]).sort(), [...pack].sort(), `${s}: the lots are the pack`); n++;
+  ok(lots[0].has('shared') && ![...lots[0]].some((g) => g.startsWith('enemy:')), `${s}: the foes come last`);
+  const at = new Map();
+  lots.forEach((l, i) => { const ids = new Set([...l].filter((g) => g.startsWith('enemy:')).map((g) => g.slice(6).split('/')[0])); ok(ids.size <= 2, `${s}: ${ids.size} foes at once`); for (const id of ids) { ok(!at.has(id), `${s}: ${id} split`); at.set(id, i); } });
+}
+
 // ---- nothing is orphaned: every group is in some run's pack
 {
   const used = new Set();

@@ -203,7 +203,7 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     // Hakon's dialogue portrait is the face from his new character painting.
-    if(this.textures.exists('hakon-dying')) {
+    if(this.groups.has('shared')&&this.textures.exists('hakon-dying')) {
       const src=this.textures.get('hakon-dying').getSourceImage();
       const c=document.createElement('canvas');c.width=c.height=128;
       const ctx=c.getContext('2d');ctx.fillStyle='#151116';ctx.fillRect(0,0,128,128);

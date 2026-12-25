@@ -14,6 +14,7 @@ import { SETTINGS } from '../config/settings.js';
 import { FONT } from '../view/fonts.js';
 import { InputManager } from '../core/InputManager.js';
 import { NetSession } from '../net/Session.js';
+import { groupOf, loadOrder } from '../data/levelPacks.js';
 import { sift, unsift, packFor, missing, freeUnused } from '../view/packs.js';
 
 const PATIENCE = 20000; // ms alone at the finished bar before going on without the partner is offered
@@ -28,7 +29,7 @@ export class LoadingScene extends BootScene {
   create() {
     this.cameras.main.setOrigin(0, 0).setZoom(SETTINGS.renderScale ?? 1);
     this.load.removeAllListeners(); // (from the last time through)
-    this.loadText = null; this.session = null; this.waiting = false;
+    this.loadText = null; this.session = null; this.waiting = false; this.lots = null; this.shares = null;
     this.pack = packFor(this, this.run);
     this.groups = new Set(missing(this.pack));
     if (this.run.mode === 'net') this.setupNet();
@@ -40,12 +41,26 @@ export class LoadingScene extends BootScene {
 
   begin() {
     if (!this.groups.size) { this.done(); return; }
-    const t0 = this.startedAt = performance.now();
+    this.startedAt = performance.now();
     const freed = freeUnused(this, this.pack);
+    console.info(`[packs] ${this.run.stage ?? 'oath'}: ${this.groups.size} groups to load, ${freed.length} textures let go`);
+    // (a few foes at a time: data/levelPacks.js loadOrder. The bar runs through all of it, each
+    // lot taking the share of it that its files are of them all)
+    this.lots = loadOrder(this.groups);
+    const files = this.lots.map(() => 0);
+    this.queue((f) => { const g = groupOf(f.key, f.type); const i = this.lots.findIndex((l) => l.has(g)); if (i >= 0) files[i]++; return false; });
+    const all = files.reduce((a, n) => a + n, 0) || 1;
+    this.shares = files.map((n, i) => [files.slice(0, i).reduce((a, m) => a + m, 0) / all, n / all]);
+    this.lot = -1;
+    this.nextLot();
+  }
+
+  nextLot() {
+    this.groups = this.lots[++this.lot];
     // a file the network dropped (not one that isn't there) is asked for once more
     const dropped = new Set();
-    this.load.on('loaderror', (f) => { if (f.xhrLoader?.status !== 404) dropped.add(`${f.type}|${f.key}`); });
     this.queue();
+    this.load.on('loaderror', (f) => { if (f.xhrLoader?.status !== 404) dropped.add(`${f.type}|${f.key}`); });
     this.load.once('complete', () => {
       if (!dropped.size) { this.build(); return; }
       this.queue((f) => dropped.has(`${f.type}|${f.key}`));
@@ -53,19 +68,27 @@ export class LoadingScene extends BootScene {
       this.load.start();
     });
     this.load.start();
-    console.info(`[packs] ${this.run.stage ?? 'oath'}: ${this.groups.size} groups to load, ${freed.length} textures let go (${Math.round(performance.now() - t0)} ms)`);
   }
 
   queue(want = null) {
+    this.load.off('loaderror'); // (queueArt listens anew each time)
     sift(this, this.groups, want);
     this.queueArt();
     unsift(this);
   }
 
+  showLoaded(v) {
+    const [from, share] = this.shares?.[this.lot] ?? [0, 1];
+    super.showLoaded(from + v * share);
+  }
+
   // (BootScene.create: slice, cut and build whatever came in, then `done`)
   build() { super.create(); }
 
+  // (BootScene.finish, after each lot)
   done() {
+    if (this.lots && this.lot < this.lots.length - 1) { this.nextLot(); return; }
+    this.lots = null;
     if (this.startedAt) console.info(`[packs] ${this.run.stage ?? 'oath'} ready in ${Math.round(performance.now() - this.startedAt)} ms`);
     this.startedAt = 0;
     if (!this.session) { this.go(); return; }
