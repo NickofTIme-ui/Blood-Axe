@@ -9,8 +9,8 @@ for(const face of [-1,1])for(const rotation of [-.3,0,.3]){
 }
 const moves=CHARACTERS.warrior.moves;
 assert.deepEqual(['light1','light2','light3'].map(k=>[moves[k].startup,moves[k].active,moves[k].recovery,moves[k].hitstop]),[[8,3,14,7],[8,3,15,8],[12,6,22,13]]);
-assert.deepEqual(moves.light1.chains.map(c=>[c.next,c.from,c.to]),[['light2',9,25],['heavy',12,25]]);
-assert.deepEqual(moves.light2.chains.map(c=>[c.next,c.from,c.to]),[['light3',9,26],['launcher',12,26]]);
+assert.deepEqual(moves.light1.chains.map(c=>[c.next,c.from,c.to]),[['light2',12,25],['heavy',12,25]]);
+assert.deepEqual(moves.light2.chains.map(c=>[c.next,c.from,c.to]),[['light3',12,26],['launcher',12,26]]);
 const trail=new BladeTrail(),fills=[],lines=[];
 const g={fillStyle(){},fillPoints(p){fills.push(p);},lineStyle(){},lineBetween(...p){lines.push(p);}};
 const sprite={x:0,y:0,originX:0,originY:0,frame:{width:300,height:240},scaleX:1,scaleY:1,rotation:0};
