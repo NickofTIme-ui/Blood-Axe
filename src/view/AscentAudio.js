@@ -3,6 +3,8 @@
 // of each gust as it comes (stage/AscentWind.js); the catapults' creak and thud as they
 // throw, and each stone's falling whistle as it comes down near you. View only.
 import { playSfx, startLoop } from '../core/Sfx.js';
+import { shellSource } from '../core/SoundPlace.js';
+import { SOUND_FEEL } from '../config/soundFeel.js';
 
 // the wind bed's level per section (road, cut road, shelter, causeway, battery, camp, pass)
 const BED = [0.32, 0.3, 0.22, 0.42, 0.34, 0.16, 0.38];
@@ -16,7 +18,7 @@ export class AscentAudio {
     });
     ev.on('shellLaunch', ({ hazard }) => {
       if (hazard.look === 'arrows' || hazard.visualOnly) return;
-      if (Math.abs(scene.player.x - (stage.section?.x0 ?? 0)) < 2400) playSfx(scene, 'ascentLaunch', { volume: 0.55, spread: 80, minGapMs: 120 });
+      if (Math.abs(scene.player.x - (stage.section?.x0 ?? 0)) < 2400) playSfx(scene, 'ascentLaunch', { x: shellSource(scene, hazard), far: SOUND_FEEL.place.warnFar, volume: 0.55, spread: 80, minGapMs: 120 });
     });
     scene.events.once('shutdown', () => { this.bed?.stop(0); this.bed = null; });
   }
@@ -31,7 +33,7 @@ export class AscentAudio {
       for (const sh of hz.shells) {
         if (sh.whistled || sh.land - hz.t > 96) continue;
         sh.whistled = true;
-        if (Math.abs(s.player.x - sh.x) < 700) playSfx(s, 'ascentWhistle', { volume: 0.5, spread: 120, minGapMs: 60 });
+        if (Math.abs(s.player.x - sh.x) < 700) playSfx(s, 'ascentWhistle', { x: sh, volume: 0.5, spread: 120, minGapMs: 60 });
       }
     }
   }

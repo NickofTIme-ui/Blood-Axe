@@ -277,19 +277,19 @@ export class MineBackdrop {
       const n = chained.find((q) => Math.abs(q.x - px) < 1100);
       if (n) {
         const v = 0.25 + 0.45 * (1 - Math.abs(n.x - px) / 1100);
-        playSfx(s, 'woodWhip', { volume: v, minGapMs: 0 });
-        s.time.delayedCall(260, () => playSfx(s, 'manPain', { volume: v * 0.8, spread: 200, minGapMs: 0 }));
+        playSfx(s, 'woodWhip', { x: n, far: 1, volume: v, minGapMs: 0 });
+        s.time.delayedCall(260, () => playSfx(s, 'manPain', { x: n, far: 1, volume: v * 0.8, spread: 200, minGapMs: 0 }));
       }
     }
     const hall = this.data.sections.find((q) => q.id === 'crusher');
     if (hall && now > this.nextPound && px < hall.x0 && px > hall.x0 - 4500) {
       this.nextPound = now + 1700 + Math.random() * 600;
       const v = 0.15 + 0.4 * (1 - (hall.x0 - px) / 4500);
-      playSfx(s, 'kick', { volume: v, pitch: -2600, minGapMs: 0 }); // (far off, through the rock)
+      playSfx(s, 'kick', { x: hall.x0, far: 1, volume: v, pitch: -2600, minGapMs: 0 }); // (far off, through the rock)
     }
     if (now > this.nextDrip && px < this.dayX) {
       this.nextDrip = now + 900 + Math.random() * 2400;
-      playSfx(s, 'waterBubble', { volume: 0.12 + Math.random() * 0.1, pitch: 600 + Math.random() * 600, minGapMs: 0 });
+      playSfx(s, 'waterBubble', { x: px + (Math.random() - 0.5) * 900, volume: 0.12 + Math.random() * 0.1, pitch: 600 + Math.random() * 600, minGapMs: 0 });
     }
   }
 }

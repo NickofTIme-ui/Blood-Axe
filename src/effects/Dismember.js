@@ -190,7 +190,7 @@ class Chunk {
       const hit = this.rested ? 0 : stepRigid(this, this.hull, 0, { gravity: G, bounce: this.rad < 8 ? 0.4 : 0.3, friction: 0.6 });
       this.z += this.vz * DT;
       if (hit > 140) {
-        if (!this.landed) { gore.burst(this.x, this.z, 2, Math.sign(this.vx) || 1, Math.round(10 * gore.amount), 0.5); landThud(this.sys.scene, this.rad < 8); }
+        if (!this.landed) { gore.burst(this.x, this.z, 2, Math.sign(this.vx) || 1, Math.round(10 * gore.amount), 0.5); landThud(this.sys.scene, this.rad < 8, this); }
         else if (hit > 260) gore.splat(this.x, this.z, 0.6 + this.rad / 10);
         if (!this.landed) gore.splat(this.x, this.z, 1 + this.rad / 6);
         this.landed = true;
@@ -233,7 +233,7 @@ class Chunk {
           if (!this.landed) {
             this.landed = true;
             this.sys.scene.fx?.shake(2, 6);
-            landThud(this.sys.scene, false);
+            landThud(this.sys.scene, false, this);
             gore.burst(this.x + this.fallDir * this.bh * 0.5, this.z, 4, this.fallDir, Math.round(14 * gore.amount), 0.6);
           }
         }

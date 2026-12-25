@@ -285,10 +285,10 @@ export class GuardFX {
     if (r) this.scene.rumble?.(r[0], r[1], r[2]);
   }
 
-  sound(layers, near) {
+  sound(layers, near, at = near) {
     const loud = !near || near.team === 'player' ? 1 : 0.6;
     for (const [key, vol, pitch, spread] of layers) {
-      playSfx(this.scene, TAKES[key] ?? key, { volume: vol * loud, pitch, spread, minGapMs: 30 });
+      playSfx(this.scene, TAKES[key] ?? key, { x: at, volume: vol * loud, pitch, spread, minGapMs: 30 });
     }
   }
 
@@ -502,7 +502,7 @@ export class GuardFX {
     this.camera('parry', -dir);
     this.rumble('parry', def, att);
     this.sound(GUARD.audio.parry, def);
-    playSfx(this.scene, PARRY, { volume: 0.85, spread: 80, minGapMs: 40 }); // (one of Nick's own parries on top)
+    playSfx(this.scene, PARRY, { x: def, volume: 0.85, spread: 80, minGapMs: 40 }); // (one of Nick's own parries on top)
     if (att && att.team !== 'player') voicePain(this.scene, att, { big: true });
     if (def && !def.stats.hover) this.dust(def.x - def.facing * 8, def.z, 2, dir, 0.7);
     const w = def && this.ward.get(def.id);
@@ -567,7 +567,7 @@ export class GuardFX {
     const core = this.scene.add.image(p.x, p.y, 'gfx-glint').setDepth(DEPTH.popups - 1).setBlendMode(ADD()).setTint(0xffe8e0).setScale(0.1 * K);
     const t0 = this.now();
     this.warnings.add({ f, move, img, core, t0, ms: startupMs });
-    this.sound(GUARD.audio.warnChime, null);
+    this.sound(GUARD.audio.warnChime, null, f);
     if ((this.scene.world?.fighters ?? []).some((h) => h.team === 'player' && h.alive && Math.abs(h.x - f.x) < 420)) this.rumble('unblockable', { team: 'player' });
     // a crimson ring on the floor under him
     const ring = this.scene.add.image(f.x, f.z, 'gfx-ring').setDepth(f.z - 0.5).setBlendMode(ADD()).setTint(V.danger).setScale(0.3 * K, 0.1 * K);

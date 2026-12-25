@@ -1065,7 +1065,7 @@ export class SpriteCuts {
         if (hit > 140 && !p.landed) {
           // the first hard landing: the wet thud, a spray, blood thrown about
           p.landed = true;
-          landThud(this.scene, p.gib);
+          landThud(this.scene, p.gib, p);
           if (gore?.level > 0) {
             gore.burst(p.x, p.z, 4, Math.sign(p.vx) || p.face, Math.round((p.gib ? 6 : 16) * (gore.amount ?? 1)), 0.6);
             for (let i = 0; i < (p.gib ? 1 : 3); i++) gore.splat(p.x + rand(-26, 26) * (p.gib ? 0.4 : 1), p.z + rand(-4, 4), rand(1.6, 3) * (p.gib ? 0.6 : 1));
@@ -1105,7 +1105,7 @@ export class SpriteCuts {
             p.vh = -p.vh * (p.gib ? 0.38 : 0.3);
             p.spin = p.spin * 0.45 + (p.vx / R) * 0.35 + rand(-2.5, 2.5) * Math.min(1, Math.abs(p.vh) / 200);
             p.vx *= 0.62;
-            if (!p.thudded) { p.thudded = true; if(p.weapon)playSfx(this.scene,'block',{volume:.2,pitch:450,minGapMs:100});else landThud(this.scene, p.gib); }
+            if (!p.thudded) { p.thudded = true; if(p.weapon)playSfx(this.scene,'block',{ x: p, volume:.2,pitch:450,minGapMs:100});else landThud(this.scene, p.gib, p); }
             if (!p.weapon && gore?.level > 0) {
               gore.burst(p.x, p.z, 4, Math.sign(p.vx) || p.face, Math.round((p.gib ? 6 : 16) * (gore.amount ?? 1)), 0.6);
               for (let i = 0; i < (p.gib ? 1 : 3); i++) gore.splat(p.x + rand(-26, 26) * (p.gib ? 0.4 : 1), p.z + rand(-4, 4), rand(1.6, 3) * (p.gib ? 0.6 : 1));

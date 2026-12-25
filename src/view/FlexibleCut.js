@@ -124,8 +124,8 @@ export class FlexibleCut {
     this.impact=0;
     const impact=Math.max(this.chain.step(x=>p.z-Math.max(0,scene.world?.terrain?.groundAt(x,p.z)??0),scene.world?.bounds,this.radii)??0,this.impact);
     const gore=scene.gore;
-    if(impact>130&&!this.thudded){this.thudded=true;gore?.splat(p.x,p.z,1.6);landThud(scene,false);}
-    else if(impact>320&&this.thudded){gore?.splat(p.x,p.z,1);landThud(scene,true);} // (a second, lighter knock as it comes down again)
+    if(impact>130&&!this.thudded){this.thudded=true;gore?.splat(p.x,p.z,1.6);landThud(scene,false,p);}
+    else if(impact>320&&this.thudded){gore?.splat(p.x,p.z,1);landThud(scene,true,p);} // (a second, lighter knock as it comes down again)
     const center=this.chain.points[Math.floor(this.chain.points.length/2)],old=p.x;
     p.x=center.x;p.h=p.z-center.y;p.vx=(p.x-old)*60;p.vh=0;
     // a short smear where it skids along the floor

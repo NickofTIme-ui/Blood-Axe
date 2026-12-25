@@ -31,7 +31,7 @@ export class GatesFoesView {
     const ev = world.events;
     ev.on('shieldBlock', (e) => {
       scene.gore?.spark(e.x, e.z, e.h, 0xfff0c0, 10);
-      playSfx(scene, 'block', { volume: 0.75, pitch: -500, minGapMs: 40 });
+      playSfx(scene, 'block', { x: e, volume: 0.75, pitch: -500, minGapMs: 40 });
       // once in a while, tell a hero who keeps hitting the face of it
       if (e.attacker?.team === 'player' && world.frame - this.hintAt > 600) {
         this.hintAt = world.frame;
@@ -41,19 +41,19 @@ export class GatesFoesView {
     ev.on('shieldBreak', (e) => {
       scene.gore?.spark(e.x, e.z, 70, 0xffa040, 22);
       scene.fx?.shake(4, 10);
-      playSfx(scene, 'block', { volume: 1, pitch: -900, minGapMs: 0 });
-      playSfx(scene, 'dkSlam', { volume: 0.8, minGapMs: 0 });
+      playSfx(scene, 'block', { x: e, volume: 1, pitch: -900, minGapMs: 0 });
+      playSfx(scene, 'dkSlam', { x: e, volume: 0.8, minGapMs: 0 });
       scene.callout?.('SHIELD DOWN!', '#ffa040', 26);
     });
     ev.on('plateGlance', (e) => {
       scene.gore?.spark(e.x, e.z, e.h, 0xe8ecff, 6);
-      playSfx(scene, 'block', { volume: 0.55, pitch: 600, minGapMs: 60 });
+      playSfx(scene, 'block', { x: e, volume: 0.55, pitch: 600, minGapMs: 60 });
     });
     ev.on('plateBreak', (e) => {
       scene.gore?.spark(e.x, e.z, e.h, 0xffd090, 18);
       scene.fx?.shake(3, 8);
-      playSfx(scene, 'block', { volume: 1, pitch: -300, minGapMs: 0 });
-      playSfx(scene, 'dkBone', { volume: 0.5, minGapMs: 0 });
+      playSfx(scene, 'block', { x: e, volume: 1, pitch: -300, minGapMs: 0 });
+      playSfx(scene, 'dkBone', { x: e, volume: 0.5, minGapMs: 0 });
       const key = PLATES[(e.defender.id + e.left) % PLATES.length];
       if (scene.textures.exists(key)) {
         scene.gore?.spawn({
@@ -69,31 +69,31 @@ export class GatesFoesView {
       const d = Math.min(...this.world.fighters.filter((f) => f.alive && f.team === 'player').map((f) => Math.abs(f.x - hz.x)), 9999);
       return d < 120 ? 1 : d < 320 ? 0.6 : 0.35;
     };
-    ev.on('dropgate:warn', ({ hazard: hz }) => playSfx(scene, 'gateOpen', { volume: 0.55 * near(hz), pitch: -500, minGapMs: 120 }));
+    ev.on('dropgate:warn', ({ hazard: hz }) => playSfx(scene, 'gateOpen', { x: hz, far: 1, volume: 0.55 * near(hz), pitch: -500, minGapMs: 120 }));
     ev.on('dropgate:down', ({ hazard: hz }) => {
       const k = near(hz);
       if (k > 0.5) scene.fx?.shake(6 * k, 14);
-      playSfx(scene, 'gateClose', { volume: k, pitch: -300, minGapMs: 90 });
-      playSfx(scene, 'dkSlam', { volume: k, minGapMs: 90 });
+      playSfx(scene, 'gateClose', { x: hz, far: 1, volume: k, pitch: -300, minGapMs: 90 });
+      playSfx(scene, 'dkSlam', { x: hz, far: 1, volume: k, minGapMs: 90 });
       for (let i = 0; i < 5; i++) scene.gore?.spark(hz.x + (Math.random() - 0.5) * 30, 300 + i * 50, 2, 0x8a7a60, 8);
     });
-    ev.on('dropgate:rise', ({ hazard: hz }) => playSfx(scene, 'gateOpen', { volume: 0.7 * near(hz), pitch: -200, minGapMs: 120 }));
-    ev.on('dropgateSlip', () => { scene.callout?.('UNDER IT!', '#ffd090', 22); playSfx(scene, DK.whoosh, { volume: 0.6, minGapMs: 0 }); });
-    ev.on('dropgateCrush', () => {
+    ev.on('dropgate:rise', ({ hazard: hz }) => playSfx(scene, 'gateOpen', { x: hz, far: 1, volume: 0.7 * near(hz), pitch: -200, minGapMs: 120 }));
+    ev.on('dropgateSlip', ({ fighter }) => { scene.callout?.('UNDER IT!', '#ffd090', 22); playSfx(scene, DK.whoosh, { x: fighter, volume: 0.6, minGapMs: 0 }); });
+    ev.on('dropgateCrush', ({ fighter }) => {
       scene.callout?.('CRUSHED!', '#ff7050', 28);
-      playSfx(scene, DK.bodyBig, { volume: 0.9, pitch: -300, minGapMs: 0 });
-      playSfx(scene, 'dkBone', { volume: 0.8, minGapMs: 0 });
+      playSfx(scene, DK.bodyBig, { x: fighter, volume: 0.9, pitch: -300, minGapMs: 0 });
+      playSfx(scene, 'dkBone', { x: fighter, volume: 0.8, minGapMs: 0 });
     });
     ev.on('caltrops', ({ fighter: f }) => {
-      playSfx(scene, 'rogueStarHit', { volume: 0.6, pitch: -300, minGapMs: 80 });
+      playSfx(scene, 'rogueStarHit', { x: f, volume: 0.6, pitch: -300, minGapMs: 80 });
       scene.gore?.spark(f.x, f.z, 6, 0xffe0c0, 4);
     });
     // the Ashen Bowman (data/bowmanEnemy.js): the string's snap, flat or up at the sky
-    ev.on('bowmanLoose', () => playSfx(scene, 'bowShot2', { volume: 0.7, pitch: 200, spread: 150, minGapMs: 40 }));
-    ev.on('bowmanLoft', () => playSfx(scene, 'bowShot2', { volume: 0.6, pitch: -200, spread: 150, minGapMs: 40 }));
-    ev.on('arbalestLoose', () => {
-      playSfx(scene, 'bowShot2', { volume: 0.9, pitch: -700, minGapMs: 0 });
-      playSfx(scene, 'block', { volume: 0.4, pitch: -1600, minGapMs: 0 });
+    ev.on('bowmanLoose', ({ fighter }) => playSfx(scene, 'bowShot2', { x: fighter, volume: 0.7, pitch: 200, spread: 150, minGapMs: 40 }));
+    ev.on('bowmanLoft', ({ fighter }) => playSfx(scene, 'bowShot2', { x: fighter, volume: 0.6, pitch: -200, spread: 150, minGapMs: 40 }));
+    ev.on('arbalestLoose', ({ fighter }) => {
+      playSfx(scene, 'bowShot2', { x: fighter, volume: 0.9, pitch: -700, minGapMs: 0 });
+      playSfx(scene, 'block', { x: fighter, volume: 0.4, pitch: -1600, minGapMs: 0 });
     });
   }
 

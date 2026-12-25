@@ -226,7 +226,7 @@ function pushedCart(s, hz, g, ex, y, z, k, t) {
   const lift = turnP > 0 && turnP < 1 ? Math.sin(Math.PI * turnP) * 7 * k : 0;
   const base = y + 2 - lift;
   if (!hz.calledOut && f > 4 && turnP < 1) { hz.calledOut = true; s.callout?.('THEIR OWN SCORPION!', '#ffd070', 28); }
-  if (!hz.turnThud && turnP >= 1) { hz.turnThud = true; playSfx(s, 'block', { volume: 0.6, pitch: -1600, minGapMs: 0 }); s.fx?.shake(2, 8); }
+  if (!hz.turnThud && turnP >= 1) { hz.turnThud = true; playSfx(s, 'block', { x: cx, volume: 0.6, pitch: -1600, minGapMs: 0 }); s.fx?.shake(2, 8); }
   // how far it rolled this frame turns the wheels and his feet
   const prev = hz.cartPrev;
   const moved = prev ? Math.hypot(cx - prev.x, y - prev.y) : 0;
@@ -300,18 +300,18 @@ export function listenScorpion(sv) {
   const s = sv.scene;
   const ev = sv.stage.world.events;
   ev.on('boltAim', ({ hazard: hz, boss }) => {
-    playSfx(s, 'block', { volume: 0.35, pitch: -1400, minGapMs: 0 }); // (the ratchet)
+    playSfx(s, 'block', { x: hz, volume: 0.35, pitch: -1400, minGapMs: 0 }); // (the ratchet)
     if (boss) s.callout?.('VINCENT!', '#ffd070', 34);
   });
   ev.on('boltLoose', ({ hazard: hz }) => {
     hz.recoil = 10; hz.fired = true;
-    playSfx(s, 'heavySwing', { volume: 0.9, pitch: -1100, minGapMs: 0 });
-    playSfx(s, 'block', { volume: 0.7, pitch: -1800, minGapMs: 0 });
+    playSfx(s, 'heavySwing', { x: hz, volume: 0.9, pitch: -1100, minGapMs: 0 });
+    playSfx(s, 'block', { x: hz, volume: 0.7, pitch: -1800, minGapMs: 0 });
     s.fx?.shake(3, 10);
   });
   ev.on('boltHit', ({ fighter: f, bolt }) => {
     s.gore?.spark(f.x, f.z, f.h + 50, 0xffe0a0, f.stats.boss ? 30 : 12);
-    if (f.stats.boss) { s.fx?.shake(10, 24); playSfx(s, 'kick', { volume: 1, pitch: -1200, minGapMs: 0 }); s.callout?.('SKEWERED!', '#ff7050', 30); }
+    if (f.stats.boss) { s.fx?.shake(10, 24); playSfx(s, 'kick', { x: f, volume: 1, pitch: -1200, minGapMs: 0 }); s.callout?.('SKEWERED!', '#ff7050', 30); }
     else if (bolt.hit.size === 3) s.callout?.('THREE ON ONE BOLT!', '#ffd070', 26);
   });
 }

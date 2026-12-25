@@ -298,7 +298,7 @@ export class Burning {
   catchFire(b, thing) {
     b.lit = true;
     const p = this.place(thing, b);
-    if (Math.abs(p.x - this.scene.player.x) < 700) playSfx(this.scene, 'fireWhoosh', { volume: 0.3, pitch: 500, spread: 200, minGapMs: 250 });
+    if (Math.abs(p.x - this.scene.player.x) < 700) playSfx(this.scene, 'fireWhoosh', { x: p, volume: 0.3, pitch: 500, spread: 200, minGapMs: 250 });
   }
 
   // Where a thing is and how big: { x, z, h (its underside), w, hgt, gone }
@@ -388,7 +388,7 @@ export class Burning {
         if (tick % 7 === 0) this.ember(p);
         if (tick - this.lastSizzle > 34 && Math.abs(p.x - scene.player.x) < 500) {
           this.lastSizzle = tick + Math.floor(rand(0, 20));
-          playSfx(scene, 'fireWhoosh', { volume: 0.09 + 0.06 * fierce, pitch: 1100 + rand(-200, 300), spread: 200, minGapMs: 200 }); // crackle / sizzle
+          playSfx(scene, 'fireWhoosh', { x: p, volume: 0.09 + 0.06 * fierce, pitch: 1100 + rand(-200, 300), spread: 200, minGapMs: 200 }); // crackle / sizzle
         }
       } else if (b.cool > 0) {
         if (tick % 9 === 0) this.puff(p.x + rand(-p.w, p.w) * 0.3, p.z, p.h + p.hgt * 0.5, 0.35 * (b.cool / BURN.embers));

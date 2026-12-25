@@ -275,10 +275,10 @@ export class WoodTrapsView {
     else v.c.setY(pr.z - 12);
     v.shadow.setScale(3.6, 1.4).setPosition(pr.x + dir * 150, pr.z + 4);
     s.fx?.shake(11, 24);
-    playSfx(s, 'woodLogs', { volume: 1, pitch: -500, minGapMs: 0 });
-    playSfx(s, DK.wood, { volume: 0.9, pitch: -900, minGapMs: 0 });
+    playSfx(s, 'woodLogs', { x: pr, volume: 1, pitch: -500, minGapMs: 0 });
+    playSfx(s, DK.wood, { x: pr, volume: 0.9, pitch: -900, minGapMs: 0 });
     const wet = this.stage.terrain?.inPit((x0 + x1) / 2, pr.z);
-    if (wet) playSfx(s, 'waterSplash', { volume: 0.8, minGapMs: 0 });
+    if (wet) playSfx(s, 'waterSplash', { x: pr, volume: 0.8, minGapMs: 0 });
     // the length of it: needles and bark burst up, the crown end hardest; dust (or spray) all along
     for (let i = 0; i < 44; i++) {
       const u = Math.random(); const x = dir > 0 ? x0 + (x1 - x0) * u : x1 - (x1 - x0) * u; // (u: out toward the crown)
@@ -946,7 +946,7 @@ export class WoodTrapsView {
       // (Nick, 2026-11-20: "the frog sounds is wayyyyy overdone": every wader, hounds and
       // villagers too, glugged every third of a second at a random pitch. Now only a hero's
       // own steps are heard, a soft swish every other stride, never stacked)
-      if (k % 36 === 1 && f.hero) playSfx(s, 'woodWade', { volume: 0.22, spread: 40, minGapMs: 420 });
+      if (k % 36 === 1 && f.hero) playSfx(s, 'woodWade', { x: f, volume: 0.22, spread: 40, minGapMs: 420 });
     }
   }
 
@@ -977,7 +977,7 @@ export class WoodTrapsView {
   crowBurst(x, y, n = 9) {
     const s = this.scene;
     // their caws and the clatter of wings going up (recorded: assets/audio/sfx/wood-crows.wav)
-    playSfx(s, 'woodCrows', { volume: Math.min(1, 0.45 + n * 0.05), spread: 120, minGapMs: 400 });
+    playSfx(s, 'woodCrows', { x, volume: Math.min(1, 0.45 + n * 0.05), spread: 120, minGapMs: 400 });
     for (let i = 0; i < n; i++) {
       const img = s.add.image(x + rand(-70, 70), y + rand(-10, 30), 'wood-crow-0').setDepth(DEPTH.floor + 800).setScale(rand(0.7, 1.15));
       const dir = Math.random() < 0.5 ? -1 : 1;
@@ -1007,51 +1007,51 @@ export class WoodTrapsView {
     const top = () => (s.cameras.main.scrollY ?? 0) + 30;
     ev.on('propHit', ({ prop, dir }) => {
       if (prop.kind === 'pine') {
-        playSfx(s, DK.wood, { volume: 0.85, pitch: -450, spread: 120, minGapMs: 60 }); // (Deadly Kombat wood bat: Nick found the made-in-code chop horrible)
+        playSfx(s, DK.wood, { x: prop, volume: 0.85, pitch: -450, spread: 120, minGapMs: 60 }); // (Deadly Kombat wood bat: Nick found the made-in-code chop horrible)
         const v = this.pines.get(prop.id); if (v) { this.drawNotch(v, prop); s.tweens.add({ targets: v.c, angle: dir * 1.5, duration: 70, yoyo: true }); }
         for (let i = 0; i < 6; i++) s.gore?.spawn({ x: prop.x + (prop.fellDir ?? 1) * 22, z: prop.z + 2, h: rand(30, 60), vx: rand(-90, 90), vz: 0, vh: rand(100, 200), tint: 0xe0c090, scale: rand(0.3, 0.6), decal: false, life: rand(25, 45) });
       }
     });
-    ev.on('pineFalling', ({ prop }) => { playSfx(s, DK.wood, { volume: 1, pitch: -650, spread: 60, minGapMs: 0 }); playSfx(s, 'woodFall', { volume: 1, minGapMs: 0 }); this.crowBurst(prop.x, top() + 40, 6, false); });
+    ev.on('pineFalling', ({ prop }) => { playSfx(s, DK.wood, { x: prop, volume: 1, pitch: -650, spread: 60, minGapMs: 0 }); playSfx(s, 'woodFall', { x: prop, volume: 1, minGapMs: 0 }); this.crowBurst(prop.x, top() + 40, 6, false); });
     ev.on('pineDown', ({ prop, dir, x0, x1 }) => this.pineDown(prop, dir, x0, x1));
     // the log pile: the rope parts with a crack and the stack groans; then it bursts, and its
     // trunks come thundering down the bank, clattering, thumping, bowling men over, and go
     // into the ford in sheets of spray
     ev.on('propBreak', ({ prop }) => {
       if (prop.kind !== 'logpile') return;
-      playSfx(s, 'woodSnare', { volume: 1, minGapMs: 0 });
-      playSfx(s, DK.wood, { volume: 0.9, pitch: 300, minGapMs: 0 });
-      playSfx(s, 'woodCreak', { volume: 1, pitch: -500, spread: 40, minGapMs: 0 });
+      playSfx(s, 'woodSnare', { x: prop, volume: 1, minGapMs: 0 });
+      playSfx(s, DK.wood, { x: prop, volume: 0.9, pitch: 300, minGapMs: 0 });
+      playSfx(s, 'woodCreak', { x: prop, volume: 1, pitch: -500, spread: 40, minGapMs: 0 });
       s.fx?.shake(3, 8);
       for (let i = 0; i < 10; i++) s.gore?.spawn({ x: prop.x + rand(-10, 10), z: prop.z + 4, h: rand(30, 60), vx: rand(-160, 160), vz: 0, vh: rand(80, 220), tint: 0xb8a070, scale: rand(0.25, 0.5), decal: false, life: rand(20, 40) });
     });
     ev.on('logsLoose', ({ pile }) => {
-      playSfx(s, 'woodLogs', { volume: 1, minGapMs: 0 });
-      playSfx(s, 'dkSlam', { volume: 1, pitch: -700, spread: 60, minGapMs: 0 });
-      s.time.delayedCall(520, () => playSfx(s, 'woodLogs', { volume: 0.75, pitch: -350, minGapMs: 0 }));
+      playSfx(s, 'woodLogs', { x: pile, volume: 1, minGapMs: 0 });
+      playSfx(s, 'dkSlam', { x: pile, volume: 1, pitch: -700, spread: 60, minGapMs: 0 });
+      s.time.delayedCall(520, () => playSfx(s, 'woodLogs', { x: pile, volume: 0.75, pitch: -350, minGapMs: 0 }));
       s.fx?.shake(12, 28);
       s.rumble?.(1, 0.6, 520);
       this.crowBurst(pile.x, top() + 40, 6, false);
       // the stack's dust, bark and moss bursting out of it
       for (let i = 0; i < 34; i++) s.gore?.spawn({ x: pile.x + rand(-90, 90), z: pile.z + rand(0, 20), h: rand(0, 120), vx: rand(-260, 120), vz: 0, vh: rand(40, 260), tint: i % 4 === 0 ? 0x3a4a22 : i % 3 ? 0x2a2018 : 0x6a5032, scale: rand(0.4, 1.1), decal: false, life: rand(30, 60) });
     });
-    ev.on('logFree', () => playSfx(s, DK.wood, { volume: 0.55, pitch: -200, spread: 300, minGapMs: 40 }));
+    ev.on('logFree', ({ log }) => playSfx(s, DK.wood, { x: log, volume: 0.55, pitch: -200, spread: 300, minGapMs: 40 }));
     ev.on('logBounce', ({ log, power }) => {
-      playSfx(s, 'dkSlam', { volume: Math.min(0.85, 0.2 + power * 0.07), pitch: -650, spread: 220, minGapMs: 60 });
-      if (power > 4) playSfx(s, DK.wood, { volume: 0.35, pitch: -500, spread: 200, minGapMs: 90 });
+      playSfx(s, 'dkSlam', { x: log, volume: Math.min(0.85, 0.2 + power * 0.07), pitch: -650, spread: 220, minGapMs: 60 });
+      if (power > 4) playSfx(s, DK.wood, { x: log, volume: 0.35, pitch: -500, spread: 200, minGapMs: 90 });
       s.fx?.shake(Math.min(6, power * 0.8), 8);
       if (power > 5) s.rumble?.(0.5, 0.2, 120);
       for (let i = 0; i < 4 + Math.min(8, power); i++) s.gore?.spawn({ x: log.x + rand(-20, 20), z: log.z + rand(-4, 4), h: 2, vx: rand(-110, 110), vz: 0, vh: rand(50, 90 + power * 18), tint: i % 3 ? 0x2a2018 : 0x4a3a28, scale: rand(0.4, 0.9), decal: false, life: rand(18, 34) });
     });
     ev.on('logSplash', ({ log, power }) => {
-      playSfx(s, 'waterSplash', { volume: Math.min(1, 0.45 + power * 0.07), spread: 220, minGapMs: 70 });
+      playSfx(s, 'waterSplash', { x: log, volume: Math.min(1, 0.45 + power * 0.07), spread: 220, minGapMs: 70 });
       s.fx?.shake(Math.min(5, 1 + power * 0.5), 8);
       for (let i = 0; i < 8 + power * 2; i++) s.gore?.spawn({ x: log.x + rand(-26, 26), z: log.z + rand(-6, 6), h: 2, vx: log.vx * rand(10, 40) + rand(-90, 90), vz: 0, vh: rand(120, 200 + power * 34), tint: i % 3 ? 0x9ab0bc : 0x6a8494, scale: rand(0.3, 0.8), decal: false, life: rand(24, 44) });
     });
     ev.on('logHit', ({ fighter, dir, speed }) => {
-      playSfx(s, DK.bodyBig, { volume: 1, minGapMs: 0 });
-      playSfx(s, 'dkSlam', { volume: 0.6, pitch: -400, minGapMs: 0 });
-      if (fighter.team !== 'player' || Math.random() < 0.4) playSfx(s, 'dkBone', { volume: 0.8, minGapMs: 60 });
+      playSfx(s, DK.bodyBig, { x: fighter, volume: 1, minGapMs: 0 });
+      playSfx(s, 'dkSlam', { x: fighter, volume: 0.6, pitch: -400, minGapMs: 0 });
+      if (fighter.team !== 'player' || Math.random() < 0.4) playSfx(s, 'dkBone', { x: fighter, volume: 0.8, minGapMs: 60 });
       s.fx?.shake(fighter.team === 'player' ? 9 : 7, 14);
       s.rumble?.(0.8, 0.5, 220);
       for (let i = 0; i < 12; i++) s.gore?.spawn({ x: fighter.x, z: fighter.z + rand(-6, 6), h: rand(20, 70), vx: dir * rand(60, 160 + speed * 30), vz: 0, vh: rand(80, 260), tint: i % 4 === 0 ? 0x2a2018 : 0x7a0808, scale: rand(0.4, 1), decal: i % 3 === 0, life: rand(30, 60) });
@@ -1059,23 +1059,23 @@ export class WoodTrapsView {
     // a snare: the sapling whips up, the cord cracks taut, and the man it caught yells as he's
     // snatched off his feet (Nick, 2026-11-24: "snare trap needs a sounds")
     ev.on('snared', ({ fighter, kind }) => {
-      if (kind === 'net') { playSfx(s, 'kick', { volume: 0.8, minGapMs: 0 }); return; }
-      playSfx(s, 'woodSnare', { volume: 1, spread: 60, minGapMs: 0 });
+      if (kind === 'net') { playSfx(s, 'kick', { x: fighter, volume: 0.8, minGapMs: 0 }); return; }
+      playSfx(s, 'woodSnare', { x: fighter, volume: 1, spread: 60, minGapMs: 0 });
       if (fighter.team !== 'player' && fighter.stats?.id !== 'hound') {
-        s.time.delayedCall(90, () => playSfx(s, [['snareYelp1', 1], ['snareYelp2', 1]], { volume: 0.75, pitch: 150, spread: 120, minGapMs: 0 }));
+        s.time.delayedCall(90, () => playSfx(s, [['snareYelp1', 1], ['snareYelp2', 1]], { x: fighter, volume: 0.75, pitch: 150, spread: 120, minGapMs: 0 }));
       }
     });
-    ev.on('snareTug', () => playSfx(s, 'woodCreak', { volume: 0.25, pitch: 300, minGapMs: 80 }));
+    ev.on('snareTug', ({ fighter }) => playSfx(s, 'woodCreak', { x: fighter, volume: 0.25, pitch: 300, minGapMs: 80 }));
     // cut loose: he drops into the mud
     ev.on('snareFree', ({ fighter, kind }) => {
-      if (kind === 'snare' && fighter.alive) playSfx(s, DK.bodyBig, { volume: 0.7, pitch: -200, minGapMs: 0 });
+      if (kind === 'snare' && fighter.alive) playSfx(s, DK.bodyBig, { x: fighter, volume: 0.7, pitch: -200, minGapMs: 0 });
     });
-    ev.on('stakesOpen', () => playSfx(s, 'doorClose2', { volume: 0.7, pitch: -600, minGapMs: 0 }));
-    ev.on('stakesKill', () => playSfx(s, 'rogueStab', { volume: 0.9, pitch: -300, minGapMs: 0 }));
-    ev.on('netWindup', () => playSfx(s, 'woodNet', { volume: 0.35, pitch: -300, minGapMs: 200 }));
-    ev.on('netThrown', () => playSfx(s, 'woodNet', { volume: 0.9, minGapMs: 0 }));
+    ev.on('stakesOpen', ({ fighter }) => playSfx(s, 'doorClose2', { x: fighter, volume: 0.7, pitch: -600, minGapMs: 0 }));
+    ev.on('stakesKill', ({ fighter }) => playSfx(s, 'rogueStab', { x: fighter, volume: 0.9, pitch: -300, minGapMs: 0 }));
+    ev.on('netWindup', ({ fighter }) => playSfx(s, 'woodNet', { x: fighter, volume: 0.35, pitch: -300, minGapMs: 200 }));
+    ev.on('netThrown', ({ fighter }) => playSfx(s, 'woodNet', { x: fighter, volume: 0.9, minGapMs: 0 }));
     ev.on('hornSounded', ({ fighter: f } = {}) => {
-      playSfx(s, 'woodHorn', { volume: 1, minGapMs: 0 });
+      playSfx(s, 'woodHorn', { x: f, volume: 1, minGapMs: 0 });
       if (!f) return;
       // the blast: rings out through the wood from him, a shake, the rain shaken down off the
       // boughs over him (drawMarks)
@@ -1084,52 +1084,52 @@ export class WoodTrapsView {
       (this.hornBlasts ??= []).push({ x: f.x + f.facing * 40, y, t: 0, drops, ground: f.z });
       s.fx?.shake?.(5, 18);
     });
-    ev.on('hornRaised', () => playSfx(s, 'woodHorn', { volume: 0.18, pitch: -200, minGapMs: 500 }));
-    ev.on('hornBroken', () => playSfx(s, 'kick', { volume: 0.5, minGapMs: 0 }));
+    ev.on('hornRaised', ({ fighter }) => playSfx(s, 'woodHorn', { x: fighter, volume: 0.18, pitch: -200, minGapMs: 500 }));
+    ev.on('hornBroken', ({ fighter }) => playSfx(s, 'kick', { x: fighter, volume: 0.5, minGapMs: 0 }));
     ev.on('ambushTell', ({ x, tell }) => {
       // the crows go up out of the branches over where they wait, and the boughs creak
       this.crowBurst(x, top() + 20, 7, true);
-      playSfx(s, 'woodCreak', { volume: 0.8, minGapMs: 200 });
-      s.time.delayedCall(Math.max(0, (tell / 60) * 1000 - 400), () => playSfx(s, 'woodCreak', { volume: 0.6, pitch: 200, minGapMs: 100 }));
+      playSfx(s, 'woodCreak', { x, volume: 0.8, minGapMs: 200 });
+      s.time.delayedCall(Math.max(0, (tell / 60) * 1000 - 400), () => playSfx(s, 'woodCreak', { x, volume: 0.6, pitch: 200, minGapMs: 100 }));
     });
     // the deadfall: the wire goes, the rope screams through the pulley, the trunk comes in
-    ev.on('deadfallTrip', () => { playSfx(s, 'woodSnare', { volume: 0.9, minGapMs: 0 }); playSfx(s, 'woodCreak', { volume: 1, pitch: -300, minGapMs: 0 }); });
-    ev.on('deadfallSwing', ({ trap }) => { playSfx(s, 'heavySwing', { volume: 0.9, pitch: -1100, minGapMs: 0 }); this.crowBurst(trap.x - 200, top() + 20, 6, true); });
+    ev.on('deadfallTrip', ({ fighter }) => { playSfx(s, 'woodSnare', { x: fighter, volume: 0.9, minGapMs: 0 }); playSfx(s, 'woodCreak', { x: fighter, volume: 1, pitch: -300, minGapMs: 0 }); });
+    ev.on('deadfallSwing', ({ trap }) => { playSfx(s, 'heavySwing', { x: trap, volume: 0.9, pitch: -1100, minGapMs: 0 }); this.crowBurst(trap.x - 200, top() + 20, 6, true); });
     ev.on('deadfallHit', ({ fighter, dir }) => {
       s.fx?.shake(fighter.team === 'player' ? 8 : 6, 18);
-      playSfx(s, 'woodLogs', { volume: 0.8, minGapMs: 80 });
+      playSfx(s, 'woodLogs', { x: fighter, volume: 0.8, minGapMs: 80 });
       for (let i = 0; i < 14; i++) s.gore?.spawn({ x: fighter.x, z: fighter.z + rand(-6, 6), h: rand(30, 90), vx: dir * rand(80, 320), vz: 0, vh: rand(80, 260), tint: 0x7a0808, scale: rand(0.4, 1), decal: i % 3 === 0, life: rand(30, 60) });
     });
     // the convoy: the whip, the Wagonmaster knocked off his bench, the wagon brought up short
-    ev.on('whipWindup', () => playSfx(s, 'woodWhip', { volume: 0.3, pitch: -500, minGapMs: 200 }));
-    ev.on('whipCrack', ({ fighter, dir }) => { playSfx(s, 'woodWhip', { volume: 1, minGapMs: 0 }); this.lashes.push({ f: fighter, dir, t: 0 }); });
-    ev.on('driverDown', () => playSfx(s, 'kick', { volume: 0.7, minGapMs: 0 }));
+    ev.on('whipWindup', ({ fighter }) => playSfx(s, 'woodWhip', { x: fighter, volume: 0.3, pitch: -500, minGapMs: 200 }));
+    ev.on('whipCrack', ({ fighter, dir }) => { playSfx(s, 'woodWhip', { x: fighter, volume: 1, minGapMs: 0 }); this.lashes.push({ f: fighter, dir, t: 0 }); });
+    ev.on('driverDown', ({ fighter }) => playSfx(s, 'kick', { x: fighter, volume: 0.7, minGapMs: 0 }));
     ev.on('wagonStopped', ({ prop, how }) => {
       s.fx?.shake(how === 'pine' ? 7 : 3, how === 'pine' ? 22 : 10);
-      playSfx(s, how === 'pine' ? 'woodLogs' : 'woodCreak', { volume: how === 'pine' ? 0.8 : 0.6, minGapMs: 0 });
+      playSfx(s, how === 'pine' ? 'woodLogs' : 'woodCreak', { x: prop, volume: how === 'pine' ? 0.8 : 0.6, minGapMs: 0 });
       for (let i = 0; i < (how === 'pine' ? 18 : 6); i++) s.gore?.spawn({ x: prop.x + prop.w / 2 + rand(-20, 10), z: prop.z + rand(-10, 10), h: rand(4, 40), vx: rand(-80, 60), vz: 0, vh: rand(60, 200), tint: i % 2 ? 0x2a2018 : 0x4a3424, scale: rand(0.4, 0.9), decal: false, life: rand(25, 50) });
     });
-    ev.on('penOpen', ({ pen }) => { playSfx(s, 'doorClose2', { volume: 0.8, pitch: -400, minGapMs: 0 }); playSfx(s, 'woodHowl', { volume: 0.5, pitch: 200, minGapMs: 300 }); s.fx?.shake(3, 10); });
-    ev.on('whistle', () => playSfx(s, 'woodWhistle', { volume: 1, minGapMs: 0 }));
-    ev.on('penSlam', () => { playSfx(s, 'gateClose', { volume: 1, minGapMs: 0 }); playSfx(s, 'woodHowl', { volume: 0.4, pitch: 500, minGapMs: 300 }); s.fx?.shake(5, 14); });
-    ev.on('chainWindup', () => playSfx(s, 'stoneStep', { volume: 0.6, minGapMs: 200 }));
-    ev.on('chainCrack', () => playSfx(s, 'woodWhip', { volume: 1, pitch: -300, minGapMs: 0 }));
-    ev.on('chained', () => { playSfx(s, 'stoneStep', { volume: 1, minGapMs: 0 }); s.fx?.shake(3, 8); });
-    ev.on('houndLatch', () => { playSfx(s, REC.houndGrowl, { volume: 0.8, pitch: -100, minGapMs: 300 }); playSfx(s, REC.houndBark, { volume: 0.5, pitch: -200, minGapMs: 140 }); s.fx?.shake(3, 8); });
-    ev.on('houndWorry', () => { playSfx(s, 'kick', { volume: 0.35, pitch: -200, minGapMs: 100 }); playSfx(s, REC.houndGrowl, { volume: 0.6, spread: 250, minGapMs: 350 }); });
+    ev.on('penOpen', ({ pen }) => { playSfx(s, 'doorClose2', { x: pen, volume: 0.8, pitch: -400, minGapMs: 0 }); playSfx(s, 'woodHowl', { x: pen, volume: 0.5, pitch: 200, minGapMs: 300 }); s.fx?.shake(3, 10); });
+    ev.on('whistle', ({ fighter }) => playSfx(s, 'woodWhistle', { x: fighter, volume: 1, minGapMs: 0 }));
+    ev.on('penSlam', ({ pen }) => { playSfx(s, 'gateClose', { x: pen, volume: 1, minGapMs: 0 }); playSfx(s, 'woodHowl', { x: pen, volume: 0.4, pitch: 500, minGapMs: 300 }); s.fx?.shake(5, 14); });
+    ev.on('chainWindup', ({ fighter }) => playSfx(s, 'stoneStep', { x: fighter, volume: 0.6, minGapMs: 200 }));
+    ev.on('chainCrack', ({ fighter }) => playSfx(s, 'woodWhip', { x: fighter, volume: 1, pitch: -300, minGapMs: 0 }));
+    ev.on('chained', ({ fighter }) => { playSfx(s, 'stoneStep', { x: fighter, volume: 1, minGapMs: 0 }); s.fx?.shake(3, 8); });
+    ev.on('houndLatch', ({ hound }) => { playSfx(s, REC.houndGrowl, { x: hound, volume: 0.8, pitch: -100, minGapMs: 300 }); playSfx(s, REC.houndBark, { x: hound, volume: 0.5, pitch: -200, minGapMs: 140 }); s.fx?.shake(3, 8); });
+    ev.on('houndWorry', ({ hound }) => { playSfx(s, 'kick', { x: hound, volume: 0.35, pitch: -200, minGapMs: 100 }); playSfx(s, REC.houndGrowl, { x: hound, volume: 0.6, spread: 250, minGapMs: 350 }); });
     // the hunting hounds (entities/HoundHunt.js): the howl on first sight or a packmate killed;
     // barks, sniffs, growls and a yelp: recorded (2026-11-24, core/Sfx.js REC)
-    ev.on('houndHowl', () => playSfx(s, 'woodHowl', { volume: 0.45, pitch: 250, minGapMs: 1500 }));
-    ev.on('houndBark', () => playSfx(s, REC.houndBark, { volume: 0.6, spread: 200, minGapMs: 140 }));
-    ev.on('houndSniff', () => playSfx(s, 'houndSniff', { volume: 0.4, minGapMs: 600 }));
-    ev.on('houndShaken', () => { playSfx(s, 'kick', { volume: 0.7, minGapMs: 0 }); playSfx(s, REC.houndYelp, { volume: 0.75, minGapMs: 0 }); });
-    ev.on('houndmasterBroken', () => playSfx(s, 'woodHowl', { volume: 0.6, pitch: -400, minGapMs: 0 }));
+    ev.on('houndHowl', ({ fighter }) => playSfx(s, 'woodHowl', { x: fighter, volume: 0.45, pitch: 250, minGapMs: 1500 }));
+    ev.on('houndBark', ({ fighter }) => playSfx(s, REC.houndBark, { x: fighter, volume: 0.6, spread: 200, minGapMs: 140 }));
+    ev.on('houndSniff', ({ fighter }) => playSfx(s, 'houndSniff', { x: fighter, volume: 0.4, minGapMs: 600 }));
+    ev.on('houndShaken', ({ hound }) => { playSfx(s, 'kick', { x: hound, volume: 0.7, minGapMs: 0 }); playSfx(s, REC.houndYelp, { x: hound, volume: 0.75, minGapMs: 0 }); });
+    ev.on('houndmasterBroken', ({ boss }) => playSfx(s, 'woodHowl', { x: boss, volume: 0.6, pitch: -400, minGapMs: 0 }));
     ev.on('storyCue', ({ cue }) => {
       if (cue?.sfx) playSfx(s, cue.sfx, { volume: cue.volume ?? 0.8, pitch: cue.pitch ?? 0, minGapMs: 0 });
       if (cue?.crows != null) this.crowBurst(cue.crows, top() + 30, 10);
       if (cue?.convoy) this.convoy = { t: 0, x: (s.cameras.main.scrollX ?? 0) + SETTINGS.width * 0.62 };
     });
-    ev.on('bossPhase', ({ phase }) => { if (phase.pens?.length && phase.id === 'pack') playSfx(s, 'woodHorn', { volume: 0.9, minGapMs: 0 }); });
+    ev.on('bossPhase', ({ phase, boss }) => { if (phase.pens?.length && phase.id === 'pack') playSfx(s, 'woodHorn', { x: boss, volume: 0.9, minGapMs: 0 }); });
     ev.on('fightStart', ({ section }) => { if (section?.howl) playSfx(s, 'woodHowl', { volume: 0.9, minGapMs: 0 }); });
   }
 
@@ -1142,7 +1142,7 @@ export class WoodTrapsView {
       this.snareBeats ??= new WeakMap(); // (the view's own count: the sim's fighter stays the sim's)
       if (beat < 1 || beat === this.snareBeats.get(f.snare)) continue;
       this.snareBeats.set(f.snare, beat);
-      playSfx(this.scene, 'woodCreak', { volume: Math.max(0.22, 0.6 - beat * 0.04), pitch: beat % 2 ? -350 : -150, spread: 120, minGapMs: 0 });
+      playSfx(this.scene, 'woodCreak', { x: f, volume: Math.max(0.22, 0.6 - beat * 0.04), pitch: beat % 2 ? -350 : -150, spread: 120, minGapMs: 0 });
     }
   }
 

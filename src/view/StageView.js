@@ -18,6 +18,8 @@ import { hookLine } from '../stage/WardenHook.js';
 import { DEPTH } from './depths.js';
 import { PICKUPS, PROPS, PROP_LOOKS } from '../data/stage.js';
 import { playSfx, REC, startLoop } from '../core/Sfx.js';
+import { blockMid, shellSource, stampedeFrom } from '../core/SoundPlace.js';
+import { SOUND_FEEL } from '../config/soundFeel.js';
 import { buildPropSheet, PROP_HD, PICKUP_HD, PICKUP_PAINTED, PICKUP_SCALE, GRATE_HD } from './propSheet.js';
 import { FX } from './stripImporter.js';
 import { BladeChain } from './BladeChain.js';
@@ -1108,16 +1110,16 @@ export class StageView {
       v.img.setAngle(base);
       if (!pr.fall) this.scene.tweens.add({ targets: v.img, angle: base + dir * (pr.kind === 'lamppost' ? 4 : pr.kind === 'haycart' ? 2 : 7), duration: 70, yoyo: true, ease: 'Quad.easeOut' });
       if (pr.kind === 'lamppost' || pr.kind === 'haycart') {
-        playSfx(this.scene, 'doorClose2', { volume: 0.6, pitch: -400 + Math.random() * 300, minGapMs: 0 });
+        playSfx(this.scene, 'doorClose2', { x: pr, volume: 0.6, pitch: -400 + Math.random() * 300, minGapMs: 0 });
         this.chips(pr, 8, dir);
         return;
       }
     }
     if (pr.kind === 'archers' || pr.kind === 'catapult') this.siege.hit(pr, dir);
     if (pr.kind === 'wagon') { this.wagonHit(pr, v, dir); return; }
-    if (pr.kind === 'bell') playSfx(this.scene, REC.bellStrike, { volume: 0.8, spread: 120, minGapMs: 120 }); // (the challenge bell rings when struck)
-    else playSfx(this.scene, pr.kind === 'wall' ? 'block' : 'kick', { volume: 0.5, pitch: pr.kind === 'wall' ? -600 : -200, minGapMs: 0 });
-    if (SHATTER[pr.kind] && pr.kind !== 'urn') playSfx(this.scene, REC.woodKnock, { volume: 0.6, pitch: -100, spread: 150, minGapMs: 40 }); // (struck wood: Kenney CC0)
+    if (pr.kind === 'bell') playSfx(this.scene, REC.bellStrike, { x: pr, volume: 0.8, spread: 120, minGapMs: 120 }); // (the challenge bell rings when struck)
+    else playSfx(this.scene, pr.kind === 'wall' ? 'block' : 'kick', { x: pr, volume: 0.5, pitch: pr.kind === 'wall' ? -600 : -200, minGapMs: 0 });
+    if (SHATTER[pr.kind] && pr.kind !== 'urn') playSfx(this.scene, REC.woodKnock, { x: pr, volume: 0.6, pitch: -100, spread: 150, minGapMs: 40 }); // (struck wood: Kenney CC0)
     this.scene.tweens.add({ targets: v.img, x: pr.x + dir * 4, duration: 40, yoyo: true, repeat: 1 });
     this.chips(pr, 6, dir);
     if (pr.kind !== 'wall') { if (v.light) lightProp(v.img, v.light, 0.85); else v.img.setTint(0xd8c8b8); } // knocked about: duller, dustier
@@ -1132,13 +1134,13 @@ export class StageView {
     const sc = this.scene;
     const hp0 = PROPS.wagon.hp; const worn = 1 - pr.hp / hp0;
     v.jolt = { t: 0, dir: dir || 1, big: 1 };
-    playSfx(sc, Math.random() < 0.5 ? 'dkWood1' : 'dkWood2', { volume: 0.85, pitch: -300 + Math.random() * 200, minGapMs: 0 });
-    playSfx(sc, 'block', { volume: 0.45, pitch: -500 + Math.random() * 300, minGapMs: 0 });
+    playSfx(sc, Math.random() < 0.5 ? 'dkWood1' : 'dkWood2', { x: pr, volume: 0.85, pitch: -300 + Math.random() * 200, minGapMs: 0 });
+    playSfx(sc, 'block', { x: pr, volume: 0.45, pitch: -500 + Math.random() * 300, minGapMs: 0 });
     // (a blow on the horses: the sparks fly off their harness, and they shy: horses())
     const team = pr.teamHit != null && this.scene.world.frame - pr.teamHit < 2;
     if (team && sc.time.now - (this.lastWhinny ?? -1e9) > 2500) { // the horses shying in their traces
       this.lastWhinny = sc.time.now;
-      playSfx(sc, REC.horseWhinny, { volume: 0.6, spread: 150, minGapMs: 0 });
+      playSfx(sc, REC.horseWhinny, { x: pr, volume: 0.6, spread: 150, minGapMs: 0 });
     }
     const hx = team ? pr.x + pr.w / 2 + 60 + Math.random() * 90 : pr.x - dir * pr.w * 0.42; const hh = team ? 70 + Math.random() * 40 : pr.h * (0.35 + Math.random() * 0.3);
     sc.gore.spark(hx, pr.z, hh, WAGON_SPARK, team ? 6 : 12);
@@ -1156,7 +1158,7 @@ export class StageView {
       v.wagonStage = stage;
       v.jolt.big = 2.2;
       sc.fx?.shake(4, 10);
-      playSfx(sc, 'woodCreak', { volume: 0.9, pitch: -200, minGapMs: 0 });
+      playSfx(sc, 'woodCreak', { x: pr, volume: 0.9, pitch: -200, minGapMs: 0 });
       this.chips(pr, 16, dir, at);
       this.ironBits(pr, 4, dir, hx, hh);
       const n = this.stage.story?.npcs?.find((q) => q.pose === 'convoy' && q.tag === pr.tag);
@@ -1186,9 +1188,9 @@ export class StageView {
   wagonBreak(pr, v, dir) {
     const sc = this.scene;
     v.jolt = null;
-    playSfx(sc, 'dkSlam', { volume: 1, pitch: -300, minGapMs: 0 });
-    playSfx(sc, 'woodFall', { volume: 0.9, minGapMs: 0 });
-    playSfx(sc, 'gateOpen', { volume: 0.6, pitch: -400, minGapMs: 0 });
+    playSfx(sc, 'dkSlam', { x: pr, volume: 1, pitch: -300, minGapMs: 0 });
+    playSfx(sc, 'woodFall', { x: pr, volume: 0.9, minGapMs: 0 });
+    playSfx(sc, 'gateOpen', { x: pr, volume: 0.6, pitch: -400, minGapMs: 0 });
     sc.fx?.shake(9, 18);
     this.chips(pr, 44, dir); this.chips(pr, 26, -dir);
     sc.gore.spark(pr.x, pr.z, pr.h * 0.5, WAGON_SPARK, 26);
@@ -1208,7 +1210,7 @@ export class StageView {
       this.chips(pr, 10, dir);
       v.ground?.forEach((g) => g.setAlpha(g.alpha * 0.5));
       // beside its hay cart, struck toward it: the painted fall onto the cart plays (pairFrame)
-      if (v.pair && dir > 0 && !v.pair.cart.broken) { v.pair.state = 'falling'; this.pairFrame(v.pair, 1); playSfx(this.scene, 'doorOpen1', { volume: 0.7, pitch: -700, minGapMs: 0 }); return; }
+      if (v.pair && dir > 0 && !v.pair.cart.broken) { v.pair.state = 'falling'; this.pairFrame(v.pair, 1); playSfx(this.scene, 'doorOpen1', { x: pr, volume: 0.7, pitch: -700, minGapMs: 0 }); return; }
       if (v.pair) this.unpair(v.pair);
       this.shatter.topple(pr, v, dir, 30);
       return;
@@ -1239,7 +1241,7 @@ export class StageView {
       }
     } else if (SHATTER[pr.kind]) this.shatter.burst(pr, v.img, dir || 1, 3);
     if (pr.kind === 'archers' || pr.kind === 'catapult') this.siege.burst(pr, dir); // (before the wreck goes in: it cuts the chunks from the piece as it stood)
-    if (!SHATTER[pr.kind]) playSfx(this.scene, 'kick', { volume: blast ? 1 : 0.8, pitch: blast ? -700 : -400, minGapMs: 0 });
+    if (!SHATTER[pr.kind]) playSfx(this.scene, 'kick', { x: pr, volume: blast ? 1 : 0.8, pitch: blast ? -700 : -400, minGapMs: 0 });
     this.scene.fx?.shake(pr.kind === 'wall' || blast ? 6 : 3, blast ? 14 : 10);
     this.chips(pr, pr.kind === 'wall' ? 40 : blast ? 46 : SHATTER[pr.kind] ? 10 : 18, dir);
     v.img.setAngle(0);
@@ -1339,9 +1341,9 @@ export class StageView {
     if (def.trophy) { this.scene.gore.spark(pk.x, pk.z, 20, def.color, 30); return; } // (ArenaScene names the trophy)
     // what it is decides how it sounds: a glass jar (health, mana), coin and gold (treasures);
     // the old small ring stays under them, quieter
-    if (def.score) playSfx(this.scene, REC.coins, { volume: 0.8, spread: 80, minGapMs: 0 });
-    else if (def.heal || def.mana) playSfx(this.scene, REC.jar, { volume: 0.7, spread: 120, minGapMs: 0 });
-    playSfx(this.scene, 'block', { volume: 0.25, pitch: 900, minGapMs: 0 });
+    if (def.score) playSfx(this.scene, REC.coins, { x: pk, volume: 0.8, spread: 80, minGapMs: 0 });
+    else if (def.heal || def.mana) playSfx(this.scene, REC.jar, { x: pk, volume: 0.7, spread: 120, minGapMs: 0 });
+    playSfx(this.scene, 'block', { x: pk, volume: 0.25, pitch: 900, minGapMs: 0 });
     this.scene.gore.spark(pk.x, pk.z, 20, def.color, 14);
     const what = def.heal && def.mana ? 'FULLY RESTORED' : def.heal ? `+HEALTH  (${def.label})` : def.mana ? '+MANA' : def.label;
     this.scene.callout(what, def.score ? '#ffd24a' : '#e0c080', 22);
@@ -2028,7 +2030,7 @@ export class StageView {
       }
       const near = Math.abs(this.scene.player.x - fx) < 800;
       if (surge && !hz.wasSurging && near) {
-        playSfx(this.scene, 'kick', { volume: 0.9, pitch: -2600, minGapMs: 0 });
+        playSfx(this.scene, 'kick', { x: fx, volume: 0.9, pitch: -2600, minGapMs: 0 });
         this.scene.fx?.shake(6, 30);
       } else if (Math.floor(t) % (surge ? 6 : 20) === 0 && near) this.scene.fx?.shake(surge ? 4 : 2, 10);
     }
@@ -2089,7 +2091,7 @@ export class StageView {
     const heroes = (s.players ?? [s.player]).filter((p) => p?.alive);
     const gap = heroes.length ? Math.min(...heroes.map((p) => p.x - hz.front)) : 9999;
     const close = Math.max(0, Math.min(1, 1 - (gap - 85) / 520)); // (1: at your back)
-    if (running && !hz.bed && s.sound && !s.sound.locked) hz.bed = startLoop(s, 'collapseRumble', { volume: 0.35, fadeInMs: 600 });
+    if (running && !hz.bed && s.sound && !s.sound.locked) hz.bed = startLoop(s, 'collapseRumble', { x: { get x() { return hz.front; } }, far: 1, volume: 0.35, fadeInMs: 600 });
     if (hz.bed && !running) { hz.bed.stop(900); hz.bed = null; hz.bedAt = null; }
     if (!hz.bed) return;
     const vol = 0.3 + 0.7 * close;
@@ -2270,7 +2272,7 @@ export class StageView {
     const near = Math.abs(this.scene.player.x - hz.x) < 500;
     if (near && Math.abs(s.speed) > 0.98 && hz.t - (hz.lastWhoosh ?? -99) > 30) {
       hz.lastWhoosh = hz.t;
-      playSfx(this.scene, 'heavySwing', { volume: 0.3, pitch: -900, minGapMs: 0 });
+      playSfx(this.scene, 'heavySwing', { x: hz, volume: 0.3, pitch: -900, minGapMs: 0 });
     }
     g.setDepth(hz.z + 1);
   }
@@ -2316,7 +2318,7 @@ export class StageView {
     const near = Math.abs(this.scene.player.x - hz.x) < 500;
     if (near && Math.abs(s.speed) > 0.98 && hz.t - (hz.lastWhoosh ?? -99) > 30) {
       hz.lastWhoosh = hz.t;
-      playSfx(this.scene, 'heavySwing', { volume: 0.25, pitch: -500, minGapMs: 0 });
+      playSfx(this.scene, 'heavySwing', { x: hz, volume: 0.25, pitch: -500, minGapMs: 0 });
     }
     g.setDepth(hz.z + 1);
   }
@@ -2463,8 +2465,8 @@ export class StageView {
     ev.on('propBreak', ({ prop }) => {
       if (prop.kind !== 'steammain') return;
       // the main splits: a scream of steam, a cloud rolling out over the lane
-      playSfx(this.scene, 'rogueSmoke', { volume: 1, pitch: -500, minGapMs: 0 });
-      playSfx(this.scene, 'clash', { volume: 0.7, pitch: -1200, minGapMs: 0 });
+      playSfx(this.scene, 'rogueSmoke', { x: prop, volume: 1, pitch: -500, minGapMs: 0 });
+      playSfx(this.scene, 'clash', { x: prop, volume: 0.7, pitch: -1200, minGapMs: 0 });
       this.scene.fx?.shake(5, 20);
       for (let i = 0; i < 24; i++) {
         this.scene.gore.spawn({ x: prop.x + rand(-40, 40), z: prop.z + rand(0, 30), h: rand(40, 70), vx: rand(-140, 140), vz: rand(60, 220), vh: rand(20, 120), tint: 0xdfe8ee, scale: rand(1, 2.2), decal: false, life: rand(40, 70) });
@@ -2479,7 +2481,7 @@ export class StageView {
     // a hay cart catches (a lamp fell on it): the painted cart alight, then charred
     ev.on('propIgnite', ({ prop }) => {
       const v = this.propSprites.get(prop.id);
-      if (v?.pair) { v.pair.state = 'burning'; v.pair.lit = this.scene.time.now; playSfx(this.scene, 'fireWhoosh', { volume: 0.9, pitch: -400, minGapMs: 0 }); return; }
+      if (v?.pair) { v.pair.state = 'burning'; v.pair.lit = this.scene.time.now; playSfx(this.scene, 'fireWhoosh', { x: prop, volume: 0.9, pitch: -400, minGapMs: 0 }); return; }
       if (!v?.img?.active) return;
       // the hay catches: a burst of flame, then the painted cart alight fades in over it
       const g = this.scene.gore;
@@ -2489,7 +2491,7 @@ export class StageView {
         const lit = this.scene.add.image(v.img.x, v.img.y, 'cartwreck-broken').setOrigin(0.5, 1).setScale(v.img.scaleX, v.img.scaleY).setFlipX(v.img.flipX).setDepth(v.img.depth + 0.01).setAlpha(0);
         this.scene.tweens.add({ targets: lit, alpha: 1, duration: 900, onComplete: () => { if (v.img.active) v.img.setTexture('cartwreck-broken'); lit.destroy(); } });
       }
-      playSfx(this.scene, 'fireWhoosh', { volume: 0.9, pitch: -400, minGapMs: 0 });
+      playSfx(this.scene, 'fireWhoosh', { x: prop, volume: 0.9, pitch: -400, minGapMs: 0 });
     });
     ev.on('propBurnt', ({ prop }) => {
       const v = this.propSprites.get(prop.id);
@@ -2504,12 +2506,12 @@ export class StageView {
     });
     // knocked off its stack: it tumbles, turning over as it drops (syncStacked)
     ev.on('propKnocked', ({ prop }) => {
-      playSfx(this.scene, 'doorClose2', { volume: 0.55, pitch: -200 + Math.random() * 300, minGapMs: 0 });
+      playSfx(this.scene, 'doorClose2', { x: prop, volume: 0.55, pitch: -200 + Math.random() * 300, minGapMs: 0 });
       this.chips(prop, 4, prop.fall?.dir > 0 ? 1 : -1);
     });
     // a crate stacked on one that broke lands: a thud and dust
     ev.on('propLand', ({ prop }) => {
-      playSfx(this.scene, 'kick', { volume: 0.6, pitch: -900, minGapMs: 0 });
+      playSfx(this.scene, 'kick', { x: prop, volume: 0.6, pitch: -900, minGapMs: 0 });
       this.shatter.dust(prop, 0x8a7a64, 1);
     });
     ev.on('chestOpen', ({prop}) => {
@@ -2526,28 +2528,28 @@ export class StageView {
       for (let i = 0; i < 10; i++) {
         this.scene.gore.spawn({ x: hazard.x + rand(-14, 14), z: hazard.z, h: 330 + rand(0, 12), vx: rand(-20, 20), vz: 0, vh: rand(-30, 10), tint: 0x8a8070, scale: rand(0.15, 0.35), decal: false, life: 70 });
       }
-      playSfx(this.scene, 'block', { volume: 1, pitch: force ? -900 : -300, minGapMs: 0 });
-      playSfx(this.scene, 'heavySwing', { volume: 0.6, pitch: -700, minGapMs: 0 });
+      playSfx(this.scene, 'block', { x: hazard, volume: 1, pitch: force ? -900 : -300, minGapMs: 0 });
+      playSfx(this.scene, 'heavySwing', { x: hazard, volume: 0.6, pitch: -700, minGapMs: 0 });
       this.scene.gore.spark(s.tipX, hazard.z - 30, 30, force ? 0xffb060 : 0xfff0c0, 26);
       this.scene.fx?.shake(5, 12);
       this.scene.callout(force ? 'BLADE HURLED BACK!' : 'BLADE STRUCK!', '#ffd24a', 22);
     });
     ev.on('propKick', ({ prop, dir }) => {
-      playSfx(this.scene, 'kick', { volume: 0.9, pitch: -100, minGapMs: 0 });
+      playSfx(this.scene, 'kick', { x: prop, volume: 0.9, pitch: -100, minGapMs: 0 });
       this.chips(prop, 8, dir);
     });
     ev.on('pickup', (e) => this.pickup(e));
     ev.on('hazardFire', ({ hazard }) => {
       if (Math.abs(this.scene.player.x - hazard.x) < 600) {
-        if (hazard.look === 'steam') playSfx(this.scene, 'rogueSmoke', { volume: 0.6, pitch: -300, minGapMs: 0 }); // (the steam's hiss)
-        else playSfx(this.scene, 'fireWhoosh', { volume: 0.5, minGapMs: 0 });
+        if (hazard.look === 'steam') playSfx(this.scene, 'rogueSmoke', { x: hazard, volume: 0.6, pitch: -300, minGapMs: 0 }); // (the steam's hiss)
+        else playSfx(this.scene, 'fireWhoosh', { x: hazard, volume: 0.5, minGapMs: 0 });
       }
     });
     ev.on('beamCrash', ({ hazard: hz }) => {
       const y = hz.y ?? 0;
       if (Math.abs(this.scene.player.x - hz.x) < 700) {
-        playSfx(this.scene, 'kick', { volume: 0.9, pitch: -1500, minGapMs: 0 });
-        playSfx(this.scene, 'fireWhoosh', { volume: 0.4, minGapMs: 0 });
+        playSfx(this.scene, 'kick', { x: hz, volume: 0.9, pitch: -1500, minGapMs: 0 });
+        playSfx(this.scene, 'fireWhoosh', { x: hz, volume: 0.4, minGapMs: 0 });
         this.scene.fx?.shake(6, 14);
       }
       this.scene.gore.spark(hz.x, hz.z, y + 10, 0xffa040, 26);
@@ -2556,12 +2558,12 @@ export class StageView {
       }
     });
     // the mine's lift starting up under a man: the chain taking the strain, the winch clanking
-    ev.on('liftStart', () => { playSfx(this.scene, 'gateOpen', { volume: 0.6, pitch: -200, minGapMs: 800 }); playSfx(this.scene, 'woodCreak', { volume: 0.4, minGapMs: 800 }); });
+    ev.on('liftStart', ({ block: b }) => { playSfx(this.scene, 'gateOpen', { x: blockMid(b), volume: 0.6, pitch: -200, minGapMs: 800 }); playSfx(this.scene, 'woodCreak', { x: blockMid(b), volume: 0.4, minGapMs: 800 }); });
     // the Chain Warden's hook (stage/WardenHook.js): the chain whirring, the throw, the catch
-    ev.on('hookWind', () => playSfx(this.scene, 'gateOpen', { volume: 0.55, pitch: 300, minGapMs: 0 }));
-    ev.on('hookThrow', () => playSfx(this.scene, 'whiff', { volume: 0.8, pitch: -500, minGapMs: 0 }));
+    ev.on('hookWind', ({ boss }) => playSfx(this.scene, 'gateOpen', { x: boss, volume: 0.55, pitch: 300, minGapMs: 0 }));
+    ev.on('hookThrow', ({ boss }) => playSfx(this.scene, 'whiff', { x: boss, volume: 0.8, pitch: -500, minGapMs: 0 }));
     ev.on('hookCatch', ({ fighter }) => {
-      playSfx(this.scene, 'clash', { volume: 0.7, pitch: -700, minGapMs: 0 });
+      playSfx(this.scene, 'clash', { x: fighter, volume: 0.7, pitch: -700, minGapMs: 0 });
       this.scene.gore?.spark(fighter.x, fighter.z, fighter.h + 50, 0xffc080, 10);
       this.scene.fx?.shake(3, 12);
     });
@@ -2569,23 +2571,23 @@ export class StageView {
       if (hz.look === 'cart') {
         // the chocks knocked out up the line: a chain rattling loose, the rails starting to sing
         if (this.scene.player.x > hz.x0 - 500 && this.scene.player.x < hz.x1 + 500) {
-          playSfx(this.scene, 'gateOpen', { volume: 0.6, pitch: -500, minGapMs: 0 });
-          playSfx(this.scene, 'woodCreak', { volume: 0.5, pitch: -300, minGapMs: 0 });
+          playSfx(this.scene, 'gateOpen', { x: stampedeFrom(hz), far: SOUND_FEEL.place.warnFar, volume: 0.6, pitch: -500, minGapMs: 0 });
+          playSfx(this.scene, 'woodCreak', { x: stampedeFrom(hz), far: SOUND_FEEL.place.warnFar, volume: 0.5, pitch: -300, minGapMs: 0 });
           this.scene.fx?.shake(2, 50);
         }
         return;
       }
       if (this.scene.player.x > hz.x0 - 700 && this.scene.player.x < hz.x1 + 700) {
-        playSfx(this.scene, 'kick', { volume: 0.7, pitch: -2000, minGapMs: 0 });
-        playSfx(this.scene, REC.horseWhinny, { volume: 0.55, spread: 120, minGapMs: 0 }); // the horses screaming in the burning stable
+        playSfx(this.scene, 'kick', { x: stampedeFrom(hz), far: SOUND_FEEL.place.warnFar, volume: 0.7, pitch: -2000, minGapMs: 0 });
+        playSfx(this.scene, REC.horseWhinny, { x: stampedeFrom(hz), far: SOUND_FEEL.place.warnFar, volume: 0.55, spread: 120, minGapMs: 0 }); // the horses screaming in the burning stable
         this.scene.fx?.shake(3, 40);
       }
     });
     ev.on('stampedeBurst', ({ hazard: hz }) => {
       if (hz.look === 'cart') {
         if (this.scene.player.x > hz.x0 - 500 && this.scene.player.x < hz.x1 + 500) {
-          playSfx(this.scene, 'kick', { volume: 0.8, pitch: -2400, minGapMs: 0 }); // the thunder of it on the rails
-          playSfx(this.scene, 'clash', { volume: 0.45, pitch: -900, minGapMs: 0 });
+          playSfx(this.scene, 'kick', { x: stampedeFrom(hz), far: SOUND_FEEL.place.warnFar, volume: 0.8, pitch: -2400, minGapMs: 0 }); // the thunder of it on the rails
+          playSfx(this.scene, 'clash', { x: stampedeFrom(hz), far: SOUND_FEEL.place.warnFar, volume: 0.45, pitch: -900, minGapMs: 0 });
           this.scene.fx?.shake(4, 40);
         }
         return;
@@ -2593,9 +2595,9 @@ export class StageView {
       // the herd breaks out of the door: a thud of hooves and a burst of dust and embers
       const d = hz.door;
       if (!d || Math.abs(this.scene.player.x - d.x) > 1100) return;
-      playSfx(this.scene, 'kick', { volume: 0.8, pitch: -2400, minGapMs: 0 });
-      playSfx(this.scene, 'horseGallop', { volume: 0.9, spread: 60, minGapMs: 2000 }); // the herd thundering past
-      playSfx(this.scene, REC.horseWhinny, { volume: 0.8, spread: 150, minGapMs: 0 });
+      playSfx(this.scene, 'kick', { x: d, volume: 0.8, pitch: -2400, minGapMs: 0 });
+      playSfx(this.scene, 'horseGallop', { x: d, volume: 0.9, spread: 60, minGapMs: 2000 }); // the herd thundering past
+      playSfx(this.scene, REC.horseWhinny, { x: d, volume: 0.8, spread: 150, minGapMs: 0 });
       this.scene.fx?.shake(5, 30);
       for (let i = 0; i < 14; i++) {
         this.scene.gore.spawn({ x: d.x + rand(-45, 45), z: d.z + rand(0, 24), h: rand(0, 60), vx: (hz.dir ?? 1) * rand(30, 160), vz: rand(20, 120), vh: rand(40, 140), tint: i % 4 ? 0x8a7a64 : 0xff8a30, scale: rand(0.7, 1.5), decal: false, life: rand(30, 55) });
@@ -2609,7 +2611,7 @@ export class StageView {
       if (hz.atHeroes) return; // (a ground bowman's high shot: his own loose sounds, GatesFoesView)
       if (hz.look === 'arrows') {
         // the bowmen loose: a hiss of arrows overhead, the posts' bowmen lean into it
-        if (Math.abs(this.scene.player.x - (this.stage.section?.x0 ?? 0)) < 2400) playSfx(this.scene, 'whiff', { volume: 0.6, pitch: 700, minGapMs: 0 });
+        if (Math.abs(this.scene.player.x - (this.stage.section?.x0 ?? 0)) < 2400) playSfx(this.scene, 'whiff', { x: shellSource(this.scene, hz), far: SOUND_FEEL.place.warnFar, volume: 0.6, pitch: 700, minGapMs: 0 });
         for (const pr of this.stage.props) {
           if (pr.kind !== 'archers' || pr.broken || (hz.silence && pr.tag !== hz.silence)) continue;
           this.siege.volley(pr);
@@ -2618,7 +2620,7 @@ export class StageView {
       }
       // the catapults on the heights kick as they throw
       const near = Math.abs(this.scene.player.x - (this.stage.section?.x0 ?? 0)) < 2400;
-      if (near) playSfx(this.scene, 'heavySwing', { volume: 0.5, pitch: -900, minGapMs: 0 });
+      if (near) playSfx(this.scene, 'heavySwing', { x: shellSource(this.scene, hz), far: SOUND_FEEL.place.warnFar, volume: 0.5, pitch: -900, minGapMs: 0 });
       for (const pr of this.stage.props) {
         if (pr.kind !== 'catapult' || pr.broken || (hz.silence && pr.tag !== hz.silence)) continue;
         this.siege.throw(pr);
@@ -2629,13 +2631,13 @@ export class StageView {
       const y = s.y ?? 0;
       if (hz.look === 'arrows') {
         // a volley landing: a patter of thuds, dirt kicked up, the arrows left standing in it
-        if (Math.abs(this.scene.player.x - s.x) < 800) playSfx(this.scene, 'kick', { volume: 0.35, pitch: 900, minGapMs: 0 });
+        if (Math.abs(this.scene.player.x - s.x) < 800) playSfx(this.scene, 'kick', { x: s, volume: 0.35, pitch: 900, minGapMs: 0 });
         this.scene.gore.spark(s.x, s.z, y + 4, 0xd8c8a8, 8);
         this.plantArrows(hz, s);
         return;
       }
       if (Math.abs(this.scene.player.x - s.x) < 800) {
-        playSfx(this.scene, 'kick', { volume: 1, pitch: -1700, minGapMs: 0 });
+        playSfx(this.scene, 'kick', { x: s, volume: 1, pitch: -1700, minGapMs: 0 });
         this.scene.fx?.shake(7, 14);
       }
       this.scene.gore.spark(s.x, s.z, y + 10, 0xd8c8a8, 20);
@@ -2645,9 +2647,9 @@ export class StageView {
       const ring = this.scene.add.ellipse(s.x, s.z - y, 30, 10).setStrokeStyle(3, 0xd8c8b0, 0.8).setDepth(DEPTH.shadows + 0.1);
       this.scene.tweens.add({ targets: ring, scaleX: 5, scaleY: 5, alpha: 0, duration: 300, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
     });
-    ev.on('collapseStart', ({ chained }) => {
-      playSfx(this.scene, 'kick', { volume: 1, pitch: -2200, minGapMs: 0 });
-      if (!chained) playSfx(this.scene, 'collapseStart', { volume: 1, minGapMs: 0 });
+    ev.on('collapseStart', ({ hazard: hz, chained }) => {
+      playSfx(this.scene, 'kick', { x: hz?.front, volume: 1, pitch: -2200, minGapMs: 0 });
+      if (!chained) playSfx(this.scene, 'collapseStart', { x: hz?.front, volume: 1, minGapMs: 0 });
       this.scene.fx?.shake(10, 40);
       this.scene.callout(chained ? 'FASTER!' : 'RUN!', '#ffb070', 30); // (chained: the next stretch of the chase, the rock still coming)
     });
@@ -2655,8 +2657,8 @@ export class StageView {
     // kill's own gore: Gore.blowApart), blood sprays out ahead of the spikes, the screen jolts red
     ev.on('collapseCrush', ({ fighter: f }) => {
       const s = this.scene;
-      playSfx(s, 'collapseCrush', { volume: 1, minGapMs: 0 });
-      playSfx(s, 'kick', { volume: 1, pitch: -2600, minGapMs: 0 });
+      playSfx(s, 'collapseCrush', { x: f, volume: 1, minGapMs: 0 });
+      playSfx(s, 'kick', { x: f, volume: 1, pitch: -2600, minGapMs: 0 });
       s.fx?.shake(20, 45);
       s.rumble?.(1, 1, 600);
       const mid = f.h + f.stats.body.h * 0.5;
@@ -2679,7 +2681,7 @@ export class StageView {
       }
     });
     ev.on('wayOpen', ({ block: b }) => {
-      playSfx(this.scene, 'block', { volume: 0.9, pitch: -900, minGapMs: 0 });
+      playSfx(this.scene, 'block', { x: blockMid(b), volume: 0.9, pitch: -900, minGapMs: 0 });
       this.scene.fx?.shake(5, 16);
       for (let i = 0; i < 16; i++) {
         this.scene.gore.spawn({ x: rand(b.x0, b.x1), z: rand(b.z0 ?? 300, b.z1 ?? 500), h: rand(10, 120), vx: rand(-80, 80), vz: 0, vh: rand(40, 160), tint: 0x6a6258, texture: 'px', scale: rand(0.8, 1.6), decal: false, life: rand(30, 60) });
