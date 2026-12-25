@@ -197,7 +197,8 @@ test('input buffer: attack pressed during dodge recovery comes out right after',
   t.run(end - 4);                         // still rolling: attack can't start yet
   t.p.controller.registerPress('attack'); // pressed ~4 frames early
   t.run(6);
-  assert(t.p.state === 'light1', `expected light1, got ${t.p.state}`);
+  // (Rurik comes up out of a roll with his rising slash: config/moveFeel.js rollOut)
+  assert(t.p.state === 'launcher' && t.p.move === t.p.stats.moves.rollSlash, `expected the slash out of the roll, got ${t.p.state}`);
 });
 
 test('sprint: a click while moving speeds every hero up, carries into a jump, and ends when he stops', () => {
@@ -2795,7 +2796,9 @@ function routeRun(hero) {
       if (!T) return; // (a level without ledges or pits: just walk)
       if (this.jumpFor > 0) { this.jumpFor--; this.held.jump = p.h < this.jumpTo + 34; }
       if (!p.grounded) {
-        if (p.vh < 0 && T.groundAt(p.x, 415) > -1 && T.groundAt(p.x + 25, 415) < -1) this.moveX = 0;
+        // (coming down on the swinging lift: ease off over it, not sail on past its far end)
+        if (p.vh < 0 && p.floorBlock?.kind === 'lift' && T.groundAt(p.x + 60, 415) < -1) this.moveX = -1;
+        else if (p.vh < 0 && T.groundAt(p.x, 415) > -1 && T.groundAt(p.x + 25, 415) < -1) this.moveX = 0;
         else if (p.vh < 0 && T.groundAt(p.x, 415) < -1 && T.groundAt(p.x - 35, 415) > -1 && T.groundAt(p.x + 40, 415) < -1) this.moveX = -1;
         return;
       }
@@ -6174,6 +6177,9 @@ test('keep: the Oath Keepers fight together: the two heroes nobody plays fight b
     world.events.on('kill', (e) => { if (kills.has(e.attacker)) kills.set(e.attacker, kills.get(e.attacker) + 1); });
     run(60 * 120, () => {
       p.health = p.stats.maxHealth; // (the hero stands by: the allies do the work)
+      // (he keeps the last men in sight: allies leave one cowering off his screen to him)
+      const men = world.livingEnemies();
+      if (men.length && p.state === 'idle' && men.every((e) => Math.abs(e.x - p.x) > 380)) p.x += Math.sign(men[0].x - p.x) * 3;
       for (const a of allies) if (!['idle', 'walk', 'hit', 'knockdown', 'getup', 'jump', 'block'].includes(a.state)) moves.get(a).add(a.state);
     });
     if (process.env.ALLY_LOG) console.log(hero, allies.map((a) => `${a.stats.id}: ${kills.get(a)} kills, ${[...moves.get(a)]}`).join(' | '), 'left', st.livingFoes().length, st.section.id);

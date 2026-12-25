@@ -114,7 +114,7 @@ import { lanternPostFeet } from '../data/lanternPosts.js';
 import { KeepSetPieces } from './KeepSetPieces.js';
 import { BladeLock } from './BladeLock.js';
 import { updateWardenHook } from './WardenHook.js';
-import { updateDropGate, updateCaltrops } from './GatesTraps.js';
+import { updateDropGate, updateCaltrops, gateX, DROPGATE } from './GatesTraps.js';
 import { Tutorial } from './Tutorial.js';
 import { STAGE, PICKUPS, PROPS, PROP_LOOKS, PROP_VARIANTS } from '../data/stage.js';
 import { ENEMIES, HORDE_SIZE } from '../data/enemies.js';
@@ -132,7 +132,7 @@ import { VillageOpening } from './VillageOpening.js';
 import { MillRescue } from './MillRescue.js';
 import { WellRescue } from './WellRescue.js';
 import { WoodOpening } from './WoodOpening.js';
-import { WoodTraps } from './WoodTraps.js';
+import { WoodTraps, TRAPS } from './WoodTraps.js';
 import { KingHakon } from './KingHakon.js';
 import { parSeconds } from '../progression/LevelRank.js';
 import { resetVitality } from '../combat/Vitality.js';
@@ -309,6 +309,8 @@ export class Stage {
       ...lanternPostFeet(data.lanternPosts),
     ];
     world.solidAt = (x, z, h) => this.solidAt(x, z, h);
+    world.dangerAt = (x, z, h) => this.dangerAt(x, z, h);
+    world.workAhead = (f, reach) => this.workAhead(f, reach);
     // (`upto`: a bombardment that keeps falling on the sections after its own, up to and
     // including that one: the archers ahead shoot at you all the way until you reach them)
     for (const hz of this.hazards) hz.last = hz.upto ? Math.max(hz.section, this.sections.findIndex((s) => s.id === hz.upto)) : hz.section;
@@ -1006,7 +1008,7 @@ export class Stage {
       p.fsm.frame++;
       // into the gateway's shadow: fading over the last stretch of road, gone at the gate
       const left = Math.max(0, p.z - tz);
-      p.goneOut = Math.min(1, left / 60);
+      p.goneOut = moving ? Math.min(1, left / 60) : 0; // (arrived: gone, not a last faint shape of him)
     }
   }
 
@@ -1408,6 +1410,37 @@ export class Stage {
         this.world.events.emit('propEscaped', { prop: pr });
       }
     }
+  }
+
+  // Something of the level's own to strike (a rope, a lock, a cage, a rock fall: not the street's
+  // barrels and crates) right in front of him: his swing is for that, so it isn't drawn off to
+  // a man further up or down the lane (entities/heroFeel.js planAssist).
+  workAhead(f, reach) {
+    return this.props.some((pr) => !pr.broken && !pr.opened && !pr.escaped && !CHAIN.kinds.includes(pr.kind)
+      && Math.abs(pr.z - f.z) <= (pr.reach ?? 30) && Math.abs((pr.y ?? 0) - f.h) < 90
+      && (pr.x - f.x) * f.facing + (pr.hitW ?? pr.w) / 2 > 0 && (pr.x - f.x) * f.facing - (pr.hitW ?? pr.w) / 2 < reach);
+  }
+
+  // Ground that hurts at (x, z) for feet at height h, whether or not it's biting this very tick
+  // (a fire grate between bursts counts): a hero sliding to a stop or stepping into a swing is
+  // never carried onto it (entities/heroFeel.js). Walking onto it is still his own affair.
+  dangerAt(x, z, h = 0) {
+    const inBox = (q, w = q.w, d = q.d) => Math.abs(x - q.x) <= w / 2 && Math.abs(z - q.z) <= d / 2 && Math.abs(h - (q.y ?? 0)) <= 40;
+    for (const hz of this.hazards) {
+      if (this.index < hz.section - 1 || this.index > hz.last + 1) continue;
+      if (hz.type === 'fire' || hz.type === 'beam') { if (inBox(hz)) return true; }
+      else if (hz.type === 'blade') { if (Math.abs(x - hz.x) <= (hz.swing ?? 0) + 30 && Math.abs(z - hz.z) <= 20) return true; }
+      else if (hz.type === 'caltrops') { if (Math.abs(x - hz.x) <= hz.w / 2 && z >= hz.z0 && z <= hz.z1 && h <= 4) return true; }
+      else if (hz.type === 'dropgate') { if (hz.gate && hz.gate.phase !== 'up' && Math.abs(x - gateX(hz, z)) < (hz.half ?? DROPGATE.half) + 14) return true; }
+      else if (hz.type === 'stampede') { if (hz.live && x >= hz.x0 && x <= hz.x1 && Math.abs(z - hz.z) <= hz.d / 2) return true; }
+      else if (hz.type === 'bombard') { if (hz.shells?.some((s) => Math.abs(x - s.x) <= (hz.radius ?? 40) && Math.abs(z - s.z) <= (hz.depth ?? 30))) return true; }
+    }
+    if (this.blazes.some((b) => b.left > 0 && inBox(b))) return true;
+    for (const t of this.woodTraps?.traps ?? []) {
+      if (t.type === 'stakes' ? inBox(t) : t.type === 'snare' ? !t.sprung && inBox(t, TRAPS.snare.reach * 2, TRAPS.snare.reach * 1.4)
+        : t.type === 'deadfall' && (t.state ?? 'set') === 'set' && inBox(t, TRAPS.deadfall.wire * 2, TRAPS.deadfall.lane * 2)) return true;
+    }
+    return false;
   }
 
   // A solid prop or piece of clutter at (x, z) for feet at height h (null: the way is clear).

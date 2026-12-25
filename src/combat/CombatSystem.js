@@ -16,6 +16,7 @@ import { juggles, juggleHit } from './Juggle.js';
 import { addStatic, staticOn } from './Mage.js';
 import { shieldCheck, plateCheck } from './GatesArmor.js';
 import { heroHitScale, heroHitstun, lastStand } from './Vitality.js';
+import { MOVE_FEEL } from '../config/moveFeel.js';
 import { DAMAGE_FEEL } from '../config/damageFeel.js';
 
 // Elemental hits take priority over the physical delivery of an enchanted strike.
@@ -353,6 +354,13 @@ export class CombatSystem {
         : move.pierce && (ctx.nth ?? 1) > 1
           ? Math.max(attacker.hitstop, Math.round(hitstop * 0.35))
           : hitstop;
+      // a heavy blow that doesn't kill: the man hangs on it, the hero is let go early and
+      // stands planted till the man drops (config/moveFeel.js freeze)
+      const Z = MOVE_FEEL.freeze;
+      if (attacker.team === 'player' && !lethal && hitstop >= Z.heavyFrom && (move.hitstop ?? 4) >= Z.heavyFrom) {
+        attacker.hitstop = Math.min(attacker.hitstop, Math.max(Z.min, Math.round(hitstop * Z.share)));
+        if (!move.pierce) attacker.plantUntil = this.world.frame + hitstop;
+      }
     }
     event.nth = ctx.nth ?? 1;
 
