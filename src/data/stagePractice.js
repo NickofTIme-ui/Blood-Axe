@@ -15,6 +15,9 @@ export const STAGE_PRACTICE = {
   // my eyes"): the Iron Gates' plain yard floor, the backdrop drained and dimmed (ArenaScene.calmDown)
   ground: 'g-yard',
   calm: { saturate: -0.75, brightness: 0.78 },
+  // its own painted yard (ChatGPT; prompt: docs/training-yard-art-prompts.md): one opaque
+  // panorama behind the lane, sliding slowly. Until the picture exists, the calm look above.
+  backdrop: { key: 'yard-backdrop', scroll: 0.3 },
   sections: [
     {
       id: 'yard', name: 'THE TRAINING YARD', x0: 0, x1: 1500, ground: 'g-yard',

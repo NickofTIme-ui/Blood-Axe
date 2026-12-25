@@ -2387,6 +2387,9 @@ export class ArenaScene extends Phaser.Scene {
     // the layered backdrop: sky, distant ruins, fog and ash, each at its own depth
     // (view/Parallax.js, data/parallax.js); the old flat sky only if there's no art at all
     this.parallax?.destroy();
+    // a stage with its own painted panorama (THE TRAINING YARD): that instead of the Oath Road's
+    const own = this.stageData.backdrop;
+    if (own && this.textures.exists(own.key)) return this.drawOwnBackdrop(own);
     this.parallax = new Parallax(this);
     if (!this.parallax.layers.length) {
       const sky = this.add.graphics().setDepth(DEPTH.sky).setScrollFactor(0, 1);
@@ -2434,6 +2437,25 @@ export class ArenaScene extends Phaser.Scene {
       for (const L of this.parallax.layers) this.calmDown(L.t, calm);
       for (const a of this.parallax.ash ?? []) a.img.setVisible(false);
     }
+  }
+
+  // One opaque painted panorama from the top of the screen down to the floor, sliding
+  // with the camera at `scroll`, tiling sideways; the stage's own floor in front of it.
+  drawOwnBackdrop({ key, scroll = 0.3 }) {
+    const W = SETTINGS.world;
+    const H = SETTINGS.height;
+    this.parallax = { update() {}, destroy() {}, layers: [] };
+    const src = this.textures.get(key).getSourceImage();
+    const top = -60;
+    const bottom = W.floorTop - 40; // (the floor's far edge covers its foot)
+    const h = bottom - top;
+    const s = h / src.height;
+    const pad = SETTINGS.width * 2;
+    this.ownBackdrop = this.add.tileSprite(-pad, top, W.width + pad * 2, h, key).setOrigin(0)
+      .setScrollFactor(scroll, 1).setDepth(DEPTH.sky).setTileScale(s, s);
+    const floor = this.add.graphics().setDepth(DEPTH.floor);
+    floor.fillStyle(0x2e2622, 1).fillRect(0, W.floorTop - 50, W.width, H - W.floorTop + 50);
+    if (!this.makeGround(this.stageData.ground)) this.drawFloorLines(floor);
   }
 
   // drain a picture's colour and dim it: a calm copy of its texture, made once (works on
