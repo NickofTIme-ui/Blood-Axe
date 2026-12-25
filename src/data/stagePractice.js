@@ -1,4 +1,4 @@
-// stagePractice.js — THE PRACTICE YARD: the tutorial's own space (title menu: PRACTICE).
+// stagePractice.js — THE TRAINING YARD: the tutorial's own space (title menu: TRAINING).
 // One small walled yard with men to hit who don't hit back; a card at the top names the
 // move to try and its buttons (data/tutorial.js, stage/Tutorial.js, view/TutorialCard.js).
 //
@@ -9,13 +9,17 @@
 export const STAGE_PRACTICE = {
   id: 'practice',
   practice: true,
-  name: 'THE PRACTICE YARD',
+  name: 'THE TRAINING YARD',
   width: 1500,
+  // calm, not the Oath Road's red hell (Nick 2026-12-25 "the art for the tutorial level hurts
+  // my eyes"): the Iron Gates' plain yard floor, the backdrop drained and dimmed (ArenaScene.calmDown)
+  ground: 'g-yard',
+  calm: { saturate: -0.75, brightness: 0.78 },
   sections: [
     {
-      id: 'yard', name: 'THE PRACTICE YARD', x0: 0, x1: 1500, ground: 'castle',
-      light: 0xffc890, mood: 0.1,
-      objective: 'Try every move',
+      id: 'yard', name: 'THE TRAINING YARD', x0: 0, x1: 1500, ground: 'g-yard',
+      light: 0xe8e4dc, mood: 0,
+      objective: 'Learn every move',
       // (its fight never starts, so the yard never "clears": stage/Tutorial.js brings the men)
       fightAt: Infinity,
       spawn: { x: 420, z: 420 },

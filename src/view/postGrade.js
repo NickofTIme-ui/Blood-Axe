@@ -118,6 +118,7 @@ export const GRADES = {
   mine: { bloom: 1.04, thresh: 0.62, sat: 1.0, contrast: 1.08, gain: [1.03, 1.0, 0.95], lift: [0.0, 0.0, 0.0], vig: 0.24 },         // torchlit dark, furnace glow
   ascent: { bloom: 0.8, thresh: 0.66, sat: 0.92, contrast: 1.05, gain: [0.97, 1.0, 1.04], lift: [0.0, 0.004, 0.016], vig: 0.2 },  // cold mountain air
   gates: { bloom: 0.88, thresh: 0.64, sat: 0.96, contrast: 1.07, gain: [1.0, 0.99, 0.99], lift: [0.004, 0.004, 0.008], vig: 0.21 },  // iron and stone
+  practice: { bloom: 0.6, thresh: 0.72, sat: 0.92, contrast: 1.0, gain: [0.98, 1.0, 1.02], lift: [0.004, 0.006, 0.01], vig: 0.14 }, // the training yard: quiet, easy on the eyes
   keep: { bloom: 1.04, thresh: 0.62, sat: 0.9, contrast: 1.08, gain: [0.99, 0.98, 1.02], lift: [0.006, 0.0, 0.012], vig: 0.24 },    // the black keep: drained, cold
 };
 
