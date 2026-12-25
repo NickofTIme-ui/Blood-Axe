@@ -1656,6 +1656,12 @@ copy them into a cloud clone's `.git/objects`, then cherry-pick the commits list
 The local machine only collects art now (ChatGPT can't be reached from the cloud).
 Everything below is code work for the cloud session.
 
+## Rurik's Y smash and jump attack (25 Dec 2026, IN PROGRESS, branch claude/project-thread-6y56ue, not on main)
+Nick: Y "a big overhead downstroke and a boom on impact"; jump "a little knee bend and an over-the-top sword motion".
+- Done: Y plays the swingV5 poses for both swords (data/rurikCombo.js `heavy`), with a thud, dust and broken floor under the blade (effects/QuakeFX.js `smash`). Move numbers in characters.js untouched.
+- Waiting on ChatGPT: 9 new poses per sword (sheet airV5: crouch rise peak fall top over low wind smash). Guides and prompt: art/rurik-poses/v5-air/, made by tools/rurik-poses/air-guides.py; cut with bake-poses.py v5-air.
+- Then: jump uses rise / fall plus `land: crouch` (SpriteFighterView already plays it), airAttack startup peak, top; active over, low; Y starts on wind and ends on smash.
+
 ## What changed locally since `bcbf732`
 
 - **Hero names**: Rurik (warrior, was Ulric), Oryn (mage), Vexa (rogue). Only the

@@ -47,10 +47,27 @@ export class QuakeFX {
       this.crack(x, z);
     });
 
+    // RURIK'S Y: the greatsword comes all the way down into the floor
+    ev.on('swing', ({ fighter, move }) => {
+      if (move !== fighter.stats.moves?.heavy || !String(fighter.stats.sprite).startsWith('ulric')) return;
+      scene.time.delayedCall(45, () => this.smash(fighter)); // (the blade reaches the floor 3 frames in)
+    });
+
     ev.on('quakeHit', ({ fighter }) => {
       scene.gore.spark(fighter.x, fighter.z, 6, DUST, 10);
       playSfx(scene, 'kick', { volume: 0.7, pitch: -900, spread: 120, minGapMs: 40 });
     });
+  }
+
+  // the boom: a deep thud, broken floor thrown up off the blade, dust and a crack under it
+  smash(f) {
+    if (!f.grounded || f.state !== 'heavy') return;
+    const x = f.x + f.facing * 118;
+    playSfx(this.scene, 'kick', { volume: 0.95, pitch: -1800, spread: 40, minGapMs: 0 });
+    this.scene.rumble?.(0.9, 0.6, 220);
+    for (let i = 0; i < 10; i++) this.rock(x + rand(-18, 18), f.z + rand(-6, 6), f.facing * rand(-90, 220), rand(160, 400), 0.8);
+    this.dust(x, f.z, 13, 1.3);
+    this.crack(x, f.z);
   }
 
   // a chunk of floor flung up, falling back down

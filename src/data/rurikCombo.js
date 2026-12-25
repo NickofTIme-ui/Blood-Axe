@@ -20,7 +20,10 @@ const V5=l=>l.map(i=>`swingV5:${i}`);
 const SWING={sheet:'swingV5',
   light1:{startup:V5([0,1]),active:V5([8,5,9]),recovery:V5([9])},
   light2:{startup:V5([9]),active:V5([5,8,1]),recovery:V5([1])},
-  light3:{startup:V5([1,2,3,3]),active:V5([4,5,6]),recovery:V5([6,6,7])}};
+  light3:{startup:V5([1,2,3,3]),active:V5([4,5,6]),recovery:V5([6,6,7])},
+  // Y, the overhead smash: straight up from the first frame, held at the top, all the way down,
+  // and the blade left in the floor for a long beat (the boom: effects/QuakeFX.js smash)
+  heavy:{startup:V5([2,2,3,3,3]),active:V5([4,5,6]),recovery:V5([6,6,6,7])}};
 const PHASES={ulricOath:SWING,ulric:SWING};
 // The side-to-side cuts: how flat their trail lies (view/PaintedSmear.js bladePath).
 export const FLAT_CUTS={ulricOath:{light1:.78,light2:.78},ulric:{light1:.78,light2:.78}};

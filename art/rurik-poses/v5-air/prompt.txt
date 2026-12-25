@@ -1,0 +1,23 @@
+Attach: guide-<pose>.png as image1-pose.png, ../v5/look.png as image2-look.png. One picture per message, new chat each.
+
+EDIT THE ATTACHED PICTURE. This is a retouch of image 1 (image1-pose.png), not a new picture. When you call the image tool you MUST pass image1-pose.png and image2-look.png in as the input/reference images. If you send only words, a completely different man comes back and the result is useless; that has already gone wrong several times. The finished picture must overlay image 1 exactly: bearded man with very long curly reddish-brown hair blowing back to the left, riveted reddish-brown plate armor with thin gold trim, tattered bright red cape with gold crosses, red belt cloth with a gold cross. Before answering, look at your result next to image 1: if it is not the same man in the same pose at the same size, throw it away and call the tool again with the input images attached.
+
+IMAGE 1 is a rough cut-and-paste of one frame of a hand-painted 2D game animation: an armored hero doing a big, heavy two-handed practice stroke with a greatsword. No opponent, no injury, just the hero alone on white. His legs were cut out of another frame and bent into place like a paper puppet, so there are hard seams at the hips, knees and ankles, white gaps, and loose scraps. IMAGE 2 shows what the hero and his sword really look like.
+FIRST look on the internet at photos and videos of the real movement (greatsword and longsword class footage, fencing manuals, armored people jumping and landing): how the hips, knees, ankles and shoulders work together. Then use image generation directly, ONE pass, ONE finished square image.
+Finish image 1 so it looks painted in one go:
+- Keep his face, hair, chest, arms, both hands, cape, sword, size and position EXACTLY as they are. Do not move him, do not zoom.
+- Repaint the hips and both legs as real, anatomically correct armored legs in the same pose: natural thighs, knees that bend the right way, shins, ankles and boots, the same length as in image 1. No stubby legs. Two legs only.
+- Fill every white gap with the hair, armor, cape or cloth that belongs there and remove loose scraps. Cape and belt cloth hang and fly with the movement.
+- The sword is one perfectly straight line from pommel to tip, never bent, never doubled, same angle and length. Two separate armored fists on the grip, one right behind the guard, one near the pommel, exactly where they are now.
+- Same painting style, colors, sharpness and fine detail as image 2.
+Plain pure white background, no ground line, no shadow, no motion trail, no text, no border.
+THIS POSE:
+crouch: on the ground, sunk low on bent knees just before he springs, or just after he lands. Front boot flat on the floor, back knee close to the floor, back heel up. The bottom of the picture cuts nothing off: paint both boots whole, soles at the same height as the front boot in image 1.
+rise: in the air, springing up. Front knee driving forward and up, back leg stretched out behind with the toes pointing down.
+peak: in the air at the top of the jump, sword hauled back over his head. Front knee high, back shin folded up behind him.
+fall: in the air, coming down, legs reaching for the floor, knees soft. Paint both boots whole.
+top: in the air, sword straight up over his head, knees tucked, back shin folded behind.
+over: in the air, the sword coming over the top and forward, body folding into the cut.
+low: in the air, the cut finished low in front of him, body bent over it, back leg trailing.
+wind: on the ground, rocked back on his bent rear leg, front leg braced ahead, sword hauled over behind his head to start a huge overhead smash. Both boots flat on the floor.
+smash: on the ground, the end of a huge overhead smash. Very low and wide, back leg stretched out behind, whole weight driving the blade down. The tip of the blade is stuck in the floor, so it ends in a clean straight cut at floor height as in image 1. Paint both boots whole.

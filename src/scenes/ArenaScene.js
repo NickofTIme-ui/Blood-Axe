@@ -337,6 +337,7 @@ export class ArenaScene extends Phaser.Scene {
       if (move.fx !== 'quake') return;
       const x = fighter.x + fighter.facing * ((move.hitbox.x + move.hitbox.w) - 20);
       this.fx.shake(move.shake ?? 5, 10);
+      if (String(fighter.stats.sprite).startsWith('ulric')) return; // (Rurik's smash breaks the floor under his blade: effects/QuakeFX.js)
       for (let i = 0; i < 3; i++) this.gore.spark(x + (i - 1) * 20, fighter.z, 2, 0x8a7a60, 10);
     });
     // BLOCK / PARRY / GUARD BREAK: the sparks, dust, rings, glints, camera kicks and sounds

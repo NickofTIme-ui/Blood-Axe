@@ -188,7 +188,8 @@ export class SpriteFighterView {
         if (!f.sprinting && w.march) return this.march.frame(w);
         return loop(f.sprinting ? { ...w, fps: w.fps * 1.5 } : w);
       }
-      case 'jump': return f.vh > 0 ? a.jump.rise[0] : a.jump.fall[0];
+      // (jump.land: his knees give for a moment as he springs, and again as he lands)
+      case 'jump': return a.jump.land && fr < 3 ? a.jump.land[0] : f.vh > 0 ? a.jump.rise[0] : a.jump.fall[0];
       // LEAP SMASH (combat/Skills.js), on the cleave's poses: the blade comes up overhead in
       // the hang and is held there through the drop, chops down just before the floor,
       // stays buried in the crater, then is wrenched out
@@ -206,7 +207,7 @@ export class SpriteFighterView {
         const ph = a.heavy?.phases;
         if (!ph) return a.jump.fall[0];
         const up = ph.startup;
-        const down = ph.active[0];
+        const down = ph.active.at(-1);
         if (f.landedAt) return fr - f.landedAt < PLUNGE_LAND - 7 ? down : ph.recovery.at(-1);
         const hang = f.stats.kit?.plunge?.hang ?? 0;
         if (fr <= hang) return up[Math.min(up.length - 1, 1 + Math.floor((fr / Math.max(1, hang)) * (up.length - 1)))];
@@ -218,8 +219,8 @@ export class SpriteFighterView {
         const ph = a.heavy?.phases;
         if (!ph) return a.jump.fall[0];
         const up = ph.startup;
-        if (f.landedAt) return fr - f.landedAt < SUNDER.land - 6 ? ph.active[0] : ph.recovery.at(-1);
-        if (f.sunderCut) return fr - f.sunderCut < 1 ? up.at(-1) : ph.active[0];
+        if (f.landedAt) return fr - f.landedAt < SUNDER.land - 6 ? ph.active.at(-1) : ph.recovery.at(-1);
+        if (f.sunderCut) return fr - f.sunderCut < 1 ? up.at(-1) : ph.active.at(-1);
         return up[Math.min(up.length - 2, Math.floor((fr / SUNDER.windup) * (up.length - 1)))];
       }
       case 'block':
@@ -238,8 +239,8 @@ export class SpriteFighterView {
         const K = kingsfireOf(f);
         if (!ph || !K) return a.cast.frames[0];
         if (fr < K.startup - 3) return ph.startup[Math.min(ph.startup.length - 1, Math.floor((fr / Math.max(1, K.startup - 3)) * ph.startup.length))];
-        if (fr < K.startup) return ph.active[0];
-        if (fr < K.startup + K.recovery - 6) return ph.active.at(a.kingsfire ? -1 : 0);
+        if (fr < K.startup) return ph.active.at(a.kingsfire ? 0 : -1);
+        if (fr < K.startup + K.recovery - 6) return ph.active.at(-1);
         return ph.recovery.at(-1);
       }
       case 'kingcast':
@@ -255,7 +256,9 @@ export class SpriteFighterView {
       case 'knockdown': return f.lyingSince === null ? a.knockdown.air[0] : a.knockdown.lying[0];
       case 'getup': return easedSpread(a.getup.frames, fr / f.stats.getupFrames);
       case 'dead': return a.knockdown.lying[0];
-      default: return loop(a.idle);
+      default:
+        if (a.jump?.land && fr < 7 && ['jump', 'airAttack'].includes(f.fsm.prevName)) return a.jump.land[0];
+        return loop(a.idle);
     }
   }
 

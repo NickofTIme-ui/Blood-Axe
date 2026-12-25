@@ -1,7 +1,7 @@
 # Cuts the V5 swing paintings (art/rurik-poses/v5/pose<key>.png, one 1254 px picture per pose)
 # into one sheet of 760x640 frames, feet at 380,502.
 #   python3 tools/rurik-poses/bake-poses.py <v5|v5-steel> <out.png> <cols> <key@X,Y,S>...
-# v5 = Graveoath, v5-steel = the starter sword.
+# v5 = Graveoath, v5-steel = the starter sword, v5-air / v5-air-steel = jump, jump attack, Y smash.
 # X,Y,S = the crop of the old 696x600 frame the picture shows (guide crops: v5/crops.json).
 # Unlike bake-grid.py nothing here recolours pale edge pixels: that pass ate the sword's silver
 # edge. White is taken out from the outside in, the edge is unmixed from white, and that is all.
@@ -79,13 +79,15 @@ def sharp(f, p):
 
 def main():
     out, cols = sys.argv[2], int(sys.argv[3]); R = Image.open(REF).convert('RGBA'); rA = np.asarray(R)
-    lines = {str(p['key']): (p['guard'], p['tip']) for p in json.load(open(A5 + 'lines.json'))}
+    L = json.load(open(A5 + 'lines.json')); lines = {str(p['key']): (p['guard'], p['tip']) for p in L}
+    AIR = {str(p['key']) for p in L if p.get('air')}   # off the ground: stays where it was painted
     rb = rA[armour(rA)][:, :3].astype(np.float32); frames = []
     for arg in sys.argv[4:]:
         k, _, c = arg.partition('@'); X, Y, S = map(int, c.split(','))
         im = shrink(Image.fromarray(key(np.asarray(Image.open(f'{A5}pose{k}.png').convert('RGB')), lines.get(k) if k not in BEHIND else None), 'RGBA'), S)
         b = armour(np.asarray(im)); b[:, int(465 - X) if X < 465 else S:] = False  # his boots, not the sword's tip
         low = np.nonzero(b.sum(1) > 6)[0].max() + 1
+        if k in AIR: low = GROUND - Y - OY
         f = Image.new('RGBA', (FW, FH)); f.paste(im, (X + OX, GROUND - low)); frames.append(f)
         print(k, 'soles moved', GROUND - low - (Y + OY))
     px = np.concatenate([np.asarray(f)[armour(np.asarray(f))][:, :3] for f in frames]).astype(np.float32)
