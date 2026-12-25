@@ -22,7 +22,7 @@ export const SOUND_FEEL = {
     // get there (most of the way in a third of it)
     open:  { level: 1,    hz: 20000, ms: 700 },   // as recorded: bosses, sanctuary, scenes, menus
     fight: { level: 1.12, hz: 20000, ms: 700 },   // up fast as steel is drawn
-    calm:  { level: 0.72, hz: 2400,  ms: 4500 },  // settling back over a few seconds
+    calm:  { level: 0.72, hz: 3200,  ms: 4500 },  // settling back over a few seconds
     holdMs: 1800,   // no foe near for this long before it settles (not between two waves)
     reach: 1000,    // px: a living foe this near a hero is in the fight
     // under a big finisher: pulled down quickly, held, let back up
