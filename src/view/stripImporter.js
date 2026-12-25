@@ -12,6 +12,7 @@
 // as the main sprite sheet, so SpriteFighterView can mix them freely.
 
 import { paintMarkerWounds } from './woundPaint.js';
+import { cutFlails } from './flailCut.js';
 
 const FRAME_W = 208;
 const FRAME_H = 240;
@@ -410,6 +411,11 @@ function importStrip(img, spec, palette) {
   // below the feet can't jolt the body up and down between frames
   const lows = figs.map((f) => f.y1).sort((p, q) => p - q);
   const ground = spec.ground === 'drawn' ? lows[lows.length >> 1] : Math.max(...lows);
+  // flail: the painted ball and chain come off every pose (view/flailCut.js), and where his
+  // fist and the ball were is noted per frame for the real one (view/FlailSim.js)
+  const flails = spec.flail ? cutFlails(owner, d, W, H, figs, stand, spec.bgLevel === 'auto' ? blackLevel(px) : (spec.bgLevel ?? 14), spec.flail) : null;
+  const flail = flails ? [] : undefined;
+  let flailBall;
 
   const sheet = document.createElement('canvas');
   sheet.width = FW * n;
@@ -459,6 +465,16 @@ function importStrip(img, spec, palette) {
     sctx.clip();
     const dx=Math.round(AX-(f.cx-f.x0)*s)+nx,dy=Math.round(AY-(f.y1-f.y0)*s-air)+ny;
     sctx.drawImage(small,k*FW+dx,dy);
+    const fl = flails?.[k];
+    if (fl) {
+      const at = (x, y) => [dx + (x - f.x0) * s, dy + (y - f.y0) * s];
+      flail[k] = { hand: fl.hand ? at(...fl.hand) : null, ball: [...at(fl.ball[0], fl.ball[1]), fl.ball[2] * s], len: fl.len * s, src: [Math.round(fl.ball[0]), Math.round(fl.ball[1])] };
+      // the ball's picture: from the first pose it hangs clear in
+      if (!flailBall) {
+        const bc = downscale(fl.img.canvas, Math.max(1, Math.round(fl.img.canvas.width * s)), Math.max(1, Math.round(fl.img.canvas.height * s)));
+        flailBall = bc.toDataURL('image/png');
+      }
+    } else if (flail) flail[k] = null;
     const blade=spec.swords?.[k];
     if(blade)swords[k]={hilt:{x:dx+(blade[0]*W-f.x0)*s,y:dy+(blade[1]*H-f.y0)*s},tip:{x:dx+(blade[2]*W-f.x0)*s,y:dy+(blade[3]*H-f.y0)*s}};
     sctx.restore();
@@ -466,7 +482,7 @@ function importStrip(img, spec, palette) {
   // sharpen: an unsharp mask on the finished sheet (amount, e.g. 0.6), so painted figures
   // cut down from big strips keep the crisp detail the heroes have
   if (spec.sharpen) unsharp(sheet, spec.sharpen, spec.sharpenRadius ?? 1);
-  return { canvas: sheet, count: n, scale: s, fw: FW, fh: FH, swords };
+  return { canvas: sheet, count: n, scale: s, fw: FW, fh: FH, swords, flail, flailBall };
 }
 
 // Effects strips (fireballs etc.): n equal cells, each trimmed and scaled to `height` px,
@@ -538,7 +554,7 @@ export const FRAME = { FW: FRAME_W, FH: FRAME_H, AX: ANCHOR_X, AY: ANCHOR_Y };
 // A fingerprint of this importer's own code (view/stripCache.js keeps cut sheets between
 // visits and must throw them away when the way they're cut changes).
 export const IMPORT_SIG = (() => {
-  const src = [loadPixels, backgroundMask, components, splitFigures, nearestPaletteFn, downscale, unsharp, importStrip, paintMarkerWounds]
+  const src = [loadPixels, backgroundMask, components, splitFigures, nearestPaletteFn, downscale, unsharp, importStrip, paintMarkerWounds, cutFlails]
     .map((f) => f.toString()).join('') + [FRAME_W, FRAME_H, ANCHOR_X, ANCHOR_Y].join();
   let h = 2166136261;
   for (let i = 0; i < src.length; i++) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619); }

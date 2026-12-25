@@ -15,6 +15,8 @@
 // An enemy switches to sprites only once ALL six of its strips load (until then it keeps
 // the paper doll). Preview a strip with tools/strip-preview.html?file=...&frames=N.
 
+import { FLAILS } from './flails.js';
+
 const DIR = 'assets/enemies/strips';
 // walk: centred on the chest (median) and kept on the drawn baseline, so swinging arms
 // and dangling weapons can't make the body jitter between frames. Attacks keep their
@@ -526,4 +528,10 @@ for (const id of Object.keys(LIFE_DRAWN)) {
   A.knockAir = { needs: ['knock'], frames: seq('knock', [1]) };
   A.knockLie = { needs: ['knock'], frames: seq('knock', [2]) };
   A.knockUp = { needs: ['knock'], frames: seq('knock', [2, 3, 4, 5]) };
+}
+
+// A real ball and chain (data/flails.js): every one of his strips has its painted flail cut off
+// (view/flailCut.js), the poses a hand had to point out included.
+for (const [id, F] of Object.entries(FLAILS)) {
+  for (const [name, v] of Object.entries(ENEMY_STRIPS[id] ?? {})) if (v?.file) v.flail = { template: id, like: 0.45, ...(F.fix[name] ? { fix: F.fix[name] } : {}) };
 }

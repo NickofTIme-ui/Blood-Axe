@@ -36,6 +36,8 @@ import { leanTiles } from '../view/wideTiles.js';
 import { leanCanvases } from '../view/leanCanvases.js';
 import { sift, unsift, markLoaded, publish, dropTextures } from '../view/packs.js';
 import { CASTLE_GUARD } from '../data/levelPacks.js';
+import { FLAILS } from '../data/flails.js';
+import { setFlailTemplate } from '../view/flailCut.js';
 
 // Enemy strips get the same crispness pass the heroes' sheets had (view/stripImporter.js
 // unsharp; Dec 2026 fidelity pass: the cut-down grunts measured ~25% less edge detail).
@@ -53,6 +55,8 @@ const ENEMY_HD = {
 };
 
 // Textures read only by Boot itself, to cut the game's sheets from (released once it has).
+// what view/flailCut.js noted of each flail foe's poses, strip by strip (data/flails.js)
+const FLAIL_NOTES = {};
 const BOOT_ONLY_SOURCE = /^(props2src-|estrip-|hstrip-|lvlsrc-|sprsrc-|plxsrc-|plxcut-|groundsrc-|fxsrc-|hero-src-)|^(skysrc|pillarsrc|yard-backdrop-src)$/;
 
 const LOAD_SHARE = 0.75; // (how much of the loading bar is the download; the rest is cutting the sprites)
@@ -159,6 +163,7 @@ export class BootScene extends Phaser.Scene {
     for (const [id, strips] of Object.entries(ENEMY_STRIPS)) {
       for (const [name, s] of Object.entries(strips)) this.load.image(`estrip-${id}-${name}`, s.file);
     }
+    for (const [id, F] of Object.entries(FLAILS)) this.load.image(`eflail-${id}`, F.ball.file); // (a real ball and chain: view/FlailSim.js)
     this.load.image('sprite-palette', 'tools/sprite-pipeline/palette.png');
     this.load.image('hud-src', HUD_SRC);
     // character select (scenes/SelectScene.js): the cathedral, and each hero's full-body art
@@ -343,6 +348,15 @@ export class BootScene extends Phaser.Scene {
       const have = new Set();
       let fw = 0; let fh = 0;
       if (!Object.keys(strips).some((name) => src(`estrip-${id}-${name}`))) continue; // (nothing new of his)
+      // his painted flail is looked for by its looks (view/flailCut.js), then swung for real
+      const flail = FLAILS[id] && this.textures.exists(`eflail-${id}`) ? (FLAIL_NOTES[id] ??= {}) : null; // (kept between levels, like his cut sheets)
+      if (flail) {
+        const im = this.textures.get(`eflail-${id}`).getSourceImage();
+        const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+        const cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0);
+        const B = FLAILS[id].ball;
+        setFlailTemplate(id, { data: cx.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height, cx: B.cx, cy: B.cy, r: B.r });
+      }
       for (const [name, s] of Object.entries(strips)) {
         const img = src(`estrip-${id}-${name}`);
         if (!img) { // (cut on the way into an earlier level: still here)
@@ -360,6 +374,7 @@ export class BootScene extends Phaser.Scene {
           for (let i = 0; i < out.count; i++) tex.add(`f${i}`, 0, i * out.fw, 0, out.fw, out.fh);
           fw = out.fw; fh = out.fh;
           have.add(name);
+          if (flail && out.flail) flail[name] = out.flail;
           dropTextures(this.textures, [`estrip-${id}-${name}`]); // (cut: his painting has done its work)
         } catch (err) {
           console.warn(`[boot] enemy strip ${id}/${name} failed`, err);
@@ -377,7 +392,12 @@ export class BootScene extends Phaser.Scene {
       for (const side of ['B', 'F', 'N']) {
         if (have.has(`flee${side}`) && have.has(`cower${side}`)) scared[side] = scaredAnims(side, id);
       }
-      const sheet = { key: `enemy-${id}`, anims, scared, res: RES * hd, hd, fw, fh, ax: (FRAME.AX + (strips.walk?.wide ?? 0)) * RES * cell * hd, ay: FRAME.AY * RES * cell * hd };
+      // (the ball's radius, frame px: the middle of what was measured in every pose)
+      if (flail) {
+        const rs = Object.entries(flail).filter(([k]) => k !== 'r').flatMap(([, v]) => v).filter(Boolean).filter(Boolean).map((n) => n.ball[2] / 1.12).sort((p, q) => p - q);
+        if (rs.length) flail.r = rs[rs.length >> 1];
+      }
+      const sheet = { key: `enemy-${id}`, anims, scared, flail: flail?.r ? flail : null, res: RES * hd, hd, fw, fh, ax: (FRAME.AX + (strips.walk?.wide ?? 0)) * RES * cell * hd, ay: FRAME.AY * RES * cell * hd };
       if (whole) sheets[id] = sheet;
       // (standing guard in the castle scenes he needs only a pose or two: scenes/CutawayScene.js figure)
       if (CASTLE_GUARD.includes(id)) this.registry.set('castleFigures', { ...this.registry.get('castleFigures'), [id]: sheet });

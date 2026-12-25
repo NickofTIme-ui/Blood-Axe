@@ -24,6 +24,7 @@ import { RAGDOLL_GEAR, EXECUTION_GEAR, EXECUTION_HEAD } from '../data/ragdollGea
 import { cutPlane, spritePoint, cutDistance } from './CutGeometry.js';
 import { FlexibleCut } from '../view/FlexibleCut.js';
 import { FleshChain } from './FleshChain.js';
+import { drawChain } from '../view/chainDraw.js';
 import { SplitSeam } from './SplitSeam.js';
 import { crushHeadPixels } from './HeadCrush.js';
 import { ACROSS, lyingHalf } from './LyingHalf.js';
@@ -794,10 +795,14 @@ export class SpriteCuts {
     this.launch(p,vx,vh,spin);return p;
   }
 
+  // w: { rope: [{x, y, px, py}...] from the hand to the ball, g: { r }, still?: it carries on
+  // as it was moving (a real chain handed over: view/FlailSim.js), link/thick: draw real links }
   dropFlail(source,z,w,k){
-    const p=this.dropWeapon(source,z,{vx:45,vh:100,spin:3});
+    const p=this.dropWeapon(source,z,w.still?{vx:0,vh:0,spin:0}:{vx:45,vh:100,spin:3});
     p.flail=new FleshChain(w.rope.map(q=>({x:q.x,y:q.y})));p.flail.limitBend=false;
-    p.flail.launch(45,-100,1);p.flailRadius=Math.max(3,w.g.r*k*.8);
+    if(w.still)p.flail.points.forEach((q,i)=>{q.px=w.rope[i].px??q.x;q.py=w.rope[i].py??q.y;});
+    else p.flail.launch(45,-100,1);
+    p.flailRadius=Math.max(3,w.g.r*k*.8);p.flailLinks=w.link?{link:Math.max(4,w.link),thick:Math.max(3,w.thick),dark:w.dark,iron:w.iron,light:w.light}:null;
     p.chainG=this.scene.add.graphics().setDepth(z+.15);p.mode='flail';return p;
   }
 
@@ -1015,8 +1020,9 @@ export class SpriteCuts {
         const radii=p.flail.points.map((_,i)=>i===p.flail.points.length-1?p.flailRadius:1);
         p.flail.step(floor,b,radii);const end=p.flail.points.at(-1);p.x=end.x;p.h=p.z-end.y;
         p.rot+=p.spin/60;p.spin*=.96;
-        p.chainG.clear().lineStyle(1.5,0x8c8175,p.cont.alpha);
-        for(let i=1;i<p.flail.points.length;i++){const a=p.flail.points[i-1],c=p.flail.points[i];p.chainG.lineBetween(a.x,a.y,c.x,c.y);}
+        if(p.flailLinks){p.chainG.clear().setAlpha(p.cont.alpha);drawChain(p.chainG,p.flail.points.map(q=>({x:q.x,y:q.y})),p.flailLinks);}
+        else{p.chainG.clear().lineStyle(1.5,0x8c8175,p.cont.alpha);
+        for(let i=1;i<p.flail.points.length;i++){const a=p.flail.points[i-1],c=p.flail.points[i];p.chainG.lineBetween(a.x,a.y,c.x,c.y);}}
       }else if(p.flex){
         if(p.mode==='stand'&&--p.stand>0){p.flex.draw();}
         else{

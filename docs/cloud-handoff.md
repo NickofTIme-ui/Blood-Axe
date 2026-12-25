@@ -1664,6 +1664,14 @@ copy them into a cloud clone's `.git/objects`, then cherry-pick the commits list
 The local machine only collects art now (ChatGPT can't be reached from the cloud).
 Everything below is code work for the cloud session.
 
+## Iron Penitent / Brother Cinder: real ball and chain (25 Dec 2026, branch claude/project-thread-gaon6b, NOT pushed)
+
+Nick: "could his chain be completely physics based and not static art?" and "make his ball and chain physics based".
+- At boot `src/view/flailCut.js` takes the painted flail off every penitent pose (no black gaps left between links) and notes his fist and the ball spot. Hand fixes for poses it misreads sit in `src/data/flails.js` (`fix`, `[x, y]` or `[x, y, r, fistX, fistY]`).
+- `src/view/FlailSim.js` hangs a Verlet chain from his fist and swings the ChatGPT ball (`assets/enemies/penitent_flail_ball.png`) on it: pulled to the painted spot in swings, loose when walking, dropped when he's down; cut bodies keep it (SpriteCut.dropFlail).
+- Chain links drawn by `chainDraw.drawChain`, which now takes `dark/iron/light` colours (rusty for him).
+- Poses still painted (not found): impaled, throat, guard, some lying/impact frames.
+
 ## Rurik's Y smash and jump attack (25 Dec 2026, ON MAIN, Nick "push all done work", not on itch)
 Nick: Y "a big overhead downstroke and a boom on impact"; jump "a little knee bend and an over-the-top sword motion".
 - 9 new ChatGPT poses per sword, sheet `airV5`: crouch rise peak fall top over low smash wind. Paintings, guides, prompts: art/rurik-poses/v5-air/ and v5-air-steel/. Rebuild: `bash tools/rurik-poses/bake-air.sh` (cuts both sheets, writes data/rurikCombo.js, bakes the fire).

@@ -35,6 +35,7 @@ import { dangerEdge, dangerGlint, isDanger } from './dangerCue.js';
 import { SENTENCE } from '../stage/Sentence.js';
 import { dyeImage } from './dye.js';
 import { chainPath, drawChain } from './chainDraw.js';
+import { FlailSim } from './FlailSim.js';
 import { ShockArmour, METAL, SHOCK } from './ShockArmour.js';
 
 // On his knees for his sentence (stage/Sentence.js) without painted kneeling art: his
@@ -116,6 +117,8 @@ export class SpriteEnemyView {
     const hookDef = this.puppet.parts.hookItem?.def ?? (this.puppet.art.rig.offHangs ? this.puppet.parts.off?.def : null);
     if (hookDef) this.hook = scene.add.image(0, 0, hookDef.key).setOrigin(hookDef.ox / hookDef.w, hookDef.oy / hookDef.h).setVisible(false);
     this.hookDef = hookDef;
+    // a real ball and chain where his painted one was cut off (data/flails.js)
+    this.flail = FlailSim.for(scene, sheet.key.replace(/^enemy-/, ''), sheet);
     this.lastRef = null;
     // no two men of a kind in step or quite the same colour (Nick, 2026-12-24: five brutes marched
     // like one): each starts his stride somewhere else and his gear is a shade off the next man's
@@ -426,14 +429,14 @@ export class SpriteEnemyView {
     this.hook?.setVisible(false);
     this.shock?.hide(); // (drawn again below while it lasts)
     this.applyCut();
-    if (P.hidden || this.cutAway) { this.sprite.setVisible(false); this.rig?.hide(); return; }
+    if (P.hidden || this.cutAway) { this.sprite.setVisible(false); this.rig?.hide(); this.flail?.release(this, !this.cutAway); return; }
 
     // lost an arm: the scared one-armed art — or, without it, the doll (shows the stump)
     const A = this.animSet();
     const doll = !A;
     P.root.setVisible(doll);
     this.sprite.setVisible(!doll);
-    if (doll) return;
+    if (doll) { this.flail?.hide(); return; }
     if (A !== this.A) { this.A = A; this.lastWalkRef = null; this.walkHold = 0; }
     // scared = lost an arm (drawn with the scared art if it exists, else the normal art)
     const scared = !!(f.maimed?.armF || f.maimed?.armB);
@@ -455,6 +458,7 @@ export class SpriteEnemyView {
       this.sprite.setVisible(false);
       this.rig.draw(f, by, A.hit.frames[0], P.visFacing, A.lying?.frames[0]);
       this.rig.tint(f.hitstop > 0 && by.fsm.frame <= IMPALE.stab + 1 && f.hitstop > IMPALE.hitstop - 2);
+      this.flail?.hide();
       return;
     }
     if(this.rig?.on&&this.rig.releaseOffset)this.impaleRelease={...this.rig.releaseOffset,tick};
@@ -768,6 +772,7 @@ export class SpriteEnemyView {
     } else this.shock?.hide();
 
     this.drawHook();
+    this.flail?.step(this);
 
     // swing smear (cold steel + blood) and sparks off the edge
     this.smear.clear().setDepth(f.z + 0.5);
@@ -946,6 +951,7 @@ export class SpriteEnemyView {
     this.sprite.setVisible(false);
     this.chain.clear();
     this.hook?.setVisible(false);
+    this.flail?.hide();
   }
 
   // The game has cleared a dead man away (fighterStates 'dead'): his body is left lying
@@ -957,6 +963,7 @@ export class SpriteEnemyView {
   }
 
   destroy() {
+    this.flail?.destroy();
     this.puppet.destroy();
     this.sprite.destroy();
     this.chain.destroy();

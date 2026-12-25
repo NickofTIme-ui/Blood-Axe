@@ -6,9 +6,9 @@
 // body, dark hole) and edge-on (a thin bright bar), the way a real chain twists link to link. A
 // dark spine runs under the whole length first, so no gap can ever open, at any stretch or sag.
 
-const DARK = 0x16151a;
-const IRON = 0x84848e;
-const LIGHT = 0xd2d2da;
+const DARK0 = 0x16151a;
+const IRON0 = 0x84848e;
+const LIGHT0 = 0xd2d2da;
 
 // Sample a quadratic-ish curve from a to b, bowed `sag` px downwards at its middle (sag may be
 // negative to bow up). Returns a dense polyline.
@@ -47,6 +47,7 @@ export function drawChain(g, pts, opts = {}) {
   if (!pts || pts.length < 2) return;
   const L = opts.link ?? 10;
   const W = opts.thick ?? 7;
+  const DARK = opts.dark ?? DARK0; const IRON = opts.iron ?? IRON0; const LIGHT = opts.light ?? LIGHT0;
   const { at, total } = walker(pts);
   if (total < 1) return;
 

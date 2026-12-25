@@ -92,6 +92,8 @@ export function groupOf(key, type = 'image') {
   if (key.startsWith('hero-src-')) return 'menu';
   let m = HERO_SHEET.exec(key);
   if (m) { const h = HERO_KEYS[m[1]]; return `hero:${h}${WALK_STRIPS[h].has(m[2]) ? '/walk' : ''}`; }
+  m = /^eflail-(.+)$/.exec(key); // (a real ball and chain's ball: data/flails.js)
+  if (m) return `enemy:${m[1]}`;
   m = /^estrip-([^-]+)-(.+)$/.exec(key);
   if (m) return `enemy:${m[1]}${CASTLE_GUARD.includes(m[1]) && GUARD_STRIPS.includes(m[2]) ? '/guard' : ''}`;
   m = /^lvl(?:src)?-([^-]+)-(.+)$/.exec(key); // (lvl-: a whole picture, loaded under the name it's drawn by: levelArt.js `pictures`)
@@ -118,6 +120,7 @@ for (const [theme, A] of Object.entries(LEVEL_ART)) for (const [k, p] of Object.
 for (const [theme, A] of Object.entries(LEVEL_ART)) for (const [k, s] of Object.entries(A.strips ?? {})) for (let i = 0; i < s.frames; i++) PROP_TEXTURE.set(`${k}-${i}`, [groupOf(`lvlsrc-${theme}-strip-${k}`)]);
 const PIECES = Object.fromEntries(Object.entries(BORROWED).map(([t, list]) => [t, [...list, ...(ANYWHERE[t] ?? [])]]));
 export function groupsOfTexture(key) {
+  if (key.startsWith('eflail-')) return [groupOf(key)];
   let m = /^enemy-([^-]+)-(.+)$/.exec(key);
   if (m) return ENEMY_STRIPS[m[1]] ? [groupOf(`estrip-${m[1]}-${m[2]}`)] : null;
   if (HERO_SHEET.test(key) && !key.startsWith('hero-src-')) return [groupOf(key)];
