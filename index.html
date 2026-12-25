@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <!-- A test link (githack.com/<owner>/<repo>/<commit>/index.html): githack hands out this one
-       page, and everything else comes from jsDelivr, the same commit, which is many times
-       faster. The code then comes as the one-file bundle, not the 300 files of src/. -->
+       page (it can take 20 s a file), and everything else comes straight from GitHub's raw host,
+       the same commit. (Not jsDelivr: it refuses files of a repo this big.) -->
   <script>
     (function () {
       var m = /(^|\.)githack\.com$/.test(location.hostname) && /^\/([^\/]+\/[^\/]+)\/([0-9a-f]{40})\//.exec(location.pathname);
       window.FAST_HOST = !!m;
-      if (m) document.write('<base href="https://cdn.jsdelivr.net/gh/' + m[1] + '@' + m[2] + '/">');
+      if (m) document.write('<base href="https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/">');
     })();
   </script>
   <meta charset="utf-8">
@@ -60,7 +60,9 @@
 
   <!-- Phaser 3: uses the local copy in lib/ (downloaded by the start script);
        falls back to the online copy if it's missing. -->
-  <script src="lib/phaser.min.js"></script>
+  <script>
+    if (!window.FAST_HOST) document.write('<script src="lib/phaser.min.js"><\/script>'); // (the raw host's files can't be run as scripts)
+  </script>
   <script>
     if (!window.Phaser) {
       document.write('<script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"><\/script>');
@@ -76,7 +78,18 @@
 
   <!-- The game itself (ES modules) -->
   <script>
-    document.write('<script type="module" src="src/main.js"><\/script>'.replace('src/main.js', window.FAST_HOST ? 'dist/game.js' : 'src/main.js'));
+    if (window.FAST_HOST) { // the one-file bundle, fetched as text and run from memory
+      fetch('dist/game.js').then(function (r) {
+        if (!r.ok) throw new Error('game.js: ' + r.status);
+        return r.text();
+      }).then(function (code) {
+        return import(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+      }).catch(function (err) {
+        var e = document.getElementById('error');
+        e.style.display = 'block';
+        e.textContent = 'The game could not be downloaded from GitHub. Refresh to try again. (' + err.message + ')';
+      });
+    } else document.write('<script type="module" src="src/main.js"><\/script>');
   </script>
 </body>
 </html>
