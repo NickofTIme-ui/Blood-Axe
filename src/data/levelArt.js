@@ -148,7 +148,7 @@ export const LEVEL_ART = {
     wall: { height: 140 }, // (low: the Keep across the gorge shows over it)
     ground: true,
     pieces: ['lantern_cairn', 'lantern_pike', // (lantern posts: data/lanternPosts.js)
-      'overhang', 'palisade', 'camp', 'gates_view', 'causeway', 'gorge', 'crater', 'boulder',
+      'overhang', 'palisade', 'camp', 'gates_view', 'causeway', 'gorge', 'boulder',
       // the road's floor broken up (ChatGPT 2026-12-04, cut by tools/cut-floor-decals.py; StageView.groundDecals)
       ...[1, 2, 3, 4].flatMap((i) => [`floor_snow_${i}`, `floor_scree_${i}`, `floor_crack_${i}`])],
     // the whole climb as one long painting, five lengths of it end to end (view/AscentPlates.js;
@@ -169,7 +169,7 @@ export const LEVEL_ART = {
     wall: { height: 200 },
     ground: true,
     pieces: ['gatehouse', 'winch_room', 'town', 'inner_wall', 'keep_road', 'lantern_standard', 'lantern_gibbet', // (lantern posts: data/lanternPosts.js)
-      'climb_gatehouse', // (not painted yet: data/stageGates.js `climbs`)
+      'climb_gatehouse', // (the steps either side of the murder pit, ChatGPT 2026-12-25: data/stageGates.js `climbs`, tools/cut-gatehouse-climb.py)
       'decor_rack', 'decor_tent', 'decor_banner'], // (the garrison's gear in the yard: data/stageGates.js `decor`)
     // (ram: the burned-out ram on the road, a block's `look`, view/TerrainView.js drawPaintedBlock)
     props: { winch: { file: 'prop_winch.png', pair: true }, ram: { file: 'prop_ram.png' },

@@ -6,6 +6,13 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 25 December 2026 (cloud, thread "Clean black outline off Brother Cinder"). Branch claude/project-thread-2ev17h,
+  not on main yet. Nick: "brother cinder also has lots of black around his outline". All 31 penitent strips
+  (Brother Cinder is a penitent) re-keyed to RGBA by tools/rekey-dark-halo.py: ChatGPT's soft dark glow round the
+  figure fades out instead of being cut solid, and the closed-off black pockets (arm/body, chain/leg gaps) are cleared.
+  No blur or erosion, so the art is as sharp as before. Throat strip run with --no-pockets (its neck-stump gore is
+  painted black). The importer keeps the soft alpha only for kinds in SOFT_EDGE (data/enemyStrips.js). To do the same
+  for another enemy: run the tool over his strips, check them on a red background, add him to SOFT_EDGE.
 - 25 December 2026 (cloud, thread "Improve enemy looks and animations"). On main (Nick "push all"), not on
   itch. Nick's enemy plan, phases 1 and 2 (doc https://claude.ai/artifact/Unmo2WBovYY5ZFG9r2ombs). CODE (view only,
   online sim untouched): enemies taunt when they first see a hero and now and then while waiting (SpriteEnemyView.taunting),
@@ -1657,6 +1664,19 @@ copy them into a cloud clone's `.git/objects`, then cherry-pick the commits list
 The local machine only collects art now (ChatGPT can't be reached from the cloud).
 Everything below is code work for the cloud session.
 
+## Floor craters: dark cracks, no pale slab (25 Dec 2026, ON MAIN, Nick "push all", not on itch)
+
+- Nick: "something is creating these big craters on the floor i dont like how this is done". The light grey ascent crater painting (assets/env/ascent/crater.png) was stamped by Rurik's Y smash on every level (QuakeFX.crack) and by level 4 catapult stones (AscentDestruction, up to 48 kept).
+- Both now use floorArt.groundCrack: the black painted floor cracks over a soft dark bruise (new `bruise` and `depth` options), fading out (smash 2.2 s, stones 7 s). crater.png no longer loads (removed from levelArt and levelPacks ANYWHERE). Don't bring the slab back.
+
+## Iron Penitent / Brother Cinder: real ball and chain (25 Dec 2026, ON MAIN 3c326ab, Nick "push all", not on itch)
+
+Nick: "could his chain be completely physics based and not static art?" and "make his ball and chain physics based".
+- At boot `src/view/flailCut.js` takes the painted flail off every penitent pose (no black gaps left between links) and notes his fist and the ball spot. Hand fixes for poses it misreads sit in `src/data/flails.js` (`fix`, `[x, y]` or `[x, y, r, fistX, fistY]`).
+- `src/view/FlailSim.js` hangs a Verlet chain from his fist and swings the ChatGPT ball (`assets/enemies/penitent_flail_ball.png`) on it: pulled to the painted spot in swings, loose when walking, dropped when he's down; cut bodies keep it (SpriteCut.dropFlail).
+- Chain links drawn by `chainDraw.drawChain`, which now takes `dark/iron/light` colours (rusty for him).
+- Every pose with a painted flail now uses the real one (guard and the front walk by hand in `fix`). Strips with no flail painted (one-armed flee/cower, throat grab, impaled) are listed in `none`: there the ball drops from his hand, as it does when he dies whole (the doll) or is cut apart.
+
 ## Rurik's Y smash and jump attack (25 Dec 2026, ON MAIN, Nick "push all done work", not on itch)
 Nick: Y "a big overhead downstroke and a boom on impact"; jump "a little knee bend and an over-the-top sword motion".
 - 9 new ChatGPT poses per sword, sheet `airV5`: crouch rise peak fall top over low smash wind. Paintings, guides, prompts: art/rurik-poses/v5-air/ and v5-air-steel/. Rebuild: `bash tools/rurik-poses/bake-air.sh` (cuts both sheets, writes data/rurikCombo.js, bakes the fire).
@@ -3143,3 +3163,9 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 - Bars: `view/BossBar.js`, `FoeBar.js`, `StyleMeter.js`, `ironBars.js`, all cut from the painted hero bars.
 - Level 4's backdrop is one strip baked by `tools/bake-ascent-strip.py` from the painted scenes: change a scene, bake again.
 - Climbs: `view/ClimbRelief.js`. Paintings still wanted (the L5 gatehouse first): `docs/art-prompts-round2-levels.md`, `-fx.md`.
+
+## Level 5 gatehouse climb painted (25 Dec 2026, cloud)
+
+- The steps either side of the murder pit are one ChatGPT painting now: `assets/env/gates/climb_gatehouse.png`, cut and laid on the ledges by `tools/cut-gatehouse-climb.py <left> <right>` (raws in project files, `visuals-feel-round2/gatehouse/`). The pit and the planks are drawn by the game as before.
+- To paint another climb: put the outline and the style sheet on magenta in front of ChatGPT, ask for each side as its own enlarged picture (twice the sharpness), and no iron rings, which made the steps look like treasure chests.
+- Test links on githack now take everything but the page itself from GitHub's raw host, and run `dist/game.js`: run `npm run bundle` before committing, and use the full 40-character commit.
