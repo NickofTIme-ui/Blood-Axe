@@ -1,7 +1,8 @@
 # Cuts the V5 swing paintings (art/rurik-poses/v5/pose<key>.png, one 1254 px picture per pose)
 # into one sheet of 760x640 frames, feet at 380,502.
 #   python3 tools/rurik-poses/bake-poses.py <v5|v5-steel> <out.png> <cols> <key@X,Y,S>...
-# v5 = Graveoath, v5-steel = the starter sword, v5-air / v5-air-steel = jump, jump attack, Y smash.
+# v5 = Graveoath, v5-steel = the starter sword, v5-air / v5-air-steel = jump, jump attack, Y smash,
+# v5-walk / v5-walk-steel = the walk.
 # X,Y,S = the crop of the old 696x600 frame the picture shows (guide crops: v5/crops.json).
 # Unlike bake-grid.py nothing here recolours pale edge pixels: that pass ate the sword's silver
 # edge. White is taken out from the outside in, the edge is unmixed from white, and that is all.
@@ -11,7 +12,8 @@ from PIL import Image, ImageFilter
 from scipy import ndimage as nd
 A5, REF = f'art/rurik-poses/{sys.argv[1]}/', 'assets/sprites/heroes-hd/rurik-ulricOath-idleHD.png'
 # poses whose blade has hair or cape right behind it: no straight edge to follow there
-BEHIND = {'v5-steel': ('1', '9', '10'), 'v5-air-steel': ('crouch', 'rise', 'fall')}.get(sys.argv[1], ('9', '10'))
+BEHIND = {'v5-steel': ('1', '9', '10'), 'v5-air-steel': ('crouch', 'rise', 'fall'),
+          'v5-walk-steel': tuple(map(str, range(12)))}.get(sys.argv[1], ('9', '10'))
 FW, FH, GROUND, OX, OY = 760, 640, 502, 32, 40
 
 def blade_edges(d, guard, tip, point=False):
@@ -94,7 +96,7 @@ def main():
     rb = rA[armour(rA)][:, :3].astype(np.float32); frames = []
     for arg in sys.argv[4:]:
         k, _, c = arg.partition('@'); X, Y, S = map(int, c.split(','))
-        im = shrink(Image.fromarray(key(np.asarray(Image.open(f'{A5}pose{k}.png').convert('RGB')), lines.get(k) if k not in BEHIND else None, sys.argv[1] == 'v5-air' and k != 'smash'), 'RGBA'), S)
+        im = shrink(Image.fromarray(key(np.asarray(Image.open(f'{A5}pose{k}.png').convert('RGB')), lines.get(k) if k not in BEHIND else None, sys.argv[1] in ('v5-air', 'v5-walk') and k != 'smash'), 'RGBA'), S)
         b = armour(np.asarray(im)); b[:, int(465 - X) if X < 465 else S:] = False  # his boots, not the sword's tip
         low = np.nonzero(b.sum(1) > 6)[0].max() + 1
         if k in AIR: low = GROUND - Y - OY

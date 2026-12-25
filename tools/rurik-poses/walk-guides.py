@@ -1,4 +1,4 @@
-# Guides for Rurik's repainted walk (sheet walkV5): the legs of walk12, pose for pose, untouched
+# Guides for Rurik's repainted walk (sheet walkV5): the legs of walk12 (the 22 Dec sheet, kept beside the guides), pose for pose, untouched
 # (Nick: "the best ive seen from the footwork"), under the broad upper body of his V5 swings.
 #   python3 tools/rurik-poses/walk-guides.py master   the one body everything is built from
 #   python3 tools/rurik-poses/walk-guides.py poses    12 guides, once ChatGPT has painted posemaster.png
@@ -14,7 +14,7 @@ X, Y, S, N = 150, 5, 475, 1254
 LEAN = 5                          # degrees: chest up and head high, where the jump pose hunches
 BELT_AIR = (370, 367)             # the middle of his belt in airV5's "fall" frame
 BELT = [(360, y) for y in (310, 312, 301, 292, 290, 295, 301, 306, 300, 290, 289, 293)]   # and in walk12
-W = Image.open(H + 'rurik-ulricOath-walk12.png').convert('RGBA')
+W = Image.open(D + 'walk12.png').convert('RGBA')
 cell = lambda i: W.crop((i % 4 * 696, i // 4 * 600, i % 4 * 696 + 696, i // 4 * 600 + 600))
 
 def parts(A):  # solid paint, and the cape and belt cloth (true red, in big pieces; brown armour is not)
@@ -74,12 +74,16 @@ def sway(cape, i):  # heavy cloth: the hem lags behind each footfall, the should
     return Image.fromarray(np.dstack([nd.map_coordinates(A[..., c], [yy - dy, xx - dx], order=1, mode='nearest' if c < 3 else 'constant') for c in range(4)]))
 
 if __name__ == '__main__' and sys.argv[1] == 'poses':
-    cape, arm, body, (bx, by) = master()
+    cape, arm, body, (bx, by) = master(); lines = []
     for i in range(12):
         off = (round((BELT[i][0] - BELT[1][0]) * K), round((BELT[i][1] - BELT[1][1]) * K)); turn = 1.3 * math.cos(2 * math.pi * i / 6)
+        c, q = math.cos(math.radians(turn)), math.sin(math.radians(turn))   # where the turned sword lies, for the cutter and the starter sword
+        at = lambda x, y: [round(bx + c * (x - bx) + q * (y - by) + off[0], 1), round(by - q * (x - bx) + c * (y - by) + off[1], 1)]
+        lines.append({'key': str(i), 'crop': [X, Y, S], 'guard': at(540, 633), 'tip': at(44, 384)})
         up = lambda im: im.rotate(turn, resample=Image.BICUBIC, center=(bx, by), translate=off)
         f = Image.new('RGBA', (N, N)); f.alpha_composite(up(sway(cape, i)))
         a = arm.copy(); ImageDraw.Draw(a).line([SHOULDER, (668, 760)], fill=(92, 58, 44, 255), width=52)
         f.alpha_composite(up(a.rotate(28 + 11 * swing(i) - 32, resample=Image.BICUBIC, center=SHOULDER)))   # 32: how far forward it is in the master
         f.alpha_composite(legs(i).crop((X, Y, X + S, Y + S)).resize((N, N), Image.LANCZOS)); f.alpha_composite(up(body))
         o = Image.new('RGB', (N, N), 'white'); o.paste(f, (0, 0), f); o.save(D + f'guide-{i}.png')
+    json.dump(lines, open(D + 'lines.json', 'w'))
