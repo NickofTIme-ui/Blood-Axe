@@ -1670,7 +1670,7 @@ Nick: "could his chain be completely physics based and not static art?" and "mak
 - At boot `src/view/flailCut.js` takes the painted flail off every penitent pose (no black gaps left between links) and notes his fist and the ball spot. Hand fixes for poses it misreads sit in `src/data/flails.js` (`fix`, `[x, y]` or `[x, y, r, fistX, fistY]`).
 - `src/view/FlailSim.js` hangs a Verlet chain from his fist and swings the ChatGPT ball (`assets/enemies/penitent_flail_ball.png`) on it: pulled to the painted spot in swings, loose when walking, dropped when he's down; cut bodies keep it (SpriteCut.dropFlail).
 - Chain links drawn by `chainDraw.drawChain`, which now takes `dark/iron/light` colours (rusty for him).
-- Poses still painted (not found): impaled, throat, guard, some lying/impact frames.
+- Every pose with a painted flail now uses the real one (guard and the front walk by hand in `fix`). Strips with no flail painted (one-armed flee/cower, throat grab, impaled) are listed in `none`: there the ball drops from his hand, as it does when he dies whole (the doll) or is cut apart.
 
 ## Rurik's Y smash and jump attack (25 Dec 2026, ON MAIN, Nick "push all done work", not on itch)
 Nick: Y "a big overhead downstroke and a boom on impact"; jump "a little knee bend and an over-the-top sword motion".

@@ -533,5 +533,5 @@ for (const id of Object.keys(LIFE_DRAWN)) {
 // A real ball and chain (data/flails.js): every one of his strips has its painted flail cut off
 // (view/flailCut.js), the poses a hand had to point out included.
 for (const [id, F] of Object.entries(FLAILS)) {
-  for (const [name, v] of Object.entries(ENEMY_STRIPS[id] ?? {})) if (v?.file) v.flail = { template: id, like: 0.45, ...(F.fix[name] ? { fix: F.fix[name] } : {}) };
+  for (const [name, v] of Object.entries(ENEMY_STRIPS[id] ?? {})) if (v?.file && !F.none?.includes(name)) v.flail = { template: id, like: 0.45, ...(F.fix[name] ? { fix: F.fix[name] } : {}) };
 }

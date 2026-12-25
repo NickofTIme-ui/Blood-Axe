@@ -62,7 +62,13 @@ export class FlailSim {
     const f = view.f; const s = view.sprite;
     if (!this.on) return this.hide();
     const n = this.notes(view.lastRef);
-    if (!n || !s.visible) { this.hide(); this.rope = null; return; }
+    // (a pose with it still painted: hidden, but the chain is kept a moment, so a blow that
+    //  cuts him apart in a hit pose still hands it on: release())
+    const now = this.scene.time.now;
+    // (a pose with no flail at all: he lost the arm that held it, or he's being killed: it drops)
+    if (n === undefined && this.rope && (f.maimed?.armF || f.maimed?.armB || f.health <= 0)) return this.release(view);
+    if (!n || !s.visible) { this.hide(); if (now - (this.seenAt ?? 0) > 300) this.rope = null; return; }
+    this.seenAt = now;
     const k = Math.abs(s.scaleY);
     const R = this.sheet.flail.r * k;                // the ball's radius on screen
     // his fist (a pose with the chain lost into him: where it comes out of him, or the ball)
@@ -147,9 +153,10 @@ export class FlailSim {
   // He came apart (or was cleared away): the ball and chain go on alone (effects/SpriteCut.js)
   // still: he's simply been cleared away, lying there (it lies on where it is)
   release(view, still = false) {
-    if (!this.rope || !this.ball.visible || !this.scene.cuts?.dropFlail) return this.hide();
+    if (!this.rope || !this.on || !this.scene.cuts?.dropFlail) return this.hide();
     const k = Math.abs(view.sprite.scaleY);
-    this.scene.cuts.dropFlail(this.ball, view.f.z, { rope: this.rope, still, g: { r: this.sheet.flail.r }, link: this.def.chain.link * this.sheet.flail.r * k, thick: this.def.chain.thick * this.sheet.flail.r * k, dark: this.def.chain.dark, iron: this.def.chain.iron, light: this.def.chain.light }, k);
+    const p = this.scene.cuts.dropFlail(this.ball, view.f.z, { rope: this.rope, still, g: { r: this.sheet.flail.r }, link: this.def.chain.link * this.sheet.flail.r * k, thick: this.def.chain.thick * this.sheet.flail.r * k, dark: this.def.chain.dark, iron: this.def.chain.iron, light: this.def.chain.light }, k);
+    if (this.ball.isTinted && p?.img) p.img.setTint(this.ball.tintTopLeft); // (lit as he was)
     this.on = false;
     this.hide();
   }

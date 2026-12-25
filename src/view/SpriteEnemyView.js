@@ -436,7 +436,7 @@ export class SpriteEnemyView {
     const doll = !A;
     P.root.setVisible(doll);
     this.sprite.setVisible(!doll);
-    if (doll) { this.flail?.hide(); return; }
+    if (doll) { this.flail?.release(this); return; } // (the doll has no ball of its own: his goes down on its chain)
     if (A !== this.A) { this.A = A; this.lastWalkRef = null; this.walkHold = 0; }
     // scared = lost an arm (drawn with the scared art if it exists, else the normal art)
     const scared = !!(f.maimed?.armF || f.maimed?.armB);
@@ -458,7 +458,7 @@ export class SpriteEnemyView {
       this.sprite.setVisible(false);
       this.rig.draw(f, by, A.hit.frames[0], P.visFacing, A.lying?.frames[0]);
       this.rig.tint(f.hitstop > 0 && by.fsm.frame <= IMPALE.stab + 1 && f.hitstop > IMPALE.hitstop - 2);
-      this.flail?.hide();
+      this.flail?.release(this); // (it falls from his hand as he's run through)
       return;
     }
     if(this.rig?.on&&this.rig.releaseOffset)this.impaleRelease={...this.rig.releaseOffset,tick};
