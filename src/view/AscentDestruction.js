@@ -1,16 +1,16 @@
 import {DEPTH} from './depths.js';
 import {playSfx} from '../core/Sfx.js';
+import {groundCrack} from '../effects/floorArt.js';
 export class AscentDestruction {
- constructor(scene,stage){this.scene=scene;this.stage=stage;this.craters=[];stage.world.events.on('shellLand',({hazard:h,shell:s})=>{if(h.destructive&&h.look!=='arrows')this.impact(h,s);});}
+ constructor(scene,stage){this.scene=scene;this.stage=stage;stage.world.events.on('shellLand',({hazard:h,shell:s})=>{if(h.destructive&&h.look!=='arrows')this.impact(h,s);});}
  impact(h,s){
   const scene=this.scene,y=s.y??0,ground=s.z-y,near=Math.abs(scene.player.x-s.x)<900;
   if(near){playSfx(scene,'kick',{ x: s, volume:1,pitch:-2100,minGapMs:0});playSfx(scene,'block',{ x: s, volume:.7,pitch:-1600,minGapMs:0});scene.fx?.shake(12,22);scene.rumble?.(.8,.5,280);}
   const surface=this.stage.terrain?.blocks.find(b=>b.solid&&s.x>=b.x0&&s.x<=b.x1&&s.z>=b.z0&&s.z<=b.z1&&Math.abs(b.top-y)<5);
   const d=surface?surface.z0-.2:DEPTH.decals;
-  if(!h.visualOnly&&s.z>=282&&scene.textures.exists('lvl-ascent-crater')){
-   const im=scene.add.image(s.x,ground,'lvl-ascent-crater').setDisplaySize(190,82).setDepth(d).setAlpha(.92);
-   this.craters.push(im);if(this.craters.length>48)this.craters.shift().destroy();
-  }
+  // the stone breaks the floor: black painted cracks over a dark bruise, fading after a while
+  // (no pale crater slab left on top of the floor and the blood, Nick 2026-12-25)
+  if(!h.visualOnly&&s.z>=282)groundCrack(scene,s.x,ground,200,{hold:7000,fade:2000,depth:d+.01,bruise:.38});
   const flash=scene.add.image(s.x,ground-10,'glow').setDisplaySize(160,95).setTint(0xffd18a).setAlpha(.55).setBlendMode(Phaser.BlendModes.ADD).setDepth(s.z+1);
   scene.tweens.add({targets:flash,alpha:0,duration:150,onComplete:()=>flash.destroy()});
   for(let i=0;i<9;i++){

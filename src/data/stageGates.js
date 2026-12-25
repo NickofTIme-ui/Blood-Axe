@@ -637,7 +637,7 @@ export const STAGE_GATES = {
     "x": 10200,
     "after": "keep"
   },
-  // the gatehouse steps and the murder pit as ONE painting, when there is one (data/stageMine.js `climbs`)
+  // the gatehouse steps and the murder pit as ONE painting (tools/cut-gatehouse-climb.py; how it works: data/stageMine.js `climbs`)
   "climbs": [
     { "art": "climb_gatehouse", "x0": 1630, "x1": 2970, "y0": 40, "y1": 580 }
   ],
