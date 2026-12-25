@@ -201,6 +201,18 @@ const LOG_FIT = { walk: 0.38, wide: 1.6 };
 // Worn edges, not ruled lines: a steady pseudo-random wobble (the same every frame for a
 // block, so it never shimmers), used for the rims and to cut the painted faces' outlines.
 const wob = (i, seed) => { const s = Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453; return s - Math.floor(s); };
+
+// The mine pillar's painting is cut off square across its top; here its stones break off unevenly
+// instead, so it doesn't end in a ruled line across the ledge.
+function brokenTop(T, key) {
+  const out = `${key}-broken`; if (T.exists(out)) return out;
+  const img = T.get(key).getSourceImage(); const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+  x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.moveTo(-2, -2); x.lineTo(-2, 40);
+  for (let i = 0, y = 34; i < c.width + 30; i += 14 + 22 * wobble(i, 5)) { y = 6 + 34 * wobble(i, 2); x.lineTo(i, y); x.lineTo(i + 11, y + 5 * wobble(i, 8)); }
+  x.lineTo(c.width + 40, -2); x.closePath(); x.fill();
+  T.addCanvas(out, c); return out;
+}
 function raggedLine(g, x0, x1, y, color, alpha, width, seed) {
   const pts = [];
   for (let x = x0, i = 0; x < x1 + 7; x += 7, i++) pts.push({ x: Math.min(x, x1), y: y + (wob(i, seed) - 0.5) * 2.4 });
@@ -792,6 +804,13 @@ export class TerrainView {
       s.textures.addCanvas(gk, c);
     }
     s.add.image(p.x0, top, gk).setOrigin(0).setDepth(DEPTH.floor + 4.02);
+    // (its far edge is broken coping, not a line ruled across the foot of the wall)
+    const lip = artKey('gates', 'surf-ledge_lip');
+    if (s.textures.exists(lip)) {
+      const h = s.textures.get(lip).getSourceImage().height;
+      const rim = s.add.tileSprite(p.x0, top + 5, w, h * 0.22, lip).setOrigin(0, 0.8).setTileScale(0.22, 0.22).setTint(0x7c7670).setDepth(DEPTH.floor + 4.03);
+      rim.tilePositionX = 640;
+    }
   }
 
   // The gap between two burning houses (roof_gap.png: looking down the alley, Nick's second
@@ -1074,7 +1093,7 @@ export class TerrainView {
   minePillar(v, x0, x1, w, yTop1) {
     const { b } = v; const pk = artKey('mine', 'pillar');
     if (!this.mine || w > 90 || b.top < 100 || !this.terrain.inPit((x0 + x1) / 2, b.z1 + 2) || !this.scene.textures.exists(pk)) return false;
-    v.art ??= this.scene.add.image(0, 0, pk).setOrigin(0.5, 0.1);
+    v.art ??= this.scene.add.image(0, 0, brokenTop(this.scene.textures, pk)).setOrigin(0.5, 0.1);
     const kx = (w * 1.16) / (v.art.frame.width * 0.8);
     v.art.setPosition((x0 + x1) / 2, yTop1).setScale(kx, kx * 1.35).setDepth(b.z1 + 0.5).setVisible(true);
     return true;

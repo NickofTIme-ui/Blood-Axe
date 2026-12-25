@@ -71,7 +71,8 @@ function bakeTop(view, b, w, h) {
   c.fillRect(0, 0, cv.width, cv.height);
   c.globalCompositeOperation = 'source-over';
   // in the shadow of the wall behind it
-  const back = Math.min(58 * R, cv.height * 0.5);
+  const earth = view.theme === 'ascent'; // (the battery stands in the open: no wall behind, and its dirt is trodden into the road's)
+  const back = Math.min((earth ? 24 : 58) * R, cv.height * 0.5);
   c.fillStyle = grad(c, 0, 0, 0, back, [[0, 'rgba(4,4,7,0.72)'], [0.35, 'rgba(4,4,7,0.34)'], [1, 'rgba(4,4,7,0)']]);
   c.fillRect(0, 0, cv.width, back);
   for (const side of [0, 1]) {
@@ -79,16 +80,18 @@ function bakeTop(view, b, w, h) {
     const X = (d) => (side ? cv.width - d : d);
     if (up > 20) { // a higher step beside it: its shadow, dark in the corner
       const d = Math.min(w * 0.6, 26 + up * 0.6) * R;
-      c.fillStyle = grad(c, X(0), 0, X(d), 0, [[0, 'rgba(3,3,6,0.78)'], [0.3, 'rgba(3,3,6,0.42)'], [1, 'rgba(3,3,6,0)']]);
+      c.fillStyle = grad(c, X(0), 0, X(d), 0, [[0, `rgba(3,3,6,${earth ? 0.5 : 0.78})`], [0.3, `rgba(3,3,6,${earth ? 0.2 : 0.42})`], [1, 'rgba(3,3,6,0)']]);
       c.fillRect(side ? cv.width - d : 0, 0, d, cv.height);
     } else if (down > 20) { // a drop: the ground turns down and breaks off
       const d = 22 * R;
       c.fillStyle = grad(c, X(0), 0, X(d), 0, [[0, 'rgba(3,3,6,0.6)'], [1, 'rgba(3,3,6,0)']]);
       c.fillRect(side ? cv.width - d : 0, 0, d, cv.height);
       c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
+      const bite = earth ? 20 : 9; // (trodden earth slumps further than rock breaks)
       c.beginPath(); c.moveTo(X(-4), -4);
-      for (let y = 0; y <= cv.height + 8; y += 8) c.lineTo(X((noise2(y / (26 * R), b.x0 + side * 7) * 9 + hash2(y, b.x0) * 2) * R), y);
+      for (let y = 0; y <= cv.height + 8; y += 8) c.lineTo(X((noise2(y / (26 * R), b.x0 + side * 7) * bite + hash2(y, b.x0) * 2) * R), y);
       c.lineTo(X(-4), cv.height + 8); c.closePath(); c.fill();
+      if (earth) { c.fillStyle = grad(c, X(0), 0, X(30 * R), 0, [[0, 'rgba(0,0,0,0.9)'], [1, 'rgba(0,0,0,0)']]); c.fillRect(side ? cv.width - 30 * R : 0, 0, 30 * R, cv.height); }
       c.globalCompositeOperation = 'source-over';
       kerb(view, c, b, side, w, h);
     }
@@ -98,6 +101,7 @@ function bakeTop(view, b, w, h) {
   c.beginPath(); c.moveTo(-4, -4);
   for (let x = 0; x <= cv.width + 8; x += 6) c.lineTo(x, (noise2(x / (34 * R), b.x0 + 31) * 11 + hash2(x, b.x0 + 5) * 3) * R);
   c.lineTo(cv.width + 8, -4); c.closePath(); c.fill();
+  if (earth) { c.fillStyle = grad(c, 0, 0, 0, 46 * R, [[0, '#000'], [1, 'rgba(0,0,0,0)']]); c.fillRect(0, 0, cv.width, 46 * R); }
   c.globalCompositeOperation = 'source-over';
   return cv;
 }
@@ -105,13 +109,24 @@ function bakeTop(view, b, w, h) {
 // The broken stones of the ledge's own coping, laid small down that edge, their teeth outward.
 function kerb(view, c, b, side, w, h) {
   const T = view.scene.textures; const key = artKey(view.theme, KIT[view.theme].lip);
-  if (!T.exists(key)) return;
+  if (!T.exists(key) || view.theme === 'ascent') return; // (the battery's parapet of logs, turned on its side, stood there like a ladder: its earth just breaks off)
   const img = T.get(key).getSourceImage(); const k = 0.13 * R * Math.min(1, w / 110); const len = img.width * k; const tall = img.height * k;
-  c.save();
-  // (turned on its side: its foot, which melts away, lies in on the ledge)
-  if (side) c.transform(0, 1, -1, 0, w * R, 0); else c.transform(0, 1, 1, 0, 0, 0);
-  for (let x = -((b.x0 * 1.3 + side * 90) % 200) * R; x < h * R; x += len * 0.98) c.drawImage(img, x, 0, len, tall);
-  c.restore();
+  // (turned on its side: its foot lies in on the ledge, and there it melts into the floor, a
+  // stone at a time, or it stood as a ruled strip down the edge)
+  const strip = canvas(tall, h * R); const k2 = strip.getContext('2d');
+  k2.save();
+  if (side) k2.transform(0, 1, -1, 0, strip.width, 0); else k2.transform(0, 1, 1, 0, 0, 0);
+  for (let x = -((b.x0 * 1.3 + side * 90) % 200) * R; x < h * R; x += len * 0.98) k2.drawImage(img, x, 0, len, tall);
+  k2.restore();
+  k2.globalCompositeOperation = 'source-atop'; k2.fillStyle = 'rgba(8,7,9,0.3)'; k2.fillRect(0, 0, strip.width, strip.height); // (as dim as the floor it edges)
+  k2.globalCompositeOperation = 'destination-in';
+  const m = canvas(strip.width, strip.height); const q = m.getContext('2d');
+  for (let y = 0; y < m.height; y += 2) {
+    const reach = tall * (0.45 + 0.5 * noise2(y / (15 * R), b.x0 + side * 11)); const X = (d) => (side ? m.width - d : d);
+    q.fillStyle = grad(q, X(reach * 0.55), 0, X(reach), 0, [[0, '#000'], [1, 'rgba(0,0,0,0)']]); q.fillRect(0, y, m.width, 2);
+  }
+  k2.drawImage(m, 0, 0);
+  c.drawImage(strip, side ? Math.round(w * R) - strip.width : 0, 0);
 }
 
 function bakeFront(view, b, w, h, over) {
@@ -205,9 +220,9 @@ export function drawRelief(view, v, x0, x1, yTop0, yTop1, depthDown, over) {
     v.shades = [];
     const shade = (x, y, sw, sh, across, flip, depth) => v.shades.push(s.add.image(x, y, baked(s, across ? 'relief-shade-x' : 'relief-shade-y', () => bakeShade(across)))
       .setOrigin(0).setDisplaySize(sw, sh).setFlipX(flip).setDepth(depth));
-    for (const side of [0, 1]) { // (on the floor beside it; a lower step beside it has it baked in)
+    for (const side of [0, 1]) { // (on the floor beside it; a lower step beside it has it baked in; not by the battery's earth, whose end melts into the road)
       const x = side ? b.x1 + 6 : b.x0 - 6;
-      if (b.top < 30 || Math.abs(view.terrain.groundAt(x, (b.z0 + b.z1) / 2)) > 1) continue;
+      if (b.top < 30 || view.theme === 'ascent' || Math.abs(view.terrain.groundAt(x, (b.z0 + b.z1) / 2)) > 1) continue;
       const d = 30 + b.top * 0.5;
       shade(side ? b.x1 - 2 : b.x0 - d + 2, b.z0 - 24, d, b.z1 - b.z0 + 40, true, !!side, DEPTH.floor + 3);
     }
