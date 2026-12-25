@@ -430,7 +430,9 @@ function importStrip(img, spec, palette) {
         const p = (f.y0 + y) * W + (f.x0 + x);
         if (owner[p] !== f.i) continue;
         const o = (y * w + x) * 4;
-        cd.data[o] = d[p * 4]; cd.data[o + 1] = d[p * 4 + 1]; cd.data[o + 2] = d[p * 4 + 2]; cd.data[o + 3] = 255;
+        // softEdge (data/enemyStrips.js SOFT_EDGE): the sheet's own soft alpha from
+        // tools/rekey-dark-halo.py, instead of a solid cut that brings the dark glow back as a rim
+        cd.data[o] = d[p * 4]; cd.data[o + 1] = d[p * 4 + 1]; cd.data[o + 2] = d[p * 4 + 2]; cd.data[o + 3] = spec.softEdge ? d[p * 4 + 3] : 255;
       }
     }
     cctx.putImageData(cd, 0, 0);

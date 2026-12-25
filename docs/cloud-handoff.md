@@ -6,6 +6,13 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 25 December 2026 (cloud, thread "Clean black outline off Brother Cinder"). Branch claude/project-thread-2ev17h,
+  not on main yet. Nick: "brother cinder also has lots of black around his outline". All 31 penitent strips
+  (Brother Cinder is a penitent) re-keyed to RGBA by tools/rekey-dark-halo.py: ChatGPT's soft dark glow round the
+  figure fades out instead of being cut solid, and the closed-off black pockets (arm/body, chain/leg gaps) are cleared.
+  No blur or erosion, so the art is as sharp as before. Throat strip run with --no-pockets (its neck-stump gore is
+  painted black). The importer keeps the soft alpha only for kinds in SOFT_EDGE (data/enemyStrips.js). To do the same
+  for another enemy: run the tool over his strips, check them on a red background, add him to SOFT_EDGE.
 - 25 December 2026 (cloud, thread "Improve enemy looks and animations"). On main (Nick "push all"), not on
   itch. Nick's enemy plan, phases 1 and 2 (doc https://claude.ai/artifact/Unmo2WBovYY5ZFG9r2ombs). CODE (view only,
   online sim untouched): enemies taunt when they first see a hero and now and then while waiting (SpriteEnemyView.taunting),

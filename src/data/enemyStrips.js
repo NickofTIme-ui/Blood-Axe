@@ -507,6 +507,13 @@ for (const [id, names] of Object.entries(LIFE_DRAWN)) {
     ENEMY_STRIPS[id][n] = { file: `${DIR}/${id}_${n}.png`, frames: LIFE_FRAMES[n], ref: 0, ground: 'drawn', optional: true, ...(wide ? { wide } : {}) };
   }
 }
+
+// Sheets re-keyed to alpha by tools/rekey-dark-halo.py (ChatGPT's dark glow faded out, the black
+// pockets between arm, chain and leg cleared): the importer keeps their soft edges instead of
+// cutting them solid. Brother Cinder / the penitent, Nick 2026-12-25 ("lots of black around his
+// outline"). Add an enemy here after running the tool over all of his strips.
+export const SOFT_EDGE = ['penitent'];
+for (const id of SOFT_EDGE) for (const v of Object.values(ENEMY_STRIPS[id])) if (v?.file) v.softEdge = true;
 // (ENEMY_ANIMS of a boss look is his kind's very object, so each falls back with `else`)
 for (const id of Object.keys(LIFE_DRAWN)) {
   const A = ENEMY_ANIMS[id];
