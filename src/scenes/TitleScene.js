@@ -116,7 +116,7 @@ export class TitleScene extends Phaser.Scene {
       const x = LOGO_X;
       const bw = 226;
       const opts = { h: 32, size: 16 };
-      const gap = 42;
+      const gap = 38;
       let y0 = 286;
       if (resume) {
         const D = STAGES[resume.level];
@@ -135,6 +135,8 @@ export class TitleScene extends Phaser.Scene {
         ['2 PLAYERS', () => this.go('local', null, resume?.level ?? 'village', resume?.section)],
         // (online plays the campaign too, from the host's checkpoint: SelectScene.tryStartNet)
         ['ONLINE CO-OP', () => this.openLobby()],
+        // TRAINING: every move of the hero you pick, in three quick chapters (data/tutorial.js)
+        ['TRAINING', () => this.go('solo', null, 'practice')],
         // SETTINGS: the practice yard, test mode, the director's cut builds, reset level
         ['SETTINGS', () => this.openCut()],
       ];
@@ -168,7 +170,7 @@ export class TitleScene extends Phaser.Scene {
         const L = cx - 160;
         const R = cx + 160;
         const bw2 = 300;
-        entries.push([L, 160, 'PRACTICE', bw2, practice, o]);
+        entries.push([L, 160, 'TRAINING', bw2, practice, o]);
         entries.push([R, 160, this.testText(), bw2, () => this.toggleTest(), o, 'test']);
         // the DIRECTOR'S CUT: the earlier builds
         entries.push([L, 258, 'THE OATH ROAD', bw2, () => this.go('solo'), o]);
@@ -178,7 +180,7 @@ export class TitleScene extends Phaser.Scene {
         entries.push([cx, 376, this.resetText(), 380, () => this.resetLevel(), o, 'reset']);
         entries.push([cx, 446, 'BACK', 200, () => this.closeCut(), o]);
       } else {
-        entries.push([cx, top + 115, 'PRACTICE', 380, practice, o]);
+        entries.push([cx, top + 115, 'TRAINING', 380, practice, o]);
         entries.push([cx, top + 165, this.resetText(), 380, () => this.resetLevel(), o, 'reset']);
         entries.push([cx, top + 245, 'BACK', 200, () => this.closeCut(), o]);
       }

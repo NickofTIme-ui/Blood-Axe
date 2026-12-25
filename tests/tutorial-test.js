@@ -11,10 +11,10 @@ import { Stage } from '../src/stage/Stage.js';
 import { STAGE_PRACTICE } from '../src/data/stagePractice.js';
 import { STAGES, ARENAS } from '../src/data/stages.js';
 import { levelOrder } from '../src/config/testMode.js';
-import { LESSONS, BASICS, lessonsFor } from '../src/data/tutorial.js';
+import { LESSONS, BASICS, CHAPTERS, lessonsFor } from '../src/data/tutorial.js';
 import { TUTORIAL } from '../src/stage/Tutorial.js';
 import { CONTROLS } from '../src/config/controls.js';
-import { SKILL_TREES } from '../src/data/skills.js';
+import { SKILL_TREES, nodesOf } from '../src/data/skills.js';
 
 class Pad extends Controller {
   constructor() { super(); this.queue = []; this.mx = 0; this.mz = 0; this.hold = {}; }
@@ -43,8 +43,23 @@ assert.ok(STAGE_PRACTICE.practice);
 
 // ------------------------------------------------------------ the lessons
 const SPECIAL = ['stick', 'down', '+', '>'];
+const ORDER = Object.keys(CHAPTERS);
 for (const [hero, list] of Object.entries({ ...LESSONS, basics: BASICS })) {
-  assert.ok(list.length >= 8 && list.length <= 17, `${hero}: short (${list.length} lessons)`);
+  assert.ok(list.length >= 8 && list.length <= 26, `${hero}: short (${list.length} lessons)`);
+  // chapters in order, each short
+  const chs = list.map((l) => l.chapter);
+  assert.ok(chs.every((c) => ORDER.includes(c)), `${hero}: every lesson in a chapter`);
+  for (let i = 1; i < chs.length; i++) assert.ok(ORDER.indexOf(chs[i]) >= ORDER.indexOf(chs[i - 1]), `${hero}: chapters in order`);
+  for (const c of ORDER) assert.ok(chs.filter((x) => x === c).length <= 11, `${hero}: ${c} is short`);
+  assert.equal(chs[0], 'BASICS', `${hero}: starts with the basics`);
+  for (const l of list) {
+    if (l.skills) {
+      assert.equal(l.chapter, 'ADVANCED', `${hero}/${l.id}: lent moves only in ADVANCED`);
+      assert.ok(l.unlock, `${hero}/${l.id}: says where it's earned`);
+      for (const id of l.skills) assert.ok(nodesOf(hero).some((n) => n.id === id), `${hero}/${l.id}: ${id} is a node of his tree`);
+    }
+    if (l.chapter === 'ADVANCED') assert.ok(l.unlock && l.unlock.length <= 34, `${hero}/${l.id}: unlock line short`);
+  }
   assert.equal(list[0].id, 'move', `${hero}: starts with moving`);
   assert.equal(new Set(list.map((l) => l.id)).size, list.length, `${hero}: lesson ids unique`);
   for (const l of list) {
@@ -57,10 +72,9 @@ for (const [hero, list] of Object.entries({ ...LESSONS, basics: BASICS })) {
   }
 }
 for (const id of Object.keys(CHARACTERS)) assert.ok(lessonsFor(id).length, `${id} has lessons`);
-// nothing from a skill tree is taught (the higher, unlocked moves stay hidden)
-const treeNames = Object.values(SKILL_TREES).flatMap((t) => t.branches.flatMap((b) => b.nodes.map((n) => n.name.toUpperCase())));
-for (const l of Object.values(LESSONS).flat()) assert.ok(!treeNames.includes(l.name), `${l.name} is not a skill-tree move`);
-for (const l of LESSONS.warrior) assert.ok(!['spin', 'plunge', 'kingcast'].some((m) => l.done.moves?.includes(m)), `Rurik's ${l.id} is base kit`);
+// the skill tree's moves are taught only in ADVANCED, lent for the lesson (Nick 2026-12-25)
+for (const l of LESSONS.warrior) if (l.chapter !== 'ADVANCED') assert.ok(!['spin', 'plunge', 'kingcast', 'kingsfire'].some((m) => l.done.moves?.includes(m)), `Rurik's ${l.id} is base kit`);
+assert.ok(LESSONS.warrior.some((l) => l.name === 'FIREBOLT' && l.chapter === 'ADVANCED'), "Rurik's fireball is taught");
 
 // ------------------------------------------------------------ the men
 {
@@ -97,6 +111,8 @@ function teach(hero) {
     run(w, st, 300, ready); // (one on his feet, not still getting up from the last lesson)
     const e = ready() ?? w.fighters.find((f) => f.team === 'enemy' && f.alive && f.dummy);
     p.x = e.x - gap; p.z = e.z; p.facing = 1; p.vx = p.vz = 0;
+    // (from afar: no other man close by in between, or the close-up move comes out)
+    if (gap > 100 && w.fighters.some((f) => f !== e && f.team === 'enemy' && f.alive && Math.abs(f.x - p.x) < 150 && Math.abs(f.z - p.z) < 60)) { p.x = e.x + gap; p.facing = -1; }
     return e;
   };
   const press = (a, wait = 6) => { c.queue.push(a); run(w, st, wait); };
@@ -106,7 +122,7 @@ function teach(hero) {
     run(w, st, 20);
     run(w, st, 240, () => ['idle', 'walk'].includes(p.state)); // (back on his feet: the sparring man may have floored him)
     c.mx = c.mz = 0; c.hold = {};
-    const gap = L.id === 'knife' || L.id === 'tether' ? 250 : ['shoulder', 'rush'].includes(L.id) ? 260 : 46;
+    const gap = L.id === 'knife' || L.id === 'tether' ? 250 : ['shoulder', 'rush'].includes(L.id) ? 260 : ['hearthfire', 'magic', 'kingsfire', 'wrath', 'spikes', 'thunderhead'].includes(L.id) ? 120 : 46;
     if (!['move', 'sprint', 'block'].includes(L.id)) near(gap);
     const keys = L.keys.filter((k) => k !== '+' && k !== '>');
     if (L.id === 'block') {
@@ -132,15 +148,19 @@ function teach(hero) {
       for (const k of keys) {
         if (k === 'stick') { c.mx = 1; run(w, st, 12); continue; }
         if (k === 'down') { c.mz = 1; continue; }
-        if (k.startsWith('hold:')) { const a = k.slice(5); c.queue.push(a); c.hold[a] = true; run(w, st, 45); c.hold[a] = false; run(w, st, 4); continue; }
+        if (k.startsWith('hold:')) { const a = k.slice(5); c.queue.push(a); c.hold[a] = true; run(w, st, L.id === 'thunderhead' ? 160 : 45, () => T.done); c.hold[a] = false; run(w, st, 4); continue; }
         if (k === 'sprint') { c.mx = 1; press('sprint', 12); if (['shoulder', 'rush'].includes(L.id)) run(w, st, 20); continue; }
-        press(k, k === 'jump' ? 12 : L.id === 'thunder' ? 16 : 8); // (a bolt's next press counts once it has fired)
+        if (k === 'jump' && L.id === 'plunge') { c.hold.jump = true; press(k, 16); c.hold.jump = false; continue; } // (a full jump, not a hop)
+        press(k, k === 'jump' ? 12 : L.id === 'thunder' || L.id === 'phase' ? 16 : 8); // (a bolt's next press counts once it has fired)
       }
       run(w, st, 30, () => T.done);
     }
     c.mx = c.mz = 0; c.hold = {};
     if (!T.done) console.log(w.fighters.map((f) => `${f.team}${f.dummy ? 'D' : ''} ${Math.round(f.x)},${Math.round(f.z)},${Math.round(f.h)} ${f.state} ${f.alive}`).join(' | '));
     assert.ok(T.done, `${hero}: lesson ${L.id} (${L.name}) done with ${L.keys.join(' ')} — hero in ${p.state}`);
+    // an ADVANCED lesson was done with its lent node, the rest with the bare kit
+    if (L.skills) for (const id of L.skills) assert.ok(Object.keys(p.stats.skills ?? {}).length || p.stats !== CHARACTERS[hero], `${hero}/${L.id}: ${id} was lent`);
+    else if (L.chapter !== 'ADVANCED') assert.equal(p.stats, CHARACTERS[hero], `${hero}/${L.id}: his own kit`);
     passed.push(L.id);
     run(w, st, TUTORIAL.advance + 2);
   }
@@ -155,6 +175,38 @@ function teach(hero) {
 for (const hero of Object.keys(LESSONS)) {
   const passed = teach(hero);
   console.log(`  ${hero}: ${passed.join(', ')}`);
+}
+
+// ------------------------------------------------------------ chapters: a banner each, hold to skip one
+{
+  const { w, st, p, T } = yard('warrior');
+  const seen = [];
+  w.events.on('chapterStart', (e) => seen.push(e.chapter));
+  run(w, st, 5);
+  assert.deepEqual(seen, ['BASICS'], 'the first chapter opens with its banner');
+  p.controller.hold.padLeft = true;
+  run(w, st, TUTORIAL.chapterSkip + 2);
+  p.controller.hold.padLeft = false;
+  run(w, st, 3);
+  assert.equal(T.lesson.chapter, 'SPECIALS', 'holding skip jumps to the next chapter');
+  assert.deepEqual(seen, ['BASICS', 'SPECIALS']);
+  p.controller.hold.padLeft = true;
+  run(w, st, TUTORIAL.chapterSkip + 2);
+  p.controller.hold.padLeft = false;
+  run(w, st, 3);
+  assert.equal(T.lesson.name, 'FIREBOLT', 'ADVANCED opens on the Firebolt');
+  // a lent move: Kingsfire is his for its lesson, gone again outside it
+  T.index = T.lessons.findIndex((l) => l.id === 'kingsfire'); T.begin(); run(w, st, 3);
+  assert.ok(p.stats.skills.kingsfire, 'Kingsfire lent for its lesson');
+  T.index = 0; T.begin(); run(w, st, 3);
+  assert.equal(p.stats, CHARACTERS.warrior, 'and taken back after');
+}
+
+// ------------------------------------------------------------ the title menu has TRAINING
+{
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/scenes/TitleScene.js', import.meta.url), 'utf8');
+  assert.ok(/\['TRAINING'/.test(src), 'TRAINING is on the main menu');
 }
 
 // ------------------------------------------------------------ skipping
@@ -172,4 +224,4 @@ for (const hero of Object.keys(LESSONS)) {
   assert.ok(T.finished && ended?.skipped.length === T.total, 'skipping every lesson ends the practice');
 }
 
-console.log('Practice yard checks passed: kept out of the levels, short lessons with no skill-tree moves, men who stand and take it (and walk back), one who fights for BLOCK, every lesson of every hero done with its own buttons, skip.');
+console.log('Training yard checks passed: kept out of the levels, three chapters (hold skip jumps one), skill-tree moves lent only in ADVANCED, men who stand and take it (and walk back), one who fights for BLOCK, every lesson of every hero done with its own buttons, skip.');

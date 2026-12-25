@@ -576,9 +576,10 @@ export class ArenaScene extends Phaser.Scene {
     this.scene.stop('Cutaway');
     this.setupStageEvents(ev);
     this.setupProgressEvents(ev);
-    // THE PRACTICE YARD (stage/Tutorial.js): a bright ring for a move done, a duller one skipped
+    // THE TRAINING YARD (stage/Tutorial.js): a bright ring for a move done, a duller one skipped; a low boom for a new chapter
     ev.on('lessonDone', ({ skipped }) => playSfx(this, 'block', { volume: skipped ? 0.25 : 0.55, pitch: skipped ? -200 : 900, minGapMs: 0 }));
-    ev.on('practiceDone', () => { this.callout('PRACTICE DONE', '#ffd24a', 30); playSfx(this, 'finisher', { volume: 0.5, pitch: 200, minGapMs: 0 }); });
+    ev.on('chapterStart', () => playSfx(this, 'dkSlam', { volume: 0.35, pitch: -600, minGapMs: 0 }));
+    ev.on('practiceDone', () => { this.callout('TRAINING COMPLETE', '#ffd24a', 30); playSfx(this, 'finisher', { volume: 0.5, pitch: 200, minGapMs: 0 }); });
     this.setupBirthright(ev);
     this.ascentFarewell=this.stage.ascentSiege?new AscentFarewellView(this,ev):null;
     this.stage.start(this.players, { section: this.startSection });

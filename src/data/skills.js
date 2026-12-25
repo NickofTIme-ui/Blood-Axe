@@ -343,3 +343,33 @@ export function nodesOf(heroId) {
   const t = SKILL_TREES[heroId];
   return t ? t.branches.flatMap((b) => b.nodes.map((n) => ({ ...n, branch: b.id, planned: !!b.planned, needs: n.needs ?? b.needs }))) : [];
 }
+
+// A hero's stats with these nodes (and every node they need first) applied: THE TRAINING
+// YARD lends the skill tree's moves for its ADVANCED lessons (data/tutorial.js). A deep copy
+// of `base`; birthright flags are not asked for (the yard's hero already holds his weapon).
+export function statsWithNodes(heroId, base, ids) {
+  const all = nodesOf(heroId);
+  const want = new Set();
+  const add = (id) => {
+    if (want.has(id)) return;
+    const n = all.find((m) => m.id === id);
+    if (!n) return;
+    want.add(id);
+    for (const r of n.req ?? []) add(r);
+  };
+  for (const id of ids) add(id);
+  const s = copy(base);
+  s.skills = {};
+  for (const n of all) if (want.has(n.id) && n.apply) n.apply(s);
+  return s;
+}
+
+function copy(v) {
+  if (Array.isArray(v)) return v.map(copy);
+  if (v && typeof v === 'object') {
+    const o = {};
+    for (const k of Object.keys(v)) o[k] = copy(v[k]);
+    return o;
+  }
+  return v;
+}

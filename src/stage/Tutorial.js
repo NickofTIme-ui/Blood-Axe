@@ -1,8 +1,11 @@
-// Tutorial.js — THE PRACTICE YARD's lessons (data/stagePractice.js, data/tutorial.js).
+// Tutorial.js — THE TRAINING YARD's lessons (data/stagePractice.js, data/tutorial.js).
 //
 // One move at a time: the card (view/TutorialCard.js) names it and its buttons; the hero
 // does it, the card ticks it off, and a moment later the next one comes up. D-pad left
-// (X on the keys) skips a lesson. After the last one the yard stays open to keep practising.
+// (X on the keys) skips a lesson; HELD it skips the rest of the chapter (BASICS, SPECIALS,
+// ADVANCED: a banner opens each one). An ADVANCED lesson lends the hero the skill-tree
+// nodes it lists (statsWithNodes) for as long as it runs; any other lesson, his bare base
+// kit. After the last one the yard stays open to keep practising.
 //
 // Men to hit: two who stand at their posts and never fight back (Enemy.js `dummy`), walking
 // back to their post when they're knocked off it; one who does fight back for the BLOCK
@@ -13,6 +16,7 @@
 // co-op game would agree, and it runs in the node tests).
 
 import { lessonsFor } from '../data/tutorial.js';
+import { statsWithNodes } from '../data/skills.js';
 import { createEnemy, offscreenX } from '../entities/Enemy.js';
 
 export const TUTORIAL = {
@@ -24,6 +28,7 @@ export const TUTORIAL = {
   respawn: 45,    // ticks before a man who fell is replaced
   firstMen: 20,   // ticks before the first men come in
   advance: 55,    // ticks the ticked-off card stays up before the next lesson
+  chapterSkip: 36, // ticks D-pad left is held to skip the rest of a chapter
 };
 
 export class Tutorial {
@@ -41,7 +46,9 @@ export class Tutorial {
     this.wait = TUTORIAL.firstMen;
     this.men = [];         // the men this yard brought in
     this.last = null;      // the hero's state last tick
-    const names = ['attackStart', 'block', 'parry', 'grabThrow', 'sprintStart', 'roll', 'jump', 'blinkOut', 'mineDrop', 'knifeThrow'];
+    this.base = null;      // the hero's own stats (an ADVANCED lesson lends him more)
+    this.skipHeld = 0;
+    const names = ['attackStart', 'block', 'parry', 'grabThrow', 'sprintStart', 'roll', 'jump', 'blinkOut', 'mineDrop', 'knifeThrow', 'thunderStrike'];
     for (const n of names) this.world.events.on(n, (e) => this.onEvent(n, e));
   }
 
@@ -55,7 +62,7 @@ export class Tutorial {
   onEvent(name, e) {
     const L = this.lesson;
     if (!L || this.done || this.finished) return;
-    const who = e?.fighter ?? e?.defender;
+    const who = e?.fighter ?? e?.defender ?? e?.strike?.by;
     if (!who || who !== this.hero) return;
     if (name === 'attackStart') return this.saw(e.state);
     if (L.done.events?.includes(name)) this.credit();
@@ -80,6 +87,43 @@ export class Tutorial {
     this.world.events.emit('lessonDone', { lesson: this.lesson, index: this.index, skipped: true });
   }
 
+  // the rest of this chapter skipped: straight on to the next chapter's first lesson
+  skipChapter() {
+    const L = this.lesson;
+    if (!L || this.finished) return;
+    let i = this.index;
+    while (i < this.total && this.lessons[i].chapter === L.chapter) { if (i > this.index || !this.done) this.skipped.add(this.lessons[i].id); i++; }
+    this.index = i - 1;
+    this.doneFor = TUTORIAL.advance; // (next tick moves on)
+  }
+
+  // The chapter a lesson opens, if it's the first of one (the banner shows it).
+  chapterAt(i) {
+    const L = this.lessons?.[i];
+    if (!L?.chapter) return null;
+    return i === 0 || this.lessons[i - 1].chapter !== L.chapter ? L.chapter : null;
+  }
+
+  begin() {
+    const L = this.lesson;
+    this.lend(L);
+    const chapter = this.chapterAt(this.index);
+    if (chapter) this.world.events.emit('chapterStart', { chapter, index: this.index });
+    this.world.events.emit('lessonStart', { lesson: L, index: this.index });
+  }
+
+  // an ADVANCED lesson: the hero has its skill-tree nodes; any other: his own kit. (Swapped
+  // once he's back on his feet doing nothing: a lent move still running needs its node.)
+  lend(L) { this.lendNext = { L }; }
+
+  lendNow(L) {
+    const p = this.hero;
+    if (!p || !this.base) return;
+    p.stats = L?.skills?.length ? statsWithNodes(this.base.id, this.base, L.skills) : this.base;
+    p.airJumpsLeft = p.grounded ? (p.stats.airJumps ?? 0) : Math.min(p.airJumpsLeft, p.stats.airJumps ?? 0);
+    p.cool = {}; // (a lent move is ready at once)
+  }
+
   next() {
     this.index++;
     this.count = 0;
@@ -87,9 +131,12 @@ export class Tutorial {
     this.doneFor = -1;
     if (this.index >= this.total) {
       this.finished = true;
+      // free practice: everything he has learned, the lent moves too (the top of each branch)
+      const lent = [...new Set(this.lessons.flatMap((l) => l.skills ?? []))];
+      if (this.base) { this.lend(lent.length ? { skills: lent } : null); }
       this.world.events.emit('practiceDone', { skipped: [...this.skipped] });
     } else {
-      this.world.events.emit('lessonStart', { lesson: this.lesson, index: this.index });
+      this.begin();
     }
   }
 
@@ -99,8 +146,9 @@ export class Tutorial {
     const p = this.hero;
     if (!p) return;
     if (!this.lessons) {
+      this.base = p.stats;
       this.lessons = this.fixed ?? lessonsFor(p.stats.id);
-      this.world.events.emit('lessonStart', { lesson: this.lesson, index: 0 });
+      this.begin();
     }
     // can't die, never short of breath or mana
     p.immortal = true;
@@ -116,8 +164,14 @@ export class Tutorial {
         if (this.walked >= L.done.walk) this.credit();
       }
       if (L.done.sprinting && p.sprinting && p.state === 'walk') this.credit();
+      if (L.done.check?.(p)) this.credit();
       if (p.controller?.consume?.('padLeft', 4)) this.skip();
     }
+    // D-pad left held: the rest of the chapter goes
+    if (!this.finished && p.controller?.isDown?.('padLeft')) {
+      if (++this.skipHeld === TUTORIAL.chapterSkip) this.skipChapter();
+    } else this.skipHeld = 0;
+    if (this.lendNext && ['idle', 'walk'].includes(p.state)) { this.lendNow(this.lendNext.L); this.lendNext = null; }
     this.last = p.state;
     this.px = p.x; this.pz = p.z;
     this.updateMen();

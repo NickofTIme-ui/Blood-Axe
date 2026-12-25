@@ -36,6 +36,16 @@ branch, or ChatGPT's work gets lost.
   scales colours to the walk so one strip doesn't come back lighter). Strips flagged bg 'magenta' in data/enemyStrips.js;
   both cut at ENEMY_HD 1.25 (BootScene). Fixed on the way: the old "black pockets" pass had punched holes through their
   arms/chests and left a solid black fill inside the bow on the flat shot. Their fear/fly/finisher sets are still the old art.
+- 25 December 2026 (cloud, thread "Build quick tutorials for each hero"). Nick: a comprehensive, not overbearing, slick and
+  quick tutorial for each hero, on the start menu, including moves not unlocked yet (Rurik's fireball). TRAINING is now on
+  the title's main menu (and still under SETTINGS): pick a hero, then THE TRAINING YARD (data/stagePractice.js). Each
+  hero's lessons (data/tutorial.js) run in three chapters, THE BASICS / SPECIALS / ADVANCED, each opened by a banner
+  across the screen (view/TutorialCard.js). ADVANCED teaches the Firebolt (earned with Graveoath in level 1) and the
+  skill tree's moves: a lesson's `skills` nodes are lent for that lesson only (skills.js statsWithNodes, swapped once the
+  hero is idle so a lent move never loses its node mid-swing), and after the last lesson free practice keeps them all.
+  The card's key caps press themselves in turn (a held cap stays down), shows the chapter count, and an orange tag says
+  where an ADVANCED move is earned. D-pad left / X skips a lesson; HELD it skips the chapter. tests/tutorial-test.js
+  plays every lesson of every hero, incl. the lent ones.
 - 24 December 2026 (cloud, thread "Fix Rurik's swings and walk"). On main (Nick "push"), not on itch. Nick: "take
   over chat gpt codex its on to something with ruriks swing but its messing up the art". Codex's eight-frame greatsword
   motion (art/rurik-poses/v5/codex-swing-*.png) repainted by ChatGPT as Rurik himself with the Graveoath, one picture per

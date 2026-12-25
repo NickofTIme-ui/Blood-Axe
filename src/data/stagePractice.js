@@ -1,4 +1,4 @@
-// stagePractice.js — THE PRACTICE YARD: the tutorial's own space (title menu: PRACTICE).
+// stagePractice.js — THE TRAINING YARD: the tutorial's own space (title menu: TRAINING).
 // One small walled yard with men to hit who don't hit back; a card at the top names the
 // move to try and its buttons (data/tutorial.js, stage/Tutorial.js, view/TutorialCard.js).
 //
@@ -9,13 +9,13 @@
 export const STAGE_PRACTICE = {
   id: 'practice',
   practice: true,
-  name: 'THE PRACTICE YARD',
+  name: 'THE TRAINING YARD',
   width: 1500,
   sections: [
     {
-      id: 'yard', name: 'THE PRACTICE YARD', x0: 0, x1: 1500, ground: 'castle',
+      id: 'yard', name: 'THE TRAINING YARD', x0: 0, x1: 1500, ground: 'castle',
       light: 0xffc890, mood: 0.1,
-      objective: 'Try every move',
+      objective: 'Learn every move',
       // (its fight never starts, so the yard never "clears": stage/Tutorial.js brings the men)
       fightAt: Infinity,
       spawn: { x: 420, z: 420 },
