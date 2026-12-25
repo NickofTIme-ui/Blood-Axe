@@ -478,3 +478,38 @@ export function drawnAnim(o, have) {
   while (o && !(o.needs ?? []).every((n) => have.has(n))) o = o.else;
   return o ?? null;
 }
+
+// LIFE BETWEEN BLOWS (Nick's enemy plan, phase 2, 2026-12-25: "comprehensive strategy to improve
+// enemy looks and animations"). ChatGPT, cut by tools/build-enemy-strip.py; every one of these
+// strips starts with his OLD ready stance (cell 0: the game sizes the strip off it, so the new
+// drawings stand exactly as tall as everything else he has), then:
+//   idle  1 ready, 2 breathing in, grip tightening, 3 weight back, eyeing his man, 4 breathing out
+//   taunt 1 spots his man, head up, 2 roaring, weapon high, 3 beckoning: come on, 4 settling
+//   hurt  1 the jolt, 2 thrown furthest back, 3 finding his feet
+//   knock 1 flung back off his feet, 2 flat on his back, 3 up on an elbow, 4 on one knee, 5 rising
+// Listed as each is painted; without one the old react poses play.
+export const LIFE_DRAWN = {
+  grunt: ['idle', 'taunt', 'hurt', 'knock'],
+  stalker: ['idle', 'taunt', 'hurt', 'knock'],
+  butcher: ['idle', 'taunt', 'hurt', 'knock'],
+};
+const LIFE_FRAMES = { idle: 5, taunt: 5, hurt: 4, knock: 6 };
+for (const [id, names] of Object.entries(LIFE_DRAWN)) {
+  const wide = ENEMY_STRIPS[id].walk?.wide;
+  for (const n of names) {
+    ENEMY_STRIPS[id][n] = { file: `${DIR}/${id}_${n}.png`, frames: LIFE_FRAMES[n], ref: 0, ground: 'drawn', optional: true, ...(wide ? { wide } : {}) };
+  }
+}
+// (ENEMY_ANIMS of a boss look is his kind's very object, so each falls back with `else`)
+for (const id of Object.keys(LIFE_DRAWN)) {
+  const A = ENEMY_ANIMS[id];
+  if (A.idle?.needs?.[0] === 'idle') continue; // (shared with a look already done)
+  // the poses held a beat each (a quick flip between near-same drawings reads as a twitch);
+  // the breathing on top (SpriteEnemyView) carries on
+  A.idle = { needs: ['idle'], frames: seq('idle', [1, 1, 2, 2, 2, 1, 1, 3, 3, 3, 1, 1, 4, 4, 4]), fps: 5, loop: true, breathe: true, else: A.idle };
+  A.hurt = A.hurt ?? { needs: ['hurt'], frames: seq('hurt', [1, 2, 3]) };
+  A.taunt = { needs: ['taunt'], frames: seq('taunt', [1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4]), fps: 6 };
+  A.knockAir = { needs: ['knock'], frames: seq('knock', [1]) };
+  A.knockLie = { needs: ['knock'], frames: seq('knock', [2]) };
+  A.knockUp = { needs: ['knock'], frames: seq('knock', [2, 3, 4, 5]) };
+}

@@ -348,7 +348,8 @@ export const ENEMIES = {
     body: { w: 40, h: 104 },
     look: { color: 0x4a5230, accent: 0xc8c8c8, skin: 0xa8704e },
 
-    variety: { speed: [0.88, 1.14], size: [0.94, 1.06], toughness: 1 },
+    // (his hood and rags are painted in the same olive cloth as the grunts': dyed the same way)
+    variety: { speed: [0.88, 1.14], size: [0.94, 1.06], toughness: 1, dyes: [null, null, 'crimson', 'frost', 'violet', 'ash', 'rust', 'moss'] },
     tuned: { size: 1.1, speed: 1.05 }, // (Nick, 2026-10-26: bigger and quicker)
 
     maxHealth: 80, maxStamina: 90,
@@ -565,7 +566,9 @@ export const ENEMIES = {
     body: { w: 44, h: 104 },
     look: { color: 0x4a5230, accent: 0x7a7a80, skin: 0xa06a4a },
 
-    variety: { speed: [0.88, 1.14], size: [0.94, 1.06], toughness: 1 },
+    // (his grey-green skin sits in the cloth's colour band too, so only dyes that keep it a
+    // dead man's colour: bleached or sooted rags, never pink or blue skin)
+    variety: { speed: [0.88, 1.14], size: [0.94, 1.06], toughness: 1, dyes: [null, null, 'ash', 'soot'] },
 
     maxHealth: 95, maxStamina: 80,
     walkSpeed: 125, depthSpeed: 90,

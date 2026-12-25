@@ -22,6 +22,7 @@ export const DYES = {
   ash: { hue: 0, sat: 0.12, val: 0.95 },
   rust: { hue: -40, sat: 1.1, val: 0.95 },
   moss: { hue: 70, sat: 1.0, val: 1.0 },
+  soot: { hue: 0, sat: 0.45, val: 0.72 },
 };
 
 const FRAG = `

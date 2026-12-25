@@ -53,6 +53,18 @@ function deathVariety(id) {
   return { rock: 0.75 + r(0) * 0.6, throw: 0.7 + r(1) * 0.7, rest: (r(2) - 0.5) * 2.4 };
 }
 
+// the men near an execution: how long they're shaken (game ticks) and how far it carries (px)
+const SHAKEN = { ticks: 26, reach: 320 };
+function watchExecutions(world) {
+  if (world.viewExecWatch) return;
+  world.viewExecWatch = true;
+  world.events.on('kill', (e) => {
+    const v = e?.defender;
+    if (!(e?.finisher || e?.sentence) || !v) return;
+    world.viewLastExecution = { x: v.x, z: v.z, at: world.frame ?? 0, victim: v };
+  });
+}
+
 const ATTACKS = ['light1', 'light2', 'light3', 'heavy', 'special1', 'special2', 'airAttack'];
 
 // Swing smears by pose set, sized for a 108px-tall body (scaled to each enemy).
@@ -158,6 +170,8 @@ export class SpriteEnemyView {
     // ledges (stage/Terrain.js): crouch, jump, hop down, land
     this.ledge = this.ledgePose();
     if (this.ledge) return this.ledge.ref;
+    // a man cut down beside him: he flinches behind his guard for a moment (shaken())
+    if (st === 'idle' && this.shaken() > 0 && A.block) return A.block.frames[0];
     // just stopped walking: finish the step instead of snapping to the idle pose
     if (st === 'idle' && this.walkHold > 0 && this.lastWalkRef) return this.lastWalkRef;
     switch (st) {
@@ -184,8 +198,9 @@ export class SpriteEnemyView {
       case 'guardBreak': return A.hit.frames[0];
       case 'knockdown':
         if (f.lyingSince === null && f.thrown?.missile && !f.thrown.landed) return A.missile ? loop({ fps: 10, ...A.missile }) : A.idle.frames[0];
-        return f.lyingSince === null ? A.air.frames[0] : A.lying.frames[0];
-      case 'getup': return easedSpread(A.getup.frames, fr / f.stats.getupFrames);
+        // (his painted knock-down when he has one: flung back, flat on his back)
+        return f.lyingSince === null ? (A.knockAir ?? A.air).frames[0] : (A.knockLie ?? A.lying).frames[0];
+      case 'getup': return easedSpread((A.knockUp ?? A.getup).frames, fr / f.stats.getupFrames);
       // struck dead on his feet: the blow lands (hit), he goes over (knocked flying), down
       case 'dead': {
         // hung on the Mage's spiked wall (combat/Barrier.js): limp on the spike, his painted
@@ -232,8 +247,57 @@ export class SpriteEnemyView {
             return painted ? `throat:${arm}` : A.hit.frames[0];
           } }
         return f.execBy?.exec?.kind === 'chain' && f.health > 0 ? A.idle.frames[0] : A.hit.frames[0];
-      default: return loop(A.idle);
+      default: {
+        // a taunt now and then while he waits (taunting())
+        const tt = this.taunting();
+        if (tt !== null) return spread(A.taunt.frames, tt);
+        // his idle on his own beat, not his neighbour's
+        const n = A.idle.frames.length;
+        return A.idle.frames[(Math.floor((fr * A.idle.fps) / 60) + Math.floor(this.ownStep * n)) % n];
+      }
     }
+  }
+
+  // Where his taunt has got to (0..1), or null: none playing. Look only (the AI decides
+  // nothing from it). He taunts the first time he stands waiting with a hero in sight, then
+  // now and then while he keeps waiting: every 6 to 11 seconds, his own gap from his id.
+  taunting() {
+    const f = this.f;
+    const A = this.A;
+    if (!A.taunt || f.state !== 'idle' || !f.alive || f.team === 'player' || A !== this.sheet.anims) { this.tauntAt = null; return null; }
+    const tick = f.world?.frame ?? 0;
+    const len = Math.round((A.taunt.frames.length * 60) / A.taunt.fps);
+    if (this.tauntAt != null) {
+      const t = (tick - this.tauntAt) / len;
+      if (t >= 0 && t < 1) return t;
+      this.tauntAt = null;
+      this.nextTaunt = tick + 360 + Math.floor(this.ownStep * 300);
+    }
+    if (f.fsm.frame < 20) return null; // (only once he's stood a moment)
+    const seen = this.nextTaunt == null;
+    if (!seen && tick < this.nextTaunt) return null;
+    const heroes = (f.world?.fighters ?? []).filter((h) => h.team === 'player' && h.alive);
+    if (!heroes.some((h) => Math.abs(h.x - f.x) < 560 && Math.abs(h.x - f.x) > 90)) return null;
+    this.tauntAt = tick;
+    return 0;
+  }
+
+  // How shaken he is (1 just now .. 0 gone) by a comrade EXECUTED near him (Nick's enemy
+  // plan, phase 1, 2026-12-25): the men around a finisher flinch and lean away from it.
+  // Look only: what they do (the AI) is untouched, so online games can't drift apart.
+  shaken() {
+    const f = this.f;
+    const w = f.world;
+    if (!w || !f.alive || f.team === 'player' || f.isBoss || f.stats.boss) return 0;
+    watchExecutions(w);
+    const e = w.viewLastExecution;
+    if (!e || e.victim === f) return 0;
+    const t = (w.frame ?? 0) - e.at;
+    if (t < 0 || t >= SHAKEN.ticks) return 0;
+    const d = Math.hypot(f.x - e.x, (f.z - e.z) * 2);
+    if (d > SHAKEN.reach) return 0;
+    this.shakenFrom = Math.sign(f.x - e.x) || 1;
+    return (1 - t / SHAKEN.ticks) * (1 - 0.5 * d / SHAKEN.reach);
   }
 
   // Where a throat cut on him has got to (null: not being cut, or not yet seized).
@@ -485,7 +549,21 @@ export class SpriteEnemyView {
       dy += -eased * 0.6;
       angle += Math.sin(this.breathPhase * 0.7 + tick * this.breathRate * 0.5) * 0.35;
     }
-    if (st === 'hitstun') dx = -Math.max(0, 6 - fr) * 1.2;
+    if (st === 'hitstun') {
+      dx = -Math.max(0, 6 - fr) * 1.2;
+      // the blow rocks him back from the waist and he rights himself with a little
+      // overshoot (a harder knock rocks him further)
+      const k = Math.max(0, 1 - fr / 14);
+      const hard = Math.min(1.6, 0.8 + Math.abs(f.vx) / 260);
+      angle += (-7 * k * k + Math.sin(Math.min(1, fr / 14) * Math.PI) * 1.6 * (1 - k)) * hard;
+    }
+    const sh = this.shaken();
+    if (sh > 0 && (st === 'idle' || st === 'walk')) {
+      // leaning away from where the man fell, a half step back
+      const away = this.shakenFrom * f.facing; // +1: it happened behind him
+      angle += 4 * sh * away;
+      dx += 3 * sh * away * (st === 'idle' ? 1 : 0.4);
+    }
     if (st === 'executed') {
       // shaking in the grip; once the blade's in him his head goes back and he jerks
       const kind = f.execBy?.exec?.kind;
