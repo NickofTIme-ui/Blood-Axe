@@ -32,6 +32,7 @@ import { preloadSkillTreeArt } from '../data/skillTreeArt.js';
 import { scaleGearCoords } from '../data/ragdollGear.js';
 import { SelectScene } from './SelectScene.js';
 import { leanTiles } from '../view/wideTiles.js';
+import { leanCanvases } from '../view/leanCanvases.js';
 import { sift, unsift, markLoaded, publish, dropTextures } from '../view/packs.js';
 import { CASTLE_GUARD } from '../data/levelPacks.js';
 
@@ -64,6 +65,7 @@ export class BootScene extends Phaser.Scene {
   // level that needs it (data/levelPacks.js sorts the files, scenes/LoadingScene.js loads them).
   preload() {
     leanTiles(this.game); // (before anything draws a tiled strip)
+    leanCanvases(this.textures);
     this.groups = new Set(['menu']);
     sift(this, this.groups);
     this.queueArt();

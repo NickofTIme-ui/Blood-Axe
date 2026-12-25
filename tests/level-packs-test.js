@@ -272,6 +272,18 @@ onScreen.push({ list: [{ texture: { key: 'lvl-village-wall' } }] }); anims.x = {
   T.map.delete('prop'); T.img = null;
 }
 
+// a canvas made into a texture isn't read back and kept (Phaser would, twice the memory)
+{
+  const { leanCanvases } = await import('../src/view/leanCanvases.js');
+  class Ctx { getImageData() { return { data: 'pixels' }; } }
+  const ctx = new Ctx(); const canvas = { getContext: () => ctx };
+  const tm = { addCanvas(key, cv) { return { key, imageData: cv.getContext('2d').getImageData(0, 0, 1, 1) }; } };
+  leanCanvases(tm); leanCanvases(tm);
+  ok(tm.addCanvas('k', canvas).imageData === null, 'no copy kept');
+  ok(ctx.getImageData().data === 'pixels', 'and the canvas can still be read');
+  ok(!/\.(getPixels?|setPixel|getData)\(/.test([...all('view'), ...all('effects'), ...all('scenes')].map(read).join('')), 'nothing draws on a texture pixel by pixel');
+}
+
 // ------------------------------------------------------------ the gate, and two machines
 {
   const started = [];
