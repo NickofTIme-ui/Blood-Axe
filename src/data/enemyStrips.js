@@ -455,6 +455,7 @@ export const FULL_SWINGS = {
   berserker: ['swing1', 'swing2', 'smash'],
   stalker: ['swing1', 'swing2'], // (his heavy is a leap: six poses already)
   penitent: ['swing1', 'swing2', 'smash'], // (2026-12-25, enemy plan phase 2)
+  gladiator: ['swing1', 'swing2', 'smash'], // (2026-12-25)
 };
 const full = (s, old) => ({
   needs: [s],
