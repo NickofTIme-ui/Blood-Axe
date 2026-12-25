@@ -1706,10 +1706,14 @@ export class StageView {
       const k = Math.max(0, Math.min(1, (hz.t - s.from) / Math.max(1, s.land - s.from)));
       const gy = s.z - s.gy;
       const R = hz.radius ?? 64;
-      g.fillStyle(0x000000, 0.15 + 0.5 * k).fillEllipse(s.x, gy, R * (0.5 + 1.1 * k), R * 0.38 * (0.5 + 1.1 * k));
+      // (a stone that can hurt nobody, out over the Ascent's gorge, warns nobody: its ring and its
+      // shadow lay across the sky. The stone and its crash stay)
+      const warns = !hz.visualOnly;
+      if (warns) g.fillStyle(0x000000, 0.15 + 0.5 * k).fillEllipse(s.x, gy, R * (0.5 + 1.1 * k), R * 0.38 * (0.5 + 1.1 * k));
       // Enemy catapult targets flash for 30 fixed ticks (half a second).
       const stone = hz.look !== 'arrows' && !hz.friendly;
-      if (stone && this.drawCatapultMark(hz, s, gy, R, k)) { /* (its own painted mark) */ }
+      if (!warns) { /* (no mark) */ }
+      else if (stone && this.drawCatapultMark(hz, s, gy, R, k)) { /* (its own painted mark) */ }
       else if ((!stone || hz.t - s.from < CATAPULT_MARK.flash) && !this.drawLandingMark(hz, s, gy, R, k)) g.lineStyle(2, hz.friendly ? 0xd8e8ff : 0xff5a3a, 0.25 + 0.55 * k).strokeEllipse(s.x, gy, R * 2, R * 0.75);
       if (hz.look === 'arrows') { const L = s.src ? 0 : ARROWS.loose; if (k >= L) this.drawArrows(st, s, gy, (k - L) / (1 - L), hz); continue; }
       if (k < (hz.destructive ? .38 : .45)) continue;
