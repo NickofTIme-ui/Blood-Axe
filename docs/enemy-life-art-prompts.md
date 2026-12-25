@@ -83,3 +83,15 @@ background; facing RIGHT; one ground line; wide gaps; no text, no droplets; cris
 | stonebreaker | leather mask, bare muscled arms, leather jerkin, heavy stone hammer | 2 hefting the hammer onto his shoulder, 3 thumping its head into the ground, 4 rolling his shoulders, head lowered like a bull |
 | warden5 | great helm, scale armour, tall tower shield painted with a crown, short blade | 2 slamming the tower shield down in front of him, 3 peering over its top, blade raised, 4 beckoning past its edge |
 | ironclad | dark plate armour, spiked crowned helm, crown tabard, heavy warhammer | 2 lifting the warhammer high in both hands, 3 slamming its head down beside his boot, 4 pointing it at his foe |
+
+## The two archers (last)
+
+Their strips are painted on magenta (on black their dark leather and iron ran into the background), so ask for
+"plain solid pure MAGENTA #FF00FF background" instead of black, cut with `--bg magenta`, then key each strip:
+`python3 tools/archers/key-magenta.py assets/enemies/strips/<id>_<name>.png assets/enemies/strips/<id>_<name>.png`.
+Their new strips get `bg: 'magenta'` like the rest of theirs.
+
+| id | LOOK | TAUNT 2-4 |
+| --- | --- | --- |
+| bowman | red hood and ragged red cloak, mail shirt, quiver of arrows on his back, longbow, dagger at his belt | 2 drawing an arrow and twirling it in his fingers, 3 sighting down it at his foe, 4 tapping the bow against his boot, smirking |
+| arbalest | round iron kettle helm, padded red jerkin over mail, heavy crossbow, windlass at his hip | 2 patting the crossbow's stock, 3 levelling it at his foe from the hip, 4 spinning the windlass crank once, grinning |
