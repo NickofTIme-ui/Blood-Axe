@@ -64,8 +64,14 @@ def main():
     for j, (im, foot, cx) in enumerate(new):
         if j in drop:
             foot = im.height
-        a = np.clip(np.asarray(im) * gain, 0, 255).astype(np.uint8)
+        a0 = np.asarray(im)
+        a = np.clip(a0 * gain, 0, 255).astype(np.uint8)
+        if mg:  # (a darkening tone must not push the lifted outline back under LIT: it would be keyed away)
+            a = np.where((a0.max(2) > bfs.LIT)[..., None], np.maximum(a, bfs.LIT + 2), a).astype(np.uint8)
         im = Image.fromarray(a).resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+        if mg:  # (and again after the resize, whose ringing dips dark paint under LIT)
+            r = np.asarray(im)
+            im = Image.fromarray(np.where((r.max(2) > bfs.LIT // 2)[..., None], np.maximum(r, bfs.LIT + 2), r).astype(np.uint8))
         scaled.append((im, foot * k, cx * k))
     for spec_ in o.out:
         name, ids = spec_.split('=')
