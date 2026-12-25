@@ -6,6 +6,12 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 25 December 2026 (cloud, thread "Fix character select from in-game"). Nick: "the character select doesnt work from
+  within game". On a controller, pause > Character Select opened the select screen on the same frame as the (A) that
+  chose it, and the new screen took that held A as "pick this hero", dropping you straight back into the level. Fix in
+  core/InputManager.js: a pad button already held when an InputManager is made is not a press until let go (padPrev is
+  seeded from padState()). Also PauseMenu.show() clears `leaving` (the menu is built once and kept, so the last run's
+  Character Select / Quit stayed set). Test: tests/held-button-test.js.
 - 24 December 2026 (cloud, thread "Fix Rurik's swings and walk"). On main (Nick "push"), not on itch. Nick: "take
   over chat gpt codex its on to something with ruriks swing but its messing up the art". Codex's eight-frame greatsword
   motion (art/rurik-poses/v5/codex-swing-*.png) repainted by ChatGPT as Rurik himself with the Graveoath, one picture per
