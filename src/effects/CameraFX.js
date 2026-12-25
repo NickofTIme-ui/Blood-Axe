@@ -92,6 +92,7 @@ export class CameraFX {
     if (!H) return 0;
     const [up, down] = CAMERA.punchMs;
     const t = this.scene.time.now - H.t0;
+    if (t < 0) { this.hit = null; return 0; }
     if (t < up) return H.from + (H.k - H.from) * Math.sin(t / up * Math.PI / 2);
     const u = (t - up) / down;
     if (u >= 1) { this.hit = null; return 0; }
@@ -101,7 +102,7 @@ export class CameraFX {
   // { x, y } in world px and turn in radians, right now
   shakeNow() {
     const now = this.scene.time.now;
-    if (now >= this.until) return null;
+    if (now >= this.until || now < this.from) return null; // (a clock set back must not blow it up)
     const u = (now - this.from) / (this.until - this.from);
     const a = this.cur * SETTINGS.shake.scale * (1 - u) ** 2;
     const t = (now - this.from) / 1000 * CAMERA.shakeHz * 2;
