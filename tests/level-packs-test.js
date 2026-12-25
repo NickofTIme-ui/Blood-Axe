@@ -284,6 +284,23 @@ onScreen.push({ list: [{ texture: { key: 'lvl-village-wall' } }] }); anims.x = {
   ok(!/\.(getPixels?|setPixel|getData)\(/.test([...all('view'), ...all('effects'), ...all('scenes')].map(read).join('')), 'nothing draws on a texture pixel by pixel');
 }
 
+// files that don't come: asked for again, plainly; what still fails is tried on the next way in
+{
+  const { LoadingScene } = await import('../src/scenes/LoadingScene.js');
+  const urls = []; let opens = (u) => !u.includes('bad');
+  globalThis.Image = class { set src(u) { urls.push(u); setTimeout(() => (opens(u) ? this.onload() : this.onerror())); } };
+  const L = new LoadingScene(); const tex = new Map([['in', 1]]);
+  Object.assign(L, { textures: { exists: (k) => tex.has(k), addImage: (k, i) => tex.set(k, i) }, groups: new Set(['enemy:ghoul']), short: null });
+  let built = 0; L.build = () => { built++; };
+  L.asked = new Map(['in', 'dropped', 'gone', 'bad'].map((key) => [`image|${key}`, { type: 'image', key, url: `${key}.png` }]));
+  L.absent = new Set(['image|gone']);
+  await L.rescue();
+  ok(built === 1 && tex.has('dropped') && !tex.has('bad') && urls.join() === 'dropped.png,bad.png', `asked again: ${urls}`);
+  assert.deepEqual(L.lost().map((f) => f.key), ['bad']); n++;
+  packs.markLoaded(['enemy:ghoul']); packs.forget(['enemy:ghoul']);
+  ok(packs.missing(new Set(['enemy:ghoul'])).length === 1, 'a group with a hole in it is loaded again next time');
+}
+
 // ------------------------------------------------------------ the gate, and two machines
 {
   const started = [];

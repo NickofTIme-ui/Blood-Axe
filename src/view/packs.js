@@ -8,6 +8,7 @@ import { DEV } from '../config/testMode.js';
 const loaded = new Set();
 export const isLoaded = (group) => loaded.has(group);
 export const markLoaded = (groups) => { for (const g of groups) loaded.add(g); };
+export const forget = (groups) => { for (const g of groups) loaded.delete(g); };
 export const missing = (pack) => [...pack].filter((g) => !loaded.has(g));
 
 // Everything BootScene.queueArt asks for goes past here: only files of these groups (or that
