@@ -27,7 +27,7 @@ export function layersFor(e) {
   const iron = !!(st.machine || st.armorTint || (st.armor ?? 0) > 0 || (st.body?.h ?? 0) >= 124);
   const heavy = w > 0.6 || !!m.knockdown;
   return {
-    sparks: Math.round(3 + 5 * w), puff: m.noBlood ? 0 : heavy ? 3 : 1, blood: !st.machine,
+    sparks: Math.round(1 + 4 * w), puff: m.noBlood ? 0 : heavy ? 3 : 1, blood: !st.machine,
     big: !!m.knockdown || (m.hitstop ?? 0) >= 12 || !!e.crit || !!e.superCrit, // (earns the bigger spark)
     chips: iron ? Math.round(2 + 4 * w) : heavy ? 3 : 0, iron, heavy, w,
   };
@@ -105,7 +105,7 @@ export class ImpactLayers {
   // The guard's painted burst (view/GuardFX.js) thrown along the blow, for a heavy one.
   burst(x, y, angle, { size = 60, ticks = SPARK_TICKS.heavy, depth = 0, tint = 0xffffff } = {}) {
     if (!this.scene.guardFX?.painted) return;
-    this.put({ key: ATLAS_KEY, frame: 'block2', x, y, angle, ticks, depth, alpha: 0.9, tint, sx: size, sy: size, slide: size * 0.15, add: false, ox: 0.17 });
+    this.put({ key: ATLAS_KEY, frame: 'block2', x, y, angle, ticks, depth, alpha: 0.8, tint, sx: size, sy: size, slide: size * 0.15, add: false, ox: 0.17 });
   }
 
   put(o) {
@@ -153,9 +153,10 @@ export class ImpactLayers {
       const boot = e.move?.fx === 'kick' || !!e.move?.shoulder;
       const depth = e.z + 2.4;
       if (!boot) this.line(at.x, at.y, angle, { len: L.big ? 84 : 48, thick: L.big ? 1.15 : 0.9, tint: SPARK_TINT[e.attacker?.stats?.archetype] ?? (e.attacker?.team === 'player' ? 0xfff0d0 : 0xe6ecf6), ticks: L.big ? SPARK_TICKS.heavy : SPARK_TICKS.light, depth });
-      if (L.big) this.burst(at.x, at.y, boot ? (dir > 0 ? 0 : Math.PI) : angle, { size: boot ? 74 : 62, depth: depth - 0.1 });
+      if (L.big) this.burst(at.x, at.y, boot ? (dir > 0 ? 0 : Math.PI) : angle, { size: boot ? 70 : 54, depth: depth - 0.1 });
     }
-    G.sparks(at.x, at.y, L.sparks, { dir, speed: [620, 1150], spread: 0.9, up: 0.12, tint: mage ? ICE : HOT, scale: 0.75 + 0.5 * L.w, life: [36, 56] });
+    // (strung out along the way they fly: all from one point they made a white star of their own)
+    for (let i = 0; i < L.sparks; i++) G.sparks(at.x + dir * rand(2, 26), at.y + rand(-12, 12), 1, { dir, speed: [620, 1150], spread: 0.9, up: 0.12, tint: mage ? ICE : HOT, scale: 0.75 + 0.5 * L.w, life: [36, 56] });
     for (let i = 0; i < L.puff; i++) {
       G.bit({
         tex: 'gfx-dust', frame: G.painted ? (Math.random() < 0.5 ? 'dust0' : 'dust1') : null, x: e.x + dir * rand(4, 16), y: y + rand(-8, 8),

@@ -278,13 +278,13 @@ export class MageFX {
     // ChatGPT's painted discharge (art/hammer-fx/): a blue-white star and shock ring with
     // violet arcs on him, and on the heavy blows the lightning bursting along the floor
     // (played from the frame its white star has burnt out: the arcs and the broken ring)
-    this.paint('hammercrackle', tip.x, tip.y, { h: big ? 84 : 62, depth: a.z + 2.6, fps: 30, from: Math.floor(rand(0, 4)), rot: rand(0, Math.PI * 2), alpha: 0.9 });
+    this.paint('hammercrackle', tip.x, tip.y, { h: big ? 84 : 62, depth: a.z + 2.6, fps: 30, from: Math.floor(rand(0, 4)), rot: rand(0, Math.PI * 2), alpha: 0.75 });
     // (a swing through a crowd: the first two men carry the show, the rest only crawl)
     const now = this.scene.world.frame;
     if (now !== this.crackAt) { this.crackAt = now; this.crackN = 0; }
     if (this.crackN++ < 2) {
       this.paint('hammerzap', hit.x, hit.y, { h: big ? 135 : 88, depth: d.z + 2.6, from: 4, fps: 22, rot: rand(-0.5, 0.5), flip: Math.random() < 0.5, alpha: 0.9 });
-      if (big) this.paint('hammerslam', d.x, d.z + 4, { h: 120, oy: 1, depth: d.z + 1.3, from: 1, rush: [2, 45], flip: Math.random() < 0.5 });
+      if (big) this.paint('hammerslam', d.x, d.z + 4, { h: 105, oy: 1, depth: d.z + 1.3, from: 1, rush: [2, 30], alpha: 0.8, flip: Math.random() < 0.5 });
     }
     this.scene.fx?.shake(big ? 6 : 2.5, big ? 10 : 6);
   }
@@ -711,7 +711,7 @@ export class MageFX {
     if (gen === 0) this.sound(big ? 'storm' : 'staffImpact', caster); // a heavy crack under the zap: it BITES
     // (his outline crawling with it and a burst of arcs at the chest: no stars over him)
     this.crawl(to, 0.8 + stage * 0.4);
-    this.paint('magezap', b.x, b.y, { h: (gen === 0 ? 84 : 62) + stage * 14, depth: to.z + 2.6, fps: 26, from: 2, rush: [3, 40], alpha: 0.85, rot: rand(0, Math.PI * 2) });
+    this.paint('magezap', b.x, b.y, { h: (gen === 0 ? 84 : 62) + stage * 14, depth: to.z + 2.6, fps: 24, from: 4, alpha: 0.85, rot: rand(0, Math.PI * 2) });
     if (gen === 0 && stage > 1) this.pulse(to.x, to.z, 2, 0xffd890, 40 + stage * 20);
     if (big && gen === 0) this.scene.rumble(1, 0.9, 180);
     // the light of it on the floor under him, and a curl of smoke

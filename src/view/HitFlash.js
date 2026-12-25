@@ -20,7 +20,7 @@ export function flashAt(t) {
   if (t < 0 || t >= TICKS) return null;
   const k = t < 2 ? 1 : 1 - (t - 2) / (TICKS - 2);
   const hot = Math.max(0, 1 - t / 4);
-  return { body: BODY * k * k, edge: 0.5 * k, color: [1, 0.3 + 0.62 * hot, 0.2 + 0.52 * hot], shove: t < 5 ? (1 - t / 5) ** 2 : 0 };
+  return { body: BODY * k * k, edge: 0.32 * k, color: [1, 0.3 + 0.62 * hot, 0.2 + 0.52 * hot], shove: t < 5 ? (1 - t / 5) ** 2 : 0 };
 }
 
 const FRAG = `
