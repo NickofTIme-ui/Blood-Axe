@@ -25,10 +25,25 @@ spec.loader.exec_module(bfs)
 STRIPS = os.path.join(HERE, '..', 'assets', 'enemies', 'strips')
 
 
+def off_magenta(path):
+    """A strip painted on magenta (the archers), as the cutter wants it: background black, and
+    the figure's own near-black outline lifted just above black so it isn't taken for background."""
+    import tempfile
+    im = Image.open(path).convert('RGBA')  # (the archers' strips in the game are keyed already)
+    a = np.asarray(im).astype(np.int16)
+    bg = (np.minimum(a[..., 0], a[..., 2]) - a[..., 1] > 150) | (a[..., 3] < 128)
+    a = a[..., :3]
+    a = np.where(bg[..., None], 0, np.maximum(a, bfs.LIT + 2)).astype(np.uint8)
+    out = tempfile.NamedTemporaryFile(suffix='.png', delete=False).name
+    Image.fromarray(a).save(out)
+    return out
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('id'); p.add_argument('raw')
     p.add_argument('--count', type=int, default=8)
+    p.add_argument('--bg', default='black', help="'magenta': raw, old strip and output all on magenta (the archers)")
     p.add_argument('--react', help='his old react strip, if not assets/enemies/strips/ID_react.png (the executioner)')
     p.add_argument('--stance', type=int, default=0, help='which new pose is his ready stance')
     p.add_argument('--near', type=int, default=5)
@@ -38,8 +53,10 @@ def main():
     p.add_argument('--drop', default='', help='poses painted in the air (flung, leaping) set down on the ground line: '
                    'the game lifts him itself, so drawn height would lift him twice')
     o = p.parse_args()
-    old = bfs.poses(o.react or os.path.join(STRIPS, f'{o.id}_react.png'), 6, 2)[0]
-    new = bfs.poses(o.raw, o.count, o.near)
+    mg = o.bg == 'magenta'
+    react = o.react or os.path.join(STRIPS, f'{o.id}_react.png')
+    old = bfs.poses(off_magenta(react) if mg else react, 6, 2)[0]
+    new = bfs.poses(off_magenta(o.raw) if mg else o.raw, o.count, o.near)
     k = old[1] / new[o.stance][1] * o.grow  # (foot-to-top of the two ready stances)
     gain = np.clip(bfs.tone([old]) / bfs.tone([new[o.stance]]), 0.8, 1.25)
     drop = {int(i) for i in o.drop.split(',') if i}
@@ -59,6 +76,10 @@ def main():
         sheet = Image.new('RGB', (cell * len(row), H))
         for i, (im, foot, cx) in enumerate(row):
             sheet.paste(im, (round(cell * i + cell / 2 - cx), round(up - foot)))
+        if mg:  # (black left round the figures goes back to magenta: key it with tools/archers/key-magenta.py)
+            a = np.asarray(sheet).copy()
+            a[a.max(2) <= bfs.LIT] = (255, 0, 255)
+            sheet = Image.fromarray(a)
         path = os.path.join(STRIPS, f'{o.id}_{name}.png')
         sheet.save(path)
         print(path, sheet.size, 'poses', len(row), 'scale', round(k, 3), 'tone', gain.round(2))
