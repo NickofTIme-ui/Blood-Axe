@@ -5,6 +5,7 @@
 // happened yet, the track starts the moment it does.
 
 import { SETTINGS } from '../config/settings.js';
+import { SOUND_FEEL } from '../config/soundFeel.js';
 
 export const MUSIC = {
   title: 'assets/audio/title-the-battle.mp3',       // "02 The Battle": opening cinematic (from the boot stomp, 12.33 s), title + character select
@@ -139,10 +140,59 @@ function fade(game, snd, to, ms, done) {
   game.events.on('step', step);
 }
 
+// THE FIGHT IN THE MUSIC (core/MusicFlow.js says when; numbers: config/soundFeel.js music). Every
+// track gets three nodes of its own between itself and the game's master volume: a low-pass and
+// a level (the mood: open, fight or calm) and a dip (a finisher). The fades, the mute and the
+// track levels above go on working the sound's own `volume`, and the near-death muffle
+// (view/VitalityFX.js) sits after the master, so none of them ever writes the same knob. Where
+// Web Audio is missing there are no nodes, and the track plays as recorded.
+const M = SOUND_FEEL.music;
+const shapes = new WeakMap(); // Phaser sound -> { ctx, filter, level, dip, mood }
+
+function shape(snd) {
+  const ctx = snd?.manager?.context, out = snd?.manager?.destination;
+  const tail = snd?.pannerNode ?? snd?.spatialNode ?? snd?.volumeNode;
+  if (!ctx?.createBiquadFilter || !out || !tail) return snd;
+  try {
+    const filter = ctx.createBiquadFilter(), level = ctx.createGain(), dip = ctx.createGain();
+    filter.type = 'lowpass'; filter.Q.value = 0.5; filter.frequency.value = M.open.hz;
+    level.gain.value = M.open.level;
+    filter.connect(level); level.connect(dip); dip.connect(out);
+    tail.disconnect();
+    tail.connect(filter);
+    shapes.set(snd, { ctx, filter, level, dip, mood: null });
+    snd.once?.('destroy', () => { for (const n of [filter, level, dip]) n.disconnect(); });
+  } catch { /* (it plays straight through) */ }
+  return snd;
+}
+
+// 'open' (as recorded), 'fight' or 'calm'. A track just begun starts in its mood; after that it
+// glides there, on the audio clock (so it carries on through a paused or loading game).
+export function setMusicMood(mood) {
+  const s = shapes.get(current?.sound);
+  if (!s || s.mood === mood) return;
+  const to = M[mood], now = s.ctx.currentTime, fresh = s.mood === null;
+  s.mood = mood;
+  for (const [p, v] of [[s.filter.frequency, to.hz], [s.level.gain, to.level]]) {
+    p.cancelScheduledValues(now);
+    if (fresh) p.setValueAtTime(v, now); else p.setTargetAtTime(v, now, to.ms / 3000);
+  }
+}
+
+// A big finisher: the music ducks out of its way and comes back.
+export function dipMusic({ level, downMs, holdMs, upMs } = M.dip) {
+  const s = shapes.get(current?.sound);
+  if (!s) return;
+  const g = s.dip.gain, now = s.ctx.currentTime;
+  g.cancelScheduledValues(now); // (one on top of another: the comeback waits for the last)
+  g.setTargetAtTime(level, now, downMs / 3000);
+  g.setTargetAtTime(1, now + (downMs + holdMs) / 1000, upMs / 3000);
+}
+
 // opts.fadeIn: ms the track takes to come up (0: at once); opts.punch: it comes in this much
 // louder and settles to its level over opts.settle ms (the wood's ambush: core/WoodMusic.js)
 export function playMusic(scene, key, { fadeIn = 900, punch = 1, settle = 3000 } = {}) {
-  if (current?.key === key) return;
+  if (current?.key === key) { setMusicMood('open'); return; } // (a scene taking over the track that's on: as recorded)
   if (key === 'title' && early) {
     current = { key, sound: early }; // (it has what the crossfade and toggleMute need from a Phaser sound)
     early = null;
@@ -165,7 +215,7 @@ export function playMusic(scene, key, { fadeIn = 900, punch = 1, settle = 3000 }
     const old = current.sound;
     fade(scene.game, old, 0, 500, () => old.destroy());
   }
-  current = { key, sound: sound.add(key) };
+  current = { key, sound: shape(sound.add(key)) };
   if (sound.locked) sound.once('unlocked', start);
   else start();
 }
@@ -186,7 +236,7 @@ export function stopMusic(scene, ms = 500) {
 export function playCue(scene, key, at = 0, onEnd) {
   if (!scene.cache.audio.exists(key)) return null;
   stopMusic(scene, 250);
-  const s = scene.sound.add(key);
+  const s = shape(scene.sound.add(key));
   current = { key, sound: s };
   s.once('complete', () => { if (current?.sound === s) onEnd?.(); });
   s.play({ loop: false, volume: volume(key), seek: at });
