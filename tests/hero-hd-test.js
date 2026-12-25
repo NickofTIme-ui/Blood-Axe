@@ -22,7 +22,7 @@ for(const s of [...HERO_HD.sheets,...GRAB_SHEETS,...VEXA_SHEETS,...THROAT_SHEETS
 }
 const metadata=Object.fromEntries(['ulric','ulricOath'].map(k=>[`${k}-data`,JSON.parse(fs.readFileSync('assets/sprites/ulric.json'))]));
 globalThis.Phaser={Textures:{FilterMode:{LINEAR:1}}};
-const scene={load:{image(key,file){assert.ok(!loaded.has(key),`Duplicate texture ${key}`);loaded.set(key,file);}},textures:{get(key){assert.ok(loaded.has(key),`Texture not preloaded: ${key}`);if(!textures.has(key)){const [w,h]=size(loaded.get(key));const frames=new Set();textures.set(key,{frames,add(name,source,x,y,fw,fh){assert.ok(x>=0&&y>=0&&x+fw<=w&&y+fh<=h,`${key}/${name}: crop outside image`);assert.ok(!frames.has(name));frames.add(name);},setFilter(){}});}return textures.get(key);}},cache:{json:{get(key){return metadata[key];}}}};
+const scene={load:{image(key,file){assert.ok(!loaded.has(key),`Duplicate texture ${key}`);loaded.set(key,file);}},textures:{exists:key=>loaded.has(key),get(key){assert.ok(loaded.has(key),`Texture not preloaded: ${key}`);if(!textures.has(key)){const [w,h]=size(loaded.get(key));const frames=new Set();textures.set(key,{frames,add(name,source,x,y,fw,fh){assert.ok(x>=0&&y>=0&&x+fw<=w&&y+fh<=h,`${key}/${name}: crop outside image`);assert.ok(!frames.has(name));frames.add(name);},setFilter(){}});}return textures.get(key);}},cache:{json:{get(key){return metadata[key];}}}};
 preloadHeroHd(scene);const heroes=installHeroHd(scene);
 assert.equal(loaded.size,runtime.length,'Every shipping strip has a unique runtime texture');
 function refs(value,key,label){

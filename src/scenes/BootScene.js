@@ -1,5 +1,5 @@
-// BootScene.js — Runs first. Loads sprite sheets (listed in data/sprites.js) and
-// creates the tiny placeholder textures used for blood and particles.
+// BootScene.js — Runs first. Loads what the menus show, and knows how to load and cut
+// everything else (LoadingScene.js, on the way into a level, does it with the same code).
 
 import { FONT } from '../view/fonts.js';
 import { TitleBackdrop, titleLogo } from '../view/TitleBackdrop.js';
@@ -32,6 +32,8 @@ import { preloadSkillTreeArt } from '../data/skillTreeArt.js';
 import { scaleGearCoords } from '../data/ragdollGear.js';
 import { SelectScene } from './SelectScene.js';
 import { leanTiles } from '../view/wideTiles.js';
+import { sift, unsift, markLoaded, publish } from '../view/packs.js';
+import { CASTLE_GUARD } from '../data/levelPacks.js';
 
 // Enemy strips get the same crispness pass the heroes' sheets had (view/stripImporter.js
 // unsharp; Dec 2026 fidelity pass: the cut-down grunts measured ~25% less edge detail).
@@ -54,12 +56,24 @@ const BOOT_ONLY_SOURCE = /^(props2src-|estrip-|hstrip-|lvlsrc-|sprsrc-|plxsrc-|p
 const LOAD_SHARE = 0.75; // (how much of the loading bar is the download; the rest is cutting the sprites)
 
 export class BootScene extends Phaser.Scene {
-  constructor() {
-    super('Boot');
+  constructor(key = 'Boot') {
+    super(key);
   }
 
+  // Only what the title, the select and the menus show is loaded here; the rest waits for the
+  // level that needs it (data/levelPacks.js sorts the files, scenes/LoadingScene.js loads them).
   preload() {
     leanTiles(this.game); // (before anything draws a tiled strip)
+    this.groups = new Set(['menu']);
+    sift(this, this.groups);
+    this.queueArt();
+    unsift(this);
+    this.loadingScreen();
+  }
+
+  // Every picture and sound in the game, listed once. (LoadingScene goes through this same list:
+  // new art is added here as ever, and is picked up by the levels that use it.)
+  queueArt() {
     this.load.image('cover', 'assets/ui/title-oathkeepers.jpg'); // the title painting (scenes/TitleScene.js), first: the loading screen shows it
     this.load.image('select-logo', 'assets/ui/select/logo.png');
     preloadHeroHd(this);
@@ -163,8 +177,6 @@ export class BootScene extends Phaser.Scene {
     for (const id of PORTRAIT_IDS) this.load.image(`portrait-${id}`, `assets/ui/portraits/${id}.png`);
     this.load.spritesheet('hud-hurt', 'assets/ui/hud-hurt.webp', { frameWidth: 128, frameHeight: 128 }); // the heroes' hurt faces by the bars, five each (ChatGPT, 25 Dec: scenes/HUDScene.js)
     this.load.on('loaderror', (file) => { if (!file.key?.startsWith('plxsrc-') && !file.key?.startsWith('portrait-') && !isLevelArtKey(file.key) && !isPropArtKey(file.key) && file.key !== 'boss' && file.key !== 'fxsrc-earthwall' && file.key !== 'fxsrc-torchflame' && !['pickups-hd-src', 'village-torch-src', 'village-mill-src', 'gates-brazier-src'].includes(file.key) && !file.key?.startsWith('village-chimney-')) console.warn(`[boot] Could not load ${file.src}`); }); // (unpainted backdrop layers are expected)
-
-    this.loadingScreen();
   }
 
   // The loading screen: the title painting, dark and still, the gold logo and one bar that
@@ -173,8 +185,9 @@ export class BootScene extends Phaser.Scene {
   loadingScreen() {
     const cx = 480; const y = 486;
     const back = this.add.container(0, 0);
-    this.load.on('filecomplete-image-cover', () => back.add(new TitleBackdrop(this, { still: true }).setAlpha(0).img));
-    this.load.on('filecomplete-image-select-logo', () => { const l = titleLogo(this, cx, 270, 520); if (l) this.tweens.add({ targets: l.setAlpha(0), alpha: 1, duration: 500 }); });
+    const when = (key, fn) => (this.textures.exists(key) ? fn() : this.load.on(`filecomplete-image-${key}`, fn));
+    when('cover', () => back.add(new TitleBackdrop(this, { still: true }).setAlpha(0).img));
+    when('select-logo', () => { const l = titleLogo(this, cx, 270, 520); if (l) this.tweens.add({ targets: l.setAlpha(0), alpha: 1, duration: 500 }); });
     this.loadBack = back;
     this.add.rectangle(cx, y, 366, 8, 0x000000, 0.7).setStrokeStyle(1, 0x7a5a30);
     this.loadBar = this.add.rectangle(cx - 181, y, 0, 4, 0xe0a848).setOrigin(0, 0.5);
@@ -213,6 +226,15 @@ export class BootScene extends Phaser.Scene {
       tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
     }
 
+    if (!this.textures.exists('dot')) this.makeDots();
+    if (this.groups.has('shared')) { // (their painted sheets have just come in)
+      buildEnemyArt(this); // paint every enemy's body parts (view/enemyArt.js)
+      warmGore(this);      // pre-paint wounds, bones and organs (effects/goreArt.js)
+    }
+    this.finish();
+  }
+
+  makeDots() {
     const g = this.make.graphics({ x: 0, y: 0, add: false });
     g.fillStyle(0xffffff, 1);
     g.fillCircle(4, 4, 4);
@@ -222,10 +244,6 @@ export class BootScene extends Phaser.Scene {
     g.fillRect(0, 0, 4, 4);
     g.generateTexture('px', 4, 4);  // square chunk
     g.destroy();
-
-    buildEnemyArt(this); // paint every enemy's body parts (view/enemyArt.js)
-    warmGore(this);      // pre-paint wounds, bones and organs (effects/goreArt.js)
-    this.finish();
   }
 
   // The slow part — cutting the sprite strips — runs a strip at a time with a progress
@@ -233,7 +251,7 @@ export class BootScene extends Phaser.Scene {
   // (view/stripCache.js), so it's only slow the first time.
   async finish() {
     const t0 = performance.now();
-    this.cutTotal = [...Object.values(CHARACTER_STRIPS), ...Object.values(ENEMY_STRIPS), ...Object.values(HERO_STRIPS).map((h) => h.strips)].reduce((n, s) => n + Object.keys(s).length, 0);
+    this.cutTotal = this.textures.getTextureKeys().filter((k) => /^(estrip|hstrip|strip)-/.test(k)).length;
     this.cutDone = 0;
     this.cutFresh = 0;
     this.loadText.setText('Sharpening the blades');
@@ -244,16 +262,22 @@ export class BootScene extends Phaser.Scene {
     }
     console.info(`[boot] sprite strips ready in ${Math.round(performance.now() - t0)} ms (${this.cutFresh} cut, ${this.cutDone - this.cutFresh} from cache)`);
     if (!this.sys.isActive()) return;
-    buildHudArt(this, 0.19, SETTINGS.renderScale ?? 1); // knight-armour bars (view/hudArt.js)
-    this.registry.set('grounds', buildGrounds(this));    // high-res floor options (view/envArt.js)
-    this.registry.set('sky', buildSky(this));
-    this.registry.set('pillars', buildPillars(this));
-    this.registry.set('parallax', buildParallax(this, PARALLAX_LAYERS));
-    this.registry.set('levelArt', buildLevelArt(this));
-    this.registry.set('propArt', buildPropArt(this));
+    if (this.groups.has('shared')) buildHudArt(this, 0.19, SETTINGS.renderScale ?? 1); // knight-armour bars (view/hudArt.js)
+    publish(this, 'grounds', buildGrounds(this));    // high-res floor options (view/envArt.js)
+    if (this.groups.has('road')) {
+      this.registry.set('sky', buildSky(this));
+      this.registry.set('pillars', buildPillars(this));
+    }
+    publish(this, 'parallax', buildParallax(this, PARALLAX_LAYERS));
+    publish(this, 'levelArt', buildLevelArt(this));
+    publish(this, 'propArt', buildPropArt(this));
     this.buildHeroArt();
     this.releaseSources();
+    markLoaded(this.groups);
+    await this.done();
+  }
 
+  async done() {
     await introFinished; // the opening cinematic crossfades into the title (core/StartupIntro.js)
     if (this.sys.isActive()) this.scene.start('Title');
   }
@@ -263,9 +287,9 @@ export class BootScene extends Phaser.Scene {
   async cut(img, spec, palette) {
     const out = await cutStrip(img, spec, palette);
     this.cutDone++;
+    this.showLoaded(LOAD_SHARE + (1 - LOAD_SHARE) * Math.min(1, this.cutDone / (this.cutTotal || 1)));
     if (!out.cached) {
       this.cutFresh++;
-      this.showLoaded(LOAD_SHARE + (1 - LOAD_SHARE) * Math.min(1, this.cutDone / this.cutTotal));
       await new Promise((r) => setTimeout(r, 0));
     }
     return out;
@@ -310,9 +334,14 @@ export class BootScene extends Phaser.Scene {
       scaleGearCoords(id, hd);
       const have = new Set();
       let fw = 0; let fh = 0;
+      if (!Object.keys(strips).some((name) => src(`estrip-${id}-${name}`))) continue; // (nothing new of his)
       for (const [name, s] of Object.entries(strips)) {
         const img = src(`estrip-${id}-${name}`);
-        if (!img) continue;
+        if (!img) { // (cut on the way into an earlier level: still here)
+          const was = this.textures.exists(`enemy-${id}-${name}`) && this.textures.getFrame(`enemy-${id}-${name}`, 'f0');
+          if (was) { fw = was.cutWidth; fh = was.cutHeight; have.add(name); }
+          continue;
+        }
         try {
           // (cell: an outsize enemy's frames are cut that many times the usual size, at
           //  the same detail per pixel, so he fits his frame and stays as sharp as the rest)
@@ -328,7 +357,8 @@ export class BootScene extends Phaser.Scene {
         }
       }
       // only switch an enemy over once its whole set is in (no half-animated enemies)
-      if (Object.entries(strips).some(([name, s]) => !s.optional && !have.has(name))) continue;
+      const whole = !Object.entries(strips).some(([name, s]) => !s.optional && !have.has(name));
+      if (!whole && !CASTLE_GUARD.includes(id)) continue;
       const anims = {};
       for (const [a, o] of Object.entries(ENEMY_ANIMS[id] ?? {})) {
         const drawn = drawnAnim(o, have); if (drawn) anims[a] = drawn;
@@ -338,7 +368,10 @@ export class BootScene extends Phaser.Scene {
       for (const side of ['B', 'F', 'N']) {
         if (have.has(`flee${side}`) && have.has(`cower${side}`)) scared[side] = scaredAnims(side, id);
       }
-      sheets[id] = { key: `enemy-${id}`, anims, scared, res: RES * hd, hd, fw, fh, ax: (FRAME.AX + (strips.walk?.wide ?? 0)) * RES * cell * hd, ay: FRAME.AY * RES * cell * hd };
+      const sheet = { key: `enemy-${id}`, anims, scared, res: RES * hd, hd, fw, fh, ax: (FRAME.AX + (strips.walk?.wide ?? 0)) * RES * cell * hd, ay: FRAME.AY * RES * cell * hd };
+      if (whole) sheets[id] = sheet;
+      // (standing guard in the castle scenes he needs only a pose or two: scenes/CutawayScene.js figure)
+      if (CASTLE_GUARD.includes(id)) this.registry.set('castleFigures', { ...this.registry.get('castleFigures'), [id]: sheet });
     }
     return sheets;
   }
@@ -416,7 +449,8 @@ export class BootScene extends Phaser.Scene {
         if ((o.needs ?? []).every((n) => have.has(n))) meta.anims[anim] = o;
       }
     }
-    this.registry.set('enemySprites', await this.buildEnemyStrips(src));
+    const foes = await this.buildEnemyStrips(src);
+    this.registry.set('enemySprites', { ...this.registry.get('enemySprites'), ...foes });
     this.registry.set('heroSprites', installHeroHd(this));
     installBladeFire(this, [...HERO_HD.sheets, ...RURIK_COMBO_SHEETS, ...RURIK_IDLE_SHEETS].filter(s => s.key === 'ulricOath' && s.baseFirst == null));
     for (const [name, s] of Object.entries(FX_STRIPS)) {

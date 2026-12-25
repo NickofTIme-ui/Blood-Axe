@@ -14,7 +14,8 @@ export function preloadHeroHd(scene){for(const s of SHEETS)if(s.baseFirst==null)
 export function installHeroHd(scene){
  const have={ulric:new Set(),ulricOath:new Set(),mage:new Set(),rogue:new Set()};
  for(const s of SHEETS){
-  if(s.baseFirst!=null)continue;const key=textureKey(s),tex=scene.textures.get(key);
+  if(s.baseFirst!=null)continue;const key=textureKey(s);if(!scene.textures.exists(key))continue; // (only some of his strips are in: data/levelPacks.js)
+  const tex=scene.textures.get(key);
   for(let i=0;i<s.frames;i++)tex.add(`f${i}`,0,i%s.cols*s.fw,Math.floor(i/s.cols)*s.fh,s.fw,s.fh);
   tex.setFilter(Phaser.Textures.FilterMode.LINEAR);have[s.key].add(s.name);
   if(s.key==='ulric'||s.key==='ulricOath'){
@@ -25,6 +26,7 @@ export function installHeroHd(scene){
  }
  for(const key of ['ulric','ulricOath']){const meta=scene.cache.json.get(`${key}-data`);for(const [name,a]of Object.entries(ANIM_OVERRIDES[key]))if((a.needs??[]).every(n=>have[key].has(n)))meta.anims[name]=a;}
  const heroes={};for(const key of ['mage','rogue']){
+  if(!have[key].size)continue;
   const anims={};for(const[name,a]of Object.entries(HERO_ANIMS[key]))if((a.needs??[]).every(n=>have[key].has(n)))anims[name]=a;
   if(anims.idleStrip){anims.idle=anims.idleStrip;delete anims.idleStrip;}
   for(const k of Object.keys(anims))if(k.endsWith('Smash')){anims[k.slice(0,-5)]=anims[k];delete anims[k];} // Oryn's warhammer swings (data/heroStrips.js)

@@ -1,6 +1,6 @@
 // main.js — Entry point. Creates the Phaser game and lists the scenes.
 // Launch: UFO Technologies logo -> opening cinematic (Boot makes textures meanwhile) -> Title (cover art)
-// -> Select (pick a hero) -> Arena (+ HUD on top).
+// -> Select (pick a hero) -> Loading (the level's pictures, when they aren't in yet) -> Arena (+ HUD on top).
 //
 // The world is SETTINGS.width x SETTINGS.height units (960 x 540), but the canvas is
 // SETTINGS.renderScale times bigger (1920 x 1080) and every scene's camera zooms in by that
@@ -9,6 +9,7 @@
 import { SETTINGS } from './config/settings.js';
 import { BootScene } from './scenes/BootScene.js';
 import { TitleScene } from './scenes/TitleScene.js';
+import { LoadingScene } from './scenes/LoadingScene.js';
 import { SelectScene } from './scenes/SelectScene.js';
 import { ArenaScene } from './scenes/ArenaScene.js';
 import { HUDScene } from './scenes/HUDScene.js';
@@ -70,7 +71,7 @@ const config = {
   // (a laptop with two graphics chips: ask for the strong one, not the power-saving one)
   render: { powerPreference: 'high-performance' },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [BootScene, TitleScene, SelectScene, ArenaScene, HUDScene, SkillScene, CutawayScene, BirthrightScene, EpilogueScene],
+  scene: [BootScene, TitleScene, SelectScene, LoadingScene, ArenaScene, HUDScene, SkillScene, CutawayScene, BirthrightScene, EpilogueScene],
 };
 
 document.title = SETTINGS.title;

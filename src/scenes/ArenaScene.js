@@ -88,6 +88,8 @@ import { KingView } from '../view/KingView.js';
 import { BirthrightArt } from '../view/BirthrightArt.js';
 import { TestNavigator, makePreviewProgress } from '../view/TestNavigator.js';
 import { throatPoint } from '../view/throatPoint.js';
+import { goLoad } from '../view/packs.js';
+import { ROLE_LOOKS } from '../data/levelPacks.js';
 
 // Number keys spawn a specific enemy next to you (for testing the roster).
 const SPAWN_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN'];
@@ -118,6 +120,7 @@ export class ArenaScene extends Phaser.Scene {
   //   net   { link, index } — the connection and which player this machine is (0 = host)
   //   seed  the world's dice (online: both machines are given the same one)
   init(data) {
+    this.startData = data;
     this.heroIds = data.players ?? [data.characterId ?? 'warrior'];
     this.characterId = this.heroIds[0];
     this.mode = data.mode ?? (this.heroIds.length > 1 ? 'local' : 'solo');
@@ -165,6 +168,9 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   create() {
+    // (this level's pictures first: scenes/LoadingScene.js, which starts this scene again)
+    this.toLoading = goLoad(this, this.startData);
+    if (this.toLoading) return;
     const W = SETTINGS.world;
     this.baseZoom = SETTINGS.renderScale ?? 1; // draw at full resolution (see main.js)
     this.cameras.main.setZoom(this.baseZoom);
@@ -642,6 +648,7 @@ export class ArenaScene extends Phaser.Scene {
     if (!this.stageData.quietMusic) playMusic(this, this.stageData.music ?? 'battle'); // (the wood starts in the quiet: core/WoodMusic.js)
     this.fireAmbience = new FireAmbience(this); // the crackle of whatever is burning
     this.levelAmbience = new LevelAmbience(this); // the level's own bed: rain in the wood, cave air in the mine
+    if (this.session.net && this.session.alone) this.goAlone(); // (the partner left while the level loaded, or before this restart)
   }
 
   // Sparta kick landing: shockwave ring, dust off the floor, heavy shake.
@@ -1922,7 +1929,7 @@ export class ArenaScene extends Phaser.Scene {
     // (strips: wears another's; a boss's own set (`look`) once it's painted, else his kind's)
     const sheets = this.registry.get('enemySprites');
     // (a man with a job of his own wears his own look: the convoy's Wagonmaster, stage/WoodTraps.js)
-    const own = { driver: 'wagonmaster', overseer: 'overseer', horn: 'hornblower', net: 'woodsman' }[f.role] ?? f.stats.look; // (the mine's Overseers too)
+    const own = ROLE_LOOKS[f.role] ?? f.stats.look; // (the mine's Overseers too)
     const sheet = f.team === 'enemy' && !this.dollsOnly && (sheets?.[own] ?? sheets?.[f.stats.strips ?? f.stats.id]);
     if (sheet && f.stats.art && ENEMY_ART[f.stats.art]) return new SpriteEnemyView(this, f, sheet);
     if (f.stats.art && ENEMY_ART[f.stats.art]) return new EnemyView(this, f);
@@ -1989,6 +1996,7 @@ export class ArenaScene extends Phaser.Scene {
   // ------------------------------------------------------------ main loop
 
   update(_time, delta) {
+    if (this.toLoading) return;
     this.battlefieldAudio?.update();
     this.fireAmbience?.update(delta); // (fades out while leaving)
     this.levelAmbience?.update(delta);
