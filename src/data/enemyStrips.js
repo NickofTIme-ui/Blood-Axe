@@ -494,7 +494,8 @@ export const LIFE_DRAWN = {
   butcher: ['idle', 'taunt', 'hurt', 'knock'],
   penitent: ['idle', 'taunt', 'hurt', 'knock'],
   berserker: ['idle', 'taunt', 'hurt', 'knock'],
-  ghoul: ['idle'],
+  ghoul: ['idle', 'taunt', 'hurt', 'knock'],
+  gladiator: ['idle', 'taunt', 'hurt'],
 };
 const LIFE_FRAMES = { idle: 5, taunt: 5, hurt: 4, knock: 6 };
 for (const [id, names] of Object.entries(LIFE_DRAWN)) {
