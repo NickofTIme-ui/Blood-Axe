@@ -3120,3 +3120,18 @@ Nick: "scorpion GET OVER HERE vibes", "not magic an upgraded hero weapon"; name 
 - Foes load two at a time (levelPacks.js loadOrder), each painting let go once cut. view/leanCanvases.js stops Phaser keeping a
   second copy of every canvas texture: don't use texture.getPixel / .data, read the canvas's context.
 - Decoded pictures in the rig (full detail): title 21 MB; levels 1-6: 3.4, 3.3, 2.6, 2.7, 2.9, 4.3 GB; training 1.3 GB.
+
+## Round 2: feel and looks (25 Dec 2026, cloud)
+Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
+- Feel (`src/config/moveFeel.js`, `src/entities/heroFeel.js`): a chained swing never starts before the last one's active
+  frames are done, so fast tapping lands every cut (Rurik does ~90% more damage mashing; enemy health untouched). Push-off,
+  slide and planted turn per hero; a small step onto the man in front; a heavy that doesn't kill holds the hero 6 ticks and
+  the enemy 18; attack in a roll comes out as `rollSlash`.
+- Pad and sound: `config/rumbleFeel.js`, `config/soundFeel.js`, `core/SoundPlace.js` (pan by screen place), `core/MusicFlow.js`
+  (calmer between fights, full in them, dips under executions). No licensed drum loop, so no drums layer.
+- Loading (`data/levelPacks.js`, `view/packs.js`, `scenes/LoadingScene.js`): boot loads the menus only; each level loads its own.
+  Still list new art in BootScene.queueArt; `level-packs-test` says when a level would miss a picture.
+- Hit light: `effects/ImpactLayers.js` (thin spark along the cut), `effects/Afterimages.js`, `effects/floorArt.js`.
+- Bars: `view/BossBar.js`, `FoeBar.js`, `StyleMeter.js`, `ironBars.js`, all cut from the painted hero bars.
+- Level 4's backdrop is one strip baked by `tools/bake-ascent-strip.py` from the painted scenes: change a scene, bake again.
+- Climbs: `view/ClimbRelief.js`. Paintings still wanted (the L5 gatehouse first): `docs/art-prompts-round2-levels.md`, `-fx.md`.
