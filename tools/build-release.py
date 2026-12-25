@@ -26,6 +26,8 @@ DROP = [
     'assets/sprites/strips/rurik-combo-v2/prompts.json',
     'assets/enemies/strips/_bandaged',
     'assets/env/options/ground-option4-clean.png',
+    # (the Ascent's scenes: the game loads the strip baked from them, tools/bake-ascent-strip.py)
+    *[f'assets/env/ascent/scene_{n}.png' for n in ('road', 'road_b', 'road_c', 'refuge', 'causeway', 'battery', 'camp_b', 'camp', 'pass')],
     'assets/audio/sfx/bow-shot-1.wav',   # the game plays the -audible versions
     'assets/audio/sfx/bow-shot-2.wav',
     'lib/README.txt',

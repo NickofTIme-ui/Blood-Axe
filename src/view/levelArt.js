@@ -25,6 +25,8 @@ export function preloadLevelArt(scene) {
     for (const w of A.wallMore ?? []) load(w, `${w}.png`);
     if (A.ground) load('ground', 'ground.png');
     for (const p of A.pieces ?? []) load(p, `${p}.png`);
+    // (whole pictures, nothing to cut out: loaded straight under the name they're drawn by)
+    for (const [k, file] of Object.entries(A.pictures ?? {})) scene.load.image(artKey(theme, k), `${A.dir}${file}`);
     for (const [k, p] of Object.entries(A.props ?? {})) load(`prop-${k}`, p.file);
     for (const [k, s] of Object.entries(A.strips ?? {})) load(`strip-${k}`, s.file);
     for (const k of Object.keys(A.surfaces ?? {})) load(`surf-${k}`, `surf_${k}.png`);
@@ -34,7 +36,7 @@ export function preloadLevelArt(scene) {
 }
 
 // (a missing file is expected: it simply hasn't been painted yet)
-export const isLevelArtKey = (key) => key?.startsWith('lvlsrc-') || key?.startsWith('sprsrc-');
+export const isLevelArtKey = (key) => key?.startsWith('lvlsrc-') || key?.startsWith('lvl-') || key?.startsWith('sprsrc-');
 
 // Cut out, made seamless, split: every painted piece that loaded. Returns the keys made.
 export function buildLevelArt(scene) {
@@ -79,6 +81,7 @@ export function buildLevelArt(scene) {
         T.addCanvas(tmp, L.key === 'magenta' ? keyLayer(img, 'magenta') : part(img, 0, img.width));
         if (makeSeamless(scene, tmp, artKey(theme, `tile-${k}`), 0.08)) made.push(artKey(theme, `tile-${k}`));
       }
+      for (const k of Object.keys(A.pictures ?? {})) if (T.exists(artKey(theme, k))) made.push(artKey(theme, k));
       for (const p of A.pieces ?? []) if (have(p)) add(artKey(theme, p), keyed(src(theme, p), 'magenta'));
       for (const [k, p] of Object.entries(A.props ?? {})) {
         if (!have(`prop-${k}`)) continue;
