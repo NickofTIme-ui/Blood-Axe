@@ -41,7 +41,7 @@ test('a blow taken leaves a red chunk to win back, which drains if left', () => 
   assert(Math.abs(t.p.rally - 50 * DAMAGE_FEEL.rally.share) < 0.01, `rally ${t.p.rally}`);
   t.run(DAMAGE_FEEL.rally.hold);
   const held = t.p.rally;
-  assert(Math.abs(held - 30) < 0.5, `held ${held}`);
+  assert(Math.abs(held - 50 * DAMAGE_FEEL.rally.share) < 0.5, `held ${held}`);
   t.run(120);
   assert(t.p.rally < held - 5, `drained ${t.p.rally}`);
 });

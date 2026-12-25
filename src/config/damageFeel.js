@@ -6,12 +6,17 @@
 // Times are in frames (60 a second) unless the name says ms.
 
 export const DAMAGE_FEEL = {
+  // HOW HARD (Nick, 2026-12-25: "the game needs to be more difficult, still have too much HP"):
+  // every enemy blow and arrow that lands on a hero does this much more. 1.4 = a hero lasts
+  // about 70% as long as before. (Traps keep their own share of his health.)
+  incoming: 1.4,
+
   // WIN IT BACK: part of every blow a hero takes stays on his health bar as a dark red chunk.
   // Strike back while it's there and each clean hit wins some of it back; let it sit and it
   // drains away.
   rally: {
     on: true,
-    share: 0.6,          // of the health a blow takes that can still be won back
+    share: 0.5,          // of the health a blow takes that can still be won back
     hold: 180,           // frames the chunk waits (3 s) before it starts to drain
     drainPerSec: 0.08,   // then it drains this share of max health a second
     perDamage: 0.7,      // a clean hit wins back this much per point of damage it does...
@@ -56,8 +61,8 @@ export const DAMAGE_FEEL = {
     heavyStun: 1.25,     // ...stuns him this much longer
     heavyPush: 1.4,      // ...and knocks him this much further
     stringWindow: 50,    // frames between blows that still count as one string
-    stringStep: 0.12,    // each blow in a string does this much less...
-    stringFloor: 0.6,    // ...down to this share
+    stringStep: 0.1,     // each blow in a string does this much less...
+    stringFloor: 0.7,    // ...down to this share
   },
 
   // LAST STAND: once per checkpoint, a blow that would kill a hero leaves him on 1 health,
@@ -77,6 +82,30 @@ export const DAMAGE_FEEL = {
     bigHitFlash: 0.12,   // a blow taking this share of max health or more flashes the edges
   },
 
+  // HURT IN THE LEVEL: under this share a hero looks hurt where he stands (no blood on him):
+  // he breathes hard, hunches, winces now and then, and drops of blood fall at his feet. The
+  // world drains of colour and goes muffled as he nears death.
+  hurt: {
+    below: 0.4,
+    breath: 0.022,       // how much his chest heaves (share of his height) at the very bottom
+    hunchDeg: 3,         // how far he leans over
+    winceMs: [3200, 1600], // gap between winces at the threshold and at 1 health
+    dripBelow: 0.3,      // drops of blood fall below this share...
+    dripMs: 700,         // ...one every this often
+    drainBelow: 0.3,     // colour drains below this share...
+    drain: 0.55,         // ...to this much less colour at 1 health
+    muffleBelow: 0.2,    // sound goes muffled below this share
+    muffleHz: 900,       // how muffled at 1 health (Hz of the low-pass)
+  },
+
+  // THE HURT PORTRAIT by the bars: five faces, fresh to near death. A face for health above
+  // each share (the last face below them all). A blow shows the next face for flinchMs.
+  portrait: {
+    size: 58,
+    stages: [0.8, 0.6, 0.4, 0.2],
+    flinchMs: 380,
+  },
+
   // THE BARS: a shake and a white flash when a hero is hit; notches on the magic bar at what
   // his spell and break free cost; the bar glows once he can afford his spell.
   bars: {
@@ -84,6 +113,11 @@ export const DAMAGE_FEEL = {
     shakeMs: 220,
     flashMs: 140,
     rallyColor: 0x7a0f12,
+    // the health fill turns from green to gold under warnBelow, and to blood red under dangerBelow
+    warnBelow: 0.5,
+    dangerBelow: 0.25,
+    dangerColor: 0xff2a18,
+    quarterMarks: true,  // thin dark marks at each quarter of the health bar
     notchColor: 0xfff1c0,
   },
 };

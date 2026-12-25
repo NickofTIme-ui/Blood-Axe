@@ -15,6 +15,8 @@ import { playSfx, DK, REC } from '../core/Sfx.js';
 import { SETTINGS } from '../config/settings.js';
 
 const L = DAMAGE_FEEL.low;
+const HU = DAMAGE_FEEL.hurt;
+const HURT_STATES = new Set(['idle', 'walk']);
 
 export class VitalityFX {
   constructor(scene, guardFX) {
@@ -24,6 +26,8 @@ export class VitalityFX {
     this.nextBeat = 0;    // ms of the next heartbeat
     // (the guard's own red vignette texture: view/GuardFX.js makes it)
     this.vignette = scene.add.image(0, 0, 'gfx-vignette').setScrollFactor(0).setOrigin(0).setDepth(DEPTH.popups + 3).setAlpha(0);
+    this.hurtT = new Map(); // hero id -> { nextWince, winceAt, nextDrip }
+    this.muffle = this.makeMuffle();
     const ev = scene.world.events;
     this.offs = [
       ev.on('heroHurt', (e) => this.hurt(e)),
@@ -35,6 +39,51 @@ export class VitalityFX {
   destroy() {
     for (const off of this.offs) off?.();
     this.vignette.destroy();
+    const m = this.muffle;
+    if (m) { try { m.master.disconnect(m.filter); m.filter.disconnect(); m.master.connect(m.ctx.destination); } catch (e) { /* (already torn down) */ } }
+  }
+
+  // A low-pass between the game's sound and the speakers: wide open, until a hero nears death.
+  makeMuffle() {
+    const snd = this.scene.sound, ctx = snd?.context, master = snd?.masterVolumeNode;
+    if (!ctx?.createBiquadFilter || !master) return null;
+    try {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass'; filter.frequency.value = 22000; filter.Q.value = 0.7;
+      master.disconnect();
+      master.connect(filter).connect(ctx.destination);
+      return { ctx, master, filter, hz: 22000 };
+    } catch (e) { return null; }
+  }
+
+  // HURT IN THE LEVEL (after the views have drawn him this frame): a hero low on health
+  // breathes hard, hunches and winces where he stands, and blood drops fall at his feet.
+  afterViews(views, paused) {
+    const now = this.scene.time.now;
+    for (const f of this.heroes()) {
+      const v = views.get(f.id), s = v?.sprite;
+      if (!s || !f.alive) continue;
+      const r = f.health / f.stats.maxHealth;
+      if (r >= HU.below) continue;
+      const k = 1 - r / HU.below; // 0 at the threshold, 1 at death's door
+      let t = this.hurtT.get(f.id);
+      if (!t) { t = { nextWince: now + 800, winceAt: -1e9, nextDrip: now }; this.hurtT.set(f.id, t); }
+      if (HURT_STATES.has(f.state) && f.grounded) {
+        const rate = 520 - 220 * k; // (quicker breaths the closer he is)
+        const breath = Math.sin(now / rate * Math.PI);
+        s.scaleY *= 1 - HU.breath * k * (0.5 + 0.5 * breath);
+        const wince = Math.max(0, 1 - (now - t.winceAt) / 260);
+        s.setAngle(s.angle + f.facing * (HU.hunchDeg * k + 4 * wince * Math.sin((now - t.winceAt) / 30)));
+        if (!paused && now >= t.nextWince) {
+          t.winceAt = now;
+          t.nextWince = now + HU.winceMs[0] + (HU.winceMs[1] - HU.winceMs[0]) * k + Math.random() * 600;
+        }
+      }
+      if (!paused && r < HU.dripBelow && now >= t.nextDrip && f.grounded) {
+        t.nextDrip = now + HU.dripMs * (0.7 + Math.random() * 0.6);
+        this.scene.gore?.splat?.(f.x + (Math.random() - 0.5) * 22, f.z + Math.random() * 4, 0.35 + Math.random() * 0.25, 0.75);
+      }
+    }
   }
 
   heroes() { return this.scene.world.fighters.filter((f) => f.team === 'player' && !f.dummy); }
@@ -85,6 +134,20 @@ export class VitalityFX {
       if (r < L.below) low = Math.max(low, 1 - r / L.below);
     }
     this.flash = Math.max(0, this.flash - delta / 380);
+    // the world drains of colour and the sound closes in as he nears death
+    let worst = 1;
+    for (const f of this.heroes()) if (f.alive) worst = Math.min(worst, f.health / f.stats.maxHealth);
+    const grade = this.scene.gradePass;
+    if (grade) {
+      const want = worst < HU.drainBelow ? HU.drain * (1 - worst / HU.drainBelow) : 0;
+      grade.drain = (grade.drain ?? 0) + (want - (grade.drain ?? 0)) * 0.08;
+    }
+    const m = this.muffle;
+    if (m) {
+      const want = worst < HU.muffleBelow ? HU.muffleHz + (6000 - HU.muffleHz) * (worst / HU.muffleBelow) : 22000;
+      m.hz += (want - m.hz) * 0.08;
+      if (Math.abs(m.filter.frequency.value - m.hz) > 20) m.filter.frequency.setTargetAtTime(m.hz, m.ctx.currentTime, 0.05);
+    }
     const pulse = 0.6 + 0.4 * Math.sin(now / (low > 0 ? this.beatGap(low) : 800) * Math.PI * 2);
     const target = Math.max(low > 0 ? L.vignette * (0.45 + 0.55 * low) * pulse : 0, this.flash * 0.8);
     const a = this.vignette.alpha;
