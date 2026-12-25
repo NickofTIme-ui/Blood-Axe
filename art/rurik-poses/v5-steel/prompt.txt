@@ -1,0 +1,12 @@
+HOW TO MAKE THE PICTURE: call the image tool in EDIT mode with BOTH attached pictures passed in as input images. Do NOT generate from a text description only. Compare the result with image 1 before answering; if the man, his armor, his pose or his size differ, edit again.
+
+IMAGE 1 is a rough cut-and-paste of one frame of a hand-painted 2D game animation: an armored hero making a big, heavy two-handed practice stroke with a longsword. No opponent, no injury, just the hero alone on white. A bigger, fancier sword was rubbed out of it and a plain steel longsword was pasted in, which left white gaps in him, leftover scraps of the old curved guard, and a hard pasted-on look. IMAGE 2 is that plain steel longsword on its own.
+FIRST look on the internet at photos and videos of how a person holds and swings a two-handed longsword (sword-class footage, fencing manuals), so the grip looks real. Then use image generation directly, ONE pass, ONE finished square image.
+Finish image 1 so it looks painted in one go:
+- Keep the man EXACTLY as he is: same face, hair, armor, cape, tabard, boots, pose, hands, size, position in the picture, colors, painting style, sharpness and fine detail. Do not move him, do not zoom.
+- Fill every white gap the old sword left in him: paint the missing hair, armor, cape or leg that belongs there.
+- Remove every scrap of the old sword: curved pointed guard, dark knotwork, diamond pommel, bronze rings.
+- The sword is the one in image 2: plain polished steel blade with a dark fuller, one straight gold crossguard with small rounded ends, black leather grip, round gold pommel. Same place, same angle, same length as in image 1. Pommel, grip, crossguard and blade are ONE perfectly straight line; the sword is never bent and never doubled.
+- HANDS: two separate, clearly drawn armored fists on the black grip exactly where they are now, one directly behind the crossguard, the other nearer the pommel. The crossguard sits in front of the first fist.
+Plain pure white background, no ground line, no shadow, no motion trail, no text, no border.
+THIS POSE: 
