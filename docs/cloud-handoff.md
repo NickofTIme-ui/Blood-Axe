@@ -1677,7 +1677,7 @@ Nick: "could his chain be completely physics based and not static art?" and "mak
 - Chain links drawn by `chainDraw.drawChain`, which now takes `dark/iron/light` colours (rusty for him).
 - Every pose with a painted flail now uses the real one (guard and the front walk by hand in `fix`). Strips with no flail painted (one-armed flee/cower, throat grab, impaled) are listed in `none`: there the ball drops from his hand, as it does when he dies whole (the doll) or is cut apart.
 
-## Rurik's walk, new upper body (25 Dec 2026, NOT ON MAIN YET, waiting for Nick's OK, branch claude/project-thread-6y56ue)
+## Rurik's walk, new upper body (25 Dec 2026, ON MAIN, Nick "push all", not on itch)
 Nick: the legs are "the best ive seen from the footwork", but "the left arm has a really bad frame and the overall body language is not what im looking for".
 - Sheet `walkV5` (12 poses, both swords, in data/rurikCombo.js) replaces walk12. Same legs, boots within 2 px, same stride. The upper body is the broad one from the V5 swings, chest up; the free arm always swings in front of him (it used to come out of his back over the cape).
 - Art, guides, prompts: art/rurik-poses/v5-walk/ and v5-walk-steel/. Rebuild: `python3 tools/rurik-poses/walk-guides.py steel` (lays the one starter-sword painting into all 12), then `bash tools/rurik-poses/bake-walk.sh`.
