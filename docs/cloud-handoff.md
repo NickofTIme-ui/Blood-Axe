@@ -1656,11 +1656,12 @@ copy them into a cloud clone's `.git/objects`, then cherry-pick the commits list
 The local machine only collects art now (ChatGPT can't be reached from the cloud).
 Everything below is code work for the cloud session.
 
-## Rurik's Y smash and jump attack (25 Dec 2026, IN PROGRESS, branch claude/project-thread-6y56ue, not on main)
+## Rurik's Y smash and jump attack (25 Dec 2026, NOT ON MAIN YET, waiting for Nick's OK, branch claude/project-thread-6y56ue)
 Nick: Y "a big overhead downstroke and a boom on impact"; jump "a little knee bend and an over-the-top sword motion".
-- Done: Y plays the swingV5 poses for both swords (data/rurikCombo.js `heavy`), with a thud, dust and broken floor under the blade (effects/QuakeFX.js `smash`). Move numbers in characters.js untouched.
-- Waiting on ChatGPT: 9 new poses per sword (sheet airV5: crouch rise peak fall top over low wind smash). Guides and prompt: art/rurik-poses/v5-air/, made by tools/rurik-poses/air-guides.py; cut with bake-poses.py v5-air.
-- Then: jump uses rise / fall plus `land: crouch` (SpriteFighterView already plays it), airAttack startup peak, top; active over, low; Y starts on wind and ends on smash.
+- 9 new ChatGPT poses per sword, sheet `airV5`: crouch rise peak fall top over low smash wind. Paintings, guides, prompts: art/rurik-poses/v5-air/ and v5-air-steel/. Rebuild: `bash tools/rurik-poses/bake-air.sh` (cuts both sheets, writes data/rurikCombo.js, bakes the fire).
+- Y (`heavy`): wind-up, overhead, down, floor. Startup 22 -> 20, active 4 -> 6, recovery 28 unchanged. Boom (thud, rocks, dust, cracks) is effects/QuakeFX.js `smash`, 70 ms after the swing starts so it lands with the blade. The generic white quake sparks are skipped for Rurik.
+- Jump: `JUMP` in data/rurikCombo.js (knee bend on take-off and landing); `airAttack` goes overhead and over the top.
+- ChatGPT finds uploads by file name in its library: give every guide a unique name or it edits a picture from another chat.
 
 ## What changed locally since `bcbf732`
 

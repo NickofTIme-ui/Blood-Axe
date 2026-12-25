@@ -134,8 +134,8 @@ function pipelineClass() {
       const G = this.grade; const rs = SETTINGS.renderScale ?? 2;
       this.set2f('uPx', rs / 2 / this.renderer.width, rs / 2 / this.renderer.height);
       this.set1f('uBloom', G.bloom); this.set1f('uThresh', G.thresh);
-      this.set1f('uSat', G.sat * (1 - this.drain)); // (drain: colour leaving the world as a hero nears death, view/VitalityFX.js)
-      this.set1f('uContrast', G.contrast);
+      // (drain: colour leaving the world as a hero nears death, view/VitalityFX.js)
+      this.set1f('uSat', G.sat * (1 - this.drain)); this.set1f('uContrast', G.contrast);
       this.set3f('uGain', ...G.gain); this.set3f('uLift', ...G.lift); this.set1f('uVig', G.vig); this.set1f('uSharp', this.sharp);
       const k = [0, 0, 0, 0]; const at = this.heatAt.fill(0);
       this.heat.forEach((h, i) => { if (i < 4) { at.set(h.slice(0, 4), i * 4); k[i] = h[4]; } });

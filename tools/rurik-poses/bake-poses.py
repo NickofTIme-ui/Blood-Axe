@@ -11,24 +11,34 @@ from PIL import Image, ImageFilter
 from scipy import ndimage as nd
 A5, REF = f'art/rurik-poses/{sys.argv[1]}/', 'assets/sprites/heroes-hd/rurik-ulricOath-idleHD.png'
 # poses whose blade has hair or cape right behind it: no straight edge to follow there
-BEHIND = ('1', '9', '10') if sys.argv[1] == 'v5-steel' else ('9', '10')
+BEHIND = {'v5-steel': ('1', '9', '10'), 'v5-air-steel': ('crouch', 'rise', 'fall')}.get(sys.argv[1], ('9', '10'))
 FW, FH, GROUND, OX, OY = 760, 640, 502, 32, 40
 
-def blade_edges(d, guard, tip):
+def blade_edges(d, guard, tip, point=False):
     # the painted steel edge can be as pale as the paper: follow the blade's two outer edges along
     # its line and hold them where most of the blade says they are, so no bite is taken out
     g, t = np.array(guard, float), np.array(tip, float); L = np.hypot(*(t - g)); v = (t - g) / L
     yy, xx = np.mgrid[:d.shape[0], :d.shape[1]]; a = (xx - g[0]) * v[0] + (yy - g[1]) * v[1]; n = -(xx - g[0]) * v[1] + (yy - g[1]) * v[0]
     keep = np.zeros(d.shape, bool); T = np.arange(int(.22 * L), int(.79 * L)); band = (a > T[0]) & (a < T[-1]) & (np.abs(n) < 48)
     ai = np.round(a).astype(int); ink = band & (d > 16)
+    fits = {}
     for side in (1, -1):
         e = np.zeros(int(L) + 2); np.maximum.at(e, ai[ink & (n * side > 0)], (n * side)[ink & (n * side > 0)])
         fit = np.median(e[T]); ok = np.abs(e[T] - fit) < 8
         k = np.polyfit(T[ok], e[T][ok], 1) if ok.sum() > 40 else (0, fit)
-        edge = np.polyval(k, a); keep |= band & (n * side > edge * .5) & (n * side <= edge)
+        fits[side] = k; edge = np.polyval(k, a); keep |= band & (n * side > edge * .5) & (n * side <= edge)
+    if point:   # the tapering point: its two sides mirror each other about the blade's own middle line,
+        # so a pale side follows the darker one, and it never stands out past the straight part's edge
+        up, dn = np.polyval(fits[1], a), np.polyval(fits[-1], a); off = np.abs(n - (up - dn) / 2); half = (up + dn) / 2
+        P = np.arange(int(.77 * L), int(L)); tail = (a > P[0]) & (a < P[-1]); on = tail & (off <= half + 1) & (d > 16); w = np.zeros(int(L) + 2)
+        np.maximum.at(w, ai[on], off[on]); fit = nd.median_filter(w[P], 9)
+        keep |= tail & (off <= np.minimum(half, fit[np.clip(ai - P[0], 0, len(P) - 1)] - .5))
+    else:   # the smash's point is buried: the floor cuts the blade off level, so nothing pale is held below that
+        sunk = (a > .8 * L) & (a < L * 1.05) & (np.abs(n) < 48) & (d > 150)
+        if sunk.any() and v[1] > 0: keep &= yy <= yy[sunk].max() + 1
     return keep
 
-def key(rgb, line=None):
+def key(rgb, line=None, point=False):
     a = rgb.astype(np.float32); d = 255 - a.min(2); sat = (a.max(2) - a.min(2)) / (a.max(2) + 1)
     white = d < 14
     lab, n = nd.label(white); size = np.bincount(lab.ravel())
@@ -38,7 +48,7 @@ def key(rgb, line=None):
         if keep[i] or size[i] < 4: continue
         big = tuple(slice(max(0, b.start - 5), b.stop + 5) for b in box); blob = lab[big] == i
         ring = nd.binary_dilation(blob, iterations=5) & ~nd.binary_dilation(blob, iterations=2)
-        keep[i] = size[i] > 400 or np.median(sat[big][ring]) > .5
+        keep[i] = size[i] > 150 or np.median(sat[big][ring]) > .5
     keep[0] = False; out = keep[lab]
     # the off-white dregs between strands of hair and the cape's tatters, touching or shut in by colour
     lab, n = nd.label((d < 70) & (sat < .14) & ~out); hair = nd.uniform_filter(np.where(sat > .55, 1., 0.), 25) > .3
@@ -46,7 +56,7 @@ def key(rgb, line=None):
         big = tuple(slice(max(0, b.start - 4), b.stop + 4) for b in box); blob = lab[big] == i
         ring = nd.binary_dilation(blob, iterations=3) & ~blob & ~out[big]
         if 2 < blob.sum() < 120 and hair[big][blob].mean() > .5 and ring.any() and np.median(sat[big][ring]) > .5 and a.min(2)[big][blob].max() > 225: out[big] |= blob
-    if line: blade = blade_edges(d, *line); out &= ~blade
+    if line: blade = blade_edges(d, *line, point); out &= ~blade
     near = nd.binary_dilation(out, iterations=2)
     al = np.where(out, 0, np.where(near, np.clip((d - 6) / 70, 0, 1), 1))
     # a pale steel edge is solid metal, not haze: only its outermost pixel may be soft
@@ -84,7 +94,7 @@ def main():
     rb = rA[armour(rA)][:, :3].astype(np.float32); frames = []
     for arg in sys.argv[4:]:
         k, _, c = arg.partition('@'); X, Y, S = map(int, c.split(','))
-        im = shrink(Image.fromarray(key(np.asarray(Image.open(f'{A5}pose{k}.png').convert('RGB')), lines.get(k) if k not in BEHIND else None), 'RGBA'), S)
+        im = shrink(Image.fromarray(key(np.asarray(Image.open(f'{A5}pose{k}.png').convert('RGB')), lines.get(k) if k not in BEHIND else None, sys.argv[1] == 'v5-air' and k != 'smash'), 'RGBA'), S)
         b = armour(np.asarray(im)); b[:, int(465 - X) if X < 465 else S:] = False  # his boots, not the sword's tip
         low = np.nonzero(b.sum(1) > 6)[0].max() + 1
         if k in AIR: low = GROUND - Y - OY

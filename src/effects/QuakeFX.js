@@ -50,7 +50,7 @@ export class QuakeFX {
     // RURIK'S Y: the greatsword comes all the way down into the floor
     ev.on('swing', ({ fighter, move }) => {
       if (move !== fighter.stats.moves?.heavy || !String(fighter.stats.sprite).startsWith('ulric')) return;
-      scene.time.delayedCall(45, () => this.smash(fighter)); // (the blade reaches the floor 3 frames in)
+      scene.time.delayedCall(70, () => this.smash(fighter)); // (the blade reaches the floor on the 5th frame of the way down)
     });
 
     ev.on('quakeHit', ({ fighter }) => {
@@ -66,7 +66,7 @@ export class QuakeFX {
     playSfx(this.scene, 'kick', { volume: 0.95, pitch: -1800, spread: 40, minGapMs: 0 });
     this.scene.rumble?.(0.9, 0.6, 220);
     for (let i = 0; i < 10; i++) this.rock(x + rand(-18, 18), f.z + rand(-6, 6), f.facing * rand(-90, 220), rand(160, 400), 0.8);
-    this.dust(x, f.z, 13, 1.3);
+    for (const d of [-48, -22, 4, 28, 50]) this.dust(x + d, f.z, 2, 0.95); // (rolls out both ways along the floor)
     this.crack(x, f.z);
   }
 

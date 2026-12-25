@@ -133,7 +133,7 @@ export const CHARACTERS = {
       },
       heavy: { // brutal downward cleave
         cut: 'chop', overhead: true,
-        startup: 22, active: 4, recovery: 28,
+        startup: 20, active: 6, recovery: 28, // (six frames: each pose of the way down shows)
         damage: 34, hitstun: 30, hitstop: 18, shake: 12,
         knockback: { x: 360, y: 380 }, knockdown: true, breaksGuard: true,
         guardDamage: 40, staminaCost: 12, lunge: 130,
