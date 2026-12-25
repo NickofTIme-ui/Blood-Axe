@@ -354,6 +354,15 @@ ENEMY_ANIMS.bowman = {
   // the high shot: 0 reaching to the quiver, 1 nocking, 2 drawing up at the sky, 3 full draw up (held), 4 loose, 5 lowering
   heavy: { needs: ['heavy'], phases: { startup: seq('heavy', [0, 1, 2, 3, 3, 3]), active: seq('heavy', [4]), recovery: seq('heavy', [4, 5]) } },
 };
+// BOTH ARCHERS REPAINTED (Nick, 25 December 2026: "both archers need an upgrade to their art,
+// and outlines"): the Bowman's and the Arbalester's fighting strips painted again by ChatGPT
+// (chats "Repaint Bowman Walk Cycle" / the Arbalester's), sharper, lit, with a solid dark
+// outline, on magenta. On black their dark leather and iron ran into the background and the
+// old "black pockets" cut-out punched holes through their arms and chests. Refs:
+// art/archers/refs/. The fear/fly/finisher sets are still the old drawings.
+for (const [id, names] of [['bowman', ['walk', 'react', 'atk1', 'atk2', 'heavy']], ['arbalest', ['walk', 'react', 'atk1', 'atk2', 'heavy', 'special']]]) {
+  for (const n of names) ENEMY_STRIPS[id][n] = { ...ENEMY_STRIPS[id][n], bg: 'magenta' };
+}
 // King Vaurath, the Ashen Crown (the Black Keep's last boss): his own painted body at last,
 // on magenta (black and ember armour). ChatGPT, 27 November 2026; prompts
 // docs/keep-king-strip-prompts.md. Over the standard set: chop (the held-back third cut, also

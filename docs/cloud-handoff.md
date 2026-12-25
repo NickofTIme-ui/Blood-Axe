@@ -20,6 +20,14 @@ branch, or ChatGPT's work gets lost.
   core/InputManager.js: a pad button already held when an InputManager is made is not a press until let go (padPrev is
   seeded from padState()). Also PauseMenu.show() clears `leaving` (the menu is built once and kept, so the last run's
   Character Select / Quit stayed set). Test: tests/held-button-test.js.
+- 25 December 2026 (cloud, thread "Upgrade both archers' art and outlines"). Nick: "both archers need an upgrade to
+  their art, and outlines". The Ashen Bowman's 5 fighting strips (walk, react, atk1 kick, atk2 flat shot, heavy sky shot)
+  and the Arbalester's 6 (walk, react, atk1 bash, atk2 shot, heavy windlass, special kneeling shot) repainted by ChatGPT
+  from the old strips (EDIT mode, same poses), sharper, lit, solid dark outline, on magenta. Raws art/archers/raw/, refs
+  art/archers/refs/; cut with tools/archers/key-magenta.py RAW OUT [TONE] (keys magenta, un-blends the pink rim, TONE
+  scales colours to the walk so one strip doesn't come back lighter). Strips flagged bg 'magenta' in data/enemyStrips.js;
+  both cut at ENEMY_HD 1.25 (BootScene). Fixed on the way: the old "black pockets" pass had punched holes through their
+  arms/chests and left a solid black fill inside the bow on the flat shot. Their fear/fly/finisher sets are still the old art.
 - 24 December 2026 (cloud, thread "Fix Rurik's swings and walk"). On main (Nick "push"), not on itch. Nick: "take
   over chat gpt codex its on to something with ruriks swing but its messing up the art". Codex's eight-frame greatsword
   motion (art/rurik-poses/v5/codex-swing-*.png) repainted by ChatGPT as Rurik himself with the Graveoath, one picture per

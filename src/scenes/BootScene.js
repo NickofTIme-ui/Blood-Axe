@@ -45,6 +45,7 @@ const ENEMY_HD = {
   gladiator: 1.5, butcher: 1.25, wagonmaster: 1.25, overseer: 1.25, headsman: 1.5,
   berserker: 1.25, orsk: 1.5, forgemaster: 1.5, warden: 1.25, houndmaster: 1.25,
   stalker: 1.25, woodsman: 1.25, king: 1.25,
+  bowman: 1.25, arbalest: 1.25, // (both archers repainted 25 Dec: their new detail kept)
 };
 
 // Textures read only by Boot itself, to cut the game's sheets from (released once it has).
