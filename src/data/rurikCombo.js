@@ -14,20 +14,30 @@ export const RURIK_COMBO_SHEETS=[{"id":"rurik-ulricOath-swingV5","hero":"rurik",
 //   X X X  lifted, held a beat at the top, then straight down into the floor
 // 0 on the shoulder, 1 wound back level, 2 lifted, 3 the top, 4 coming down, 5 level ahead,
 // 6 in the floor, 7 recovery, 8 mid-sweep in front of him, 9 round on the far side.
-const V5=l=>l.map(i=>`swingV5:${i}`);
+const V5=l=>l.map(i=>`swingV5:${i}`),A5=l=>l.map(i=>`airV5:${i}`);
 // Hits 2 and 3 only come out of the hit before, so each starts on the pose that one ended on
 // (SpriteFighterView skips that first pose when the chain has already shown it).
 const SWING={sheet:'swingV5',
   light1:{startup:V5([0,1]),active:V5([8,5,9]),recovery:V5([9])},
   light2:{startup:V5([9]),active:V5([5,8,1]),recovery:V5([1])},
   light3:{startup:V5([1,2,3,3]),active:V5([4,5,6]),recovery:V5([6,6,7])},
-  // Y, the overhead smash: straight up from the first frame, held at the top, all the way down,
-  // and the blade left in the floor for a long beat (the boom: effects/QuakeFX.js smash)
-  heavy:{startup:V5([2,2,3,3,3]),active:V5([4,5,6]),recovery:V5([6,6,6,7])}};
+  // Y, the overhead smash: rocked back from the first frame, held at the top, all the way down, and
+  // the blade left in the floor for a long beat (the boom: effects/QuakeFX.js smash)
+  heavy:{startup:['airV5:8','airV5:8',...V5([3,3])],active:[...V5([4,5]),'airV5:7'],recovery:['airV5:7','airV5:7',...V5([6,7])]},
+  // jump + attack: over the top, both hands (airV5: 2 sword back overhead, 4 straight up, 5 coming
+  // over, 6 low in front)
+  airAttack:{startup:A5([2,4]),active:A5([5,6,6,6,6]),recovery:A5([6])}};
+// the jump itself (0 knees bent, 1 springing, 3 legs reaching for the floor); land = the knee bend
+// as he springs and as he lands (view/SpriteFighterView.js)
+const JUMP={needs:['airV5'],rise:A5([1]),fall:A5([3]),land:A5([0])};
 const PHASES={ulricOath:SWING,ulric:SWING};
 // The side-to-side cuts: how flat their trail lies (view/PaintedSmear.js bladePath).
 export const FLAT_CUTS={ulricOath:{light1:.78,light2:.78},ulric:{light1:.78,light2:.78}};
 export function installRurikComboPoses(overrides){
   for(const[key,{sheet,...anims}]of Object.entries(PHASES))
-    for(const[anim,phases]of Object.entries(anims))overrides[key][anim]={needs:[sheet],phases};
+    {
+    for(const[anim,phases]of Object.entries(anims))
+      overrides[key][anim]={needs:[...new Set([sheet,...Object.values(phases).flat().map(p=>p.split(':')[0])])],phases};
+    overrides[key].jump=JUMP;
+  }
 }
