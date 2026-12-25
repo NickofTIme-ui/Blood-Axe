@@ -12,8 +12,9 @@ branch, or ChatGPT's work gets lost.
   flinch and lean away from an execution nearby (shaken / watchExecutions), hit lean overshoots; stalker and ghoul can be
   dyed (red-clothed kinds can't: their blood turns blue). ART: ChatGPT idle/taunt/hurt/knock-down strips listed in
   LIFE_DRAWN (data/enemyStrips.js), built by tools/build-enemy-strip.py (cell 0 = his old stance, new poses scaled to it).
-  Raws in /mnt/project-files/enemy-strategy/raw/. Left: ghoul taunt/hurt/knock, gladiator all four, gladiator + penitent
-  8-pose swings, gladiator recoil.
+  Raws in /mnt/project-files/enemy-strategy/raw/. All seven first foes done (LIFE_DRAWN); gladiator
+  recoil (RECOIL_DRAWN, centres = hip centre per cell); penitent + gladiator 8-pose swings (FULL_SWINGS; gladiator
+  atk1 needs --part 1150 1501, new poses --grow 0.8-0.9 to match). Next in the plan: phase 3 (newer foes).
 - 25 December 2026 (cloud, thread "Fix Rurik's swings and walk"). On main (Nick "push all"), not on itch. Nick: "Ruriks
   sword swing with his default starter sword is atrociously bad, the swing when he gets graveoath is better". The starter
   sword now swings the same ten poses with the same timing (sheet `rurik-ulric-swingV5`, one PHASES table for both swords
