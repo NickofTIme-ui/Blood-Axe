@@ -6,7 +6,7 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 25 December 2026 (cloud, thread "Fix Rurik's swings and walk"). NOT ON MAIN YET, waiting for Nick's OK. Nick: "Ruriks
+- 25 December 2026 (cloud, thread "Fix Rurik's swings and walk"). On main (Nick "push all"), not on itch. Nick: "Ruriks
   sword swing with his default starter sword is atrociously bad, the swing when he gets graveoath is better". The starter
   sword now swings the same ten poses with the same timing (sheet `rurik-ulric-swingV5`, one PHASES table for both swords
   in src/data/rurikCombo.js). ChatGPT painted a plain steel longsword (art/rurik-poses/v5-steel/sword.png), it was laid on
@@ -14,6 +14,12 @@ branch, or ChatGPT's work gets lost.
   (v5-steel/prompt.txt). Rebuild both sheets with tools/rurik-poses/bake-v5.sh. `rurik-ulric-swingV4` is gone.
   His ready stance with the starter sword is repainted to match (`rurik-ulric-idleHD`), so he no longer changes size,
   sword and grip when a swing starts.
+- 25 December 2026 (cloud, thread "Fix character select from in-game"). Nick: "the character select doesnt work from
+  within game". On a controller, pause > Character Select opened the select screen on the same frame as the (A) that
+  chose it, and the new screen took that held A as "pick this hero", dropping you straight back into the level. Fix in
+  core/InputManager.js: a pad button already held when an InputManager is made is not a press until let go (padPrev is
+  seeded from padState()). Also PauseMenu.show() clears `leaving` (the menu is built once and kept, so the last run's
+  Character Select / Quit stayed set). Test: tests/held-button-test.js.
 - 24 December 2026 (cloud, thread "Fix Rurik's swings and walk"). On main (Nick "push"), not on itch. Nick: "take
   over chat gpt codex its on to something with ruriks swing but its messing up the art". Codex's eight-frame greatsword
   motion (art/rurik-poses/v5/codex-swing-*.png) repainted by ChatGPT as Rurik himself with the Graveoath, one picture per
@@ -51,6 +57,14 @@ branch, or ChatGPT's work gets lost.
   penitent, arbalest, one-armed grunt and stalker back to front). The headsman's react pose 5 was a standing
   pose (he died on his feet): ChatGPT painted him a proper one (art/headsman-lying/source.png, fitted by fit.py). His
   pose 4 (knocked through the air) is still a crouch. Test: tests/lying-half-test.js.
+- 25 December 2026 (cloud, same thread, "Make damage harder and easier to read"). Nick: "more difficult, still too much
+  HP ... clear when you take damage or are low ... looks hurt like the old school doom games". config/damageFeel.js
+  `incoming` 1.4 (enemy blows/arrows on heroes, traps unchanged), rally share 0.5, string floor 0.7. HURT PORTRAIT by
+  the bars: assets/ui/hud-hurt.webp (ChatGPT chat "Create HUD Portrait Sheet", raw sheets art/hurt-portraits/, cut by
+  tools/cut-hurt-portraits.py), 5 faces per hero by health (portrait.stages), a blow shows the next face + red wash.
+  Health fill turns gold under 50%, red under 25%, quarter marks. view/VitalityFX.js afterViews: under 40% the hero
+  breathes hard, hunches, winces; under 30% blood drops at his feet (floor only, nothing on his body); colour drains
+  (postGrade `drain`) and sound goes muffled (low-pass on the master) near death.
 - 24 December 2026 (cloud, thread "Make taking damage strategic and fun"). Nick: "improve when main characters take
   hits and damage, as well as the health and magic bar ... challenging, rewarding, fun ... more strategic". New
   combat/Vitality.js, every number in config/damageFeel.js: WIN IT BACK (60% of each blow stays on the health bar as a

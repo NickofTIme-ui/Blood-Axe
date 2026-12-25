@@ -31,6 +31,9 @@ import { levelRank } from '../progression/LevelRank.js';
 import { DAMAGE_FEEL } from '../config/damageFeel.js';
 import { breakawayCost } from '../combat/Vitality.js';
 
+// each hero's row of five faces in assets/ui/hud-hurt.webp
+const HURT_ROW = { warrior: 0, rogue: 1, mage: 2 };
+
 const SERIF = FONT.ui;
 
 const MAX_ENEMY_BARS = 4;
@@ -52,7 +55,7 @@ export class HUDScene extends Phaser.Scene {
     const first = this.children.list.length;
     this.barSets = [{ p, bars: this.makePlayerBars(p, 6) }];
     const mate = this.arena.players.find((q) => q !== p);
-    if (mate) this.barSets.push({ p: mate, bars: this.makePlayerBars(mate, SETTINGS.width - (HUD_ART.width ?? 290) - 10) });
+    if (mate) this.barSets.push({ p: mate, bars: this.makePlayerBars(mate, SETTINGS.width - (HUD_ART.width ?? 290) - 10 - (this.textures.exists('hud-hurt') ? DAMAGE_FEEL.portrait.size + 8 : 0)) });
     this.bars = this.barSets[0].bars;
     // a hero hit: his bars jolt (combat/Vitality.js heroHurt)
     this.onHeroHurt = (e) => { const set = this.barSets.find((b) => b.p === e.fighter); if (set) this.barsHurt(set, e.share); };
@@ -441,6 +444,18 @@ export class HUDScene extends Phaser.Scene {
   makePlayerBars(p, x0) {
     const bars = {};
     const y0 = 20;
+    // THE HURT PORTRAIT (Nick, 2026-12-25 "like the old school doom games"): his face by the
+    // bars, more battered as his health runs down (ChatGPT, five faces a hero: hud-hurt)
+    const row = HURT_ROW[p.stats.id];
+    if (row != null && this.textures.exists('hud-hurt')) {
+      const P = DAMAGE_FEEL.portrait;
+      const cx = x0 + P.size / 2, cy = y0 + P.size / 2 - 4;
+      const back = this.add.rectangle(cx, cy, P.size + 4, P.size + 4, 0x0a0604).setStrokeStyle(2, 0x8a6a3a);
+      const img = this.add.image(cx, cy, 'hud-hurt', row * 5).setDisplaySize(P.size, P.size);
+      const wash = this.add.rectangle(cx, cy, P.size, P.size, 0xb01010, 0);
+      bars.portrait = { back, img, wash, row, stage: 0, flinchUntil: 0 };
+      x0 += P.size + 8;
+    }
     this.add.text(x0 + 30, 5, p.stats.name.toUpperCase(), {
       fontFamily: SERIF, fontSize: '14px', color: '#f0e0c0', fontStyle: 'normal',
     }).setStroke('#000000', 4);
@@ -458,10 +473,18 @@ export class HUDScene extends Phaser.Scene {
         const rally = name === 'health' ? this.add.image(x + b.fillX, y + b.fillY, b.fill).setOrigin(0).setScale(ts)
           .setTint(DAMAGE_FEEL.bars.rallyColor).setCrop(0, 0, 0, b.fillH) : null;
         const fill = this.add.image(x + b.fillX, y + b.fillY, b.fill).setOrigin(0).setScale(ts);
+        // the health turning gold, then blood red, as it runs low (the stamina bar's gold fill)
+        const sf = HUD_ART.bars.stamina;
+        const warn = name === 'health' && sf ? this.add.image(x + b.fillX, y + b.fillY, sf.fill).setOrigin(0)
+          .setDisplaySize(b.fillW * ts, b.fillH * ts).setAlpha(0) : null;
+        // thin dark marks at each quarter of the health, so how much is left reads at a glance
+        const marks = name === 'health' && DAMAGE_FEEL.bars.quarterMarks
+          ? [0.25, 0.5, 0.75].map((q) => this.add.rectangle(x + b.fillX + b.fillW * ts * q, y + b.fillY + b.fillH * ts / 2, 1.5, b.fillH * ts * 0.8, 0x140804, 0.7).setOrigin(0.5))
+          : [];
         const frame = this.add.image(x, y, b.frame).setOrigin(0).setScale(ts);
         // the magic bar's notches: what his spell and BREAK FREE cost
         const notches = name === 'magic' ? this.magicNotches(p, x + b.fillX, y + b.fillY, b.fillW * ts, b.fillH * ts) : [];
-        bars[name] = { fill, trail, rally, frame, notches, w: b.fillW, h: b.fillH, shown: 1, art: true };
+        bars[name] = { fill, trail, rally, warn, marks, frame, notches, w: b.fillW, h: b.fillH, shown: 1, art: true };
       }
     } else {
       // fallback if the artwork is missing: plain bars
@@ -491,10 +514,30 @@ export class HUDScene extends Phaser.Scene {
     });
   }
 
+  // His face: how battered by how much health is left; a blow makes him wince (one face
+  // worse, a red wash); near death the frame throbs red; dead, the last face, greyed.
+  updatePortrait(pt, q) {
+    if (!pt) return;
+    const P = DAMAGE_FEEL.portrait, now = this.time.now;
+    const r = Math.max(0, q.health / q.stats.maxHealth);
+    let st = P.stages.findIndex((t) => r > t);
+    if (st < 0) st = 4;
+    if (!q.alive) st = 4;
+    else if (now < pt.flinchUntil) st = Math.min(4, st + 1);
+    if (st !== pt.stage) { pt.stage = st; pt.img.setFrame(pt.row * 5 + st); }
+    if (!q.alive) pt.img.setTint(0x707070); else pt.img.clearTint();
+    const wince = Math.max(0, (pt.flinchUntil - now) / P.flinchMs);
+    const low = q.alive && r < DAMAGE_FEEL.low.below ? 0.5 + 0.5 * Math.sin(now / 120) : 0;
+    pt.wash.setFillStyle(0xb01010, Math.max(wince * 0.45, low * 0.18));
+    pt.back.setStrokeStyle(2, low ? Phaser.Display.Color.GetColor(200 + 55 * low, 40, 30) : 0x8a6a3a);
+  }
+
   // A hero took a blow: his bars jolt and the health flashes white.
   barsHurt(set, share) {
     const B = DAMAGE_FEEL.bars;
     const now = this.time.now;
+    const pt = set.bars.portrait;
+    if (pt) pt.flinchUntil = now + DAMAGE_FEEL.portrait.flinchMs; // (he winces: a face worse for a moment)
     set.shakeUntil = now + B.shakeMs;
     set.shakeAmp = B.shakePx * Math.min(2, 0.6 + share * 6);
     set.flashUntil = now + B.flashMs;
@@ -503,7 +546,7 @@ export class HUDScene extends Phaser.Scene {
   // the jolt and the flash, each frame
   barsJolt(set) {
     const now = this.time.now;
-    const parts = set.parts ?? (set.parts = Object.values(set.bars).flatMap((b) => [b.fill, b.trail, b.rally, b.frame, ...(b.notches ?? [])])
+    const parts = set.parts ?? (set.parts = Object.values(set.bars).flatMap((b) => [b.fill, b.trail, b.rally, b.warn, b.frame, b.back, b.img, b.wash, ...(b.marks ?? []), ...(b.notches ?? [])])
       .filter(Boolean).map((o) => ({ o, x: o.x, y: o.y })));
     const left = (set.shakeUntil ?? 0) - now;
     const amp = left > 0 ? set.shakeAmp * (left / DAMAGE_FEEL.bars.shakeMs) : 0;
@@ -624,11 +667,19 @@ export class HUDScene extends Phaser.Scene {
         // (it throbs brighter in its last second before it drains)
         rb.rally.setCrop(rb.w * r0, 0, rb.w * r1, rb.h).setAlpha(q.rallyHold > 0 && q.rallyHold < 60 ? 0.65 + 0.35 * Math.sin(this.time.now / 60) : 1);
       }
+      // the health turning gold under half, blood red under a quarter (over the green fill)
+      if (rb.warn) {
+        const B = DAMAGE_FEEL.bars, r = Math.max(0, Math.min(1, q.health / s.maxHealth));
+        const k = !q.alive ? 0 : r >= B.warnBelow ? 0 : Math.min(1, (B.warnBelow - r) / (B.warnBelow - B.dangerBelow) + 0.35);
+        rb.warn.setCrop(0, 0, rb.warn.width * r, rb.warn.height).setAlpha(k * rb.fill.alpha)
+          .setTint(r < B.dangerBelow ? B.dangerColor : 0xffffff);
+      }
       // the magic bar: notches lit once he has that much, the fill glowing once he can cast
       const mb = set.bars.magic;
       for (const n of mb.notches ?? []) n.setFillStyle(q.mana >= n.cost ? DAMAGE_FEEL.bars.notchColor : 0x404040, q.mana >= n.cost ? 0.95 : 0.6);
       const spellCost = s.spell?.cost ?? Infinity;
       if (mb.art) mb.fill.setAlpha(q.mana >= spellCost ? 0.85 + 0.15 * Math.sin(this.time.now / 160) : 1);
+      this.updatePortrait(set.bars.portrait, q);
       this.barsJolt(set);
       // low health: the health bar throbs
       const hb = set.bars.health;

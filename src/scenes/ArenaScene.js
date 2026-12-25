@@ -2081,6 +2081,7 @@ export class ArenaScene extends Phaser.Scene {
       if (gone || v.crushHid) for (const k of ['sprite', 'smear', 'ghost', 'dyeOver', 'shadow', 'hpBg', 'hpFill']) if (gone || k === 'sprite' || k === 'shadow') v[k]?.setVisible?.(!gone);
       v.crushHid = gone;
     }
+    this.vitalityFX.afterViews(this.views, this.paused); // (a hero low on health looks it: view/VitalityFX.js)
     this.fireLight?.update();
     this.liftShadows();
     this.terrainView?.update();

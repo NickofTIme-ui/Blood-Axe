@@ -16,6 +16,7 @@ import { juggles, juggleHit } from './Juggle.js';
 import { addStatic, staticOn } from './Mage.js';
 import { shieldCheck, plateCheck } from './GatesArmor.js';
 import { heroHitScale, heroHitstun, lastStand } from './Vitality.js';
+import { DAMAGE_FEEL } from '../config/damageFeel.js';
 
 // Elemental hits take priority over the physical delivery of an enchanted strike.
 export function armorDamageMultiplier(stats,move,kind){
@@ -299,7 +300,7 @@ export class CombatSystem {
     // a hero: a string of blows hurts less each time, and once per checkpoint a killing blow
     // leaves him on 1 (combat/Vitality.js; numbers: config/damageFeel.js)
     if (def.team === 'player') {
-      damage *= heroHitScale(this.world, def);
+      damage *= heroHitScale(this.world, def) * DAMAGE_FEEL.incoming;
       if (!def.immortal && !move.nonLethal) damage = lastStand(this.world, def, damage);
     }
     const healthBefore = def.health;

@@ -68,6 +68,12 @@ export class InputManager extends Controller {
     };
     kb.on('keydown', this.onKeyDown);
     scene.events.once('shutdown', () => kb.off('keydown', this.onKeyDown));
+
+    // A button already held when this screen opens is not a press here: it has to be let go
+    // and pressed again. (Character Select from the pause menu opens on the same frame as the
+    // (A) that chose it, and used to take that A as "pick this hero" at once, dropping you
+    // straight back into the level; Nick, 2026-12-25.)
+    this.padPrev = this.padState().down;
   }
 
   // The pads this manager reads. Windows often lists other devices as "gamepads" too
@@ -102,9 +108,9 @@ export class InputManager extends Controller {
     this.lastPresses.push(action);
   }
 
-  sample() {
+  // Which actions each pad holds right now (and the stick), without registering presses.
+  padState() {
     const pads = this.getPads();
-    const dz = this.bindings.stickDeadzone;
     // the stick: whichever pad's stick is pushed furthest
     let sx = 0; let sy = 0;
     for (const p of pads) {
@@ -119,13 +125,24 @@ export class InputManager extends Controller {
       stick.up ||= dp(12); stick.down ||= dp(13); stick.left ||= dp(14); stick.right ||= dp(15);
     }
 
+    const down = {};
     for (const action of Object.keys(this.keys)) {
-      const keyDown = this.keys[action].some((k) => k.isDown);
       let padDown = false;
       if (pads.length) {
         padDown = pads.some((pad) => (this.bindings.gamepad[action] ?? []).some((i) => pad.buttons[i]?.pressed || (pad.buttons[i]?.value ?? 0) > 0.5));
         if (stick[action]) padDown = true;
       }
+      down[action] = padDown;
+    }
+    return { down, sx, sy };
+  }
+
+  sample() {
+    const { down, sx, sy } = this.padState();
+    const dz = this.bindings.stickDeadzone;
+    for (const action of Object.keys(this.keys)) {
+      const keyDown = this.keys[action].some((k) => k.isDown);
+      const padDown = down[action];
       if (padDown && !this.padPrev[action]) { this.pending.add(action); noteDevice(true); }
       this.padPrev[action] = padDown;
       this.held[action] = keyDown || padDown;

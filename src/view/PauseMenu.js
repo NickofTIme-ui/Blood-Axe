@@ -13,7 +13,8 @@ const ACTIONS = [['Move','move'],['Light attack / combo','attack'],['Heavy attac
 // the objective, kills, secrets, level, gore (HUDScene.pauseInfo; Nick, 2026-10-25).
 export class PauseMenu {
   constructor(scene, arena) { this.scene=scene;this.arena=arena;this.page='main';this.index=0;this.nodes=[];this.visible=false; }
-  show(on) { this.visible=on;if(on){this.page='main';this.index=0;this.render();}else this.root?.setVisible(false); }
+  // (built once and kept from run to run: last run's Character Select / Quit can't stay set)
+  show(on) { this.visible=on;if(on){this.page='main';this.index=0;this.leaving=false;this.render();}else this.root?.setVisible(false); }
   text(x,y,value,size=18,color='#ece4d7',family=TYPE) {
     const n=this.scene.add.text(x,y,value,{fontFamily:family,fontSize:`${size}px`,color,fontStyle:family===TITLE?'600':'normal',shadow:{offsetX:0,offsetY:1,color:'#000000',blur:3,fill:true}}).setOrigin(0,.5);
     this.nodes.push(n);return n;
