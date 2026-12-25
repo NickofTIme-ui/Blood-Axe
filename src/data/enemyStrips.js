@@ -431,8 +431,9 @@ export const RECOIL_CENTERS = {
   ghoul: [0.0793, 0.2327, 0.4288, 0.5843, 0.7533, 0.9127],
   penitent: [0.089, 0.2362, 0.4105, 0.6029, 0.76, 0.9186],
   berserker: [0.081, 0.237, 0.3937, 0.5816, 0.7575, 0.9197],
+  gladiator: [0.0816, 0.2535, 0.4376, 0.5818, 0.7493, 0.9154], // (hips, 2026-12-25)
 };
-export const RECOIL_DRAWN = ['grunt', 'stalker', 'butcher', 'ghoul', 'penitent', 'berserker'];
+export const RECOIL_DRAWN = ['grunt', 'stalker', 'butcher', 'ghoul', 'penitent', 'berserker', 'gladiator'];
 for (const id of RECOIL_DRAWN) {
   if (!ENEMY_STRIPS[id]) continue;
   ENEMY_STRIPS[id].recoil = { file: `${DIR}/${id}_recoil.png`, frames: 6, ref: 0, centers: RECOIL_CENTERS[id], ground: 'drawn', optional: true, ...(ENEMY_STRIPS[id].walk?.wide ? { wide: ENEMY_STRIPS[id].walk.wide } : {}) };
@@ -453,6 +454,7 @@ export const FULL_SWINGS = {
   butcher: ['swing1', 'swing2', 'smash'],
   berserker: ['swing1', 'swing2', 'smash'],
   stalker: ['swing1', 'swing2'], // (his heavy is a leap: six poses already)
+  penitent: ['swing1', 'swing2'], // (2026-12-25, enemy plan phase 2)
 };
 const full = (s, old) => ({
   needs: [s],
