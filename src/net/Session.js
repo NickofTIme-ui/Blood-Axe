@@ -64,6 +64,8 @@ export class NetSession {
     this.desyncs = 0;
     this.onCorrect = null;    // (hostSnap, mySnapAtThatTick) => void — the arena fixes itself up
     this.onGone = null;
+    this.loads = 0;           // loading screens this machine has finished (sayLoaded)
+    this.partnerLoads = 0;    // ...and the other one
     this.extraHeld = null;    // () => held bits this machine adds to its records (TickInput 'ready')
     // the first DELAY ticks happen before anyone's input can have arrived: nothing pressed
     for (let t = 0; t < delay; t++) { this.local.set(t, EMPTY); this.remote.set(t, EMPTY); }
@@ -76,8 +78,15 @@ export class NetSession {
   receive(m) {
     if (m.k === 'i') { if ((m.g ?? 0) === this.game) this.remote.set(m.t, m.r); }
     else if (m.k === 's') { if ((m.g ?? 0) === this.game) this.pendingSnap = m; }
+    else if (m.k === 'loaded') { if ((m.g ?? 0) === this.game) this.partnerLoads++; }
     else this.onMessage?.(m);
   }
+
+  // Going into a level, each machine loads its pictures (scenes/LoadingScene.js) and says so;
+  // the fight starts on neither before both have. Counted, so a partner who is a level's
+  // loading ahead (his word came while I was still in the last one) isn't missed.
+  sayLoaded() { this.loads++; if (!this.alone) this.link.send({ k: 'loaded', g: this.game }); }
+  get bothLoaded() { return this.alone || this.partnerLoads >= this.loads; }
 
   // Once per render frame, before stepping: record my buttons for the ticks coming up
   // (stamped DELAY ahead) and send them.

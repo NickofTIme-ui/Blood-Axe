@@ -506,7 +506,7 @@ export class CutawayScene extends Phaser.Scene {
 
   // a painted enemy's frame as a figure in the hall (null: his strips aren't in)
   figure(id, strip, frame, x, y, scale = 1, flip = false) {
-    const sheet = this.registry.get('enemySprites')?.[id];
+    const sheet = this.registry.get('enemySprites')?.[id] ?? this.registry.get('castleFigures')?.[id]; // (the guard: only their standing poses may be loaded)
     const key = sheet && `${sheet.key}-${strip}`;
     if (!key || !this.textures.exists(key)) return null;
     const f = this.add.image(x, y, key, `f${frame}`).setOrigin(sheet.ax / sheet.fw, sheet.ay / sheet.fh);
