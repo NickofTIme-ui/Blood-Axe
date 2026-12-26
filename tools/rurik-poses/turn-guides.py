@@ -6,6 +6,7 @@
 import math, sys
 import numpy as np
 from PIL import Image, ImageDraw
+from scipy import ndimage as nd
 D = 'art/rurik-poses/v5-turn/'
 N, S = 1254, 475
 K = N / S
@@ -69,6 +70,41 @@ def draw(view, p, legs_only=False):
 
 if __name__ == '__main__' and sys.argv[1] == 'master':    # the one body per view that ChatGPT paints first
     for v in TURN: o = Image.new('RGB', (N, N), 'white'); m = draw(v, 1 / 12); o.paste(m, (0, 0), m); o.save(D + f'guide-{v}.png')
+
+# THE STEPS. His body, sword and cape are one painting per view (master-*.png) and stay the same in all 12
+# steps, so nothing above the belt can flicker; only the legs are painted step by step, under it.
+WAIST = (627, 740)                      # the belt buckle in the masters
+STEPS = {'D': range(6), 'U': range(6), 'DD': range(12), 'UD': range(12)}    # seen square on, the other six are these mirrored
+KEEP = {'D': [[(0, 0), (N, 0), (N, 690), (0, 690)], [(515, 690), (718, 690), (722, 880), (660, 890), (655, 905), (627, 958), (600, 905), (600, 885), (505, 885)], [(705, 640), (795, 640), (800, 850), (718, 850)]],
+        'DD': [[(0, 0), (N, 0), (N, 690), (0, 690)], [(500, 690), (720, 690), (722, 830), (690, 850), (697, 905), (680, 972), (655, 930), (640, 868), (505, 835)], [(740, 690), (900, 690), (900, 800), (740, 800)]],
+        'U': [[(0, 0), (N, 0), (N, 905), (0, 905)]], 'UD': [[(0, 0), (N, 0), (N, 905), (0, 905)]]}
+
+def white_out(im):  # the paper white around a painting (and the closed-in patches of it) made clear
+    rgb = np.asarray(im.convert('RGB').resize((N, N))); lab, n = nd.label(rgb.min(2) > 241); size = np.bincount(lab.ravel())
+    edge = np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]]); out = np.isin(lab, edge[edge > 0]) | ((lab > 0) & (size[lab] > 150))
+    return np.dstack([rgb, np.where(nd.binary_dilation(out), 0, 255).astype(np.uint8)])
+
+def cut(im, polys):
+    A = white_out(im); m = Image.new('1', (N, N))
+    for q in polys: ImageDraw.Draw(m).polygon(q, fill=1)
+    A[..., 3][~np.asarray(m)] = 0; return Image.fromarray(A)
+
+def rise(i, i0=1): return round(-4 * (math.cos(4 * math.pi * (i / 12 - .28)) - math.cos(4 * math.pi * (i0 / 12 - .28))) * K)   # px the body moves down from the master
+
+def man_legs(view, i, s=1.06):
+    n = round(N * s); o = Image.new('RGBA', (N, N)); o.paste(draw(view, i / 12, True).resize((n, n)), (round(WAIST[0] * (1 - s)), round(WAIST[1] * (1 - s)))); return o
+
+if __name__ == '__main__' and sys.argv[1] == 'legs':
+    for v in sys.argv[2:]:
+        body = cut(Image.open(D + f'master-{v}.png'), KEEP[v])
+        if v in ('D', 'DD'):     # no cape: the legs must stand clear of it
+            A = np.asarray(body).copy(); r, g, b = (A[..., c].astype(int) for c in range(3)); yy, xx = np.mgrid[:N, :N]
+            red = (r > 60) & (g < .27 * r) & (b < .36 * r); lab, n = nd.label(nd.binary_closing(red, iterations=2)); size = np.bincount(lab.ravel()); size[0] = 0
+            A[..., 3][nd.binary_dilation((size[lab] > 400) & (yy > 600) & ((xx < 505) | (xx > 700)), iterations=3)] = 0
+            if v == 'DD': A[..., 3][(yy > 640) & (xx < 480)] = 0
+            body = Image.fromarray(A)
+        for i in STEPS[v]:
+            f = Image.new('RGB', (N, N), 'white'); m = man_legs(v, i); f.paste(m, (0, 0), m); f.paste(body, (0, rise(i)), body); f.save(D + f'guide-{v}{i}.png')
 
 if __name__ == '__main__' and sys.argv[1] == 'sheet':     # a look at all of them
     o = Image.new('RGB', (12 * 300, 4 * 300), 'white')
