@@ -77,7 +77,7 @@ WAIST = (627, 740)                      # the belt buckle in the masters
 STEPS = {'D': range(6), 'U': range(6), 'DD': range(12), 'UD': range(12)}    # seen square on, the other six are these mirrored
 KEEP = {'D': [[(0, 0), (N, 0), (N, 690), (0, 690)], [(515, 690), (718, 690), (722, 880), (660, 890), (655, 905), (627, 958), (600, 905), (600, 885), (505, 885)], [(705, 640), (795, 640), (800, 850), (718, 850)]],
         'DD': [[(0, 0), (N, 0), (N, 690), (0, 690)], [(500, 690), (720, 690), (722, 830), (690, 850), (697, 905), (680, 972), (655, 930), (640, 868), (505, 835)], [(740, 690), (900, 690), (900, 800), (740, 800)]],
-        'U': [[(0, 0), (N, 0), (N, 905), (0, 905)]], 'UD': [[(0, 0), (N, 0), (N, 905), (0, 905)]]}
+        'U': [[(0, 0), (N, 0), (N, 905), (0, 905)]], 'UD': [[(0, 0), (N, 0), (N, 760), (735, 760), (725, 805), (668, 815), (668, 905), (0, 905)]]}
 
 def white_out(im):  # the paper white around a painting (and the closed-in patches of it) made clear
     rgb = np.asarray(im.convert('RGB').resize((N, N))); lab, n = nd.label(rgb.min(2) > 241); size = np.bincount(lab.ravel())
@@ -92,7 +92,7 @@ def cut(im, polys):
 def rise(i, i0=1): return round(-4 * (math.cos(4 * math.pi * (i / 12 - .28)) - math.cos(4 * math.pi * (i0 / 12 - .28))) * K)   # px the body moves down from the master
 
 def man_legs(view, i, s=1.06):
-    n = round(N * s); o = Image.new('RGBA', (N, N)); o.paste(draw(view, i / 12, True).resize((n, n)), (round(WAIST[0] * (1 - s)), round(WAIST[1] * (1 - s)))); return o
+    n = round(N * s); o = Image.new('RGBA', (N, N)); o.paste(draw(view, i / 12, True).resize((n, n)), (round(WAIST[0] * (1 - s)) - (14 if view == 'UD' else 0), round(WAIST[1] * (1 - s)))); return o
 
 if __name__ == '__main__' and sys.argv[1] == 'legs':
     for v in sys.argv[2:]:
