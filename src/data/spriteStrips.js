@@ -142,12 +142,11 @@ export const ANIM_OVERRIDES = {
     // (the strut, kept for reference: replaced by the 8-pose walk below)
     // walk: { needs: ['walk2'], frames: seq('walk2', [0, 1, 2, 3, 4, 6, 7, 8, 9, 10]), fps: 11, loop: true, march: true, stride: 120, sink: 2.2, keys: [0, 0.092, 0.189, 0.282, 0.38, 0.5, 0.561, 0.614, 0.768, 0.88] },
     // THE WALK (ChatGPT 6.3 Astra; legs 22 Dec 2026, Nick: "the best ive seen from the footwork";
-    // upper body repainted 25 Dec: the broad, chest-up Rurik of the V5 swings, the free arm always
-    // in front of him). The legs were painted over a computed gait: twelve evenly spaced poses, the
+    // upper body swayed by code 26 Dec, data/rurikIdle.js; the 25 Dec walkV5 repaint was turned down). The legs were painted over a computed gait: twelve evenly spaced poses, the
     // foot on the ground sliding back at one speed, so no keys. stride is the ground the painted
     // foot covers in a cycle at his size on screen (290 sheet px): it follows RURIK_SIZE, or his
     // feet would slide. Art and tools: art/rurik-poses/v5-walk/, tools/rurik-poses/walk-guides.py.
-    walk: { needs: ['walkV5'], frames: seq('walkV5', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]), fps: 12, loop: true, march: true, stride: WALK_STRIDE, sink: 0.8 },
+    walk: { needs: ['walk12'], frames: seq('walk12', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]), fps: 12, loop: true, march: true, stride: WALK_STRIDE, sink: 0.8 },
     walkU: { needs: ['walkU'], frames: seq('walkU', [0, 1, 2, 3, 4, 5, 6, 7]), fps: 11, loop: true, march: true },
     walkD: { needs: ['walkD'], frames: seq('walkD', [0, 1, 2, 3, 4, 5, 6, 7]), fps: 11, loop: true, march: true },
     walkUD: { needs: ['walkUD'], frames: seq('walkUD', [0, 1, 2, 3, 4, 5, 6, 7, 8]), fps: 11, loop: true, march: true },

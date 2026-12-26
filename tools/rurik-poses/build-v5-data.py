@@ -1,4 +1,4 @@
-# Writes the V5 swing sheets and the jump / jump attack / Y smash sheets (airV5) and the walk (walkV5) (with each pose's blade line) into src/data/rurikCombo.js.
+# Writes the V5 swing sheets and the jump / jump attack / Y smash sheets (airV5) (the walk is walk12 now: data/rurikIdle.js) (with each pose's blade line) into src/data/rurikCombo.js.
 # guard and tip are read off the paintings (1254 px), key order = frame order in the sheet.
 import json, re
 FW, FH, OX, OY = 760, 640, 32, 40
@@ -12,6 +12,5 @@ def sheet(d, key, name='swingV5'):
             'frames': len(X), 'fw': FW, 'fh': FH, 'cols': 5, 'originX': .5, 'originY': 500 / 640, 'swords': sw}
 f = 'src/data/rurikCombo.js'; t = open(f).read()
 m = re.search(r'export const RURIK_COMBO_SHEETS=(.*?);\n', t, re.S)
-L = [sheet('v5', 'ulricOath'), sheet('v5-steel', 'ulric'), sheet('v5-air', 'ulricOath', 'airV5'), sheet('v5-air-steel', 'ulric', 'airV5'),
-     sheet('v5-walk', 'ulricOath', 'walkV5'), sheet('v5-walk-steel', 'ulric', 'walkV5')]
+L = [sheet('v5', 'ulricOath'), sheet('v5-steel', 'ulric'), sheet('v5-air', 'ulricOath', 'airV5'), sheet('v5-air-steel', 'ulric', 'airV5'),]
 open(f, 'w').write(t[:m.start(1)] + json.dumps(L, separators=(',', ':')) + t[m.end(1):])
