@@ -6,6 +6,21 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 27 December 2026 (cloud, thread "Make the metal war machine terrifying"). Branch claude/project-thread-iagcbp, not on
+  main yet, not on itch. Nick (Ore Crusher, level 3): "the art and animation on the spinning wheels is terrible, theres old
+  effects to when it dies, it also changes size a lot ... he should have a charge attack where he builds up steam then
+  charges, and he should be able to slam his front bucket down ... The sounds are bad too". The 4 painted strips (each at
+  its own size, wheels cut out and spun as discs) are gone (assets/enemies/strips/crusher_*.png deleted). New ChatGPT
+  parts (art-incoming/crusher/*_raw.png, cut by tools/cut-crusher-parts.py into assets/enemies/crusher/: hull, wreck,
+  wheel, drum, arm) put together by view/CrusherView.js at ONE scale (K, RIG, ARM constants): wheel + spiked drum
+  really turn, a toothed ore bucket on a boom replaces the hammer. Moves (data/enemies.js crusher): light1 grind,
+  heavy BUCKET SLAM (hauled up, held shuddering, smashed down; dust, rock, shake), special1 STEAM CHARGE (72-tick build:
+  painted steam jets out of the back vents (view/SteamJet.js), wheels spin in place, then lunge 430 with the bucket
+  low). Death: ArenaScene's kill handler sends machines to view.wreck() (no blood, meat, pools or flesh kill sound): the
+  boiler bursts, bucket/drum/wheel fly off and roll, the hull drops onto its belly as the wreck painting, burns and
+  smokes ~8 s (lingerCorpse keeps it past the fighter). Sounds: tools/sfx-gen/crusher-v2.sh (Kenney CC0 pitched
+  down + noise steam), REC.crusherHit/Creak/Chug/Hiss/Charge/Raise/Slam/Grind + new crusher-wreck. Pictures load as
+  crusher-* (shared group, levelPacks SHARED).
 - 27 December 2026 (cloud, thread "Replace the ugly gray smoke blobs"). Branch claude/project-thread-9da84n, not on
   main yet, not on itch. Nick (screenshot of the Crusher Hall, level 3): "whatever this is supposed to be, not good". The
   steam vents' jet was 14 small smoke stamps stacked in a column (read as grey blobs). Now a painted, looping steam jet

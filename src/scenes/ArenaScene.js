@@ -330,6 +330,8 @@ export class ArenaScene extends Phaser.Scene {
       this.kills++;
       voiceDeath(this, e); // his last cry (core/Voices.js)
       if (e.finisher) return; // executions do their own gore (setupFinishers)
+      // a war machine has no blood in it: it is wrecked, its own way (view/CrusherView.js wreck)
+      if (e.defender.stats.machine) { this.views.get(e.defender.id)?.wreck?.(e); this.killBeat(false, e); return; }
       if (!e.move?.noBlood) playSfx(this, DK.kill, { x: e, volume: 0.55, spread: 100, minGapMs: 90 }); // the killing blow lands (Deadly Kombat)
       // killed by fire (a grate, or a fire spell that didn't blow him apart): no fountain
       // of blood — he burns (the 'burning' state, effects/Burn.js)
@@ -351,6 +353,7 @@ export class ArenaScene extends Phaser.Scene {
       this.popup(e.x, e.z - e.h - 30, e.limb === 'armF' ? 'DISARMED!' : 'ARM OFF!', '#ff3a2a');
     });
     ev.on('swing', ({ fighter, move }) => {
+      if (fighter.stats.machine) this.views.get(fighter.id)?.swing?.(move); // (the Ore Crusher's slam and charge)
       if (move.fx !== 'quake') return;
       const x = fighter.x + fighter.facing * ((move.hitbox.x + move.hitbox.w) - 20);
       this.fx.shake(move.shake ?? 5, 10);
