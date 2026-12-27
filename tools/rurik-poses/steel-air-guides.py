@@ -2,10 +2,12 @@
 # (art/rurik-poses/v5-air/) with the big sword rubbed out and the plain steel longsword laid on the
 # same line, for ChatGPT to paint over (v5-air-steel/prompt.txt). Same idea as steel-guides.py.
 # Run from the repo root.
-import json, math, os
+# steel-air-guides.py v5-walk does the same for the walk (v5-walk-steel/).
+import json, math, os, sys
 import numpy as np
 from PIL import Image
-V, S, D = 'art/rurik-poses/v5-air/', 'art/rurik-poses/v5-steel/', 'art/rurik-poses/v5-air-steel/'
+SET = sys.argv[1] if len(sys.argv) > 1 else 'v5-air'
+V, S, D = f'art/rurik-poses/{SET}/', 'art/rurik-poses/v5-steel/', f'art/rurik-poses/{SET}-steel/'
 BLADE, GX, TIP, AY, FLOOR = 330, 430, 1213, 627, 1208   # as in steel-guides.py
 os.makedirs(D, exist_ok=True)
 M = Image.open(S + 'sword.png').convert('RGB'); al = np.where(np.asarray(M).min(2) > 243, 0, 255).astype(np.uint8)
@@ -21,8 +23,8 @@ for p in json.load(open(V + 'lines.json')):
     yy, xx = np.mgrid[:1254, :1254]; a = (xx - g[0]) * v[0] + (yy - g[1]) * v[1]; n = np.abs(-(xx - g[0]) * v[1] + (yy - g[1]) * v[0])
     A[(a > 14) & (a < L + 34) & (n < 64)] = 255
     im = Image.fromarray(A); ang = math.atan2(v[1], v[0])
-    if p['key'] in ('crouch', 'rise', 'fall', 'peak', 'wind'):   # where the old pommel shows
-        lay(im, SW.crop((36, 580, 108, 674)), g - v * 200, ang, .62, .62, (36, 47))
+    if SET == 'v5-walk' or p['key'] in ('crouch', 'rise', 'fall', 'peak', 'wind'):   # where the old pommel shows
+        lay(im, SW.crop((36, 580, 108, 674)), g - v * (238 if SET == 'v5-walk' else 200), ang, .62, .62, (36, 47))
     lay(im, SW.crop((GX - 25, 440, 1254, 810)), g, ang, k, k * 1.12, (25, AY - 440))
     im.save(f"{D}guide-{p['key']}.png")
     q = dict(p); q['tip'] = [round(float(c), 1) for c in g + v * BLADE]; lines.append(q)

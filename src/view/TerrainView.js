@@ -834,7 +834,11 @@ export class TerrainView {
         x.globalCompositeOperation = blend; x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'source-over';
       };
       wash([[0, 'rgba(120,58,30,0.75)'], [0.3, 'rgba(96,40,18,0.42)'], [0.62, 'rgba(60,20,8,0)']], 'screen'); // the smoke at its far end, lit from below
-      wash([[0, 'rgba(0,0,0,0.6)'], [0.16, 'rgba(0,0,0,0)'], [0.84, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.6)']], 'source-over', true); // in the houses' shadow
+      // in the houses' shadow: deep, so the painting's own roofs and walls down the sides don't
+      // read as more roof to stand on, or as panels hanging under the boards (Nick 2026-12-27,
+      // "the falls are unclear"): a shaft down between two houses, fire at its foot
+      wash([[0, 'rgba(0,0,0,0.94)'], [0.22, 'rgba(0,0,0,0.78)'], [0.4, 'rgba(0,0,0,0.12)'], [0.6, 'rgba(0,0,0,0.12)'], [0.78, 'rgba(0,0,0,0.78)'], [1, 'rgba(0,0,0,0.94)']], 'source-over', true);
+      wash([[0, 'rgba(0,0,0,0.5)'], [0.45, 'rgba(0,0,0,0.25)'], [1, 'rgba(0,0,0,0)']], 'source-over'); // (and darker up at the lane, where you'd stand)
       // its top edge: gone in uneven steps, a column at a time
       const m = document.createElement('canvas'); m.width = c.width; m.height = c.height; const y = m.getContext('2d');
       for (let i = 0; i < c.width; i += 3) {
@@ -1602,8 +1606,11 @@ export class TerrainView {
     top.fillStyle(0xff9a50, 0.14).fillRect(x0, yTop0, w, depth);
     fade(top, x0, yTop0, w, Math.min(60, depth * 0.45), 0x000000, 0.5, 0);
     fade(top, x0, yTop1 - Math.min(40, depth * 0.45), w, Math.min(40, depth * 0.45), 0xffc890, 0, 0.3);
-    this.shadeEnds(v, x0, x1, yTop0, yTop1);
     const down = mat === 'board' ? 12 : mat === 'beam' && overPit ? 18 : Math.max(0, b.top - base) + (overPit ? 120 : 0);
+    // (a board's or a beam's ends darken only down its own thin edge: run on down to the floor
+    // they hung two dark posts under every board over the cellar, like a box cut out of the
+    // backdrop; Nick 2026-12-27, "the falls are unclear")
+    this.shadeEnds(v, x0, x1, yTop0, yTop1, mat === 'board' || (mat === 'beam' && overPit) ? down : undefined);
     const frontArt = art[1] && this.surface(v, 'front', art[1], x0, yTop1 + 1, w, down, b.z1 + 0.4, bigRoof ? 6 : 5);
     // the roof's slate edge hanging over the house front, and its two ends (painted gable
     // ends, the right one mirrored for the left): a house's roof, not a box of shingles
@@ -1679,7 +1686,9 @@ export class TerrainView {
     const sx = one ? w / (WALL[1] - WALL[0]) : sy;
     v.roofArt ??= [];
     const halves = one ? [[x0 - WALL[0] * sx, 0, W]]
-      : [[x0 - WALL[0] * sx, 0, Math.round(WALL[0] + (w / 2) / sx)], [x1 - WALL[1] * sx, Math.round(WALL[1] - (w / 2) / sx), W]];
+      // (the left half runs 2 px past the middle, under the right: cut edge to cut edge they
+      // left a thin light seam down the roof, Nick 2026-12-27)
+      : [[x0 - WALL[0] * sx, 0, Math.round(WALL[0] + (w / 2 + 2) / sx)], [x1 - WALL[1] * sx, Math.round(WALL[1] - (w / 2) / sx), W]];
     let n = 0;
     for (const [px, u0, u1] of halves) {
       for (const [top, v0, v1] of [[true, 0, SPLIT], [false, SPLIT, SPLIT + vF]]) {
@@ -1798,7 +1807,7 @@ export class TerrainView {
     }
   }
 
-  shadeEnds(v, x0, x1, yTop0, yTop1) {
+  shadeEnds(v, x0, x1, yTop0, yTop1, frontH) {
     const { top, front, b } = v;
     const zs = [b.z0 + 2, (b.z0 + b.z1) / 2, b.z1 - 2];
     const lower = (x) => zs.some((z) => this.terrain.groundAt(x, z) < b.top - 20);
@@ -1807,7 +1816,7 @@ export class TerrainView {
       if (!lower(ex - dir * 6)) continue;
       const xx = dir > 0 ? ex : ex - W; const [a0, a1] = dir > 0 ? [0.55, 0] : [0, 0.55];
       hFade(top, xx, yTop0, W, yTop1 - yTop0, 0x000000, a0, a1);
-      hFade(front, xx, yTop1 + 1, W, Math.max(0, b.top - this.supportTop(b)) + 4, 0x000000, a0, a1);
+      hFade(front, xx, yTop1 + 1, W, frontH ?? Math.max(0, b.top - this.supportTop(b)) + 4, 0x000000, a0, a1);
     }
   }
 
@@ -1835,8 +1844,16 @@ export class TerrainView {
       v.arts ??= [this.scene.add.image(0, 0, tex, 'cap').setOrigin(0.5, 0)];
       v.arts[0].setPosition(cx, yTop0 - 2).setDisplaySize(wide, capBot - yTop0 + 2).setDepth(b.z1 + 0.55).setVisible(true);
       if (capped) { v.art.setTint(0x9a8c86); v.arts[0].setTint(0x8a7e7a); } // (sooty, in the roof's shadow)
-      top.fillStyle(0x000000, 0.35).fillEllipse(cx, yTop1 + down + 2, wide + 10, 10);
-      top.setDepth(b.z0 - 0.5);
+      // its foot set into the shingles, not standing on the roof's picture with a cut edge
+      // (Nick 2026-12-27, "the chimney is floating"): the shadow it throws on the roof, over
+      // the roof's painting (it was drawn behind it, so there was none), soot streaked down
+      // the slope below it, and its last courses darkening into that shadow
+      const foot = yTop1 + down + 2; const bw = wide * 0.84;
+      top.setDepth(b.z1 + 0.45);
+      for (let i = 0; i < 4; i++) top.fillStyle(0x000000, 0.16).fillEllipse(cx + 3, foot + 1, bw + 26 - i * 7, 16 - i * 3);
+      vFade(top, cx - bw * 0.42, foot, bw * 0.84, 34, 0x0a0604, 0.42, 0);
+      front.setDepth(b.z1 + 0.57);
+      vFade(front, cx - bw / 2, foot - 16, bw, 16, 0x000000, 0, 0.6);
       return;
     }
     const depth = yTop1 - yTop0;

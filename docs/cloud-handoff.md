@@ -6,6 +6,15 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 27 December 2026 (cloud, thread "Fix the ugly level 1 rooftops"). On main (Nick "push all"),
+  not on itch. Nick: "the chimney is floating, the falls are unclear, the roofs look bad" (Burning
+  Roofs). Cause: roof_house.png is painted as a trapezoid narrowing to the ridge, so the walkable top's back corners
+  and the third chimney stood over the sky. tools/square-roof-house.py widens each row of the slope so the gable edges
+  run straight (roof_house.png rewritten in place; run it again after any re-cut with tools/cut-roof-house.py).
+  TerrainView: chimney contact shadow + soot now drawn over the roof painting (was hidden behind it), seam down the
+  split roof closed (halves overlap 2 px), gap paintings (roof_gap) darkened at the sides and top so their painted
+  roofs don't read as more roof, and boards/beams over a cellar no longer hang dark end-shade posts down to the floor
+  (shadeEnds frontH). Shots: /mnt/project-files/roofs-dec27/.
 - 25 December 2026 (cloud, thread "Clean black outline off Brother Cinder"). Branch claude/project-thread-2ev17h,
   not on main yet. Nick: "brother cinder also has lots of black around his outline". All 31 penitent strips
   (Brother Cinder is a penitent) re-keyed to RGBA by tools/rekey-dark-halo.py: ChatGPT's soft dark glow round the
@@ -1681,12 +1690,23 @@ Nick: "could his chain be completely physics based and not static art?" and "mak
 - Chain links drawn by `chainDraw.drawChain`, which now takes `dark/iron/light` colours (rusty for him).
 - Every pose with a painted flail now uses the real one (guard and the front walk by hand in `fix`). Strips with no flail painted (one-armed flee/cower, throat grab, impaled) are listed in `none`: there the ball drops from his hand, as it does when he dies whole (the doll) or is cut apart.
 
+## Rurik's walk, new upper body (25 Dec 2026, ON MAIN, Nick "push all", not on itch)
+Nick: the legs are "the best ive seen from the footwork", but "the left arm has a really bad frame and the overall body language is not what im looking for".
+- Sheet `walkV5` (12 poses, both swords, in data/rurikCombo.js) replaces walk12. Same legs, boots within 2 px, same stride. The upper body is the broad one from the V5 swings, chest up; the free arm always swings in front of him (it used to come out of his back over the cape).
+- Art, guides, prompts: art/rurik-poses/v5-walk/ and v5-walk-steel/. Rebuild: `python3 tools/rurik-poses/walk-guides.py steel` (lays the one starter-sword painting into all 12), then `bash tools/rurik-poses/bake-walk.sh`.
+
 ## Rurik's Y smash and jump attack (25 Dec 2026, ON MAIN, Nick "push all done work", not on itch)
 Nick: Y "a big overhead downstroke and a boom on impact"; jump "a little knee bend and an over-the-top sword motion".
 - 9 new ChatGPT poses per sword, sheet `airV5`: crouch rise peak fall top over low smash wind. Paintings, guides, prompts: art/rurik-poses/v5-air/ and v5-air-steel/. Rebuild: `bash tools/rurik-poses/bake-air.sh` (cuts both sheets, writes data/rurikCombo.js, bakes the fire).
 - Y (`heavy`): wind-up, overhead, down, floor. Startup 22 -> 20, active 4 -> 6, recovery 28 unchanged. Boom (thud, rocks, dust, cracks) is effects/QuakeFX.js `smash`, 70 ms after the swing starts so it lands with the blade. The generic white quake sparks are skipped for Rurik.
 - Jump: `JUMP` in data/rurikCombo.js (knee bend on take-off and landing); `airAttack` goes overhead and over the top.
 - ChatGPT finds uploads by file name in its library: give every guide a unique name or it edits a picture from another chat.
+
+## Rurik's walk, jump and swing from real references (27 Dec 2026, ON MAIN, Nick "push all", not on itch)
+- Walk: back to the Dec 22 walk12 legs, upper body swayed by code (tools/rurik-poses/walk12-sway.py: lean, dip, cape trails 2 poses, sword settles), back-swing hand palm out with thumb forward (tools/rurik-poses/walk12-hand.py). walkV5 sheets removed.
+- Jump: rise and fall legs repainted by ChatGPT from Blasphemous's jump (art/rurik-poses/jump-v6/, tools/rurik-poses/jump-v6-legs.py keeps the old art above the belt), both swords, rebuilt with bake-air.sh.
+- Swing: swingV5 poses 4, 5, 9 (1-based files) got Cloud-style deep lunges (art/rurik-poses/swing-v6/, tools/rurik-poses/swing-v6-legs.py), both swords; hands, arms and swords untouched. Rebuilt with bake-v5.sh.
+- ChatGPT uploads no longer need Nick's screen: inputs are pushed to the branch and loaded from raw.githubusercontent.com in the chatgpt.com tab.
 
 ## What changed locally since `bcbf732`
 
