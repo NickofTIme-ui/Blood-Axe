@@ -6,6 +6,13 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 27 December 2026 (cloud, thread "Bring back the split-in-half kill"). TEST BRANCH
+  claude/project-thread-sipxce, not on main, not on itch. Nick: "whatever happened to the vertical slice ... i never
+  see it". The head-to-groin kill (halfV) still fired on every overhead-chop kill (X X X third hit, heavy, air, sunder)
+  and sometimes on slashes/cleaves, but since 6 Dec Gore.chunkKill tore it into 7 chunks, so it never looked like a split.
+  Now halfV skips chunkKill (halfH and limbs still chunk) and uses the two-halves SpriteCut.split again, with a TORN line
+  (CutGeometry.tornDistance), a wider raw wound with ribs showing (bake), a gut rope off each half, extra blood mist.
+  Test: tests/vertical-guts-test.js.
 - 27 December 2026 (cloud, thread "Fix the ugly level 1 rooftops"). On main (Nick "push all"),
   not on itch. Nick: "the chimney is floating, the falls are unclear, the roofs look bad" (Burning
   Roofs). Cause: roof_house.png is painted as a trapezoid narrowing to the ridge, so the walkable top's back corners

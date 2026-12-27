@@ -21,7 +21,7 @@ import { applyBurn } from './Burn.js';
 import { measure, measureCanvas } from '../view/frameMeasure.js';
 import { stepRigid, pieceHull, boxHull } from './Physics.js';
 import { RAGDOLL_GEAR, EXECUTION_GEAR, EXECUTION_HEAD } from '../data/ragdollGear.js';
-import { cutPlane, spritePoint, cutDistance } from './CutGeometry.js';
+import { cutPlane, spritePoint, cutDistance, tornDistance } from './CutGeometry.js';
 import { FlexibleCut } from '../view/FlexibleCut.js';
 import { FleshChain } from './FleshChain.js';
 import { drawChain } from '../view/chainDraw.js';
@@ -282,8 +282,17 @@ export class SpriteCuts {
       const src = sctx.getImageData(0, 0, W, H);
       const up = sctx.createImageData(W, H);
       const lo = sctx.createImageData(W, H);
-      const FACE = 2.2;  // rows of open meat each side of the line (frame px, res 2)
-      const SOAK = 6;    // how far the blood soaks into cloth and skin past that
+      // (head to groin: a wider, torn wound with the ribs showing in it)
+      const torn = !!plane?.longitudinal;
+      const seed = Math.random() * 6.28;
+      const FACE = torn ? 3.4 : 2.2;  // rows of open meat each side of the line (frame px, res 2)
+      const SOAK = torn ? 9 : 6;      // how far the blood soaks into cloth and skin past that
+      const top = plane?.top ?? 0, span = Math.max(1, (plane?.bottom ?? H) - top);
+      const ribAt = (x, y) => { // pale bone across the cut through his chest, every few rows
+        if (!torn || plane.lying) return false;
+        const t = (y - top) / span;
+        return t > 0.24 && t < 0.46 && ((y + Math.round(seed * 3)) % 10) < 2;
+      };
       const meat = [[0x5a, 0x04, 0x0a], [0x86, 0x0e, 0x16], [0xa8, 0x1a, 0x20], [0xc4, 0x34, 0x30]];
       let x0 = W; let x1 = -1;
       for (let x = 0; x < W; x++) {
@@ -291,7 +300,7 @@ export class SpriteCuts {
         for (let y = 0; y < H; y++) {
           const o = (y * W + x) * 4;
           if (src.data[o + 3] < 40) continue;
-          const d = plane ? cutDistance(plane,x+.5,y+.5) : y + 0.5 - ly;
+          const d = plane ? (torn ? tornDistance(plane, x + .5, y + .5, seed) : cutDistance(plane,x+.5,y+.5)) : y + 0.5 - ly;
           const masked = plane?.mask ? inside(plane.mask, x + 0.5, y + 0.5) : null;
           const out = masked == null ? (d < 0 ? up : lo) : masked ? up : lo;
           // (an outlined head: the wound runs along the neck only, not out across the shoulders)
@@ -301,6 +310,8 @@ export class SpriteCuts {
             if (x < x0) x0 = x; if (x > x1) x1 = x;
             const n = Math.sin(x * 0.9 + y * 1.7) + Math.sin(x * 0.31 - y * 0.8) * 1.3 + (Math.random() - 0.5);
             [r, g, b] = a < 0.8 ? meat[Math.max(1, Math.min(3, Math.round(2 + n)))] : meat[Math.max(0, Math.min(2, Math.round(1 + n * 0.6)))];
+            if (a < 1.2 && ribAt(x, y)) [r, g, b] = [0xd8, 0xc4, 0xa6];
+            else if (torn && a < 1.1 && Math.sin(y * 0.7 + seed) > 0.6) [r, g, b] = meat[0]; // (dark hollows where it tore)
           } else if (a < SOAK) {
             const t = 1 - (a - FACE) / (SOAK - FACE); // 1 at the wound, 0 where it fades
             const s = 0.55 * t * (0.7 + 0.3 * Math.sin(x * 1.3));
@@ -310,7 +321,7 @@ export class SpriteCuts {
         }
       }
       // the spine: a pale fleck in the cut, toward his back (frames face right: back = left)
-      if (x1 > x0 && cut !== 'legs' && !plane?.lying && !plane?.mask) {
+      if (x1 > x0 && cut !== 'legs' && !plane?.lying && !plane?.mask && !torn) {
         const bx = Math.round(x0 + (x1 - x0) * 0.36);
         for (const img of [up, lo]) {
           for (let x = bx - 2; x <= bx + 2; x++) {

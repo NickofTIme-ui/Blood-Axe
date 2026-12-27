@@ -312,9 +312,12 @@ export class Gore {
     if (e.sentence && cut === 'neck' && e.body) return this.sentenceCut(view, e, type, dir);
     // SKULL CRUSHED: the head caved in where it sits, never popped off whole (Nick 2026-12-20)
     if (type === 'headPop' && this.crushKill(view, e, dir)) return true;
-    // a body cut through (waist, head to groin, the legs) comes apart in torn CHUNKS that
-    // tumble and settle, not two long clean slices (Nick 2026-12-06; SpriteCut.chunk)
-    if (['halfH', 'halfV', 'limbs'].includes(type) && this.chunkKill(type, view, e, dir)) return true;
+    // a body cut through at the waist or the legs comes apart in torn CHUNKS that tumble
+    // and settle, not two long clean slices (Nick 2026-12-06; SpriteCut.chunk). Head to
+    // groin is the exception: chunks hid it completely, and Nick wants to SEE him split in
+    // half (2026-12-27), so halfV stays two halves, parted along a torn, bony wound
+    // (SpriteCut.bake), with his insides spilling out between them.
+    if (['halfH', 'limbs'].includes(type) && this.chunkKill(type, view, e, dir)) return true;
     const { upper, lower } = cuts.split(view, cut, dir, {
       impact:Number.isFinite(e.h)?Math.max(0,Math.min(1,(e.h-f.h)/f.stats.body.h)):null,
       impactSide:Number.isFinite(e.x)?(e.x-f.x)/f.stats.body.w*(Math.sign(view.sprite.scaleX)||1):0,
@@ -338,6 +341,8 @@ export class Gore {
       D.skin=typeof skin==='number'?`#${skin.toString(16).padStart(6,'0')}`:(skin??'#b06a48');
       D.bits(f.x,belly,f.z,['organ','gut'],2,.4,0);
       D.rope({x:f.x-5,y:belly},f.z,{chunk:upper,lenU:42,dir:-face,power:.3,copies:1});
+      if(!e.attachedSplit)D.rope({x:f.x+5,y:belly+6},f.z,{chunk:lower,lenU:30,dir:face,power:.25,copies:1}); // (both sides trail him)
+      this.mist?.(f.x,f.z,mid,10);
     }
     else if (type === 'limbs') cuts.launch(upper, dir * rand(20, 70), rand(120, 180), dir * rand(1, 2.5));
     view.ragdollCut?.(type, upper, lower); // (what's left of him flops: view/Ragdoll.js)

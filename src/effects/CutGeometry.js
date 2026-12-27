@@ -11,7 +11,7 @@ export function cutPlane({ cut, bounds, ax, ay, bodyHeight, lying = false, headR
     return {cx,cy,nx:lying?lean:1,ny:lying?1:lean,
       upper:lying?{x:cx,y:(top+cy)/2}:{x:(left+cx)/2,y:cy},
       lower:lying?{x:cx,y:(bottom+cy)/2}:{x:(right+cx)/2,y:cy},
-      lying, longitudinal:true};
+      lying, longitudinal:true, top, bottom};
   }
   const band = cut === 'neck' ? [0.17, 0.19] : cut === 'legs' ? [0.70, 0.74]
     : cut === 'waistPerch' ? [0.53, 0.53] : cut === 'diagDown' || cut === 'diagUp' ? [0.43, 0.53] : [0.48, 0.59];
@@ -40,6 +40,19 @@ export function cutDistance(plane,x,y){
   const d=(x-plane.cx)*plane.nx+(y-plane.cy)*plane.ny;
   const along=(x-plane.cx)*-plane.ny+(y-plane.cy)*plane.nx;
   return d-(Math.sin(along*.43)*.7+Math.sin(along*1.17)*.35);
+}
+
+// Head to groin (a longitudinal plane): the line is TORN, not drawn with a rule (Nick
+// 2026-12-27 "sliced down the middle splitting in half brutally"): a slow wander plus
+// short ragged tears every few rows. The same function decides both halves, so they
+// still fit back together. `seed` keeps one man's tear the same across his pixels.
+export function tornDistance(plane,x,y,seed=0){
+  const d=cutDistance(plane,x,y);
+  if(!plane?.longitudinal)return d;
+  const along=(x-plane.cx)*-plane.ny+(y-plane.cy)*plane.nx;
+  const row=Math.floor(along/4);
+  const jag=Math.sin(row*12.9898+seed*78.233)*43758.5453;
+  return d-(Math.sin(along*.09+seed)*2.4+Math.sin(along*.31+seed*2.1)*1.3+(jag-Math.floor(jag)-.5)*2.6);
 }
 
 export function spritePoint(sprite, sheet, point) {
