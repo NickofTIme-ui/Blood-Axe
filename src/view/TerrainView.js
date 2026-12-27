@@ -312,6 +312,12 @@ const VIL = {
   cellarLip: 0xff6a2a, oath: 0x9ad0ff, oathEmber: 0xff8a3a, oathStone: 0x6a7078,
 };
 
+// The mine's painted portcullis across the lane (drawPortcullis): `lean` how far its back post
+// stands left of its front one, `over` how much taller than its block it's drawn (it hangs from
+// the roof), `ring` where its chain's ring sits down the picture, `raise` how much of its height
+// it's hauled up when the counterweight goes, and the mine's light on it, top to teeth
+export const PORTCULLIS = { lean: 120, over: 30, ring: 0.06, raise: 0.62, top: 0xe0c6a2, low: 0x6e5a48 };
+
 export class TerrainView {
   constructor(scene, stage) {
     this.scene = scene;
@@ -939,6 +945,9 @@ export class TerrainView {
     const yTop0 = b.z0 - b.top; const yTop1 = b.z1 - b.top;
     for (const t of Object.values(v.tiles ?? {})) t.setVisible(false); // (shown again below by whichever face is painted)
     v.gables?.forEach((g) => g.setVisible(false)); v.flank?.setVisible(false);
+    // (the mine's portcullis: hauled up into the roof when its counterweight's chain breaks,
+    // not gone in a blink: Nick 2026-12-27)
+    if (!b.solid && v.portcullis) { this.raisePortcullis(v); return; }
     if (!b.solid) {
       v.top.setVisible(false); v.front.setVisible(false); v.art?.setVisible(false); v.arts?.forEach((a) => a.setVisible(false)); v.chains?.forEach((c) => c.setVisible(false)); v.post?.setVisible(false); v.postFade?.setVisible(false); v.lip?.setVisible(false); placeRoofFire(v.fire, b.x0, 0, false); v.smoke?.setLevel(0); // (gone: broken through, or fallen)
       return;
@@ -1454,20 +1463,34 @@ export class TerrainView {
   drawPortcullis(v, x0, x1, yTop0, yTop1) {
     const { top, front, b } = v;
     const fy = b.z1; const h = b.top;
-    // (the mine's: painted, ChatGPT 2026-11-26, sheared so it runs straight back across the
-    // lane; its near post stands at x0 on the front edge, and its chain is the lift's, on up)
+    // (the mine's: painted straight on, ChatGPT 2026-12-27 (tools/mine-gate/cut-gate-art.py),
+    // sheared once across the lane like the Iron Gates' drop gate: back post up at the back
+    // edge, front post at x0 on the front edge. Lit to the mine, warm at the top, dark at the
+    // teeth; its chain runs up from the ring on its top beam. The old one was a sliver lit
+    // orange down one edge: Nick 2026-12-27, "the sizing is weird and the lighting")
     const pk = artKey('mine', 'portcullis');
     if (this.mine && this.scene.textures.exists(pk)) {
-      const s = this.scene;
-      const k = h / 663; // (the near post is 663 px of the picture)
-      v.art ??= s.add.image(0, 0, pk).setOrigin(0.077, 0.99);
-      v.art.setPosition(x0, fy).setScale(k).setDepth(b.z1 + 0.5).setVisible(true);
+      const s = this.scene; const T = s.textures;
+      const P = PORTCULLIS; const depth = b.z1 - b.z0; const H = h + P.over;
+      const key = `mine-portcullis-${b.id ?? b.tag}`;
+      if (!T.exists(key)) {
+        const src = T.get(pk).getSourceImage();
+        const c = document.createElement('canvas'); c.width = P.lean; c.height = Math.ceil(H + depth);
+        const g = c.getContext('2d');
+        g.setTransform(P.lean / src.width, depth / src.width, 0, H / src.height, 0, 0);
+        g.drawImage(src, 0, 0);
+        T.addCanvas(key, c);
+      }
+      v.portcullis = { x: x0 - P.lean, y: b.z0 - H, lean: P.lean, H, depth };
+      v.art ??= s.add.image(0, 0, key).setOrigin(0, 0);
+      v.art.setPosition(x0 - P.lean, b.z0 - H).setDepth(b.z1 + 0.5).setVisible(true).setTint(P.top, P.top, P.low, P.low);
       const ck = artKey('mine', 'lift_chain');
       if (s.textures.exists(ck)) {
         const cf = s.textures.getFrame(ck);
-        const ax = x0 + (0.541 - 0.077) * v.art.displayWidth; const ay = fy - (0.99 - 0.169) * v.art.displayHeight;
+        // the ring: the middle of the top beam, half way back across the lane
+        const ax = x0 - P.lean / 2; const ay = b.z0 - H + depth / 2 + H * P.ring;
         v.chains ??= [s.add.tileSprite(0, 0, cf.width, 10, ck).setOrigin(0.5, 1)];
-        v.chains[0].setPosition(ax, ay + 6).setSize(cf.width, 700 / 0.26).setScale(0.26).setDepth(b.z1 + 0.45).setVisible(true);
+        v.chains[0].setPosition(ax, ay).setSize(cf.width, 900 / 0.22).setScale(0.22).setDepth(b.z1 + 0.45).setVisible(true).setTint(P.top);
       }
       top.setVisible(false); front.setVisible(false);
       return;
@@ -1503,6 +1526,20 @@ export class TerrainView {
     front.fillStyle(0x8a7a5a, 0.9).fillRect((x0 + x1) / 2, fy - h - 500, 3, 500); // the chain
     top.setDepth(b.z0 - 0.5);
     front.setDepth(b.z1 + 0.5);
+  }
+
+  // The mine's portcullis going up (its block no longer solid: Stage.openWay): hauled up into
+  // the roof in two heaves, the chain with it, and left hanging there with its teeth showing.
+  raisePortcullis(v) {
+    if (v.raised) return;
+    v.raised = true;
+    const s = this.scene; const P = v.portcullis;
+    const lift = (P.H + P.depth) * PORTCULLIS.raise; // (its teeth run back up the lane: clear of the front edge too)
+    const targets = [v.art, ...(v.chains ?? [])].filter(Boolean);
+    // (one tween, two heaves: a jerk up as the weight drops, a beat, then the long haul)
+    const heave = (t) => (t < 0.28 ? 0.35 * Math.sin((t / 0.28) * Math.PI / 2) : t < 0.38 ? 0.35
+      : 0.35 + 0.65 * (1 - Math.cos(((t - 0.38) / 0.62) * Math.PI)) / 2);
+    s.tweens.add({ targets, y: `-=${lift}`, duration: 1500, ease: heave });
   }
 
   // A fall of rock choking a passage (the mine): boulders heaped to the roof; dug out
