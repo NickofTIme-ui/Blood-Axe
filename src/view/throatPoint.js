@@ -7,7 +7,7 @@
 // staggering, then on his knees) it's found in his own pose: down from the top of him a
 // share of his height, and across his neck toward the way he faces. The shares were set
 // against all seven men's poses (the hand at his throat is where the wound is).
-import { PAIR_THROAT } from '../data/throatArt.js';
+import { PAIR_THROAT, pairArtOf } from '../data/throatArt.js';
 
 const STAND = { down: 0.17, across: 0.62 };
 const KNEEL = { down: 0.30, across: 0.72 };
@@ -58,7 +58,7 @@ function world(img, x, y) {
 // { x, h } in the world (h: height above his ground line v.z), or null when it can't tell
 export function throatPoint(scene, holder, man) {
   const hv = scene.views?.get(holder.id);
-  const t = PAIR_THROAT[man.stats?.art];
+  const t = PAIR_THROAT[pairArtOf(scene, man)];
   if (hv?.pairActive && t) {
     const p = world(hv.sprite, t[0], t[1]);
     return { x: p.x, h: man.z - p.y };
