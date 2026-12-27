@@ -18,6 +18,7 @@
 //     (WRATH.swordMana).
 
 import { WRATH } from './Wrath.js';
+import { slamPower, SLAM_FEEL } from '../config/slamFeel.js';
 
 // Low on health with the Oath of Fury: he shrugs blows off.
 export function furyArmor(f) {
@@ -122,11 +123,13 @@ export function skillStates({ tryActions, stopMoving, friction, movePhase, faceI
         f.vh = 0; // (the hang: update() drives him down after K.hang frames)
         f.move = null;
         f.activeAttack = null;
+        f.plungeTop = f.h; // (the top of the leap: the drop from here sets how hard it lands)
         f.world.events.emit('plungeStart', { fighter: f });
       },
       update(f, frame) {
         const K = f.stats.kit.plunge;
         f.vx = 0; f.vz = 0;
+        if (f.h > (f.plungeTop ?? -Infinity)) f.plungeTop = f.h;
         if (f.landedAt) {
           // the blade buried in the crater, then wrenched out
           if (frame - f.landedAt === PLUNGE_LAND - 8) f.world.events.emit('plungeWrench', { fighter: f });
@@ -149,7 +152,7 @@ export function skillStates({ tryActions, stopMoving, friction, movePhase, faceI
         }
         f.landedAt = frame;
       },
-      exit(f) { f.landedAt = 0; },
+      exit(f) { f.landedAt = 0; f.plungeTop = null; },
     },
   };
 }
@@ -173,18 +176,22 @@ export function plungeReady(f) {
 // The crater: everyone within the radius on his level is hit and floored.
 function smash(f, K) {
   const w = f.world;
+  // THE DROP (config/slamFeel.js): the further he fell, the harder it lands
+  const power = slamPower((f.plungeTop ?? f.h) - f.h);
+  const radius = K.radius * (1 + (power - 1) * SLAM_FEEL.radiusGrow);
+  const big = power >= SLAM_FEEL.big;
   const move = {
-    cut: 'blunt', fx: 'quake', damage: K.damage, hitstun: 30, hitstop: 7, shake: 8,
+    cut: 'blunt', fx: 'quake', damage: K.damage * power, hitstun: 30, hitstop: big ? 10 : 7, shake: big ? 12 : 8,
     knockback: { x: 220, y: K.launch || 260 }, knockdown: true, guardDamage: 80, breaksGuard: true,
     static: K.static, // (Oryn's Meteor Drop marks them for his lightning)
   };
   for (const e of w.fighters) {
     if (e.team === f.team || !e.alive || e.invincible) continue;
     const dx = e.x - f.x;
-    if (Math.abs(dx) > K.radius || Math.abs(e.z - f.z) > K.depth || Math.abs(e.h - f.h) > 60) continue;
+    if (Math.abs(dx) > radius || Math.abs(e.z - f.z) > K.depth || Math.abs(e.h - f.h) > 60) continue;
     w.combat.resolve(f, e, move, { kind: 'magic', fromX: f.x, dir: Math.sign(dx) || f.facing, contact: { x: e.x, h: e.h + 40 } });
   }
-  w.events.emit('leapSmash', { fighter: f, x: f.x, z: f.z, h: f.h, radius: K.radius, launch: !!K.launch });
+  w.events.emit('leapSmash', { fighter: f, x: f.x, z: f.z, h: f.h, radius, launch: !!K.launch, power });
 }
 
 // The skills that answer to events. Once per world.

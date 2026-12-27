@@ -21,6 +21,15 @@ branch, or ChatGPT's work gets lost.
   (NECK_LIE 0.21 of his length, or his own LYING_NECK in data/ragdollGear.js: gladiator 0.37, helmets/hoods run long) or, skull crushed (Gore.js sets lie.crush), kept whole with the head caved in
   (LyingHalf.js crushLyingHead). No lying pose: the old limp fold is still the fallback. Shot:
   /mnt/project-files/execution-fall/before-after.jpg. Test: tests/lying-half-test.js (neck + crush cases).
+- 27 December 2026 (cloud, thread "Make the jump + Y slam hit harder"). On main (Nick "push all"), not on itch.
+  Nick: jump + Y "needs better effects art, plus higher damage and the higher you jump from the
+  higher the damage". All numbers in src/config/slamFeel.js: damage x (1 + 0.007 per px of drop past 30 px), max x3,
+  blast 25% wider at x2, BIG landing from x1.8. The drop is measured from the top of the leap to the landing, so a leap
+  off a roof or ledge counts. Covers Rurik's Leap Smash + Oryn's Meteor Drop (combat/Skills.js plunge) and Vexa's
+  Falling Viper (combat/Rogue.js dive). Base damage up: Leap Smash 26 -> 38, Meteor Drop 22 -> 30. In tests: hop ~27,
+  full jump ~41, double jump ~59. New ChatGPT art assets/fx/slam-quake-strip.png (raw art/slam-fx/, cut by
+  tools/cut-slam-fx.py): floor heaving, dust and stone wall thrown both ways; played by effects/SlamFX.js, a second
+  wider copy on a big drop. Shake, rumble, rocks and dust grow with the drop too. No pale crater slab.
 - 27 December 2026 (cloud, thread "Fix the ugly level 1 rooftops"). On main (Nick "push all"),
   not on itch. Nick: "the chimney is floating, the falls are unclear, the roofs look bad" (Burning
   Roofs). Cause: roof_house.png is painted as a trapezoid narrowing to the ridge, so the walkable top's back corners

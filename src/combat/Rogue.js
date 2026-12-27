@@ -20,6 +20,7 @@
 // Every outcome uses the world's dice or none, so online games stay in step.
 
 import { wantsTether } from './Bloodtether.js';
+import { slamPower } from '../config/slamFeel.js';
 
 const kitOf = (f) => f.stats.kit;
 const clampX = (w, x) => Math.max(w.bounds.minX, Math.min(w.bounds.maxX, x));
@@ -280,7 +281,10 @@ export function rogueStates({ tryActions, stopMoving, friction, faceInput, makeA
     dive: {
       enter(f) {
         const K = kitOf(f).dive;
-        f.startMove(f.stats.moves.dive);
+        // THE DROP (config/slamFeel.js): from higher up the viper strikes harder
+        const m = f.stats.moves.dive;
+        f.divePower = slamPower(f.air);
+        f.startMove(f.divePower > 1 ? { ...m, damage: m.damage * f.divePower } : m);
         const t = foes(f)
           .map((e) => ({ e, dx: (e.x - f.x) * f.facing, dz: Math.abs(e.z - f.z) }))
           .filter((o) => o.dx > -30 && o.dx < K.range && o.dz < K.depth)
@@ -311,7 +315,7 @@ export function rogueStates({ tryActions, stopMoving, friction, faceInput, makeA
               e.fsm.change('hitstun', { frames: K.staggerFrames });
               e.vx = (Math.sign(e.x - f.x) || 1) * 140;
             }
-            f.world.events.emit('diveLand', { fighter: f, x: f.x, z: f.z });
+            f.world.events.emit('diveLand', { fighter: f, x: f.x, z: f.z, power: f.divePower ?? 1 });
             // FALLING STAR (skill tree): the dive killed him: she springs back up for another
             if (f.diveStar) {
               f.diveStar = false;
