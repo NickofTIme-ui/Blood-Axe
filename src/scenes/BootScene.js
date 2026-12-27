@@ -2,7 +2,7 @@
 // everything else (LoadingScene.js, on the way into a level, does it with the same code).
 
 import { FONT } from '../view/fonts.js';
-import { TitleBackdrop, titleLogo } from '../view/TitleBackdrop.js';
+import { TitleBackdrop, titleLogo, LOGO_X } from '../view/TitleBackdrop.js';
 import { PORTRAIT_IDS } from '../data/speakers.js';
 import { SPRITES } from '../data/sprites.js';
 import { CRACKS, CRACK_FILES } from '../effects/floorArt.js';
@@ -194,22 +194,24 @@ export class BootScene extends Phaser.Scene {
 
   // The loading screen: the title painting, dark and still, the gold logo and one bar that
   // fills once, through the download and the cutting after it. The two pictures are asked for
-  // first (preload), and come up as soon as they're in.
+  // first (preload), and come up as soon as they're in. Logo and bar sit in the dark storm on
+  // the left, where the title puts its logo (Nick 2026-12-27: not across the heroes).
   loadingScreen() {
-    const cx = 480; const y = 486;
+    const cx = LOGO_X; const y = 486; const w = 236;
     const back = this.add.container(0, 0);
     const when = (key, fn) => (this.textures.exists(key) ? fn() : this.load.on(`filecomplete-image-${key}`, fn));
     when('cover', () => back.add(new TitleBackdrop(this, { still: true }).setAlpha(0).img));
-    when('select-logo', () => { const l = titleLogo(this, cx, 270, 520); if (l) this.tweens.add({ targets: l.setAlpha(0), alpha: 1, duration: 500 }); });
+    when('select-logo', () => { const l = titleLogo(this, cx, 118, 282); if (l) this.tweens.add({ targets: l.setAlpha(0), alpha: 1, duration: 500 }); });
     this.loadBack = back;
-    this.add.rectangle(cx, y, 366, 8, 0x000000, 0.7).setStrokeStyle(1, 0x7a5a30);
-    this.loadBar = this.add.rectangle(cx - 181, y, 0, 4, 0xe0a848).setOrigin(0, 0.5);
-    this.loadText = this.add.text(cx, y + 12, 'Loading', { fontFamily: FONT.ui, fontSize: '13px', color: '#c8b490' }).setOrigin(0.5, 0).setStroke('#000000', 3);
+    this.add.rectangle(cx, y, w + 4, 8, 0x000000, 0.7).setStrokeStyle(1, 0x7a5a30);
+    this.loadBarW = w;
+    this.loadBar = this.add.rectangle(cx - w / 2, y, 0, 4, 0xe0a848).setOrigin(0, 0.5);
+    this.loadText = this.add.text(cx - w / 2, y + 12, 'Loading', { fontFamily: FONT.ui, fontSize: '13px', color: '#c8b490' }).setOrigin(0, 0).setStroke('#000000', 3);
     this.load.on('progress', (v) => this.showLoaded(v * LOAD_SHARE));
   }
 
   showLoaded(v) {
-    this.loadBar.width = 362 * v;
+    this.loadBar.width = (this.loadBarW ?? 362) * v;
     const pic = this.loadBack.list[0];
     if (pic && pic.alpha < 1) pic.setAlpha(Math.min(1, pic.alpha + 0.12)); // (fades up as the bar moves)
   }
