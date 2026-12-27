@@ -12,7 +12,7 @@ import { FX } from './stripImporter.js';
 import { playSfx, startLoop } from '../core/Sfx.js';
 
 // the bolt's length on screen (world px; the old dark box was 64 long): a quarrel is short and thick
-const BOLT_LEN = 66;
+const BOLT_LEN = 74;
 
 export class ProjectileView {
   constructor(scene, projectile) {
