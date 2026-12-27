@@ -11,7 +11,7 @@
 // fits at a good size; a long one drops to the wider place under the hero bars, and only
 // then is it set smaller. So nothing ever runs into the bars or the style meter.
 // API kept from the old bare Text: .active, .callout(text, colour, size).
-import { epicFill } from './fonts.js';
+import { epicFill, atOnce } from './fonts.js';
 
 const FACE = "'Cinzel', Georgia, serif";
 
@@ -87,13 +87,6 @@ function lineWidth(text, px) {
   ruler ??= document.createElement('canvas').getContext('2d');
   ruler.font = `700 ${px}px ${FACE}`;
   return ruler.measureText(text).width;
-}
-
-// Several changes to a text, painted once at the end instead of once each.
-function atOnce(t, change) {
-  t.updateText = () => t;
-  try { change(); } finally { delete t.updateText; }
-  t.updateText?.();
 }
 
 export class CalloutBanner {

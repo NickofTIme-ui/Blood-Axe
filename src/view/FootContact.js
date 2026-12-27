@@ -50,6 +50,21 @@ export function poseFeet(scene, key, name) {
   if (feetCache.has(id)) return feetCache.get(id);
   if (budget <= 0) return undefined;
   budget--;
+  // a sheet that is still a plain picture has to be unpacked before it can be read, whole, 10 to
+  // 45 ms of it: in a fight the browser does that on the side and the pose is read when it's done
+  const img = scene.textures.getFrame(key, name)?.source?.image;
+  if (!warming && img?.decode) {
+    if (!unpacking.has(id)) {
+      unpacking.add(id);
+      img.decode().catch(() => {}).then(() => { unpacking.delete(id); if (scene.textures.exists(key)) readPose(scene, key, name, id); });
+    }
+    return undefined;
+  }
+  return readPose(scene, key, name, id);
+}
+const unpacking = new Set();
+let warming = false; // (the level is still loading: read it all now)
+function readPose(scene, key, name, id) {
   let fp = null;
   try {
     const fr = scene.textures.getFrame(key, name);
@@ -273,7 +288,9 @@ export class FootContact {
         if (T.exists(key)) warmPoses(key, Array.from({ length: n }, (_, i) => `f${i}`).filter((f) => T.get(key).has(f)));
       }
     }
+    warming = true;
     for (const until = performance.now() + WARM_MS; waiting.length && performance.now() < until;) { budget = 1; readWaiting(this.scene); }
+    warming = false;
   }
 
   person(m, tick) {
