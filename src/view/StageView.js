@@ -34,6 +34,7 @@ import { propLight, lightProp, rimGlow, groundUnder, moveGround, debrisTint } fr
 import { SPRITES } from './levelArt.js';
 import { SeamSmoke } from './SeamSmoke.js';
 import { smokeColumn } from './SmokeColumn.js';
+import { steamJet } from './SteamJet.js';
 import { risingWisp } from './LivingFog.js';
 import { layFlat } from './floorDepth.js';
 import { gradient } from './atmosphere.js';
@@ -1366,6 +1367,7 @@ export class StageView {
         hz.glow?.setVisible(false);
         hz.g?.setVisible(false);
         hz.log?.setVisible(false); hz.logGlow?.setVisible(false);
+        hz.jet?.hide();
         continue;
       }
       if (hz.type === 'fire') this.drawFire(hz);
@@ -1502,12 +1504,30 @@ export class StageView {
     if (hz.pipe) {
       const on = this.stage.beamLive(hz);
       hz.view.setVisible(false); hz.glow.setVisible(on);
-      if (!on) { hz.puffs.forEach((p) => p.img.setVisible(false)); return; }
+      if (!on) { hz.puffs.forEach((p) => p.img.setVisible(false)); hz.jet?.hide(); return; }
     } else hz.view.setVisible(true);
     const phase = this.stage.firePhase(hz);
     const t = hz.t % 210;
     const warm = phase === 'warn' ? (t - 110) / 50 : phase === 'burst' ? 1 : 0.05;
     hz.glow.setVisible(true).setAlpha(0.12 + 0.35 * warm);
+    // the painted jet (view/SteamJet.js): a hiss of steam at the grate through the warning, then
+    // the jet shoots up and roars, and dies back when the vent shuts
+    if (hz.jet === undefined) {
+      hz.jet = hz.pipe
+        ? steamJet(s, hz.x, hz.z - hz.d / 2 - 30, { height: 210, depth: hz.z - hz.d / 2 + 1, seed: 3, copies: 3, spread: hz.w * 0.2 })
+        : steamJet(s, hz.x, hz.z + 2, { height: 230 + hz.w * 0.4, depth: hz.z + 0.5, seed: Math.round(hz.x) % 97 + 1 });
+    }
+    if (hz.jet) {
+      hz.puffs.forEach((p) => p.img.setVisible(false));
+      if (phase === 'burst') {
+        const age = t - 160;
+        const shut = Math.max(0, Math.min(1, (age - 36) / 14));
+        hz.jet.set(1 - shut * 0.85, Math.min(1, 0.15 + age / 7));
+        if (shut >= 1) hz.jet.hide();
+      } else if (phase === 'warn' && !hz.pipe) hz.jet.set(0.06 + 0.12 * warm, 1);
+      else hz.jet.hide();
+      return;
+    }
     hz.puffs.forEach((p, i) => {
       const jet = phase === 'burst';
       const wisp = phase === 'warn' && i < 5;
