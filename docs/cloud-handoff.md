@@ -6,6 +6,16 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 27 December 2026 (cloud, thread "Find ways to reach AAA visuals"). Branch claude/project-thread-b0ahg6, not on main
+  yet, not on itch. Nick: "optimise so it runs smooth as butter". Measured on his PC (canvas 2400x1350), frames timed by
+  hand with the graphics card's work included: a normal fight frame is 2 to 6 ms. (Claude's built-in browser pane caps
+  itself at 30 to 45 fps: never judge the frame rate there, time game.step + a 1 px readPixels.) What hitched, and the fix:
+  a body cut in two (20-39 ms, now 14-19): SpriteCut.bake only works near the cut, frameMeasure.measurePixels / partsOf
+  measure a piece as it is painted (remember(); forget() a canvas you paint on later). Rurik's sheets first read in a fight
+  (45-50 ms): FootContact.warm reads the party's own heroes first, and a sheet that is still a plain picture is unpacked with
+  img.decode(). Call-outs, dialogue and shouts painted their words again for every setting: fonts.js atOnce(text, change)
+  paints once. SeamSmoke's soot was 30,000 rectangles a frame, now three pictures. LyingHalf works on his own rows only.
+  Test: tests/cut-speed-test.js.
 - 27 December 2026 (cloud, thread "Make the death screen iconic"). TEST BRANCH claude/project-thread-uzxfve,
   not on main, not on itch. Nick: "make the death screen iconic". YOU DIED replaced by OATH BROKEN
   (view/DeathScreen.js, all beat timings in DEATH_BEATS): hit-stop + red flash on the killing blow, the world drains to
