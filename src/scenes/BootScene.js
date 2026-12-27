@@ -188,6 +188,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('king-vaurath', 'assets/enemies/king_vaurath_stand.png'); // the king in his cutaways (scenes/CutawayScene.js)
     // the speakers' portraits for the dialogue box (data/speakers.js; one not painted yet gets a stand-in)
     for (const id of PORTRAIT_IDS) this.load.image(`portrait-${id}`, `assets/ui/portraits/${id}.png`);
+    this.load.image('hud-death-sigil', 'assets/ui/death-sigil.png'); // the Oathkeepers' sigil that snaps in two when the last hero falls (ChatGPT, 27 Dec: view/DeathScreen.js)
     this.load.spritesheet('hud-hurt', 'assets/ui/hud-hurt.webp', { frameWidth: 128, frameHeight: 128 }); // the heroes' hurt faces by the bars, five each (ChatGPT, 25 Dec: scenes/HUDScene.js)
     this.load.on('loaderror', (file) => { if (!file.key?.startsWith('plxsrc-') && !file.key?.startsWith('portrait-') && !isLevelArtKey(file.key) && !isPropArtKey(file.key) && file.key !== 'boss' && file.key !== 'fxsrc-earthwall' && file.key !== 'fxsrc-torchflame' && !['fx-aim-line', 'fx-impale-tip', 'pickups-hd-src', 'village-torch-src', 'village-mill-src', 'gates-brazier-src'].includes(file.key) && !file.key?.startsWith('village-chimney-')) console.warn(`[boot] Could not load ${file.src}`); }); // (unpainted backdrop layers are expected)
   }

@@ -6,6 +6,13 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 27 December 2026 (cloud, thread "Make the death screen iconic"). TEST BRANCH claude/project-thread-uzxfve,
+  not on main, not on itch. Nick: "make the death screen iconic". YOU DIED replaced by OATH BROKEN
+  (view/DeathScreen.js, all beat timings in DEATH_BEATS): hit-stop + red flash on the killing blow, the world drains to
+  grey (VitalityFX reads arena.deathDrain), the Oathkeepers' sigil (sword through the ring, new ChatGPT art
+  assets/ui/death-sigil.png, cut by tools/cut-death-sigil.py from art/death-sigil/) slams down with a clang, then
+  snaps in two along a jagged crack cut in code (sparks, glow dies, bell toll), OATH BROKEN lands, one prompt line on
+  the bottom bar. About 1.2 s; R / Start still rise at once. +1 itch file.
 - 27 December 2026 (cloud, thread "Bring back the split-in-half kill"). TEST BRANCH
   claude/project-thread-sipxce, not on main, not on itch. Nick: "whatever happened to the vertical slice ... i never
   see it". The head-to-groin kill (halfV) still fired on every overhead-chop kill (X X X third hit, heavy, air, sunder)

@@ -139,8 +139,10 @@ export class VitalityFX {
     for (const f of this.heroes()) if (f.alive) worst = Math.min(worst, f.health / f.stats.maxHealth);
     const grade = this.scene.gradePass;
     if (grade) {
-      const want = worst < HU.drainBelow ? HU.drain * (1 - worst / HU.drainBelow) : 0;
-      grade.drain = (grade.drain ?? 0) + (want - (grade.drain ?? 0)) * 0.08;
+      // (everyone down: view/DeathScreen.js drains the world to grey, fast)
+      const dead = this.scene.deathDrain;
+      const want = dead ? 0.85 : worst < HU.drainBelow ? HU.drain * (1 - worst / HU.drainBelow) : 0;
+      grade.drain = (grade.drain ?? 0) + (want - (grade.drain ?? 0)) * (dead ? 0.15 : 0.08);
     }
     const m = this.muffle;
     if (m) {
