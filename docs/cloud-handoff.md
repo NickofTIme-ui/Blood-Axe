@@ -6,6 +6,13 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 27 December 2026 (cloud, thread "Replace the ugly gray smoke blobs"). Branch claude/project-thread-9da84n, not on
+  main yet, not on itch. Nick (screenshot of the Crusher Hall, level 3): "whatever this is supposed to be, not good". The
+  steam vents' jet was 14 small smoke stamps stacked in a column (read as grey blobs). Now a painted, looping steam jet
+  (new ChatGPT art art/steam-jet/raw-chatgpt.png, cut by tools/bake-steam-jet.py into assets/fx/steam-jet-strip.png,
+  FX_STRIPS.steamjet, view/SteamJet.js): a faint hiss at the grate during the warning, the jet shoots up on the burst and
+  dies back when it shuts; the burst steam main uses three copies. The old stamps stay only as a fallback if the strip
+  is missing. +1 itch file.
 - 27 December 2026 (cloud, thread "Find ways to reach AAA visuals"). Branch claude/project-thread-b0ahg6, not on main
   yet, not on itch. Nick: "optimise so it runs smooth as butter". Measured on his PC (canvas 2400x1350), frames timed by
   hand with the graphics card's work included: a normal fight frame is 2 to 6 ms. (Claude's built-in browser pane caps
