@@ -18,7 +18,7 @@
 import { landThud,playSfx } from '../core/Sfx.js';
 import { dyeImage } from '../view/dye.js';
 import { applyBurn } from './Burn.js';
-import { measure, measureCanvas } from '../view/frameMeasure.js';
+import { measure, measureCanvas, measurePixels, partsOf, remember, forget } from '../view/frameMeasure.js';
 import { stepRigid, pieceHull, boxHull } from './Physics.js';
 import { RAGDOLL_GEAR, EXECUTION_GEAR, EXECUTION_HEAD, LYING_NECK } from '../data/ragdollGear.js';
 import { cutPlane, spritePoint, cutDistance, tornDistance } from './CutGeometry.js';
@@ -143,6 +143,7 @@ export class SpriteCuts {
     // same pixels, same proportions, nothing added outside his outline. The wound is
     // painted INTO the few rows either side of the line (bake()).
     const slope = -plane.nx; // (the standing plane's slope; fallback only)
+    if (m.rows && m.y0 != null) plane.box = m; // (all of him is inside it: bake() needn't look further)
     const equipment = kn ? EXECUTION_GEAR[sh.key.replace(/^enemy-/, '')]?.[view.lastRef] : null;
     const baked = this.bake(s.frame, sh, yCut, slope, cut, f.stats.body.w * res, plane, equipment);
     if (baked && equipment) this.dropExecutionGear(view, equipment, dir);
@@ -311,13 +312,24 @@ export class SpriteCuts {
       };
       const meat = [[0x5a, 0x04, 0x0a], [0x86, 0x0e, 0x16], [0xa8, 0x1a, 0x20], [0xc4, 0x34, 0x30]];
       let x0 = W; let x1 = -1;
-      for (let x = 0; x < W; x++) {
-        const ly = yCut + slope * (x - sh.ax);
-        for (let y = 0; y < H; y++) {
+      // (kept lean: this runs on the killing blow itself, so any slowness is a hitch in it. Only
+      // the box he fills is walked, and a pixel well clear of the cut is copied as it is: the
+      // ragged line and the wound are only worked out for the ones near it, 2026-12-27)
+      const box = plane?.box ? { x0: Math.max(0, plane.box.x0 - 3), x1: Math.min(W - 1, plane.box.x1 + 3), y0: Math.max(0, plane.box.y0 - 3), y1: Math.min(H - 1, plane.box.y1 + 3) } : { x0: 0, x1: W - 1, y0: 0, y1: H - 1 };
+      const S32 = new Uint32Array(src.data.buffer), U32 = new Uint32Array(up.data.buffer), L32 = new Uint32Array(lo.data.buffer);
+      const CLEAR = SOAK + (torn ? 6.5 : 1.5); // (further off than the ragged line ever strays: effects/CutGeometry.js)
+      const mk = plane?.mask, mx0 = mk ? Math.min(...mk.map((q) => q[0])) : 0, mx1 = mk ? Math.max(...mk.map((q) => q[0])) : 0, my0 = mk ? Math.min(...mk.map((q) => q[1])) : 0, my1 = mk ? Math.max(...mk.map((q) => q[1])) : 0;
+      for (let y = box.y0; y <= box.y1; y++) {
+        for (let x = box.x0; x <= box.x1; x++) {
           const o = (y * W + x) * 4;
           if (src.data[o + 3] < 40) continue;
-          const d = plane ? (torn ? tornDistance(plane, x + .5, y + .5, seed) : cutDistance(plane,x+.5,y+.5)) : y + 0.5 - ly;
-          const masked = plane?.mask ? inside(plane.mask, x + 0.5, y + 0.5) : null;
+          const flat = plane ? (x + 0.5 - plane.cx) * plane.nx + (y + 0.5 - plane.cy) * plane.ny : y + 0.5 - (yCut + slope * (x - sh.ax));
+          const masked = !mk ? null : x + 0.5 >= mx0 && x + 0.5 <= mx1 && y + 0.5 >= my0 && y + 0.5 <= my1 && inside(mk, x + 0.5, y + 0.5);
+          if (flat > CLEAR || flat < -CLEAR) {
+            ((masked == null ? flat < 0 : masked) ? U32 : L32)[o >> 2] = S32[o >> 2] | 0xff000000;
+            continue;
+          }
+          const d = plane ? (torn ? tornDistance(plane, x + .5, y + .5, seed) : cutDistance(plane,x+.5,y+.5)) : flat;
           const out = masked == null ? (d < 0 ? up : lo) : masked ? up : lo;
           // (an outlined head: the wound runs along the neck only, not out across the shoulders)
           const a = masked == null || alongNeck(plane, x + 0.5, y + 0.5) ? Math.abs(d) : Infinity;
@@ -350,10 +362,11 @@ export class SpriteCuts {
       }
       // whatever the cut left hanging on its own (a hand, a forearm, the sword in it: across
       // the waist his hands hang beside his hips) isn't held up by either half: it falls
-      const loose = cut === 'neck' || cut === 'legs' ? [[], []] : [up, lo].map((img) => this.loose(img, W, H));
+      const loose = cut === 'neck' || cut === 'legs' ? [[], []] : [up, lo].map((img) => this.loose(img, W, H, box));
       const keys = [up, lo].map((img, i) => {
         const c = mkc();
-        c.getContext('2d').putImageData(img, 0, 0);
+        c.getContext('2d', { willReadFrequently: true }).putImageData(img, 0, 0);
+        remember(c, measurePixels(img.data, W, H, box));
         const key = `cutpiece-${++pieceId}-${i ? 'lo' : 'up'}`;
         this.scene.textures.addCanvas(key, c).setFilter(Phaser.Textures.FilterMode.LINEAR);
         return key;
@@ -365,60 +378,29 @@ export class SpriteCuts {
   // The bits of one half that hang free of the rest of it once it's cut (not touching its
   // biggest part, pixel to pixel): lifted out of `img` into their own textures.
   // Returns [{ key, w, h, ox, oy, cx, cy }] like tear(); crumbs stay where they are.
-  loose(img, W, H) {
-    const d = img.data;
-    const comp = new Int32Array(W * H).fill(-1);
-    const sizes = [];
-    const stack = [];
-    for (let i = 0; i < W * H; i++) {
-      if (!d[i * 4 + 3] || comp[i] >= 0) continue;
-      const id = sizes.length;
-      let n = 0;
-      comp[i] = id; stack.push(i);
-      while (stack.length) {
-        const q = stack.pop(); n++;
-        const x = q % W; const y = (q / W) | 0;
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            const nx = x + dx; const ny = y + dy;
-            if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-            const r = ny * W + nx;
-            if (d[r * 4 + 3] && comp[r] < 0) { comp[r] = id; stack.push(r); }
-          }
-        }
-      }
-      sizes.push(n);
-    }
-    if (sizes.length < 2) return [];
-    const main = sizes.indexOf(Math.max(...sizes));
+  loose(img, W, H, box = null) {
+    const parts = partsOf(img.data, W, H, box);
+    if (parts.length < 2) return [];
+    const main = parts.reduce((a, p) => (p.n > a.n ? p : a));
+    const d32 = new Uint32Array(img.data.buffer);
     const out = [];
-    sizes.forEach((n, id) => {
-      if (id === main || n < 30) return;
-      let x0 = W; let y0 = H; let x1 = -1; let y1 = -1; let sx = 0; let sy = 0;
-      for (let i = 0; i < W * H; i++) {
-        if (comp[i] !== id) continue;
-        const x = i % W; const y = (i / W) | 0;
-        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-        sx += x; sy += y;
-      }
-      const w = x1 - x0 + 1; const h = y1 - y0 + 1;
+    for (const q of parts) {
+      if (q === main || q.n < 30) continue;
+      const { x0, y0 } = q; const w = q.x1 - x0 + 1; const h = q.y1 - y0 + 1;
       const c = document.createElement('canvas'); c.width = w; c.height = h;
-      const ctx = c.getContext('2d');
-      const part = ctx.createImageData(w, h);
-      for (let y = y0; y <= y1; y++) {
-        for (let x = x0; x <= x1; x++) {
-          const i = y * W + x;
-          if (comp[i] !== id) continue;
-          const o = ((y - y0) * w + (x - x0)) * 4;
-          for (let ch = 0; ch < 4; ch++) { part.data[o + ch] = d[i * 4 + ch]; d[i * 4 + ch] = 0; }
-        }
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      const part = ctx.createImageData(w, h); const p32 = new Uint32Array(part.data.buffer);
+      for (let i = 0; i < q.runs.length; i += 3) {
+        const y = q.runs[i];
+        for (let x = q.runs[i + 1]; x <= q.runs[i + 2]; x++) { p32[(y - y0) * w + x - x0] = d32[y * W + x]; d32[y * W + x] = 0; }
       }
       ctx.putImageData(part, 0, 0);
+      remember(c, measurePixels(part.data, w, h));
       const key = `cutpiece-${++pieceId}-loose`;
       this.scene.textures.addCanvas(key, c).setFilter(Phaser.Textures.FilterMode.LINEAR);
-      const cx = sx / n; const cy = sy / n;
+      const cx = q.sx / q.n; const cy = q.sy / q.n;
       out.push({ key, w, h, ox: cx - x0, oy: cy - y0, cx, cy });
-    });
+    }
     return out;
   }
 
@@ -544,7 +526,7 @@ export class SpriteCuts {
         if (cnt < 24) return; // a crumb: the blood and meat bits cover for it
         const w = x1 - x0 + 1; const h = y1 - y0 + 1;
         const c = document.createElement('canvas'); c.width = w; c.height = h;
-        const ctx = c.getContext('2d');
+        const ctx = c.getContext('2d', { willReadFrequently: true });
         const img = ctx.createImageData(w, h);
         const px = new Uint32Array(img.data.buffer);
         // distance (in px, up to SOAK) from each pixel to the nearest torn edge: a pixel
@@ -597,6 +579,7 @@ export class SpriteCuts {
           }
         }
         ctx.putImageData(img, 0, 0);
+        remember(c, measurePixels(img.data, w, h));
         let key; do key = `gibpiece-${++pieceId}`; while (this.scene.textures.exists(key));
         this.scene.textures.addCanvas(key, c).setFilter(Phaser.Textures.FilterMode.LINEAR);
         const cx = sx / cnt; const cy = sy / cnt;
@@ -703,7 +686,7 @@ export class SpriteCuts {
       const img = g.getImageData(0, 0, W, H);
       if (!crushHeadPixels(img, outline, (Math.random() * 1e6) | 0)) return false;
       const lg = lc.getContext('2d');
-      lg.clearRect(0, 0, W, H); lg.putImageData(img, 0, 0);
+      lg.clearRect(0, 0, W, H); lg.putImageData(img, 0, 0); forget(lc);
       T.get(lower.tex).refresh();
       lower.hull = null;
       return true;
