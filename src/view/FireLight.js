@@ -22,6 +22,7 @@ export class FireLight {
     const d = stage.data ?? {};
     const lamp = d.lanternLight;
     this.color = lamp?.color ?? WARM;
+    this.rgb = [16, 8, 0].map((q) => ((this.color >> q) & 255) / 255);
     this.lightHazards = !!d.firelight;
     this.lights = [
       ...(d.firelight ?? []).map((l) => ({ ...l })),
@@ -57,6 +58,9 @@ export class FireLight {
       const burst = this.stage.firePhase?.(hz) === 'burst';
       take(hz.x, hz.z, burst ? 300 : 220, burst ? 1 : 0.55);
     }
+    // a spell's light (view/SpellLight.js: the Firebolt, Oryn's lightning), when it's the stronger
+    const sp = this.scene.spellLight?.lightAt(x, z, height);
+    if (sp && sp.v > best) return sp;
     return { v: best, dir, dx: bx, dz: bz }; // (dx, dz: from the light to the spot, for view/GroundCopies.js)
   }
 
@@ -74,7 +78,7 @@ export class FireLight {
         g?.setVisible(false);
         continue;
       }
-      const { v: light, dir } = this.lightAt(f.x, f.z, f.h);
+      const { v: light, dir, color } = this.lightAt(f.x, f.z, f.h);
       if (light < 0.02) { g?.setVisible(false); continue; }
       if (!g) {
         g = this.scene.add.image(0, 0, s.texture.key, s.frame.name).setBlendMode(Phaser.BlendModes.ADD);
@@ -82,9 +86,12 @@ export class FireLight {
         // rest: the whole man used to be washed one flat red, and Rurik's armour went with it)
         g.lit = edgeLit(this.scene, g);
         if (g.lit) g.look = { body: 0.16, edge: 1, color: [16, 8, 0].map((q) => ((this.color >> q) & 255) / 255), dir: [0, 0] };
-        else g.setTintFill(this.color);
         this.glows.set(v, g);
       }
+      // (the fire's own colour, or the spell's that lights him: orange, or lightning blue-white)
+      const rgb = color ?? this.rgb;
+      if (g.lit) g.look.color = rgb;
+      else if (g.fill !== rgb) { g.fill = rgb; g.setTintFill(Phaser.Display.Color.GetColor(rgb[0] * 255, rgb[1] * 255, rgb[2] * 255)); }
       const flicker = 0.85 + 0.15 * Math.sin(this.t * 0.23 + f.x * 0.01) * Math.sin(this.t * 0.11);
       g.setTexture(s.texture.key, s.frame.name).setVisible(true)
         .setOrigin(s.originX, s.originY).setFlip(s.flipX, s.flipY)

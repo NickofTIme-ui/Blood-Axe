@@ -12,6 +12,8 @@ import { lightFlash } from '../effects/lightFlash.js';
 import { addAllies } from '../entities/Ally.js';
 import { ensureFloor, veteranStats } from '../progression/Veteran.js';
 import { applyGrade } from '../view/postGrade.js';
+import { SpellLight } from '../view/SpellLight.js';
+import { CastFire } from '../view/CastFire.js';
 import { LevelLight } from '../view/LevelLight.js';
 import { LevelAir } from '../view/LevelAir.js';
 import { SETTINGS } from '../config/settings.js';
@@ -554,7 +556,8 @@ export class ArenaScene extends Phaser.Scene {
     this.npcView = this.stage.story ? new NpcView(this, this.stage) : null;
     if (this.stageData.king) this.setupKing(this.world.events); // (King Hakon in the square: stage/KingHakon.js)
     // Stage-authored firelight and lantern reflections on painted fighters.
-    this.fireLight = this.stageData.firelight || this.stageData.lanternLight || this.stageData.lanternPosts?.length ? new FireLight(this, this.stage) : null;
+    // (every level has one now: spells throw light too, view/SpellLight.js)
+    this.fireLight = new FireLight(this, this.stage);
     // the fighters' cast shadows, and their reflections in water (view/GroundCopies.js)
     this.groundCopies = new GroundCopies(this, this.stage, this.terrainView?.waterShapes);
     // feet planted: contact spots, footfalls, prints, splashes, the settle (view/FootContact.js)
@@ -573,6 +576,9 @@ export class ArenaScene extends Phaser.Scene {
     // heat, beams, dust off the ground (view/LevelAir.js; after the backdrop and the ferns)
     this.levelLight = new LevelLight(this, this.stage);
     this.levelAir = new LevelAir(this, this.stage, this.gradePass);
+    // the light the Firebolt and Oryn's lightning throw on everything round them
+    this.spellLight = new SpellLight(this, this.gradePass);
+    this.castFire = new CastFire(this); // (the Firebolt gathering in Rurik's hand: view/CastFire.js)
     this.speakerMarker = this.stage.story ? new SpeakerMarker(this) : null; // over whoever is talking
     this.cutawayOn = false;
     this.scene.stop('Cutaway');
@@ -2078,6 +2084,8 @@ export class ArenaScene extends Phaser.Scene {
       v.crushHid = gone;
     }
     this.vitalityFX.afterViews(this.views, this.paused); // (a hero low on health looks it: view/VitalityFX.js)
+    this.castFire?.update();
+    this.spellLight?.update(this.paused);
     this.fireLight?.update();
     this.liftShadows();
     this.terrainView?.update();

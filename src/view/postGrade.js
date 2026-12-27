@@ -8,6 +8,7 @@
 //     crisper, and smoke and fog don't band
 //   * the air wavering over fires, and a small ripple out from a heavy blow (Nick, 2026-12-22;
 //     view/LevelAir.js says where: `heat` and `shock` on the pass)
+//   * light thrown by spells (view/SpellLight.js: `lights` on the pass) on everything round them
 //   * a soft vignette that settles the eye on the middle of the lane
 // Arena camera only (the HUD, title and cutaway scenes are untouched). WebGL only; on the
 // canvas renderer nothing changes. ?nofx in the address turns it off (to compare).
@@ -37,6 +38,8 @@ uniform vec4 uHeat[4];   // fires: middle x, foot y, half width, height, in shar
 uniform vec4 uHeatK;     // how hard each one wavers
 uniform vec4 uShock;     // a blow's ripple: x, y, radius, strength (0 = none)
 uniform vec2 uAspect;    // screen width over height, and time
+uniform vec4 uLit[4];    // spell lights (view/SpellLight.js): x, y (shares, y down), reach (share of height), strength
+uniform vec3 uLitC[4];   // and their colours
 varying vec2 outTexCoord;
 
 // where the picture is really read from at this pixel, once the hot air has bent it
@@ -94,6 +97,19 @@ void main() {
     g += bright(uv + d.yx * vec2(1.0, -1.0) * uPx * 14.0) * 0.4;
   }
   c += uBloom * g / 12.0;
+  // spell light: what's painted round a fireball or a bolt shows lit in its colour (the
+  // picture brightened by it, so wall and floor keep their own detail), a breath of it added
+  // so even black stone takes a little
+  vec3 lit = vec3(0.0);
+  vec2 lp = vec2(outTexCoord.x, 1.0 - outTexCoord.y);
+  for (int i = 0; i < 4; i++) {
+    vec4 L = uLit[i];
+    if (L.w <= 0.0) continue;
+    vec2 d = (lp - L.xy) * vec2(uAspect.x, 1.25);
+    float f = 1.0 - smoothstep(0.0, L.z, length(d));
+    lit += uLitC[i] * L.w * f * f;
+  }
+  c = c * (1.0 + lit) + lit * 0.05;
   // grade
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   c = mix(vec3(l), c, uSat);
@@ -129,7 +145,7 @@ let PipeClass = null;
 function pipelineClass() {
   if (PipeClass) return PipeClass;
   PipeClass = class OathGrade extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline {
-    constructor(game) { super({ game, name: PIPE, fragShader: FRAG }); this.grade = GRADES.default; this.sharp = SHARPEN; this.heat = []; this.shock = null; this.drain = 0; this.heatAt = new Float32Array(16); }
+    constructor(game) { super({ game, name: PIPE, fragShader: FRAG }); this.grade = GRADES.default; this.sharp = SHARPEN; this.heat = []; this.shock = null; this.lights = []; this.litAt = new Float32Array(16); this.litC = new Float32Array(12); this.drain = 0; this.heatAt = new Float32Array(16); }
     onPreRender() {
       const G = this.grade; const rs = SETTINGS.renderScale ?? 2;
       this.set2f('uPx', rs / 2 / this.renderer.width, rs / 2 / this.renderer.height);
@@ -140,6 +156,9 @@ function pipelineClass() {
       const k = [0, 0, 0, 0]; const at = this.heatAt.fill(0);
       this.heat.forEach((h, i) => { if (i < 4) { at.set(h.slice(0, 4), i * 4); k[i] = h[4]; } });
       this.set4fv('uHeat', at); this.set4f('uHeatK', ...k); this.set4f('uShock', ...(this.shock ?? [0, 0, 0, 0]));
+      const la = this.litAt.fill(0); const lc = this.litC.fill(0);
+      this.lights.forEach((l, i) => { if (i < 4) { la.set(l.slice(0, 4), i * 4); lc.set(l.slice(4, 7), i * 3); } });
+      this.set4fv('uLit', la); this.set3fv('uLitC', lc);
       this.set2f('uAspect', this.renderer.width / this.renderer.height, ((this.game.loop?.time ?? 0) / 1000) % 600);
     }
   };

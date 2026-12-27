@@ -10,6 +10,7 @@
 import { DEPTH } from './depths.js';
 import { FX } from './stripImporter.js';
 import { playSfx, startLoop } from '../core/Sfx.js';
+import { FIRE_LIGHT, HEARTH_LIGHT } from './SpellLight.js';
 
 // the bolt's length on screen (world px; the old dark box was 64 long): a quarrel is short and thick
 const BOLT_LEN = 74;
@@ -48,6 +49,8 @@ export class ProjectileView {
         if (this.hearth && scene.cache.audio.exists('hearthfireCast')) playSfx(scene, 'hearthfireCast', { x: projectile, volume: 0.9 * loud, spread: 60, minGapMs: 30 });
         else playSfx(scene, 'fireWhoosh', { x: projectile, volume: 0.8 * loud, spread: 100, minGapMs: 30 });
         this.loop = startLoop(scene, 'fireLoop', { x: projectile, volume: 0.45 * loud });
+        // its light on the walls, the floor and every man it passes (view/SpellLight.js)
+        this.light = scene.spellLight?.hold({ x: projectile.x, z: projectile.z, h: projectile.h + d.y, r: this.hearth ? 380 : 320, k: this.hearth ? 0.95 : 0.8, color: this.hearth ? HEARTH_LIGHT : FIRE_LIGHT, flicker: 0.16, rise: 40 });
       }
     } else if (d.look === 'knife' || d.look === 'shuriken') {
       // thrown steel (the Rogue): a spinning blade or star, no glow — just a glint
@@ -115,6 +118,7 @@ export class ProjectileView {
       const frame = Math.floor((this.age * this.fx.fps) / 60) % this.fx.count;
       this.core.setFrame(`f${frame}`).setPosition(p.x + p.dir * d.w / 2, y).setDepth(p.z + 0.2);
       const big = this.hearth ? 1.5 : 1;
+      this.light?.move(p.x + p.dir * d.w * 0.3, p.z, p.h + d.h / 2);
       this.glow.setPosition(p.x - p.dir * 10, y).setDepth(p.z + 0.1)
         .setAlpha(0.34 + Math.random() * 0.14)
         .setScale(this.glowSize.x * big * (1 + Math.sin(this.age * 0.5) * 0.06), this.glowSize.y * big * (1 + Math.sin(this.age * 0.5) * 0.06));
@@ -158,11 +162,41 @@ export class ProjectileView {
   // the fireball bursting on a body (or a guard)
   burst() {
     this.fire.hits = this.p.hitList.size;
+    const p = this.p;
+    this.scene.spellLight?.flash(p.x + p.dir * p.data.w * 0.5, p.z, p.h + p.data.h / 2, { r: this.hearth ? 520 : 440, k: 1.1, color: this.hearth ? HEARTH_LIGHT : FIRE_LIGHT, ms: 420, channel: 'fireburst', gap: 120 });
+    this.paintBurst();
     playSfx(this.scene, 'fireImpact', { x: this.p, volume: 0.9 * this.fire.loud, spread: 120, minGapMs: 60 });
+  }
+
+  // ChatGPT's painted burst (FX.fireburst): a white-hot flash, the blast, torn flame, black
+  // smoke rolling off. The paint drawn as it is (the smoke darkens what's behind it) with a
+  // copy laid on as light, so the fire glows. White-gold for the Hearthfire.
+  paintBurst() {
+    const B = FX.fireburst;
+    if (!B) return;
+    const s = this.scene; const p = this.p; const d = p.data;
+    const x = p.x + p.dir * d.w * 0.55; const y = p.z - p.h - d.h / 2;
+    const h = (this.hearth ? 1.4 : 1) * B.fh * (0.92 + Math.random() * 0.16);
+    const sc = h / B.fh;
+    const flip = p.dir < 0;
+    const imgs = [false, true].map((glow) => {
+      const img = s.add.image(x, y, B.key, 'f0').setScale(sc).setFlipX(flip).setDepth(p.z + (glow ? 0.45 : 0.4))
+        .setRotation((Math.random() - 0.5) * 0.3);
+      if (glow) img.setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55);
+      if (this.hearth) img.setTint(0xfff0c8);
+      return img;
+    });
+    const t = { f: 0 };
+    s.tweens.add({
+      targets: t, f: B.count - 0.001, duration: (B.count / B.fps) * 1000, ease: 'Linear',
+      onUpdate: () => { for (const im of imgs) if (im.active) im.setFrame(`f${Math.floor(t.f)}`); },
+      onComplete: () => imgs.forEach((im) => im.destroy()),
+    });
   }
 
   destroy() {
     this.loop?.stop(300); // fire roar dies out as the bolt lands
+    this.light?.release(160);
     // it burst on the last body it met, or on the ground or a wall (not just burnt out in the air)
     if (this.fire && (this.p.hitList.size > this.fire.hits || this.p.grounded)) this.burst();
     this.glow.destroy();

@@ -6,6 +6,18 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 27 December 2026 (cloud, thread "Make the LB fireball look amazing"). TEST BRANCH claude/project-thread-xdejfu,
+  not on main, not on itch. Nick: "the LB fireball needs art, still has old stuff. make it amazing and cast light from it",
+  then "the mages lighting should also cast light from it", and on the first try "cartoony not mean and fierce".
+  New ChatGPT fire (raw in art/firebolt/raw/, cut by tools/firebolt/cut-fire.py): firebolt-fierce-strip (flight),
+  firebolt-burst-strip (burst, played by view/ProjectileView.js paintBurst), firebolt-charge-strip (the fire gathering in
+  his hand, view/CastFire.js); the Hearthfire Bolt is the same fire toned white-gold (tools/firebolt/hearth-tone.py).
+  SPELL LIGHT (view/SpellLight.js): hold() lights that follow (the bolt, the hand) and flash() bursts; the camera pass
+  (postGrade.js uLit) brightens the painted wall/floor round each one, FireLight.lightAt now includes them (rim on men,
+  shadows swing away from them), and FireLight runs on every level now. Oryn: every MageFX.bolt, hammerCrack, flashAt
+  (cold colours) and thunder flash cold blue-white light on channel 'storm' (no stacking, quick repeats dimmed, so no
+  strobe). ?nospelllight turns it off. Cast poses with the Graveoath: 2 of 4 painted (art/rurik-poses/v5-cast/), not
+  wired yet; the cast still uses the old gold-sword sheet.
 - 27 December 2026 (cloud, thread "Bring back the split-in-half kill"). TEST BRANCH
   claude/project-thread-sipxce, not on main, not on itch. Nick: "whatever happened to the vertical slice ... i never
   see it". The head-to-groin kill (halfV) still fired on every overhead-chop kill (X X X third hit, heavy, air, sunder)

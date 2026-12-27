@@ -227,10 +227,18 @@ installRurikComboPoses(ANIM_OVERRIDES); // (the third set replaces it where pain
 
 // Effects strips: equal cells, trimmed and scaled to `height` px.
 export const FX_STRIPS = {
-  firebolt: { file: 'assets/fx/firebolt-strip.png', frames: 8, height: 44, fps: 14 },
-  // Rurik's Hearthfire Bolt (Oathkeeper Wakes, view/ProjectileView.js): white-gold, half again
-  // the Firebolt's size, on magenta
-  hearthfire: { file: 'assets/fx/hearthfire-strip.png', frames: 8, height: 64, fps: 14, bg: 'magenta' },
+  // Rurik's Firebolt (Nick 2026-12-27 "make it amazing", then "cartoony, not mean and fierce"):
+  // ChatGPT's violent white-hot ball, torn flame and black smoke, cut off black by
+  // tools/firebolt/cut-fire.py (art/firebolt/raw/flight.png)
+  firebolt: { file: 'assets/fx/firebolt-fierce-strip.png', frames: 8, height: 64, fps: 16 },
+  // Rurik's Hearthfire Bolt (Oathkeeper Wakes, view/ProjectileView.js): the same fire burnt
+  // white-gold (tools/firebolt/hearth-tone.py), half again the Firebolt's size
+  hearthfire: { file: 'assets/fx/hearthfire-fierce-strip.png', frames: 8, height: 92, fps: 16 },
+  // the Firebolt bursting on a man, a wall or the floor (scenes/ArenaScene.js fireImpact): flash,
+  // blast, torn flame, black smoke rolling off (ChatGPT, art/firebolt/raw/burst.png)
+  fireburst: { file: 'assets/fx/firebolt-burst-strip.png', frames: 8, height: 150, fps: 20 },
+  // the fire gathering in his open hand through the cast's wind-up (view/CastFire.js; looping)
+  firecharge: { file: 'assets/fx/firebolt-charge-strip.png', frames: 8, height: 56, fps: 18 },
   // a Kingsfire / King's Wrath pillar (effects/WrathFX.js): crack, burst, the column, smoke,
   // embers, on magenta
   kingsfire: { file: 'assets/fx/kingsfire-pillar-strip.png', frames: 8, height: 340, fps: 15, bg: 'magenta' },
