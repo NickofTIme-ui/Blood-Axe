@@ -38,6 +38,8 @@ const FULL = { z0: 282, z1: 520 };
 const WALL = { speed: 150, steady: true, lethal: true };
 
 export const STAGE_MINE = {
+  // THE TRAVELLING TRADER waits here at the start (data/shop.js; Nick 2026-12-27)
+  trader: { x: 380, z: 300 },
   id: 'hollowMountain',
   name: 'HOLLOW MOUNTAIN',
   chapter: 'III',

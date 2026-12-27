@@ -211,6 +211,9 @@ export class EnemyBrain extends Controller {
     }
     // Lost an arm: the fight has gone out of him — he tries to run.
     if (f.maimed?.armF || f.maimed?.armB) return this.panic(target);
+    // He saw a man executed by a hero under the Crown of the Executioner (combat/ShopGear.js)
+    if (this.terrorUntil > this.world.frame) return this.panic(target);
+    if (this.terrorUntil) { this.terrorUntil = 0; this.scared = false; this.cowering = false; }
 
     // A war hound hunts like a dog, not a man (entities/HoundHunt.js): it runs where it's
     // going, circles, flanks, barks, howls, slinks off. A Mage's wall or a ledge between it

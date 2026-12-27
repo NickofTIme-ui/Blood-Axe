@@ -40,6 +40,9 @@ const HURT_ROW = { warrior: 0, rogue: 1, mage: 2 };
 const SERIF = FONT.ui;
 
 
+// where the purse sits, under my hero's bars (scenes/HUDScene.js makePurse)
+const PURSE_Y = 96;
+
 export class HUDScene extends Phaser.Scene {
   constructor() {
     super('HUD');
@@ -93,6 +96,7 @@ export class HUDScene extends Phaser.Scene {
     this.pauseUi = null;
 
     this.makeStageHud();
+    chrome.push(...this.makePurse());
     this.chrome = this.add.container(0, 0, chrome);
     this.chromeHidden = !!this.arena.stage?.opening?.active;
     this.chrome.setAlpha(this.chromeHidden ? 0 : 1);
@@ -105,6 +109,40 @@ export class HUDScene extends Phaser.Scene {
     ev.on('wave', this.onWave);
     ev.on('hit', this.onHit);
     this.events.once('shutdown', () => { ev.off('wave', this.onWave); ev.off('hit', this.onHit); ev.off('millWarning', this.onMillWarning); });
+  }
+
+  // ------------------------------------------------------------ the purse
+  // THE PURSE (data/shop.js): the party's coins, under my bars, and the potions carried.
+  // Only where there's a shop to spend them (a campaign level with a Progress, not online).
+  makePurse() {
+    const P = this.arena.progress;
+    if (!P || this.arena.stageData?.practice) return [];
+    const x = 16, y = PURSE_Y;
+    const icon = this.textures.exists('shop-coin') ? this.add.image(x + 8, y, 'shop-coin', 0).setDisplaySize(17, 17) : this.add.circle(x + 8, y, 7, 0xd8a830).setStrokeStyle(2, 0x6a4a10);
+    this.purseText = this.add.text(x + 22, y, `${P.coins}`, { fontFamily: FONT.display, fontSize: '17px', color: '#ffd76a' }).setOrigin(0, 0.5).setStroke('#000000', 4);
+    this.potionText = this.add.text(x + 84, y, '', { fontFamily: FONT.ui, fontSize: '12px', color: '#e0c8a0' }).setOrigin(0, 0.5).setStroke('#000000', 3);
+    this.purseShown = P.coins;
+    this.purseIcon = icon;
+    this.purseIconScale = icon.scaleX;
+    const ev = this.arena.world.events;
+    const onCoins = () => { this.purseBump = this.time.now; };
+    ev.on('coins', onCoins);
+    this.events.once('shutdown', () => ev.off('coins', onCoins));
+    return [icon, this.purseText, this.potionText];
+  }
+
+  updatePurse() {
+    const P = this.arena.progress;
+    if (!this.purseText || !P) return;
+    // (the count runs up to the purse rather than jumping)
+    const to = P.coins;
+    if (this.purseShown !== to) this.purseShown += Math.sign(to - this.purseShown) * Math.max(1, Math.ceil(Math.abs(to - this.purseShown) / 8));
+    this.purseText.setText(`${this.purseShown}`);
+    const k = Math.max(0, 1 - (this.time.now - (this.purseBump ?? -1e9)) / 260);
+    this.purseText.setScale(1 + 0.25 * k);
+    this.purseIcon.setScale(this.purseIconScale * (1 + 0.3 * k));
+    const pots = [['ironhide', 'IRONHIDE'], ['phoenix', 'PHOENIX']].filter(([id]) => P.potions(id) > 0).map(([id, n]) => `${n} ×${P.potions(id)}`);
+    this.potionText.setText(pots.join('   ')).setX(this.purseText.x + this.purseText.width * this.purseText.scaleX + 14);
   }
 
   // ------------------------------------------------------------ the stage
@@ -550,6 +588,7 @@ export class HUDScene extends Phaser.Scene {
 
   update(_time, delta) {
     const p = this.arena.player;
+    this.updatePurse();
     for (const set of this.barSets) {
       const q = set.p;
       const s = q.stats;
