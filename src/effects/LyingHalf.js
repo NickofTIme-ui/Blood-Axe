@@ -9,6 +9,7 @@
 
 import { lyingPose } from '../view/Ragdoll.js';
 import { RAGDOLL_GEAR } from '../data/ragdollGear.js';
+import { crushHeadPixels } from './HeadCrush.js';
 
 // the cuts that go ACROSS him (a split down his length has no lying half painted)
 export const ACROSS = ['waist', 'waistPerch', 'diagDown', 'diagUp', 'legs'];
@@ -16,7 +17,24 @@ const RAG = 7;    // how far the tear wanders either way (frame px, res 2)
 const TORN = 5;   // open meat along it
 const SOAK = 16;  // blood soaked into cloth and skin past that
 const MEAT = [[0x3c, 0x02, 0x07], [0x5e, 0x07, 0x0e], [0x84, 0x10, 0x16], [0xa4, 0x26, 0x26]];
+const NECK = 0.21; // crown to neck lying flat, as a share of his length (as SpriteCut NECK_LIE)
 let made = 0;
+
+// His head on the lying pose, from the crown to the neck at x = neck, caved in where it lies
+// (effects/HeadCrush.js), its outline read off the picture column by column.
+function crushLyingHead(img, crown, neck, seed) {
+  const { data: d, width: W, height: H } = img;
+  const a = Math.round(Math.min(crown, neck)) - 4, b = Math.round(Math.max(crown, neck));
+  const top = [], bot = [];
+  for (let x = Math.max(0, a); x <= Math.min(W - 1, b); x += 2) {
+    let y0 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) if (d[(y * W + x) * 4 + 3] >= 40) { if (y0 < 0) y0 = y; y1 = y; }
+    if (y0 >= 0) { top.push([x, y0 - 1]); bot.push([x, y1 + 1]); }
+  }
+  if (top.length < 3) return false;
+  const at = crown < neck ? top.at(-1) : top[0], under = crown < neck ? bot.at(-1) : bot[0];
+  return crushHeadPixels(img, { head: [...top, ...bot.reverse()], neck: [[neck, at[1]], [neck, under[1]]] }, (seed * 1e5) | 0);
+}
 
 // Which way across the tear a weapon goes: with the half whose hand held it, whole.
 function gearMask(W, H, notes) {
@@ -79,7 +97,8 @@ export function lyingHalf(scene, lie, top) {
     const img = ctx.getImageData(0, 0, W, H), d = img.data;
     const along = B.headLeft ? 1 : -1; // (+x runs from his head to his feet, or the other way)
     const head = B.pts[0].x, feet = B.pts[4].x;
-    const cx = head + (feet - head) * lie.t, cy = B.pts[2].y;
+    // (skull crushed, lying whole: the wound is his head, caved in below)
+    const cx = lie.crush ? head : head + (feet - head) * lie.t, cy = B.pts[2].y;
     const gear = gearMask(W, H, RAGDOLL_GEAR[lie.gearId]?.[lie.ref]);
     const s = lie.seed;
     // the tear, row by row: long bends, short tatters
@@ -94,7 +113,7 @@ export function lyingHalf(scene, lie, top) {
       const held = gear?.find((g) => g.px[o + 3] > 100);
       // how far inside this half, measured along him from the tear
       const from = ((held ? held.at : x) - cx) * along - (held ? 0 : tear[y]);
-      const inside = top ? -from : from;
+      const inside = lie.crush ? Infinity : top ? -from : from;
       if (inside < 0) { d[o + 3] = 0; continue; }
       sx += x; count++;
       if (held) continue;
@@ -112,6 +131,7 @@ export function lyingHalf(scene, lie, top) {
     if (count < 200) return null;
     // scraps the tear (or a weapon that went with the other half) left hanging on their own
     const mine = crumbs(d, W, H, gear);
+    if (lie.crush) crushLyingHead(img, head, head + (feet - head) * NECK, lie.seed);
     // where he rests: the underside of the body itself (a weapon lies on the ground nearer us)
     const rows = new Int32Array(H); let x0 = W, x1 = -1;
     for (let i = 0; i < W * H; i++) if (mine[i]) { if (mine[i] === 2) rows[(i / W) | 0]++; x0 = Math.min(x0, i % W); x1 = Math.max(x1, i % W); }

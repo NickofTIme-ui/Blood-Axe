@@ -367,7 +367,7 @@ export class Gore {
     view.hideAll();
     // the head goes back on the kneeling body, caved in
     if (!cuts.crushOnto(lower, upper, outline)) cuts.launch(upper, dir * rand(-15, 25), rand(660, 740), rand(-6, 6));
-    else { upper.img.setVisible(false); upper.age = (upper.life ?? 540) + 1; upper.bleed = 0; }
+    else { upper.img.setVisible(false); upper.age = (upper.life ?? 540) + 1; upper.bleed = 0; if (lower.lie) lower.lie.crush = true; }
     // (a beat longer on his knees than a beheaded man: the wreck of his head is the picture)
     lower.stand = 58; lower.bleed = 360;
     // what the blow drove out of it
@@ -439,6 +439,7 @@ export class Gore {
     const outline = type === 'headPop' ? view.crushOutline?.() : null;
     if (outline && cuts.crushOnto(lower, upper, outline)) {
       upper.img.setVisible(false); upper.age = (upper.life ?? 540) + 1; upper.bleed = 0;
+      if (lower.lie) lower.lie.crush = true; // (he lies with it stove in, not torn off)
       const hy = f.z - f.h - f.stats.body.h * 0.62;
       this.dismemberer.bits(f.x, hy, f.z, ['skullBit', 'skullBit', 'meat2', 'eyeball', 'sinew'], 6, 0.7, dir);
       this.mist(f.x, f.z, f.z - hy, 8);

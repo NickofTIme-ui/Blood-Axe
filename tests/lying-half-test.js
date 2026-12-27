@@ -40,7 +40,7 @@ Math.random = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 23328
 let tried = 0;
 for (const [id, headRight] of [['testleft', false], ['testright', true]]) {
   if (headRight) LIES_HEAD_RIGHT.add(`${id}|react`);
-  for (const cut of ['waist', 'waistPerch', 'diagDown', 'diagUp', 'legs']) for (const face of [-1, 1]) {
+  for (const cut of ['waist', 'waistPerch', 'diagDown', 'diagUp', 'legs', 'neck', 'crush']) for (const face of [-1, 1]) {
     const src = strip(headRight), T = new Map(), key = `enemy-${id}`, live = new Set();
     const image = (x, y, k) => {
       const o = { x, y, key: k, scaleX: 1, scaleY: 1, rotation: 0, alpha: 1 };
@@ -65,12 +65,19 @@ for (const [id, headRight] of [['testleft', false], ['testright', true]]) {
       A: { lying: { frames: ['react:5'] } }, sprite: { x: 400, y: Z, scaleX: k * face, scaleY: k, rotation: 0, texture: { key: `${key}-react` }, frame: getFrame(`${key}-react`, 'f0') },
       sheet: { fw: W, fh: H, ax: W / 2, ay: FEET, res: 2, key }, f: { x: 400, z: Z, h: 0, facing: face, stats: { body: { h: 108, w: 46 } } },
     };
-    const { upper, lower } = cuts.split(view, cut, 1, {});
+    // beheaded (or skull crushed) on his knees in painted kneeling art (Nick 2026-12-27: "the
+    // body is boxy and folds like an acordian"): the body goes down into its lying pose,
+    // never into jointed bands of the kneeling picture
+    const kneel = cut === 'neck' || cut === 'crush';
+    if (kneel) view.kneelCut = { sink: 0, row: H };
+    const { upper, lower } = cuts.split(view, kneel ? 'neck' : cut, 1, {});
+    if (cut === 'crush') { assert.ok(lower.lie, 'a crushed kneeling body has no lying pose to go to'); lower.lie.crush = true; upper.img.setVisible(false); }
     if (cut !== 'legs') cuts.launch(upper, 60 * face, 200, 3 * face);
     for (let t = 0; t < 300; t++) cuts.update();
     const name = `${cut}, ${headRight ? 'head-right' : 'head-left'} pose, facing ${face}`;
     const span = {};
-    for (const [half, p] of [['top', upper], ['legs', lower]]) {
+    if (kneel) assert.ok(!lower.limp && !lower.flex, `${name}: the kneeling body folds in bands`);
+    for (const [half, p] of kneel ? [['body', lower]] : [['top', upper], ['legs', lower]]) {
       assert.equal(p.mode, 'lain', `${name}: the ${half} half isn't lying down`);
       assert.equal(p.img.alpha, 1); assert.equal(p.img.rotation, 0);
       const tex = T.get(p.tex);
@@ -81,7 +88,9 @@ for (const [id, headRight] of [['testleft', false], ['testright', true]]) {
         y0 = Math.min(y0, y); y1 = Math.max(y1, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x);
         if (c[2] > 200) blue++;
       }
-      assert.ok(half === 'top' ? blue > 500 : blue === 0, `${name}: his head is on the wrong half`);
+      if (cut === 'neck') assert.ok(blue < 60, `${name}: the beheaded body lies with its head on (${blue})`);
+      else if (cut === 'crush') assert.ok(blue < 1400, `${name}: the head on the lying body isn't crushed (${blue})`);
+      else assert.ok(half === 'top' ? blue > 500 : blue === 0, `${name}: his head is on the wrong half`);
       const tall = (y1 - y0 + 1) * p.img.scaleY, foot = p.img.y + (y1 + 1 - p.img.originY * H) * p.img.scaleY;
       assert.ok(tall < 40, `${name}: the ${half} half stands ${Math.round(tall)}px tall`);
       assert.ok(Math.abs(foot - Z) < 3, `${name}: the ${half} half is ${Math.round(Z - foot)}px off the floor`);
@@ -90,7 +99,7 @@ for (const [id, headRight] of [['testleft', false], ['testright', true]]) {
       const xs = [x0, x1 + 1].map((x) => p.img.x + (x - p.img.originX * W) * p.img.scaleX);
       span[half] = [Math.min(...xs), Math.max(...xs)];
     }
-    assert.ok(span.top[1] <= span.legs[0] + 2 || span.legs[1] <= span.top[0] + 2, `${name}: the halves lie on top of each other`);
+    if (!kneel) assert.ok(span.top[1] <= span.legs[0] + 2 || span.legs[1] <= span.top[0] + 2, `${name}: the halves lie on top of each other`);
     cuts.clear();
     assert.deepEqual([...T.keys()].filter((q) => /^(cutpiece|lyinghalf)/.test(q)), [], `${name}: pictures left behind`);
     tried++;

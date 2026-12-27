@@ -13,6 +13,14 @@ branch, or ChatGPT's work gets lost.
   Now halfV skips chunkKill (halfH and limbs still chunk) and uses the two-halves SpriteCut.split again, with a TORN line
   (CutGeometry.tornDistance), a wider raw wound with ribs showing (bake), a gut rope off each half, extra blood mist.
   Test: tests/vertical-guts-test.js.
+- 27 December 2026 (cloud, thread "Fix how executed bodies fall"). Branch claude/project-thread-o4znwo, not on
+  main yet. Nick: "when executing the body is boxy and folds like an acordian". Cause: a beheaded (or skull-crushed)
+  kneeling body went limp as view/FlexibleCut.js bands, flat horizontal crops of the kneeling picture bent at joints.
+  Now (SpriteCut.split, kneel branch) a body with a painted lying pose gets lower.lie: it kneels as before, leans at
+  most KNEEL_LEAN (0.62 rad) stiff, then goDown cross-fades it into his own lying pose (react:5) torn off at the neck
+  (NECK_LIE 0.21 of his length) or, skull crushed (Gore.js sets lie.crush), kept whole with the head caved in
+  (LyingHalf.js crushLyingHead). No lying pose: the old limp fold is still the fallback. Shot:
+  /mnt/project-files/execution-fall/before-after.jpg. Test: tests/lying-half-test.js (neck + crush cases).
 - 27 December 2026 (cloud, thread "Fix the ugly level 1 rooftops"). On main (Nick "push all"),
   not on itch. Nick: "the chimney is floating, the falls are unclear, the roofs look bad" (Burning
   Roofs). Cause: roof_house.png is painted as a trapezoid narrowing to the ridge, so the walkable top's back corners
