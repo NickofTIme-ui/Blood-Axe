@@ -130,6 +130,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('cagecart-bars', 'assets/env/wood/cage_cart_bars.webp');
     this.load.image('vcage-shut', 'assets/env/gates/vincent_cage_shut.png');
     this.load.image('vcage-open', 'assets/env/gates/vincent_cage_open.png');
+    this.load.image('bolt-src', 'assets/fx/crossbow-bolt.png'); // the Arbalester's heavy bolt, every level (view/ProjectileView.js)
     this.load.image('arrow-src', 'assets/fx/arrow.png'); // the painted Ashen war arrow, cut out (view/StageView.js 'arrow-fly')
     this.load.image('lantern-src', 'assets/env/lantern.png'); // the painted lantern post (view/TerrainView.js drawLanterns)
     // the Burning Village's torch posts and the mill's raised floor (view/TerrainView.js; until
