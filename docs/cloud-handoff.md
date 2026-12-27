@@ -1693,6 +1693,12 @@ Nick: Y "a big overhead downstroke and a boom on impact"; jump "a little knee be
 - Jump: `JUMP` in data/rurikCombo.js (knee bend on take-off and landing); `airAttack` goes overhead and over the top.
 - ChatGPT finds uploads by file name in its library: give every guide a unique name or it edits a picture from another chat.
 
+## Rurik's walk, jump and swing from real references (27 Dec 2026, ON MAIN, Nick "push all", not on itch)
+- Walk: back to the Dec 22 walk12 legs, upper body swayed by code (tools/rurik-poses/walk12-sway.py: lean, dip, cape trails 2 poses, sword settles), back-swing hand palm out with thumb forward (tools/rurik-poses/walk12-hand.py). walkV5 sheets removed.
+- Jump: rise and fall legs repainted by ChatGPT from Blasphemous's jump (art/rurik-poses/jump-v6/, tools/rurik-poses/jump-v6-legs.py keeps the old art above the belt), both swords, rebuilt with bake-air.sh.
+- Swing: swingV5 poses 4, 5, 9 (1-based files) got Cloud-style deep lunges (art/rurik-poses/swing-v6/, tools/rurik-poses/swing-v6-legs.py), both swords; hands, arms and swords untouched. Rebuilt with bake-v5.sh.
+- ChatGPT uploads no longer need Nick's screen: inputs are pushed to the branch and loaded from raw.githubusercontent.com in the chatgpt.com tab.
+
 ## What changed locally since `bcbf732`
 
 - **Hero names**: Rurik (warrior, was Ulric), Oryn (mage), Vexa (rogue). Only the
