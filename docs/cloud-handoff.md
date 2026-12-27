@@ -6,6 +6,15 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 27 December 2026 (cloud, thread "Fix the ugly level 1 rooftops"). Branch claude/project-thread-b5d2y8, NOT on main
+  yet (waiting for Nick's "push"). Nick: "the chimney is floating, the falls are unclear, the roofs look bad" (Burning
+  Roofs). Cause: roof_house.png is painted as a trapezoid narrowing to the ridge, so the walkable top's back corners
+  and the third chimney stood over the sky. tools/square-roof-house.py widens each row of the slope so the gable edges
+  run straight (roof_house.png rewritten in place; run it again after any re-cut with tools/cut-roof-house.py).
+  TerrainView: chimney contact shadow + soot now drawn over the roof painting (was hidden behind it), seam down the
+  split roof closed (halves overlap 2 px), gap paintings (roof_gap) darkened at the sides and top so their painted
+  roofs don't read as more roof, and boards/beams over a cellar no longer hang dark end-shade posts down to the floor
+  (shadeEnds frontH). Shots: /mnt/project-files/roofs-dec27/.
 - 25 December 2026 (cloud, thread "Clean black outline off Brother Cinder"). Branch claude/project-thread-2ev17h,
   not on main yet. Nick: "brother cinder also has lots of black around his outline". All 31 penitent strips
   (Brother Cinder is a penitent) re-keyed to RGBA by tools/rekey-dark-halo.py: ChatGPT's soft dark glow round the

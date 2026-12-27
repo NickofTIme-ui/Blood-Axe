@@ -2,6 +2,7 @@
 """cut-roof-house.py - key ChatGPT's burning house roof (Nick's old-art sweep, level 1 roofs,
 2026-12-15) off its magenta: alpha, magenta fringe softened. TerrainView.drawPaintedRoof draws it
 over a big roof block (the slope as the walkable top, the eave and house wall as its front).
+Then run tools/square-roof-house.py on it (its slope squared to the block, Nick 2026-12-27).
 
   python tools/cut-roof-house.py <painting.png>   -> assets/env/village/roof_house.png
 """
