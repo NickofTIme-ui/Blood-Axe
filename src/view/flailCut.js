@@ -112,6 +112,12 @@ export function cutFlails(owner, d, W, H, figs, stand, level = 14, opt = {}) {
   const r = opt.thin ?? Math.max(4, stand * 0.03);       // half the widest a chain is painted
   const ballMin = opt.ballMin ?? stand * 0.08;           // a ball's solid middle, radius
   const ballMax = opt.ballMax ?? stand * 0.12;
+  // (strips already painted without it, by ChatGPT: where his fist and the ball were is written
+  //  down, data/flailNotes.js; nothing to cut)
+  if (opt.notes) return figs.map((f, k) => {
+    const n = opt.notes[k];
+    return n ? { hand: n[2] != null ? [n[2], n[3]] : null, ball: [n[0], n[1], n[4]], len: n[5] } : null;
+  });
   const out = [];
   // 1. every pose's ball (kept, with what was measured to find it)
   const found = [];
