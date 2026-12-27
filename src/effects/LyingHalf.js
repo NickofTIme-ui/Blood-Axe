@@ -17,7 +17,6 @@ const RAG = 7;    // how far the tear wanders either way (frame px, res 2)
 const TORN = 5;   // open meat along it
 const SOAK = 16;  // blood soaked into cloth and skin past that
 const MEAT = [[0x3c, 0x02, 0x07], [0x5e, 0x07, 0x0e], [0x84, 0x10, 0x16], [0xa4, 0x26, 0x26]];
-const NECK = 0.21; // crown to neck lying flat, as a share of his length (as SpriteCut NECK_LIE)
 let made = 0;
 
 // His head on the lying pose, from the crown to the neck at x = neck, caved in where it lies
@@ -131,7 +130,7 @@ export function lyingHalf(scene, lie, top) {
     if (count < 200) return null;
     // scraps the tear (or a weapon that went with the other half) left hanging on their own
     const mine = crumbs(d, W, H, gear);
-    if (lie.crush) crushLyingHead(img, head, head + (feet - head) * NECK, lie.seed);
+    if (lie.crush) crushLyingHead(img, head, head + (feet - head) * lie.t, lie.seed);
     // where he rests: the underside of the body itself (a weapon lies on the ground nearer us)
     const rows = new Int32Array(H); let x0 = W, x1 = -1;
     for (let i = 0; i < W * H; i++) if (mine[i]) { if (mine[i] === 2) rows[(i / W) | 0]++; x0 = Math.min(x0, i % W); x1 = Math.max(x1, i % W); }

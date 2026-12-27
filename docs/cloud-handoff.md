@@ -18,7 +18,7 @@ branch, or ChatGPT's work gets lost.
   kneeling body went limp as view/FlexibleCut.js bands, flat horizontal crops of the kneeling picture bent at joints.
   Now (SpriteCut.split, kneel branch) a body with a painted lying pose gets lower.lie: it kneels as before, leans at
   most KNEEL_LEAN (0.62 rad) stiff, then goDown cross-fades it into his own lying pose (react:5) torn off at the neck
-  (NECK_LIE 0.21 of his length) or, skull crushed (Gore.js sets lie.crush), kept whole with the head caved in
+  (NECK_LIE 0.21 of his length, or his own LYING_NECK in data/ragdollGear.js: gladiator 0.37, helmets/hoods run long) or, skull crushed (Gore.js sets lie.crush), kept whole with the head caved in
   (LyingHalf.js crushLyingHead). No lying pose: the old limp fold is still the fallback. Shot:
   /mnt/project-files/execution-fall/before-after.jpg. Test: tests/lying-half-test.js (neck + crush cases).
 - 27 December 2026 (cloud, thread "Fix the ugly level 1 rooftops"). On main (Nick "push all"),

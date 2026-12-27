@@ -20,7 +20,7 @@ import { dyeImage } from '../view/dye.js';
 import { applyBurn } from './Burn.js';
 import { measure, measureCanvas } from '../view/frameMeasure.js';
 import { stepRigid, pieceHull, boxHull } from './Physics.js';
-import { RAGDOLL_GEAR, EXECUTION_GEAR, EXECUTION_HEAD } from '../data/ragdollGear.js';
+import { RAGDOLL_GEAR, EXECUTION_GEAR, EXECUTION_HEAD, LYING_NECK } from '../data/ragdollGear.js';
 import { cutPlane, spritePoint, cutDistance, tornDistance } from './CutGeometry.js';
 import { FlexibleCut } from '../view/FlexibleCut.js';
 import { FleshChain } from './FleshChain.js';
@@ -235,7 +235,7 @@ export class SpriteCuts {
       const ref = view.A?.lying?.frames[0], gearId = sh.key.replace(/^enemy-/, '');
       if (cut === 'neck' && ref && lyingPose(this.scene, sh, ref, gearId)) {
         lower.kneelLie = true;
-        lower.lie = { sheet: sh, ref, gearId, t: NECK_LIE, slope: 0, seed: Math.random() * 6.28, dye: f.dye, top: false };
+        lower.lie = { sheet: sh, ref, gearId, t: LYING_NECK[gearId] ?? NECK_LIE, slope: 0, seed: Math.random() * 6.28, dye: f.dye, top: false };
       } else if (painted) lower.limp = { sheet: sh, body: m, sx: s.scaleX, sy: s.scaleY };
     }
     if(['waist','vertical','diagDown','diagUp','legs'].includes(cut)&&!kn){
