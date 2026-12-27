@@ -3217,3 +3217,9 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 - The steps either side of the murder pit are one ChatGPT painting now: `assets/env/gates/climb_gatehouse.png`, cut and laid on the ledges by `tools/cut-gatehouse-climb.py <left> <right>` (raws in project files, `visuals-feel-round2/gatehouse/`). The pit and the planks are drawn by the game as before.
 - To paint another climb: put the outline and the style sheet on magenta in front of ChatGPT, ask for each side as its own enlarged picture (twice the sharpness), and no iron rings, which made the steps look like treasure chests.
 - Test links on githack now take everything but the page itself from GitHub's raw host, and run `dist/game.js`: run `npm run bundle` before committing, and use the full 40-character commit.
+
+## Level complete screen redone (27 Dec 2026, cloud)
+
+- Nick: the tally "feels much lower quality than the rest of the game ... too much info". It is now one painted board, `src/view/VictoryBoard.js` (HUDScene.showVictory just builds it), on the pause menu's ChatGPT frame (`pause-frame`, already loaded at boot).
+- Shows only: title, then TIME / KILLS / EXECUTIONS / SECRETS / SAVED as a count (red if anyone was lost) / DEATHS only if you died, the grade stamp on the right, and one button line (ENTER or MENU on a pad, ESC or VIEW). No name list, no separate NEXT line.
+- RankStamp takes `scale` (0.78 on the board); its flat glow disc is gone, cracks are shorter. The S word is OATHKEEPER (was BLOOD AXE).

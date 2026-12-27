@@ -973,6 +973,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   campaignLevelDone(stats, hud) {
+    const titleCase = (t) => String(t).toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
     const D = this.stageData;
     const N = nextLevel(D);
     const title = D.doneTitle ?? 'THE PURSUIT GOES ON';
@@ -985,9 +986,8 @@ export class ArenaScene extends Phaser.Scene {
       hud()?.showVictory?.({
         ...stats, ...this.stage.stats,
         campaign: {
-          title, saved, lost,
-          next: D.next ? `NEXT  ·  ${N?.chapter ?? D.next.chapter ?? ''}  ${D.next.name}${N ? '' : '  (not built yet)'}` : '',
-          onward: N ? `ENTER  —  ON TO ${N.name}` : null,
+          title, saved, lost, savedOf: (story?.npcs ?? []).filter((n) => n.rescue || story.isRescued(n.id) || story.lost.has(n.id)).length,
+          onward: N ? `On to ${titleCase(N.name)}` : null, // (view/VictoryBoard.js puts the button in front)
         },
       });
       this.nextReady = !!N; // (ENTER: on to the next level, once the tally is up)

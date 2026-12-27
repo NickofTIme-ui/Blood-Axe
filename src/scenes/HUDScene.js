@@ -30,8 +30,7 @@ import { PauseMenu } from '../view/PauseMenu.js';
 import { AbilityNotice } from '../view/AbilityNotice.js';
 import { CalloutBanner } from '../view/CalloutBanner.js';
 import { TutorialCard } from '../view/TutorialCard.js';
-import { RankStamp } from '../view/RankStamp.js';
-import { levelRank } from '../progression/LevelRank.js';
+import { VictoryBoard } from '../view/VictoryBoard.js';
 import { DAMAGE_FEEL } from '../config/damageFeel.js';
 import { breakawayCost } from '../combat/Vitality.js';
 
@@ -355,46 +354,11 @@ export class HUDScene extends Phaser.Scene {
     if (this.bossUi && !this.bossUi.update()) { this.bossUi.destroy(); this.bossUi = null; }
   }
 
-  // The stage is won: the same cinematic treatment as YOU DIED, in gold, with the tally.
+  // The stage is won: the painted results board (view/VictoryBoard.js) with the grade.
   showVictory(stats) {
-    const W = SETTINGS.width;
-    const H = SETTINGS.height;
-    const D = 900;
-    const dim = this.add.rectangle(0, 0, W, H, 0x000000).setOrigin(0).setAlpha(0).setDepth(D);
-    this.tweens.add({ targets: dim, alpha: 0.6, duration: 1200 });
-    const barH = Math.round(H * 0.12);
-    const top = this.add.rectangle(0, 0, W, barH, 0x000000).setOrigin(0, 1).setDepth(D + 5);
-    const bot = this.add.rectangle(0, H, W, barH, 0x000000).setOrigin(0, 0).setDepth(D + 5);
-    this.tweens.add({ targets: top, y: barH, duration: 900, ease: 'Cubic.easeOut' });
-    this.tweens.add({ targets: bot, y: H - barH, duration: 900, ease: 'Cubic.easeOut' });
-    const C = stats.campaign; // (a campaign level: its own title, who was saved, the road on)
-    const title = this.add.text(W / 2, H * 0.34, C?.title ?? 'OATH  FULFILLED', { fontFamily: FONT.carved, fontSize: '58px', fontStyle: '700' })
-      .setOrigin(0.5).setStroke('#0a0500', 6).setAlpha(0).setScale(1.1).setDepth(D + 3);
-    title.setLetterSpacing?.(5);
-    epicFill(title, ['#fff6c8', '#f0c050', '#a06010', '#3a1a00']);
-    this.tweens.add({ targets: title, alpha: 1, scale: 1, duration: 1400, ease: 'Sine.easeOut' });
-    const secs = Math.round(stats.frames / 60);
-    const lines = [
-      `TIME  ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`,
-      `KILLS  ${stats.kills}      EXECUTIONS  ${stats.finishers}`,
-      `SECRETS  ${stats.secrets} / ${stats.secretsTotal}      DEATHS  ${stats.deaths}`,
-    ];
-    if (C) {
-      if (C.saved?.length) lines.push(`SAVED:  ${C.saved.join(',  ')}`);
-      if (C.lost?.length) lines.push(`LOST:  ${C.lost.join(',  ')}`);
-      if (C.next) lines.push('', C.next);
-    }
-    // the level's grade (progression/LevelRank.js), stamped on the right of the tally
-    const rank = levelRank({ ...stats, saved: C?.saved, lost: C?.lost });
-    const tally = this.add.text(W * 0.4, H * 0.44, lines.join('\n'), { fontFamily: FONT.ui, fontSize: C ? '16px' : '18px', color: '#f0e0c0', align: 'center', lineSpacing: C ? 6 : 10, wordWrap: { width: W * 0.6 } })
-      .setOrigin(0.5, 0).setStroke('#000000', 4).setAlpha(0).setDepth(D + 3);
-    this.tweens.add({ targets: tally, alpha: 1, delay: 1200, duration: 900 });
-    const stampAt = 2500;
-    this.rankStamp?.destroy();
-    this.rankStamp = new RankStamp(this, rank, { x: W * 0.82, y: H * 0.57, depth: D + 6, delay: stampAt, arena: this.arena, under: [tally, title] });
-    const prompt = this.add.text(W / 2, H * (C ? 0.8 : 0.74), `${C?.onward ? `${C.onward}      ` : ''}${says('ESC', 'VIEW')}  —  CHOOSE ANOTHER`, { fontFamily: FONT.ui, fontSize: '15px', color: '#cdb391' })
-      .setOrigin(0.5).setStroke('#000000', 3).setAlpha(0).setDepth(D + 7);
-    this.tweens.add({ targets: prompt, alpha: 0.9, delay: stampAt + (rank.tier === 0 ? 2800 : 1400), duration: 900 });
+    this.victory?.destroy();
+    this.victory = new VictoryBoard(this, stats, 900);
+    this.rankStamp = this.victory.stamp;
     this.objective = '';
   }
 

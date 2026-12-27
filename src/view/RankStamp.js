@@ -11,7 +11,7 @@
 //   S  the screen darkens and holds its breath, a gold glint, then a huge gold S crashes
 //      in: full white flash, two shockwaves, a burst of blood and sparks, light rays
 //      turning behind it, embers rising for as long as the screen is up, and BLOOD AXE
-//      struck under it as a second blow.
+//      struck under it as a second blow (OATHKEEPER).
 // A painted stamp (textures 'rank-S' .. 'rank-C', view/rankArt.js) is used in place of the
 // lettering where it's loaded.
 
@@ -39,14 +39,15 @@ export const STAMP = [
 export class RankStamp {
   // rank: progression/LevelRank.js levelRank(); x, y: where the stamp lands; depth: above
   // the victory screen; delay: ms before it starts; dimmed: the tally text to fade under an S.
-  constructor(scene, rank, { x, y, depth = 910, delay = 0, arena = null, under = [] } = {}) {
+  constructor(scene, rank, { x, y, depth = 910, delay = 0, arena = null, under = [], scale = 1 } = {}) {
     this.scene = scene;
     this.rank = rank;
     this.x = x; this.y = y; this.depth = depth;
     this.arena = arena;
     this.under = under;
     this.parts = [];
-    this.cfg = STAMP[rank.tier];
+    this.cfg = { ...STAMP[rank.tier], size: STAMP[rank.tier].size * scale }; // (scale: the stamp's size on the board)
+    this.scale = scale;
     const hold = this.cfg.hold ?? 450;
     if (this.cfg.hold) scene.time.delayedCall(delay, () => this.buildUp());
     scene.time.delayedCall(delay + hold, () => this.drop());
@@ -63,7 +64,7 @@ export class RankStamp {
     playSfx(s, 'elecCharge', { volume: 0.35, pitch: -900, spread: 0, minGapMs: 0 });
     playSfx(s, 'swordUnsheath1', { volume: 0.7, pitch: -300, spread: 0, minGapMs: 0 });
     const glint = this.keep(s.add.rectangle(this.x, this.y, 4, 3, 0xfff4c0).setDepth(this.depth + 1).setBlendMode('ADD'));
-    s.tweens.add({ targets: glint, width: 420, duration: 950, ease: 'Expo.easeIn' });
+    s.tweens.add({ targets: glint, width: 420 * this.scale, duration: 950, ease: 'Expo.easeIn' });
     s.tweens.add({ targets: glint, alpha: 0, delay: 950, duration: 120 });
   }
 
@@ -112,18 +113,18 @@ export class RankStamp {
     if (C.dust) this.dust();
     if (C.rays) this.rays();
     if (C.embers) this.embers();
-    if (C.glow != null && r.tier <= 1) this.glow(C.glow);
+    // (no glow disc any more: Nick 2026-12-27, it sat over the board as a flat see-through circle)
     // (an S: once it's down, the tally behind it comes back up)
     if (r.tier === 0) {
       for (const t of this.under) s.tweens.add({ targets: t, alpha: 1, delay: 1400, duration: 800 });
       if (this.dark) s.tweens.add({ targets: this.dark, alpha: 0.25, delay: 1400, duration: 800 });
     }
     // the word under it: a second blow for an S, set down quietly for the rest
-    const word = this.keep(s.add.text(x, y + C.size * 0.5 + 12, r.word, { fontFamily: FONT.display, fontSize: r.tier === 0 ? '34px' : '22px' })
+    const word = this.keep(s.add.text(x, y + C.size * 0.5 + 12, r.word, { fontFamily: FONT.display, fontSize: `${Math.round((r.tier === 0 ? 34 : 22) * Math.min(1, this.scale * 1.05))}px` })
       .setOrigin(0.5).setStroke('#000000', 5).setAlpha(0).setDepth(D + 3));
-    word.setLetterSpacing?.(r.tier === 0 ? 6 : 4);
+    word.setLetterSpacing?.(this.scale < 1 ? 3 : r.tier === 0 ? 6 : 4);
     epicFill(word, r.tier === 0 ? ['#fff6c8', '#f0c050', '#a06010'] : r.tier === 1 ? ['#ffb0a0', '#d0101a', '#5a0006'] : ['#e8dcc8', '#a89880', '#4a4038']);
-    const score = this.keep(s.add.text(x, y + C.size * 0.5 + 12 + (r.tier === 0 ? 30 : 22), `RANK  ·  ${r.score} / 100`, { fontFamily: FONT.ui, fontSize: '14px', color: '#cdb391' })
+    const score = this.keep(s.add.text(x, y + C.size * 0.5 + 12 + (r.tier === 0 ? 30 : 22), `RANK  ${r.score} / 100`, { fontFamily: FONT.carved, fontSize: '12px', fontStyle: '700', color: '#c9a86b' })
       .setOrigin(0.5).setStroke('#000000', 3).setAlpha(0).setDepth(D + 3));
     if (r.tier === 0) {
       word.setScale(2.2);
@@ -154,7 +155,7 @@ export class RankStamp {
     g.lineStyle(3, 0x000000, 0.85);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.5;
-      let px = this.x, py = this.y, len = this.cfg.size * (0.55 + Math.random() * 0.5);
+      let px = this.x, py = this.y, len = this.cfg.size * (0.4 + Math.random() * 0.3); // (short: they stay inside the board)
       g.beginPath(); g.moveTo(px, py);
       for (let k = 0; k < 4; k++) {
         const aa = a + (Math.random() - 0.5) * 0.7;
@@ -201,10 +202,10 @@ export class RankStamp {
   // gold light rays turning slowly behind an S
   rays() {
     const s = this.scene, g = this.keep(s.add.graphics({ x: this.x, y: this.y }).setDepth(this.depth + 1).setBlendMode('ADD'));
-    const n = 14, R = 250;
+    const n = 14, R = (this.scale < 1 ? 170 : 250) * this.scale;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2, w = 0.09;
-      g.fillStyle(0xffd070, 0.13);
+      g.fillStyle(0xffd070, this.scale < 1 ? 0.07 : 0.13);
       g.fillTriangle(0, 0, Math.cos(a - w) * R, Math.sin(a - w) * R, Math.cos(a + w) * R, Math.sin(a + w) * R);
     }
     g.setScale(0.2).setAlpha(0);
