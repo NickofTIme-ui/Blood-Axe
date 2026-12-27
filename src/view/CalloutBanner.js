@@ -93,7 +93,7 @@ function lineWidth(text, px) {
 function atOnce(t, change) {
   t.updateText = () => t;
   try { change(); } finally { delete t.updateText; }
-  t.updateText();
+  t.updateText?.();
 }
 
 export class CalloutBanner {
