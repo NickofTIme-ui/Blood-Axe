@@ -42,5 +42,13 @@ export const PAIR_THROAT = {
 // second row (frames 4-7, tools/bake-pair-dye-mask.py), just his rags, which the game lays
 // over the picture through the dye shader in his dye (view/SpriteFighterView.js).
 export const DYED = ['grunt'];
+// Whose painted hold a man is held in: the strips he's wearing (his view's sheet), so a man
+// with a look of his own (the mine's Overseer in the Butcher's moves, a boss) isn't swapped
+// for his kind mid-finisher (Nick, 2026-12-27: "he turned into another character"). With
+// no hold painted for that look the two figures play it apart (null).
+export function pairArtOf(scene, man) {
+  const worn = scene.views?.get(man?.id)?.sheet?.key?.replace(/^enemy-/, '') ?? man?.stats?.art;
+  return worn && PAIR_DRAWN[worn] ? worn : null;
+}
 const pair = (key, id, originX) => ({ id: `rurik-${key}-pair-${id}`, hero: 'rurik', key, name: `pair_${id}`, file: `assets/sprites/heroes-hd/rurik-${key}-pair-${id}.png`, frames: DYED.includes(id) ? 8 : 4, fw: 696, fh: 480, cols: 4, originX, originY: 460 / 480, swords: [] });
 for (const [id, m] of Object.entries(PAIR_DRAWN)) for (const key of ['ulric', 'ulricOath']) if (m[key] != null) THROAT_SHEETS.push(pair(key, id, m[key]));
