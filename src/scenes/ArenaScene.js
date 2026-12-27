@@ -796,9 +796,11 @@ export class ArenaScene extends Phaser.Scene {
 
   // Firebolt hit: burst of flame and embers.
   fireImpact(x, z, h) {
-    lightFlash(this, x, z - h, 14, 0xffa030, { alpha: 0.95, grow: 3, ms: 220, depth: DEPTH.popups - 2, ease: 'Cubic.easeOut' });
-    this.gore.spark(x, z, h, 0xffc040, 16);
-    this.gore.spark(x, z, h, 0xff5010, 12);
+    // (only a short hot pop at the contact: the fire itself is the painted splash in
+    // view/ProjectileView.js, and the big round flash read as generic, Nick 2026-12-27)
+    lightFlash(this, x, z - h, 10, 0xffd070, { alpha: 0.7, grow: 1.8, ms: 130, depth: DEPTH.popups - 2, ease: 'Cubic.easeOut' });
+    this.gore.spark(x, z, h, 0xffc040, 8);
+    this.gore.spark(x, z, h, 0xff5010, 6);
   }
 
   // An execution gave the hero back a fifth of his bars (combat/Executions.js): the

@@ -236,7 +236,16 @@ export const FX_STRIPS = {
   hearthfire: { file: 'assets/fx/hearthfire-fierce-strip.png', frames: 8, height: 92, fps: 16 },
   // the Firebolt bursting on a man, a wall or the floor (scenes/ArenaScene.js fireImpact): flash,
   // blast, torn flame, black smoke rolling off (ChatGPT, art/firebolt/raw/burst.png)
-  fireburst: { file: 'assets/fx/firebolt-burst-strip.png', frames: 8, height: 150, fps: 20 },
+  boltburst: { file: 'assets/fx/firebolt-burst-strip.png', frames: 8, height: 150, fps: 20 },
+  // the Firebolt smashing into a man (ChatGPT 2026-12-27, Nick: "a large generic fire flashes ... needs way
+  // better art and execution"): a white-hot contact, liquid fire splattering on forward and up, dripping,
+  // dying into black smoke. Directional: painted flying right, contact at the cell's left-low third
+  firehit: { file: 'assets/fx/firebolt-hit-strip.png', frames: 8, height: 170, fps: 16 },
+  // a tongue of fire burning up off the man it hit, for a second (ChatGPT 2026-12-27; base at the bottom)
+  firecling: { file: 'assets/fx/firebolt-cling-strip.png', frames: 8, height: 90, fps: 18 },
+  // the long comet tail of flame and black smoke streaming behind the Firebolt (ChatGPT 2026-12-27,
+  // Nick: "its the trail behind the fireball that needs work its old art!"); its hot point is the right edge
+  firetrail: { file: 'assets/fx/firebolt-trail-strip.png', frames: 4, height: 80, fps: 14 },
   // the fire gathering in his open hand through the cast's wind-up (view/CastFire.js; looping)
   firecharge: { file: 'assets/fx/firebolt-charge-strip.png', frames: 8, height: 56, fps: 18 },
   // a Kingsfire / King's Wrath pillar (effects/WrathFX.js): crack, burst, the column, smoke,

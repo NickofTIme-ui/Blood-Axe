@@ -16,8 +16,12 @@ branch, or ChatGPT's work gets lost.
   (postGrade.js uLit) brightens the painted wall/floor round each one, FireLight.lightAt now includes them (rim on men,
   shadows swing away from them), and FireLight runs on every level now. Oryn: every MageFX.bolt, hammerCrack, flashAt
   (cold colours) and thunder flash cold blue-white light on channel 'storm' (no stacking, quick repeats dimmed, so no
-  strobe). ?nospelllight turns it off. Cast poses with the Graveoath: 2 of 4 painted (art/rurik-poses/v5-cast/), not
-  wired yet; the cast still uses the old gold-sword sheet.
+  strobe). ?nospelllight turns it off. Nick: "the animation was already good": the cast animation stays as it was
+  (the v5-cast poses are dropped); the charge fire sits on the sword near its point (CastFire CAST_BLADE). Then "its the
+  trail behind the fireball ... old art" and "a large generic fire flashes" on a hit: new firebolt-trail-strip (comet
+  tail, replaces the old round ember dots), firebolt-hit-strip (directional splash, FX.firehit) and firebolt-cling-strip
+  (flames riding on the man it hit). The hit looked generic because FX_STRIPS 'fireburst' made texture fx-fireburst,
+  the same key as the props' fire picture (propArt fx_hits): the round strip is now 'boltburst' (fallback only).
 - 27 December 2026 (cloud, thread "Bring back the split-in-half kill"). TEST BRANCH
   claude/project-thread-sipxce, not on main, not on itch. Nick: "whatever happened to the vertical slice ... i never
   see it". The head-to-groin kill (halfV) still fired on every overhead-chop kill (X X X third hit, heavy, air, sunder)
