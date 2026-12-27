@@ -3223,3 +3223,8 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 - Nick: the tally "feels much lower quality than the rest of the game ... too much info". It is now one painted board, `src/view/VictoryBoard.js` (HUDScene.showVictory just builds it), on the pause menu's ChatGPT frame (`pause-frame`, already loaded at boot).
 - Shows only: title, then TIME / KILLS / EXECUTIONS / SECRETS / SAVED as a count (red if anyone was lost) / DEATHS only if you died, the grade stamp on the right, and one button line (ENTER or MENU on a pad, ESC or VIEW). No name list, no separate NEXT line.
 - RankStamp takes `scale` (0.78 on the board); its flat glow disc is gone, cracks are shorter. The S word is OATHKEEPER (was BLOOD AXE).
+
+## Loading screen off the heroes (27 Dec 2026, cloud)
+
+- Nick: the big centred logo "cuts through the center of art". `BootScene.loadingScreen` (Boot and every LoadingScene) now puts the logo where the title does (LOGO_X, 118, 282 wide) and the bar low in the same dark left column.
+- Bar is three canvas pictures made at render scale (`loadBarArt`: gold-rimmed trough, molten-gold fill cropped by progress, glowing tip). Text is Cinzel caps with a shadow (LOADING / SHARPENING THE BLADES). Boot sets its camera zoom in loadingScreen now, since it draws in preload.
