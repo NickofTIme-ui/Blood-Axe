@@ -111,6 +111,12 @@ branch, or ChatGPT's work gets lost.
   penitent, arbalest, one-armed grunt and stalker back to front). The headsman's react pose 5 was a standing
   pose (he died on his feet): ChatGPT painted him a proper one (art/headsman-lying/source.png, fitted by fit.py). His
   pose 4 (knocked through the air) is still a crouch. Test: tests/lying-half-test.js.
+- 27 December 2026 (cloud, thread "Make damage harder and easier to read"). Nick: "make the game much harder, im about
+  to add items that will help, 3 hits and dead". config/damageFeel.js `lethalHits` (on, hits 3, mercy 40 frames):
+  every clean enemy blow or arrow on a hero takes maxHealth/3 whatever the move (CombatSystem hero branch), then 40
+  frames untouchable (breakGuard) so a flurry can't take all three at once. Off in the practice yard (world.practice,
+  set in ArenaScene). Last stand turned off (it made it four). Traps, fire, falls keep their own shares. logic-test
+  turns lethalHits off (it measures the older damage); tests/vitality-test.js covers three hits.
 - 25 December 2026 (cloud, same thread, "Make damage harder and easier to read"). Nick: "more difficult, still too much
   HP ... clear when you take damage or are low ... looks hurt like the old school doom games". config/damageFeel.js
   `incoming` 1.4 (enemy blows/arrows on heroes, traps unchanged), rally share 0.5, string floor 0.7. HURT PORTRAIT by

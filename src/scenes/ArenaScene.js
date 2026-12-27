@@ -190,6 +190,7 @@ export class ArenaScene extends Phaser.Scene {
     else { this.parallax?.destroy(); this.parallax = { update() {}, destroy() {}, layers: [] }; }
 
     this.world = new World({ seed: this.seed });
+    this.world.practice = !!this.stageData.practice; // (the practice yard stays forgiving: config/damageFeel.js lethalHits)
     this.setupSession();
     this.gore = new Gore(this);
     this.fx = new CameraFX(this);

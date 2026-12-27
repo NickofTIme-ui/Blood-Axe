@@ -300,8 +300,14 @@ export class CombatSystem {
     }
     // a hero: a string of blows hurts less each time, and once per checkpoint a killing blow
     // leaves him on 1 (combat/Vitality.js; numbers: config/damageFeel.js)
+    let mercy = 0;
     if (def.team === 'player') {
-      damage *= heroHitScale(this.world, def) * DAMAGE_FEEL.incoming;
+      const LH = DAMAGE_FEEL.lethalHits;
+      if (LH.on && attacker?.team !== 'player' && !def.immortal && !move.nonLethal && (LH.practice || !this.world.practice)) {
+        // THREE HITS AND DEAD: a third of his full health, whatever hit him (config/damageFeel.js)
+        damage = def.stats.maxHealth / LH.hits + 0.01;
+        mercy = LH.mercy;
+      } else damage *= heroHitScale(this.world, def) * DAMAGE_FEEL.incoming;
       if (!def.immortal && !move.nonLethal) damage = lastStand(this.world, def, damage);
     }
     const healthBefore = def.health;
@@ -320,6 +326,7 @@ export class CombatSystem {
     if (plate?.glance) def.glintAt = this.world.frame;
     else def.flash = 6;
     if (attacker) def.lastAttacker = attacker; // (a kick off a ledge into a pit is his kill)
+    if (mercy && def.health > 0) def.breakGuard = Math.max(def.breakGuard ?? 0, mercy); // (a moment nobody can touch him: combat/Vitality.js)
     // the Mage's staff refills him: mana equal to the health his melee blow took (data/characters.js manaOnMelee)
     if (melee && attacker?.stats.manaOnMelee && attacker.alive) {
       attacker.mana = Math.min(attacker.stats.maxMana, attacker.mana + (healthBefore - def.health) * attacker.stats.manaOnMelee);

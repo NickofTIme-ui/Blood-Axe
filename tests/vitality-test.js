@@ -89,10 +89,12 @@ test('light blows flinch shorter, heavy ones stun longer', () => {
 
 test('last stand: once per checkpoint a killing blow leaves him on 1', () => {
   const t = setup();
+  const was = DAMAGE_FEEL.lastStand.on; DAMAGE_FEEL.lastStand.on = true;
   t.p.health = 10;
   assert(lastStand(t.world, t.p, 50) === 9, 'saved');
   assert(t.p.breakGuard > 0, 'untouchable a moment');
   assert(lastStand(t.world, t.p, 50) === 50, 'only once');
+  DAMAGE_FEEL.lastStand.on = was;
 });
 
 test('break free: block held + attack in hitstun throws the grunt off, costs magic', () => {
@@ -134,6 +136,31 @@ test('a real grunt swing on a hero leaves a chunk and jolts the bars', () => {
   assert(t.p.health < t.p.stats.maxHealth, 'hit');
   assert(hurt >= 1, 'heroHurt');
   assert(t.p.rally > 0 || t.p.health === t.p.stats.maxHealth, `rally ${t.p.rally}`);
+});
+
+test('three hits and dead: any three clean enemy hits kill a hero from full, with a moment of mercy after each', () => {
+  for (const id of ['warrior', 'rogue', 'mage']) {
+    const world = new World();
+    const p = world.addFighter(new Fighter({ stats: CHARACTERS[id], team: 'player', x: 400, z: 420, controller: new Pad() }));
+    const d = world.addFighter(new Fighter({ stats: ENEMIES.grunt, team: 'enemy', x: 460, z: 420, controller: new Pad() }));
+    const ctx = { dir: -1, fromX: d.x, kind: 'melee', contact: { x: p.x, h: 60 } };
+    const tiny = { damage: 1, hitstun: 10, knockback: { x: 0, y: 0 } };
+    world.combat.resolve(d, p, tiny, ctx);
+    assert(Math.abs(p.health - p.stats.maxHealth * 2 / 3) < 0.1, `${id}: a third gone (${p.health})`);
+    assert(p.breakGuard >= DAMAGE_FEEL.lethalHits.mercy - 1, `${id}: mercy`);
+    world.combat.resolve(d, p, { ...tiny, damage: 999 }, ctx);
+    assert(p.health > 0, `${id}: a huge blow is still only one hit`);
+    world.combat.resolve(d, p, tiny, ctx);
+    assert(p.health <= 0, `${id}: three hits and dead (${p.health})`);
+  }
+});
+
+test('the practice yard stays forgiving', () => {
+  const world = new World(); world.practice = true;
+  const p = world.addFighter(new Fighter({ stats: CHARACTERS.warrior, team: 'player', x: 400, z: 420, controller: new Pad() }));
+  const d = world.addFighter(new Fighter({ stats: ENEMIES.grunt, team: 'enemy', x: 460, z: 420, controller: new Pad() }));
+  world.combat.resolve(d, p, { damage: 5, hitstun: 10, knockback: { x: 0, y: 0 } }, { dir: -1, fromX: d.x, kind: 'melee', contact: { x: p.x, h: 60 } });
+  assert(p.health > p.stats.maxHealth * 0.9, `practice ${p.health}`);
 });
 
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');

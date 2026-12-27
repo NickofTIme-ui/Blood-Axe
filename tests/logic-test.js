@@ -95,6 +95,9 @@ SETTINGS.feel.critChance = 0;
 // Magic earned by fighting (combat/Vitality.js) would muddy the spell-cost sums: off here,
 // tests/vitality-test.js covers it.
 DAMAGE_FEEL.mana.on = false;
+// ...and three-hits-and-dead (Nick 2026-12-27) would end these fights early: the older damage
+// rules are what they measure. tests/vitality-test.js covers three hits.
+DAMAGE_FEEL.lethalHits.on = false;
 
 // Story lines wait for a press in the game (stage/Story.js LINE.wait). The bots that walk
 // whole levels don't read: here the lines time out by their length, as a player pressing
