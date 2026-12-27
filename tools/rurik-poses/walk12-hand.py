@@ -28,12 +28,14 @@ new = cv2.resize(cr, (w, h), interpolation=cv2.INTER_AREA)[..., ::-1].astype(np.
 old = A[oy + Y:oy + Y + h, ox + X:ox + X + w].astype(np.float32)
 R = np.asarray(Image.open(ref).convert('RGBA'))[oy + Y:oy + Y + h, ox + X:ox + X + w].astype(np.float32)
 oldc = R[..., :3] * (R[..., 3:] / 255) + 255 * (1 - R[..., 3:] / 255)   # as on the white it was sent on
-d = np.abs(new - oldc).max(2); m = (cv2.GaussianBlur(d, (0, 0), 2) > 28).astype(np.float32)
+own = old[..., :3] * (old[..., 3:] / 255) + 255 * (1 - old[..., 3:] / 255)
+d = np.maximum(np.abs(new - oldc).max(2), np.abs(new - own).max(2) * (np.abs(new - oldc).max(2) > 0));   # also wherever this sheet's own old hand shows
+d = np.where(cv2.dilate((np.abs(new - oldc).max(2) > 28).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0, d, 0); m = (cv2.GaussianBlur(d, (0, 0), 2) > 28).astype(np.float32)
 m = cv2.dilate(m, np.ones((5, 5), np.uint8)); m = cv2.GaussianBlur(m, (0, 0), 1.5)
-inside = cv2.erode((old[..., 3] > 250).astype(np.uint8), np.ones((7, 7), np.uint8)).astype(np.float32)
+inside = cv2.erode((np.maximum(old[..., 3], R[..., 3]) > 250).astype(np.uint8), np.ones((7, 7), np.uint8)).astype(np.float32)
 m *= cv2.GaussianBlur(inside, (0, 0), 1)                     # only well inside his outline: edges stay as painted
 m *= (new.min(2) < 200)                                      # never the white it was painted on
 edge = np.ones_like(m); edge[:3] = edge[-3:] = 0; edge[:, :3] = edge[:, -3:] = 0; m *= cv2.GaussianBlur(edge, (0, 0), 1.5)
 rgb = old[..., :3] * (1 - m[..., None]) + new * m[..., None]
-old[..., :3] = rgb; A[oy + Y:oy + Y + h, ox + X:ox + X + w] = np.clip(old, 0, 255).astype(np.uint8)
+old[..., :3] = rgb; old[..., 3] = np.maximum(old[..., 3], m * 255); A[oy + Y:oy + Y + h, ox + X:ox + X + w] = np.clip(old, 0, 255).astype(np.uint8)
 Image.fromarray(A).save(sheet); print('changed px', int((m > .5).sum()))
