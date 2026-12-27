@@ -6,8 +6,8 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 27 December 2026 (cloud, thread "Fix the ugly level 1 rooftops"). Branch claude/project-thread-b5d2y8, NOT on main
-  yet (waiting for Nick's "push"). Nick: "the chimney is floating, the falls are unclear, the roofs look bad" (Burning
+- 27 December 2026 (cloud, thread "Fix the ugly level 1 rooftops"). On main (Nick "push all"),
+  not on itch. Nick: "the chimney is floating, the falls are unclear, the roofs look bad" (Burning
   Roofs). Cause: roof_house.png is painted as a trapezoid narrowing to the ridge, so the walkable top's back corners
   and the third chimney stood over the sky. tools/square-roof-house.py widens each row of the slope so the gable edges
   run straight (roof_house.png rewritten in place; run it again after any re-cut with tools/cut-roof-house.py).
