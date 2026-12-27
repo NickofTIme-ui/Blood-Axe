@@ -280,6 +280,9 @@ export const FX_STRIPS = {
   hammerbolts: { file: 'assets/fx/mage-hammer-bolts-strip.png', frames: 6, height: 360 },
   // a sky strike's blast on the floor (solid: fire and its smoke), feet on the ground line
   magethunder: { file: 'assets/fx/mage-thunder-strip.png', frames: 8, height: 160, fps: 18 },
+  // THE JUMP + Y SLAM (Nick 2026-12-27, effects/SlamFX.js; ChatGPT, art/slam-fx/): steel into
+  // stone, the floor heaving up, dust and broken stone thrown out both ways (solid), feet on the ground line
+  slamquake: { file: 'assets/fx/slam-quake-strip.png', frames: 8, height: 280, fps: 18 },
   // Meteor Drop's eruption of fire and rock on its ring of runes (solid)
   magemeteor: { file: 'assets/fx/mage-meteor-strip.png', frames: 8, height: 160, fps: 16 },
   // the force blast's wave, rolling out to the right from the palm (left-aligned cells)

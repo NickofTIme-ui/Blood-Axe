@@ -20,7 +20,7 @@ import { dyeImage } from '../view/dye.js';
 import { applyBurn } from './Burn.js';
 import { measure, measureCanvas } from '../view/frameMeasure.js';
 import { stepRigid, pieceHull, boxHull } from './Physics.js';
-import { RAGDOLL_GEAR, EXECUTION_GEAR, EXECUTION_HEAD } from '../data/ragdollGear.js';
+import { RAGDOLL_GEAR, EXECUTION_GEAR, EXECUTION_HEAD, LYING_NECK } from '../data/ragdollGear.js';
 import { cutPlane, spritePoint, cutDistance, tornDistance } from './CutGeometry.js';
 import { FlexibleCut } from '../view/FlexibleCut.js';
 import { FleshChain } from './FleshChain.js';
@@ -28,6 +28,7 @@ import { drawChain } from '../view/chainDraw.js';
 import { SplitSeam } from './SplitSeam.js';
 import { crushHeadPixels } from './HeadCrush.js';
 import { ACROSS, lyingHalf } from './LyingHalf.js';
+import { lyingPose } from '../view/Ragdoll.js';
 
 const GRAVITY = 1700;
 // a cut half going over into his painted lying pose (goDown): the frames it takes, and how
@@ -41,6 +42,12 @@ const MAX_REMAINS = 110, MAX_GIBS = 120; // (a body torn to chunks is several re
 
 // the head, crown to the cut under the jaw, as a share of his standing height
 const HEAD = 0.19;
+// ...and lying flat (view/Ragdoll.js lyingPose), crown to neck as a share of his length
+// (past his hair and jaw: the shoulder joint, 0.17, still leaves a face on him)
+const NECK_LIE = 0.21;
+// a beheaded kneeling body going into its lying pose leans no further than this first
+// (tipped further stiff, a kneeling picture reads as a plank)
+const KNEEL_LEAN = 0.62;
 
 const rand = (a, b) => a + Math.random() * (b - a);
 // Was this x inside the room's walls? A piece the room moved on from (the heroes walked
@@ -220,7 +227,16 @@ export class SpriteCuts {
       // ...and on painted kneeling art (the whole picture, nothing cropped into the floor)
       // it goes over limp, not stiff: when it's done kneeling it becomes a jointed body
       // (view/FlexibleCut.js) that folds at the waist and flops down under its own weight
-      if (painted) lower.limp = { sheet: sh, body: m, sx: s.scaleX, sy: s.scaleY };
+      // ...but when he has a painted lying pose he doesn't fold at all: his kneeling picture
+      // cut into jointed bands bent like a squeezebox, all hard straight edges (Nick
+      // 2026-12-27: "the body is boxy and folds like an acordian"). He slumps a little way
+      // forward and goes down into his own lying pose, the head torn off it at the neck
+      // (or, skull crushed, left on it caved in: lie.crush, set by effects/Gore.js).
+      const ref = view.A?.lying?.frames[0], gearId = sh.key.replace(/^enemy-/, '');
+      if (cut === 'neck' && ref && lyingPose(this.scene, sh, ref, gearId)) {
+        lower.kneelLie = true;
+        lower.lie = { sheet: sh, ref, gearId, t: LYING_NECK[gearId] ?? NECK_LIE, slope: 0, seed: Math.random() * 6.28, dye: f.dye, top: false };
+      } else if (painted) lower.limp = { sheet: sh, body: m, sx: s.scaleX, sy: s.scaleY };
     }
     if(['waist','vertical','diagDown','diagUp','legs'].includes(cut)&&!kn){
       for(const piece of [upper,lower]){
@@ -1161,7 +1177,11 @@ export class SpriteCuts {
         // (a headless body kept kneeling: it sways, or it shudders, before it goes)
         if (p.sway) p.rot = Math.sin(p.age * 0.07) * 0.05 * Math.min(1, p.age / 30);
         if (p.shudder) p.rot = (Math.random() - 0.5) * 0.07 * Math.min(1, p.stand / 30);
-        if (--p.stand <= 0) { p.mode = 'topple'; p.toppleV = 0; if (p.limp) this.limpen(p); }
+        if (--p.stand <= 0) {
+          p.mode = 'topple'; p.toppleV = 0;
+          if (p.limp) this.limpen(p);
+          else if (p.lie && p.kneelLie) p.toppleTo = Math.min(p.toppleTo ?? KNEEL_LEAN, KNEEL_LEAN);
+        }
       } else if (p.mode === 'topple') {
         // going over: slow off the vertical, faster the further it leans (its weight)
         p.toppleV += (p.toppleSpeed ?? 0.006) + Math.abs(Math.sin(p.rot)) * 0.006;

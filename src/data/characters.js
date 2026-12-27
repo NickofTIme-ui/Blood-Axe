@@ -523,7 +523,7 @@ export const CHARACTERS = {
       // his): a beat hung at the top with the staff raised, then he drives down like a
       // falling star; where he lands the floor bursts, everyone close is thrown down and
       // marked with Static (combat/Skills.js 'plunge'). Cools down so it can't be pogoed.
-      plunge: { speed: 1250, radius: 120, depth: 48, damage: 22, launch: 300, bounce: 0, minHeight: 30, hang: 9, cooldown: 120, static: 1, meteor: true },
+      plunge: { speed: 1250, radius: 120, depth: 48, damage: 30, launch: 300, bounce: 0, minHeight: 30, hang: 9, cooldown: 120, static: 1, meteor: true },
       // DOWNBURST (kick in the air, 2026-11-26): he turns the Force Blast down under him. The
       // men below and just ahead are slammed into the floor (a man in the air is spiked down
       // and bounces), the dust blows out flat, and the blast kicks HIM back up into a short

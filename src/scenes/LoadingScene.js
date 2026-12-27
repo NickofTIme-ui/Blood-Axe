@@ -160,6 +160,7 @@ export class LoadingScene extends BootScene {
     if (t < 400) return; // (hardly behind: no notice for the blink of an eye)
     if (!this.loadText) this.loadText = this.add.text(480, 498, '', { fontFamily: FONT.ui, fontSize: '13px', color: '#c8b490' }).setOrigin(0.5, 0).setStroke('#000000', 3);
     this.loadText.setText(t < PATIENCE ? 'Waiting for your partner' : 'Your partner is still loading  —  press R to carry on alone');
+    if (this.loadText.x - this.loadText.displayWidth * this.loadText.originX < 12) this.loadText.setOrigin(0, 0).setX(12); // (a long line stays on screen under the left-hand bar)
     this.controls.read();
     if (t >= PATIENCE && this.controls.consume('restart')) {
       this.session.alone = true;

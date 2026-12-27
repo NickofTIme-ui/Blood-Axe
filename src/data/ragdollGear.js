@@ -25,6 +25,17 @@ export const LIES_HEAD_RIGHT = new Set([
   'grunt|cowerB', 'stalker|cowerB', 'stalker|cowerF', 'stalker|cowerN', 'crownguard|react',
 ]);
 
+// Where his neck is on his painted LYING pose, crown to neck as a share of his length (a
+// beheaded body goes down into that pose with everything above it torn away: effects/
+// SpriteCut.js NECK_LIE is the default). Read off each pose by eye 2026-12-27: big helmets
+// and hoods run well past the shoulder joint (Nick saw the gladiator's helmet left on).
+export const LYING_NECK = {
+  grunt: 0.23, berserker: 0.25, gladiator: 0.37, stalker: 0.29, penitent: 0.22, ghoul: 0.24,
+  warlord: 0.3, orsk: 0.21, twin: 0.31, wagonmaster: 0.21, houndmaster: 0.25, warden: 0.21,
+  overseer: 0.2, hornblower: 0.21, woodsman: 0.21, forgemaster: 0.2, crownguard: 0.2,
+  headsman: 0.19, king: 0.21, butcher: 0.21,
+};
+
 export const RAGDOLL_GEAR = {
   grunt: {
     'react:5': [

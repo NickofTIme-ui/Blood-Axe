@@ -6,6 +6,8 @@
 //   2. run as many fixed 1/60 s simulation steps as time has passed
 //   3. update visuals (views, debug overlay)
 
+import { SLAM_FEEL } from '../config/slamFeel.js';
+import { slamPaint } from '../effects/SlamFX.js';
 import { lightFlash } from '../effects/lightFlash.js';
 import { addAllies } from '../entities/Ally.js';
 import { ensureFloor, veteranStats } from '../progression/Veteran.js';
@@ -464,22 +466,30 @@ export class ArenaScene extends Phaser.Scene {
       for (let i = 0; i < 6; i++) this.quakeFX.rock(tx + (Math.random() - 0.5) * 12, fighter.z, fighter.facing * -(40 + Math.random() * 120), 140 + Math.random() * 160, 0.6);
       this.quakeFX.dust(tx, fighter.z, 3, 0.7);
     });
-    ev.on('leapSmash', ({ fighter, x, z, h, radius, launch }) => {
-      this.fx.punch(0.035);
-      this.fx.shake(launch ? 12 : 9, 16);
-      this.rumble(1, 1, launch ? 380 : 260);
+    ev.on('leapSmash', ({ fighter, x, z, h, radius, launch, power = 1 }) => {
+      // (power: how far he fell, config/slamFeel.js; a leap off a roof shakes the world)
+      const P = Math.min(2.2, power);
+      const big = power >= SLAM_FEEL.big;
+      this.fx.punch(0.035 * P);
+      this.fx.shake((launch ? 12 : 9) * (0.8 + 0.35 * P), 16 + 8 * (P - 1));
+      this.rumble(1, 1, (launch ? 380 : 260) * (0.8 + 0.3 * P));
+      if (big) playSfx(this, 'stationaryKill', { x, volume: 0.7, pitch: -900, minGapMs: 0 });
       playSfx(this, 'kick', { x, volume: 1, pitch: -1300, minGapMs: 0 });
       playSfx(this, 'block', { x, volume: 0.9, pitch: -1600, minGapMs: 0 });
       const y = z - Math.max(0, h);
       const tx = x + (fighter?.facing ?? 1) * 38; // where the point goes in
       // the painted embers of steel on stone, a fan of them up off the floor
-      for (const a of [-2.35, -1.57, -0.79]) this.impactLayers.burst(tx, y - 2, a, { size: a === -1.57 ? 120 : 92, ticks: 7, depth: z + 0.6 });
+      for (const a of [-2.35, -1.57, -0.79]) this.impactLayers.burst(tx, y - 2, a, { size: (a === -1.57 ? 120 : 92) * (0.85 + 0.25 * P), ticks: 7, depth: z + 0.6 });
+      // the painted slam (assets/fx/slam-quake-strip.png): the floor heaving up round the point
+      // and a wall of dust and stone thrown out both ways; Oryn's Meteor Drop paints its own
+      if (fighter?.stats?.archetype !== 'mage') slamPaint(this.mageFX, tx, z, 150 * (0.75 + 0.35 * P), big);
       // the floor split out from the point: painted cracks flat on the lane
       groundCrack(this, tx, y, (launch ? 1.7 : 1.4) * radius);
-      for (let i = 0; i < (launch ? 18 : 12); i++) this.quakeFX.rock(tx + (Math.random() - 0.5) * 30, z + (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 420, 200 + Math.random() * 300);
-      this.quakeFX.dust(tx, z, launch ? 12 : 8, 1.2);
+      for (let i = 0; i < Math.round((launch ? 18 : 12) * P); i++) this.quakeFX.rock(tx + (Math.random() - 0.5) * 30, z + (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 420 * (0.8 + 0.25 * P), (200 + Math.random() * 300) * (0.85 + 0.2 * P));
+      this.quakeFX.dust(tx, z, Math.round((launch ? 12 : 8) * P), 1.2);
       dustRing(this, x, y, radius, { depth: z + 0.5 });
-      for (let i = 0; i < 16; i++) this.gore.spawn({ x: x + (Math.random() - 0.5) * radius, z, h: Math.max(0, h) + 2, vx: (Math.random() - 0.5) * 300, vz: 0, vh: 120 + Math.random() * 220, tint: 0x8a7a60, texture: 'px', scale: 0.8 + Math.random(), decal: false, life: 30 + Math.random() * 20 });
+      if (big) dustRing(this, x, y, radius * 1.5, { depth: z + 0.45, ms: 620, alpha: 0.45 });
+      for (let i = 0; i < Math.round(16 * P); i++) this.gore.spawn({ x: x + (Math.random() - 0.5) * radius, z, h: Math.max(0, h) + 2, vx: (Math.random() - 0.5) * 300, vz: 0, vh: 120 + Math.random() * 220, tint: 0x8a7a60, texture: 'px', scale: 0.8 + Math.random(), decal: false, life: 30 + Math.random() * 20 });
     });
     ev.on('skillProc', ({ fighter, skill }) => {
       if (fighter !== this.player) return;
@@ -964,6 +974,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   campaignLevelDone(stats, hud) {
+    const titleCase = (t) => String(t).toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
     const D = this.stageData;
     const N = nextLevel(D);
     const title = D.doneTitle ?? 'THE PURSUIT GOES ON';
@@ -976,9 +987,8 @@ export class ArenaScene extends Phaser.Scene {
       hud()?.showVictory?.({
         ...stats, ...this.stage.stats,
         campaign: {
-          title, saved, lost,
-          next: D.next ? `NEXT  ·  ${N?.chapter ?? D.next.chapter ?? ''}  ${D.next.name}${N ? '' : '  (not built yet)'}` : '',
-          onward: N ? `ENTER  —  ON TO ${N.name}` : null,
+          title, saved, lost, savedOf: (story?.npcs ?? []).filter((n) => n.rescue || story.isRescued(n.id) || story.lost.has(n.id)).length,
+          onward: N ? `On to ${titleCase(N.name)}` : null, // (view/VictoryBoard.js puts the button in front)
         },
       });
       this.nextReady = !!N; // (ENTER: on to the next level, once the tally is up)

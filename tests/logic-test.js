@@ -3,6 +3,7 @@
 // Each test builds a tiny World, scripts button presses, and checks the outcome.
 
 import { DAMAGE_FEEL } from '../src/config/damageFeel.js';
+import { slamPower, SLAM_FEEL } from '../src/config/slamFeel.js';
 import { readFileSync } from 'node:fs';
 import { World } from '../src/core/World.js';
 import { SETTINGS } from '../src/config/settings.js';
@@ -2677,6 +2678,21 @@ test('rurik: Leap Smash drives him down and floors the men round him; Skyfall bo
   let up = false;
   for (let i = 0; i < 60; i++) { sky.run(1); if (sky.p.state === 'jump' && sky.p.vh > 300 && i > 16) up = true; }
   assert(up, 'bounced back up off the crater');
+});
+
+test('jump + Y: the higher he leaps from, the harder the slam lands (Nick 2026-12-27)', () => {
+  const dealt = (at, extra = {}) => {
+    const t = skillSetup(rurikWith('windStep', 'leapSmash'), { script: { 1: ['jump'], ...extra, [at]: ['heavy'] }, hold: { jump: true }, foes: [[470]] });
+    t.es[0].health = 1e4;
+    let power = 0;
+    t.world.events.on('leapSmash', (e) => { power = e.power; });
+    t.run(at + 60);
+    return { dmg: 1e4 - t.es[0].health, power };
+  };
+  const low = dealt(4); const high = dealt(16); const dbl = dealt(36, { 18: ['jump'] });
+  assert(low.dmg > 0 && high.dmg > low.dmg * 1.3, `the top of the jump hits harder (${low.dmg.toFixed(0)} -> ${high.dmg.toFixed(0)})`);
+  assert(dbl.power > high.power, `off a double jump harder again (power ${high.power.toFixed(2)} -> ${dbl.power.toFixed(2)})`);
+  assert(slamPower(0) === 1 && slamPower(1e5) === SLAM_FEEL.max, 'never below the plain blow, never past the cap');
 });
 
 test('rurik: Leap Smash cools down, so it cannot be pogoed', () => {

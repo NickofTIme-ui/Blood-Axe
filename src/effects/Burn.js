@@ -328,7 +328,9 @@ export class Burning {
       for (const f of scene.world.fighters) {
         if (f.team === 'enemy' && !f.execCut && !(f.fatality && f.fatality !== 'none')) test(f, 'fighter', f.x, f.z, f.h);
       }
-      for (const p of scene.cuts?.pieces ?? []) test(p, 'piece', p.x, p.z, Math.max(0, p.h - Math.abs(p.edge ?? 10)));
+      // (dropped weapons don't char: Nick 2026-12-27, the Penitent's ball "became a dark blue"
+      //  lying in the street fire; iron doesn't burn black like flesh)
+      for (const p of scene.cuts?.pieces ?? []) if (!p.weapon) test(p, 'piece', p.x, p.z, Math.max(0, p.h - Math.abs(p.edge ?? 10)));
       for (const c of scene.gore?.dismemberer?.chunks ?? []) test(c, 'chunk', c.x, c.z, Math.max(0, c.h - c.rad));
     }
 

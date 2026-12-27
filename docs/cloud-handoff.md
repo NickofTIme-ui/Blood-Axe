@@ -13,6 +13,23 @@ branch, or ChatGPT's work gets lost.
   Now halfV skips chunkKill (halfH and limbs still chunk) and uses the two-halves SpriteCut.split again, with a TORN line
   (CutGeometry.tornDistance), a wider raw wound with ribs showing (bake), a gut rope off each half, extra blood mist.
   Test: tests/vertical-guts-test.js.
+- 27 December 2026 (cloud, thread "Fix how executed bodies fall"). Branch claude/project-thread-o4znwo, not on
+  main yet. Nick: "when executing the body is boxy and folds like an acordian". Cause: a beheaded (or skull-crushed)
+  kneeling body went limp as view/FlexibleCut.js bands, flat horizontal crops of the kneeling picture bent at joints.
+  Now (SpriteCut.split, kneel branch) a body with a painted lying pose gets lower.lie: it kneels as before, leans at
+  most KNEEL_LEAN (0.62 rad) stiff, then goDown cross-fades it into his own lying pose (react:5) torn off at the neck
+  (NECK_LIE 0.21 of his length, or his own LYING_NECK in data/ragdollGear.js: gladiator 0.37, helmets/hoods run long) or, skull crushed (Gore.js sets lie.crush), kept whole with the head caved in
+  (LyingHalf.js crushLyingHead). No lying pose: the old limp fold is still the fallback. Shot:
+  /mnt/project-files/execution-fall/before-after.jpg. Test: tests/lying-half-test.js (neck + crush cases).
+- 27 December 2026 (cloud, thread "Make the jump + Y slam hit harder"). On main (Nick "push all"), not on itch.
+  Nick: jump + Y "needs better effects art, plus higher damage and the higher you jump from the
+  higher the damage". All numbers in src/config/slamFeel.js: damage x (1 + 0.007 per px of drop past 30 px), max x3,
+  blast 25% wider at x2, BIG landing from x1.8. The drop is measured from the top of the leap to the landing, so a leap
+  off a roof or ledge counts. Covers Rurik's Leap Smash + Oryn's Meteor Drop (combat/Skills.js plunge) and Vexa's
+  Falling Viper (combat/Rogue.js dive). Base damage up: Leap Smash 26 -> 38, Meteor Drop 22 -> 30. In tests: hop ~27,
+  full jump ~41, double jump ~59. New ChatGPT art assets/fx/slam-quake-strip.png (raw art/slam-fx/, cut by
+  tools/cut-slam-fx.py): floor heaving, dust and stone wall thrown both ways; played by effects/SlamFX.js, a second
+  wider copy on a big drop. Shake, rumble, rocks and dust grow with the drop too. No pale crater slab.
 - 27 December 2026 (cloud, thread "Fix the ugly level 1 rooftops"). On main (Nick "push all"),
   not on itch. Nick: "the chimney is floating, the falls are unclear, the roofs look bad" (Burning
   Roofs). Cause: roof_house.png is painted as a trapezoid narrowing to the ridge, so the walkable top's back corners
@@ -3206,3 +3223,14 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 - The steps either side of the murder pit are one ChatGPT painting now: `assets/env/gates/climb_gatehouse.png`, cut and laid on the ledges by `tools/cut-gatehouse-climb.py <left> <right>` (raws in project files, `visuals-feel-round2/gatehouse/`). The pit and the planks are drawn by the game as before.
 - To paint another climb: put the outline and the style sheet on magenta in front of ChatGPT, ask for each side as its own enlarged picture (twice the sharpness), and no iron rings, which made the steps look like treasure chests.
 - Test links on githack now take everything but the page itself from GitHub's raw host, and run `dist/game.js`: run `npm run bundle` before committing, and use the full 40-character commit.
+
+## Level complete screen redone (27 Dec 2026, cloud)
+
+- Nick: the tally "feels much lower quality than the rest of the game ... too much info". It is now one painted board, `src/view/VictoryBoard.js` (HUDScene.showVictory just builds it), on the pause menu's ChatGPT frame (`pause-frame`, already loaded at boot).
+- Shows only: title, then TIME / KILLS / EXECUTIONS / SECRETS / SAVED as a count (red if anyone was lost) / DEATHS only if you died, the grade stamp on the right, and one button line (ENTER or MENU on a pad, ESC or VIEW). No name list, no separate NEXT line.
+- RankStamp takes `scale` (0.78 on the board); its flat glow disc is gone, cracks are shorter. The S word is OATHKEEPER (was BLOOD AXE).
+
+## Loading screen off the heroes (27 Dec 2026, cloud)
+
+- Nick: the big centred logo "cuts through the center of art". `BootScene.loadingScreen` (Boot and every LoadingScene) now puts the logo where the title does (LOGO_X, 118, 282 wide) and the bar low in the same dark left column.
+- Bar is three canvas pictures made at render scale (`loadBarArt`: gold-rimmed trough, molten-gold fill cropped by progress, glowing tip). Text is Cinzel caps with a shadow (LOADING / SHARPENING THE BLADES). Boot sets its camera zoom in loadingScreen now, since it draws in preload.

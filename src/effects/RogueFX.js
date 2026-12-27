@@ -13,6 +13,8 @@ import { tetherPose, TETHER_HANDS } from '../data/vexaArt.js';
 import { SETTINGS } from '../config/settings.js';
 import { softTex } from './Gore.js';
 import { dustRing } from './floorArt.js';
+import { slamPaint } from './SlamFX.js';
+import { SLAM_FEEL } from '../config/slamFeel.js';
 import { playSfx, fleshBite, DK, REC } from '../core/Sfx.js';
 import { FX } from '../view/stripImporter.js';
 
@@ -110,10 +112,12 @@ export class RogueFX {
       this.sound('vaultLaunch', fighter);
       this.afterimages(fighter, 3, VIOLET);
     });
-    ev.on('diveLand', ({ fighter, x, z }) => {
+    ev.on('diveLand', ({ fighter, x, z, power = 1 }) => {
       this.sound('diveLand', fighter);
-      scene.fx.shake(4, 8);
-      this.dust(x, z, 14);
+      // (power: the drop she dived from, config/slamFeel.js)
+      scene.fx.shake(4 * Math.min(2.2, power), 8 + 6 * (Math.min(2.2, power) - 1));
+      this.dust(x, z, Math.round(14 * Math.min(2, power)));
+      if (power >= 1.4) slamPaint(scene.mageFX, x, z, 110 * Math.min(1.6, power), power >= SLAM_FEEL.big);
     });
     ev.on('projectileGround', ({ projectile: p }) => {
       if (p.data.look === 'shuriken' || p.data.look === 'knife') { scene.gore.spark(p.x, p.z, 1, 0xd8dde4, 3); this.stuck(p); }

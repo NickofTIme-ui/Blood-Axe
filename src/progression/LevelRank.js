@@ -21,7 +21,7 @@
 
 export const LEVEL_RANK = {
   grades: [
-    { letter: 'S', at: 85, word: 'BLOOD  AXE' },
+    { letter: 'S', at: 85, word: 'OATHKEEPER' },
     { letter: 'A', at: 70, word: 'SAVAGE' },
     { letter: 'B', at: 50, word: 'BLOODED' },
     { letter: 'C', at: 0, word: 'SURVIVED' },

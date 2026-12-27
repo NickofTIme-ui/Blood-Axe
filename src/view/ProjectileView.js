@@ -11,6 +11,9 @@ import { DEPTH } from './depths.js';
 import { FX } from './stripImporter.js';
 import { playSfx, startLoop } from '../core/Sfx.js';
 
+// the bolt's length on screen (world px; the old dark box was 64 long): a quarrel is short and thick
+const BOLT_LEN = 74;
+
 export class ProjectileView {
   constructor(scene, projectile) {
     this.scene = scene;
@@ -83,12 +86,16 @@ export class ProjectileView {
       this.baseScale = { x: 0.38, y: 0.38 };
       this.core.setScale(this.baseScale.x * projectile.dir, this.baseScale.y);
     } else if (d.look === 'bolt5') {
-      // the Arbalester's bolt (data/gatesEnemies.js): painted (gates_pieces.png), flat and fast
+      // the Arbalester's heavy bolt (data/gatesEnemies.js): its own painting, loaded for every
+      // level ('bolt-src', ChatGPT 2026-12-27). It used to be the Iron Gates' piece_bolt, which
+      // only level 5 loads: everywhere else he shot a flat dark box the level light turned
+      // into an orange dash (Nick: "his bolt art is garbage").
       this.bolt = true;
       this.glow = scene.add.graphics();
-      this.core = scene.add.image(0, 0, scene.textures.exists('gates-bolt') ? 'gates-bolt' : '__WHITE');
-      if (!scene.textures.exists('gates-bolt')) this.core.setTint(0x2a2a30);
-      this.core.setDisplaySize(64, 10);
+      const key = ['bolt-src', 'gates-bolt', 'arrow-fly'].find((k) => scene.textures.exists(k));
+      this.core = scene.add.image(0, 0, key).setOrigin(0.5, 0.5);
+      const src = this.core.frame;
+      this.core.setScale(BOLT_LEN / src.width);
       this.baseScale = { x: this.core.scaleX, y: this.core.scaleY };
       this.core.setScale(this.baseScale.x * projectile.dir, this.baseScale.y);
     } else {
