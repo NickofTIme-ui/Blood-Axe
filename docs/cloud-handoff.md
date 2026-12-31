@@ -24,6 +24,25 @@ branch, or ChatGPT's work gets lost.
   UPDATE 30 December 2026, Nick: "the thing is too damn big, and the bucket looks silly". K 0.36 -> 0.26 (body, hitboxes
   and AI ranges scaled with it, charge lunge 360) and the bucket is now a great iron hammer (ChatGPT, hammer_raw.png,
   its own SCALE in the cut tool). The thrown-off boom topples flat instead of stopping on a corner.
+- 31 December 2026 (cloud, thread "Turn mine carts into weapons"). Branch claude/project-thread-8rvj7i, not on main,
+  not on itch. Nick: the mine mouth's parked ore cart "should be on the track and you should be able to kick or charging
+  shoulder it to turn it into a weapon blowing up baddies it hits". New stage/KickCart.js: the terrain block with
+  `kickCart` (data/stageMine.js, x 600-690) now stands with its wheels on the painted near rail (rails measured in game
+  at z ~334 / ~380, not the old 355 / 403). Sparta kick, shoulder smash, the Rogue's crescent kick or the Mage's force
+  blast sends it down the rails (shoulder 14 px/frame, kick 11, friction 0.989); every non-boss enemy it reaches is
+  'trample'd (blown apart), a boss takes 60 and slows it; it bursts barrels/crates, stops at a ledge, a drop or 40 px
+  short of its section's end, then is solid again and can be kicked again. Drawn rolling by view/OreCarts.js
+  drawKickCarts (shared drawCartAt with the Workings' runaways). The Workings' runaway carts were also off their rails:
+  lane z 379 -> 357, RAIL_Z [334, 380]. Two new logic tests. No new art.
+- 27 December 2026 (cloud, thread "Redo the mine gate and its mechanism"). Branch claude/project-thread-uxtjxs, not on
+  main, not on itch. Nick: the level 3 lift shaft gate, its break and the counterweight "needs updating ... the sizing
+  is weird and the lighting". New ChatGPT art (cut by tools/mine-gate/cut-gate-art.py, raws in
+  /mnt/project-files/mine-gate/): assets/env/mine/prop_counterweight.png (a timber headframe, pulley wheel, chain and
+  stone; smashed) and assets/env/mine/portcullis.png (painted straight on now, sheared across the lane in code like the
+  Iron Gates' drop gate). StageView PROP_TALL draws the counterweight 270 px tall (was ~90), COUNTERWEIGHT light/chain
+  exit, counterweightLink runs its chain to the gate and snaps on break; TerrainView PORTCULLIS (lean, light, raise) and
+  raisePortcullis: the gate is hauled up into the roof in two heaves instead of vanishing. Counterweight moved to x 3950
+  z 300, prop size 110x220.
 - 27 December 2026 (cloud, thread "Replace the ugly gray smoke blobs"). Branch claude/project-thread-9da84n, not on
   main yet, not on itch. Nick (screenshot of the Crusher Hall, level 3): "whatever this is supposed to be, not good". The
   steam vents' jet was 14 small smoke stamps stacked in a column (read as grey blobs). Now a painted, looping steam jet
@@ -1761,6 +1780,7 @@ Nick: "could his chain be completely physics based and not static art?" and "mak
 - `src/view/FlailSim.js` hangs a Verlet chain from his fist and swings the ChatGPT ball (`assets/enemies/penitent_flail_ball.png`) on it: pulled to the painted spot in swings, loose when walking, dropped when he's down; cut bodies keep it (SpriteCut.dropFlail).
 - Chain links drawn by `chainDraw.drawChain`, which now takes `dark/iron/light` colours (rusty for him).
 - Every pose with a painted flail now uses the real one (guard and the front walk by hand in `fix`). Strips with no flail painted (one-armed flee/cower, throat grab, impaled) are listed in `none`: there the ball drops from his hand, as it does when he dies whole (the doll) or is cut apart.
+- 30 Dec 2026 (Nick "push", ON MAIN, not on itch): the painted ball and chain is gone from the art itself. ChatGPT repainted all 31 strips that had one, and only the flail areas were patched into the originals. These strips skip the boot cutter: fist, ball spot, figure boxes and standing height come from `src/data/flailNotes.js`. A new or changed penitent strip needs its entry there updated.
 
 ## Rurik's walk, new upper body (25 Dec 2026, ON MAIN, Nick "push all", not on itch)
 Nick: the legs are "the best ive seen from the footwork", but "the left arm has a really bad frame and the overall body language is not what im looking for".
