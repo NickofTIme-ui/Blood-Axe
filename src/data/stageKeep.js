@@ -47,6 +47,8 @@ const THRONE = { x0: 15900, x1: 17400 };
 const FIRE_ROOM = { top: 0xd89a6e, low: 0x5c3424, rim: 0xff7030 };
 
 export const STAGE_KEEP = {
+  // THE TRAVELLING TRADER waits here at the start (data/shop.js; Nick 2026-12-27)
+  trader: { x: 380, z: 300 },
   id: 'blackKeep',
   name: 'THE BLACK KEEP',
   chapter: 'VI',

@@ -74,7 +74,7 @@ const CASTLE_VIEW = ['piece:keep/sky', 'piece:keep/far'];
 export const MENU_SOUNDS = ['title', 'swingAlt', 'block', 'finisher'];
 
 // the pictures no menu shows (BootScene.preload), by the start of their key
-const SHARED = /^(mill-|pause-frame|dialogue-frame-|executioner-banner|blood-ink-sheet|guard-fx-atlas|impale-puncture-rim|smear-|volley-mark|catapult-mark|kingswrath-mark|blade-(flame|ember|light)$|rurik-oathkeeper-raised|hakon-|king-|malgor-|town-church|church-bearers|shrine-oath-src|water-src|cage-src|caged-|cagecart-bars|vcage-|arrow-src|bolt-src|lantern-src|village-|gates-brazier-src|keep-|map-|bridge-log-src|wood-raft|bodies2?-src|stable-master|gore-|rubble-wall-src|collapse-|rockfall-src|fxsrc-|sprite-palette|hud-|oathkeeper-art|st-|props-(hd-)?src|pickups-hd-src|sprsrc-|props2src-|portrait-)|-sheet$/;
+const SHARED = /^(mill-|pause-frame|dialogue-frame-|executioner-banner|blood-ink-sheet|guard-fx-atlas|impale-puncture-rim|smear-|volley-mark|catapult-mark|kingswrath-mark|blade-(flame|ember|light)$|rurik-oathkeeper-raised|hakon-|king-|malgor-|town-church|church-bearers|shrine-oath-src|water-src|cage-src|caged-|cagecart-bars|vcage-|arrow-src|bolt-src|lantern-src|village-|gates-brazier-src|keep-|map-|bridge-log-src|wood-raft|bodies2?-src|stable-master|gore-|rubble-wall-src|collapse-|rockfall-src|fxsrc-|sprite-palette|hud-|shop-|oathkeeper-art|st-|props-(hd-)?src|pickups-hd-src|sprsrc-|props2src-|portrait-)|-sheet$/;
 
 const HERO_SHEET = /^(ulricOath|ulric|hero-mage|hero-rogue)-(.+?)(-fire)?$/;
 const HERO_KEYS = { ulric: 'ulric', ulricOath: 'ulricOath', 'hero-mage': 'mage', 'hero-rogue': 'rogue' };

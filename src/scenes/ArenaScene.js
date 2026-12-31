@@ -92,6 +92,7 @@ import { TROPHIES, RARITY, LOOT, pickTrophy } from '../data/trophies.js';
 import { TEST, DEV, toggleTestMode, applyTestMode, levelAfter, showTestTag } from '../config/testMode.js';
 import { KingView } from '../view/KingView.js';
 import { BirthrightArt } from '../view/BirthrightArt.js';
+import { ShopView } from '../view/ShopView.js';
 import { TestNavigator, makePreviewProgress } from '../view/TestNavigator.js';
 import { throatPoint } from '../view/throatPoint.js';
 import { goLoad } from '../view/packs.js';
@@ -509,6 +510,8 @@ export class ArenaScene extends Phaser.Scene {
       this.progress=makePreviewProgress(this.progress,this.stageData,this.startSection);
     }
     this.progress?.play(this.stageId); // (level 1: Rurik's old sword until Brann gives him Oathkeeper)
+    // the travelling shop's potions are the party's (combat/ShopGear.js): none online
+    this.world.shop = this.progress && !this.stageData.practice ? { usePotion: (id, at) => this.progress.usePotion(id, at), belt: () => this.progress.belt } : null;
     // THE VETERAN FLOOR (progression/Veteran.js): the last levels start everyone with their
     // advanced skills, however they got here
     this.veteranGiven = this.stageData.veteran && !this.stageData.practice ? ensureFloor(this.progress, this.stageData.veteran.points) : 0;
@@ -543,6 +546,7 @@ export class ArenaScene extends Phaser.Scene {
     } : NC ? { saved: [...(NC.saved ?? [])], flags: {}, rescued: NC.rescued, lost: NC.lost } : {});
     this.gore.dismemberer.minZ = this.world.bounds.minZ; // (a stage's own lane: `laneTop`)
     this.stageView = new StageView(this, this.stage);
+    this.shopView = new ShopView(this, this.stage, this.views); // (the trader, the coins, the gear on the heroes: view/ShopView.js)
     this.millRescueView=this.stage.millRescue?new MillRescueView(this,this.stage):null;
     this.wellRescueView=this.stage.wellRescue?new WellRescueView(this,this.stage):null;
     this.woodTrapsView=this.stage.woodTraps?new WoodTrapsView(this,this.stage):null;
@@ -1243,6 +1247,15 @@ export class ArenaScene extends Phaser.Scene {
       playSfx(this, 'block', { volume: 0.4, pitch: 500, minGapMs: 0 });
     });
     ev.on('restKneel', ({ fighter }) => { if (fighter === this.player) this.openSkills(); });
+    // COINS (stage/Coins.js) into the one shared purse; saved every few seconds, not every coin
+    ev.on('coins', ({ value }) => {
+      P.addCoins(value);
+      if (this.time.now - (this.coinsSavedAt ?? 0) > 4000) { this.coinsSavedAt = this.time.now; P.save(); }
+    });
+    ev.on('sectionStart', () => P.save());
+    // THE TRAVELLING TRADER (data/shop.js): trade, or not with a fight on
+    ev.on('shopOpen', ({ fighter }) => this.openShop(fighter));
+    ev.on('shopShut', ({ fighter }) => { if (fighter === this.player || !this.session.net) this.callout('NOT WITH STEEL OUT  ·  finish the fight first', '#e0c080', 20); });
     // a villager saved: kept in the campaign save (they show up later), a little blood
     ev.on('npcRescued', ({ npc }) => {
       if (P.rescue(npc.id)) P.addBlood(30);
@@ -1392,6 +1405,21 @@ export class ArenaScene extends Phaser.Scene {
     if (this.skillOpen || !this.progress) return;
     this.skillOpen = true;
     this.scene.launch('Skills', { arena: this, heroId: this.heroIds[this.player.seat] ?? this.characterId, progress: this.progress });
+  }
+
+  // THE TRAVELLING SHOP (scenes/ShopScene.js): the fight holds still while it's up, like the
+  // skill tree at a shrine. Not online.
+  openShop(fighter) {
+    if (this.skillOpen || !this.progress || this.session.net) return;
+    this.skillOpen = true;
+    this.progress.save();
+    const id = this.heroIds[fighter?.seat ?? this.player.seat] ?? this.characterId;
+    this.scene.launch('Shop', { arena: this, heroId: id, progress: this.progress });
+  }
+
+  closeShop() {
+    this.closeSkills();
+    this.applySkills(); // (what was bought goes on now)
   }
 
   closeSkills() {
@@ -2101,6 +2129,7 @@ export class ArenaScene extends Phaser.Scene {
     this.updateSentenceCam();
     this.updateFinisherMarker();
     this.stageView.update();
+    this.shopView?.update();
     this.millRescueView?.update();
     this.wellRescueView?.update();
     this.woodTrapsView?.update();

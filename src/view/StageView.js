@@ -23,6 +23,7 @@ import { blockMid, shellSource, stampedeFrom } from '../core/SoundPlace.js';
 import { SOUND_FEEL } from '../config/soundFeel.js';
 import { buildPropSheet, PROP_HD, PICKUP_HD, PICKUP_PAINTED, PICKUP_SCALE, GRATE_HD } from './propSheet.js';
 import { FX } from './stripImporter.js';
+import { rockfallWarnFx, rockfallDownFx, hideRockfallFx } from './RockfallFX.js';
 import { BladeChain } from './BladeChain.js';
 import { DANGER } from './dangerCue.js';
 import { cutPieces, keyLayer } from './envArt.js';
@@ -1676,6 +1677,7 @@ export class StageView {
     const gy = hz.z - y;
     g.setDepth(hz.z - 1);
     hz.log?.setVisible(false); hz.logGlow?.setVisible(false); hz.slab?.setVisible(false); hz.heap?.setVisible(false);
+    if (hz.look === 'rock') hideRockfallFx(hz);
     if (!live) return;
     const { phase, warnT, since } = this.stage.beamPhase(hz);
     if (hz.look === 'rock') { this.drawRockfall(g, hz, gy, y, phase, warnT, since); return; }
@@ -1763,12 +1765,14 @@ export class StageView {
   // Where the rock will land (level 3 polish, 2026-11-27: a white ring read as a hole in the
   // floor): a soft shadow that darkens and spreads to the rock's full reach, a ring of grit
   // and dust on the floor round it, and a thin stream of grit pouring down from the crack.
-  rockfallWarning(g, hz, gy, warnT) {
+  rockfallWarning(g, hz, gy, warnT, y = 0, f = 0) {
     const sx = hz.w * 1.2, sz = hz.d * 0.6;
     for (let i = 0; i < 3; i++) {
       const k = 1 - i * 0.18;
       g.fillStyle(0x000000, (0.12 + 0.28 * warnT) * (0.6 + i * 0.25)).fillEllipse(hz.x, gy, sx * k * (0.7 + 0.3 * warnT), sz * k * (0.7 + 0.3 * warnT));
     }
+    // (painted: grit pouring from the roof and gravel gathering on the floor, view/RockfallFX.js)
+    if (rockfallWarnFx(this.scene, hz, gy, y, this.skyY(gy, 0), warnT, f)) return true;
     g.fillStyle(0x8a7a66, 0.18 + 0.3 * warnT);
     for (let i = 0; i < 14; i++) {
       const a = i * 0.45 + (hz.x % 7);
@@ -1777,6 +1781,7 @@ export class StageView {
     const sway = Math.sin(hz.t * 0.3) * 2;
     const top = this.skyY(gy, 0);
     g.fillStyle(0x9a8a74, 0.12 + 0.3 * warnT).fillRect(hz.x - 2 + sway, top, 3 + warnT * 3, gy - top);
+    return false;
   }
 
   // The falling rock, painted (assets/env/mine/rockfall.png, on magenta: the slab of roof
@@ -1795,18 +1800,20 @@ export class StageView {
     }
     const fit = (img, w) => img.setScale(w / img.frame.width);
     if (phase === 'warn') {
-      this.rockfallWarning(g, hz, gy, warnT);
+      hz.crashed = false;
       const f = Math.max(0, (warnT - 0.7) / 0.3);
+      const painted = this.rockfallWarning(g, hz, gy, warnT, y, f);
       const shake = Math.sin(hz.t * 1.7) * 3 * Math.min(warnT, 0.7) * (1 - f);
       const hang = this.skyY(gy, 18) + Math.min(warnT, 0.7) * 14; // (its foot just showing under the top edge)
       fit(hz.slab, hz.w * 1.1).setPosition(hz.x + shake, hang + (gy - hang) * f * f).setDepth(hz.z + 1).setVisible(true);
-      if (hz.t % 3 === 0 && f === 0) {
+      if (!painted && hz.t % 3 === 0 && f === 0) {
         s.gore.spawn({ x: hz.x + rand(-hz.w / 3, hz.w / 3), z: hz.z, h: y + gy - this.skyY(gy, 0), vx: rand(-6, 6), vz: 0, vh: -rand(20, 80), tint: 0x8a8070, texture: 'px', scale: rand(0.5, 1), decal: false, life: 50 });
       }
     } else if (since < 80) {
       const a = 1 - since / 80;
       fit(hz.heap, hz.w * 1.3).setPosition(hz.x, gy + 6).setDepth(hz.z - 0.5).setAlpha(Math.min(1, a * 2)).setVisible(true);
-      g.fillStyle(0x8a8070, a * 0.25).fillEllipse(hz.x, gy - 14, hz.w * 1.4, 40);
+      // (painted: the dust-and-stone burst and flying chips; else the old grey puff)
+      if (!rockfallDownFx(s, hz, gy, since, a)) g.fillStyle(0x8a8070, a * 0.25).fillEllipse(hz.x, gy - 14, hz.w * 1.4, 40);
     }
     return true;
   }

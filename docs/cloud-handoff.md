@@ -6,6 +6,12 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 31 December 2026 (cloud, thread "Redo the falling rock warning"). On main (Nick "push"), not on itch. Nick: "this line that shows were the rocks will fall is low budget fix", "the effects too that are
+  old". The code-drawn bar, dots and grey puff are now painted (ChatGPT, art/rockfall-fx/, cut by
+  tools/cut-rockfall-fx.py; FX_STRIPS rockgrit / rockbits / rockpatch; view/RockfallFX.js): grit pouring from the roof,
+  stone chips, gravel gathering on the floor, the slam's dust burst on the crash. Every falling rock, levels 3 and 6.
+  slam-quake-strip.png recut (tools/cut-slam-fx.py): its big clouds had been sliced straight at the frame lines, so the
+  jump + Y slam is cleaner too, same size. +3 itch files.
 - 31 December 2026 (cloud, thread "Turn mine carts into weapons"). Branch claude/project-thread-8rvj7i, not on main,
   not on itch. Nick: the mine mouth's parked ore cart "should be on the track and you should be able to kick or charging
   shoulder it to turn it into a weapon blowing up baddies it hits". New stage/KickCart.js: the terrain block with
@@ -25,7 +31,7 @@ branch, or ChatGPT's work gets lost.
   exit, counterweightLink runs its chain to the gate and snaps on break; TerrainView PORTCULLIS (lean, light, raise) and
   raisePortcullis: the gate is hauled up into the roof in two heaves instead of vanishing. Counterweight moved to x 3950
   z 300, prop size 110x220.
-- 31 December 2026 (cloud, thread "Fix the rock wall chase"). Branch claude/project-thread-7bl9bi, not on main yet, not on
+- 31 December 2026 (cloud, thread "Fix the rock wall chase"). On main (Nick "push", 31 December), not on
   itch. Nick (level 3 chase): "didnt see the wall until the end ... the end where you break through the wall ... hard to
   tell anything". A sprinting hero outran the 150 px/s wall and left it off screen: it now never falls more than ~400 px
   behind the hindmost hero (`leash` in stageMine.js WALL, easing in Stage.updateCollapse; walkers' pace unchanged). The
@@ -1789,6 +1795,12 @@ Nick: Y "a big overhead downstroke and a boom on impact"; jump "a little knee be
 - Jump: rise and fall legs repainted by ChatGPT from Blasphemous's jump (art/rurik-poses/jump-v6/, tools/rurik-poses/jump-v6-legs.py keeps the old art above the belt), both swords, rebuilt with bake-air.sh.
 - Swing: swingV5 poses 4, 5, 9 (1-based files) got Cloud-style deep lunges (art/rurik-poses/swing-v6/, tools/rurik-poses/swing-v6-legs.py), both swords; hands, arms and swords untouched. Rebuilt with bake-v5.sh.
 - ChatGPT uploads no longer need Nick's screen: inputs are pushed to the branch and loaded from raw.githubusercontent.com in the chatgpt.com tab.
+
+## The travelling shop and coins (27-31 Dec 2026, on main 31 Dec, not on itch)
+- The iron-masked trader (Nick's pick: hooded pack trader + iron war-mask + raven) stands at the start of levels 2-6 (each level's data `trader`). E / D-pad up by him opens scenes/ShopScene.js; shut while a fight is near. Not online.
+- Coins: barrels/crates 2, urns 4, chests 30, treasures 75, elites 10, bosses 100 (data/shop.js COINS; stage/Coins.js). One shared purse in Progress (`coins`), kept on death. HUD shows it under the bars.
+- The wares (data/shop.js SHOP_ITEMS): Juggernaut Pauldron (Rurik), Tempest Crown (Oryn), Widow's Hood (Vexa), relics (one worn): Saint's Ward, Bell of the Second Oath, Crown of the Executioner, Raven Familiar, Cursed Purse; potions on THE BELT (starts with 1 slot, Belt Pouches add more to 4; LT / Q uses, right stick / TAB picks the next; LB alone casts now): Blood Tonic, Ironhide Draught, Hellfire Flask, Blackpowder Cask, Phoenix Feather (burns up by itself). Fight rules: combat/ShopGear.js (hooks in CombatSystem.resolve, Stage.hurt, Enemy terror). Looks: view/ShopView.js.
+- Art (ChatGPT): assets/npcs/shop-trader.png (6-frame idle), shop-raven.png, assets/ui/shop-icons.png, shop-coin.png, shop-trader-portrait.png; cut by tools/cut-shop-art.py; raw paintings in /mnt/project-files/shop/game-art/. Cursed Purse's thief imp not built yet.
 
 ## What changed locally since `bcbf732`
 

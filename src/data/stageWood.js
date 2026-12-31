@@ -46,6 +46,8 @@ const JOREN_BOUGH = { x: 2280, z: 300 };
 const WOOD_LANTERNS = [{ x: 780, z: 290 }, { x: 2050, z: 290 }, { x: 2990, z: 290 }, { x: 4800, z: 290 }, { x: 7400, z: 290 }, { x: 8600, z: 290 }];
 
 export const STAGE_WOOD = {
+  // THE TRAVELLING TRADER waits here at the start (data/shop.js; Nick 2026-12-27)
+  trader: { x: 380, z: 300 },
   id: 'gallowsWood',
   name: 'GALLOWS WOOD',
   chapter: 'II',

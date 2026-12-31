@@ -11,8 +11,12 @@
 
 import { FX } from '../view/stripImporter.js';
 
+// (the strip was recut 2026-12-31 without its empty headroom: this keeps the blast its old size)
+const TRIM = 331 / 362;
+
 export function slamPaint(painter, x, z, h, big = false) {
   if (!painter || !FX.slamquake) return;
+  h *= TRIM;
   const flip = Math.random() < 0.5;
   painter.paint('slamquake', x, z + 4, { h, oy: 1, depth: z + 1.2, add: false, flip });
   if (big) painter.paint('slamquake', x, z + 2, { h: h * 0.9, oy: 1, depth: z + 0.9, add: false, flip: !flip, sx: 1.5, alpha: 0.8, from: 1 });
