@@ -109,6 +109,9 @@ void main() {
     float f = 1.0 - smoothstep(0.0, L.z, length(d));
     lit += uLitC[i] * L.w * f * f;
   }
+  // (not on the fire itself: lit by its own light the painted flame blew out to flat
+  // neon yellow and lost its detail, Nick 2026-12-27 "it looks cartoonish")
+  lit *= 1.0 - 0.85 * smoothstep(0.42, 0.85, max(c.r, max(c.g, c.b)));
   c = c * (1.0 + lit) + lit * 0.05;
   // grade
   float l = dot(c, vec3(0.299, 0.587, 0.114));

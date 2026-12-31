@@ -15,6 +15,10 @@ import { FIRE_LIGHT, HEARTH_LIGHT } from './SpellLight.js';
 // the bolt's length on screen (world px; the old dark box was 64 long): a quarrel is short and thick
 const BOLT_LEN = 74;
 
+// the comet painting: where its burning head sits across the cell (0 left, 1 right) and how tall it's drawn
+const COMET_HEAD = 0.82;
+const COMET_H = 100;
+
 export class ProjectileView {
   constructor(scene, projectile) {
     this.scene = scene;
@@ -41,14 +45,28 @@ export class ProjectileView {
         this.glow.setTint(0xffb030);
         this.heart = scene.add.image(0, 0, 'soft').setTint(0xfff2c0).setDisplaySize(d.w * 1.1, d.h * 0.9).setBlendMode(Phaser.BlendModes.ADD);
       }
-      if (d.cut === 'fire' && FX.firetrail) {
+      // THE COMET (Nick 2026-12-27 "still dont like the look of the tail and fireball it looks
+      // cartoonish"): the ball and its tail painted as one burning mass (FX.firecomet, ChatGPT),
+      // drawn as paint with only a faint light copy, so the turbulent flame and the dark smoke
+      // keep their detail instead of washing out into a neon blob
+      this.comet = d.cut === 'fire' && !this.hearth && FX.firecomet ? FX.firecomet : null;
+      if (this.comet) {
+        this.core.setVisible(false);
+        this.glow.setVisible(false);
+        this.cometImgs = [false, true].map((glow) => {
+          const im = scene.add.image(0, 0, this.comet.key, 'f0').setOrigin(COMET_HEAD, 0.5);
+          if (glow) im.setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.16);
+          return im;
+        });
+      }
+      if (d.cut === 'fire' && FX.firetrail && !this.comet) {
         // the painted comet tail (FX.firetrail): drawn as it is (the smoke darkens what's behind
         // it) with a copy laid on as light, so the flame glows. It grows out of the ball as it
         // leaves the sword. (Replaces the old round ember dots.)
         const T = FX.firetrail;
         this.trail = [false, true].map((glow) => {
           const im = scene.add.image(0, 0, T.key, 'f0').setOrigin(0.985, 0.5);
-          if (glow) im.setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
+          if (glow) im.setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.2);
           if (this.hearth) im.setTint(0xfff0c8);
           return im;
         });
@@ -135,6 +153,16 @@ export class ProjectileView {
         .setAlpha(0.34 + Math.random() * 0.14)
         .setScale(this.glowSize.x * big * (1 + Math.sin(this.age * 0.5) * 0.06), this.glowSize.y * big * (1 + Math.sin(this.age * 0.5) * 0.06));
       this.heart?.setPosition(p.x + p.dir * d.w * 0.25, y).setDepth(p.z + 0.3).setAlpha(0.6 + Math.random() * 0.35);
+      if (this.cometImgs) {
+        const C = this.comet;
+        const grow = Math.min(1, this.age / 8);                 // the tail unrolls off the blade
+        const cf = `f${Math.floor((this.age * C.fps) / 60) % C.count}`;
+        const sc = COMET_H / C.fh;
+        for (const im of this.cometImgs) {
+          im.setFrame(cf).setPosition(p.x + p.dir * d.w * 0.6, y).setDepth(p.z + (im.blendMode === Phaser.BlendModes.ADD ? 0.21 : 0.2))
+            .setScale(p.dir * sc * (0.45 + 0.55 * grow), sc * (0.96 + Math.random() * 0.08));
+        }
+      }
       if (this.trail) {
         const T = FX.firetrail;
         const big = this.hearth ? 1.35 : 1;
@@ -274,8 +302,8 @@ export class ProjectileView {
 
   destroy() {
     // the tail doesn't vanish with the ball: it trails off as smoke
-    for (const im of this.trail ?? []) this.scene.tweens.add({ targets: im, alpha: 0, scaleY: im.scaleY * 1.4, duration: 260, ease: 'Quad.easeOut', onComplete: () => im.destroy() });
-    this.trail = null;
+    for (const im of [...(this.trail ?? []), ...(this.cometImgs ?? [])]) this.scene.tweens.add({ targets: im, alpha: 0, scaleY: im.scaleY * 1.4, duration: 260, ease: 'Quad.easeOut', onComplete: () => im.destroy() });
+    this.trail = null; this.cometImgs = null;
     this.loop?.stop(300); // fire roar dies out as the bolt lands
     this.light?.release(160);
     // it burst on the last body it met, or on the ground or a wall (not just burnt out in the air)

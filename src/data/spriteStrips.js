@@ -240,6 +240,9 @@ export const FX_STRIPS = {
   // the Firebolt smashing into a man (ChatGPT 2026-12-27, Nick: "a large generic fire flashes ... needs way
   // better art and execution"): a white-hot contact, liquid fire splattering on forward and up, dripping,
   // dying into black smoke. Directional: painted flying right, contact at the cell's left-low third
+  // the Firebolt and its tail as ONE burning mass (ChatGPT 2026-12-27, Nick: "still dont like the look of the
+  // tail and fireball it looks cartoonish"): a churning knot of flame, no dome, greasy smoke behind; flying right
+  firecomet: { file: 'assets/fx/firebolt-comet-strip.png', frames: 4, height: 120, fps: 12 },
   firehit: { file: 'assets/fx/firebolt-hit-strip.png', frames: 8, height: 170, fps: 16 },
   // a tongue of fire burning up off the man it hit, for a second (ChatGPT 2026-12-27; base at the bottom)
   firecling: { file: 'assets/fx/firebolt-cling-strip.png', frames: 8, height: 90, fps: 18 },
