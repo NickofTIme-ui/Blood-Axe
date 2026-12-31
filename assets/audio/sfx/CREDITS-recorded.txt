@@ -94,6 +94,11 @@ crusher-clank-1..4.mp3, crusher-wreck-1..2.mp3
     Kenney "Impact Sounds" (metal heavy/light), CC0 1.0 (www.kenney.nl); mixed by
     tools/sfx-gen/crusher-kenney.sh. Details in kenney-LICENSE.txt. No new credit line needed
     (Kenney is already in the paste line above).
+crusher-hit-1..3, crusher-creak-1..2, crusher-chug-1..2, crusher-hiss-1, crusher-charge-1,
+crusher-raise-1, crusher-slam-1..2, crusher-grind-1.mp3, crusher-wreck-1..2.mp3 (redone 2026-12-27)
+    Kenney "Impact Sounds", "RPG Audio" and "Sci-Fi Sounds", CC0 1.0 (www.kenney.nl; taken from
+    github.com/Boyquotes/kenney-*-for-godot), pitched down and mixed with filtered noise (the steam)
+    by tools/sfx-gen/crusher-v2.sh. No new credit line needed.
 
 NICK'S SOUNDS (2026-11-30)
 forest-rain.ogg/.mp3 (Gallows Wood rain bed), cave-ambience.ogg/.mp3 (Hollow Mountain cave air),

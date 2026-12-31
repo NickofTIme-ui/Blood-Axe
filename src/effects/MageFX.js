@@ -19,6 +19,7 @@ import { dustRing } from './floorArt.js';
 import { DEPTH } from '../view/depths.js';
 import { playSfx, DK, REC } from '../core/Sfx.js';
 import { FX } from '../view/stripImporter.js';
+import { STORM_LIGHT } from '../view/SpellLight.js';
 import { cutPieces } from '../view/envArt.js';
 import { MAGE_FINISHERS } from '../combat/Mage.js';
 
@@ -274,6 +275,7 @@ export class MageFX {
     const a = e.attacker; const d = e.defender;
     const tip = this.staffTip(a);
     const hit = { x: e.x, y: e.z - e.h };
+    this.stormLight(hit, d.z, big ? 0.95 : 0.6, big ? 360 : 260, big ? 190 : 130);
     this.bolt(tip, hit, d.z, false, big ? 0.6 : 0.4, 'hammerbolts');
     // ChatGPT's painted discharge (art/hammer-fx/): a blue-white star and shock ring with
     // violet arcs on him, and on the heavy blows the lightning bursting along the floor
@@ -455,6 +457,13 @@ export class MageFX {
 
   // the lantern on his staff: where his painted pose has it marked, else about where it
   // sits when he thrusts the staff out to cast
+  // The light a bolt or a crack throws on everything round it (view/SpellLight.js): cold
+  // blue-white, short, and on one channel so a chain of lightning flickers instead of strobing.
+  // p: a screen point; z: the floor line under it.
+  stormLight(p, z, k = 0.7, r = 300, ms = 150) {
+    this.scene.spellLight?.flash(p.x, z, Math.max(0, z - p.y), { r, k, color: STORM_LIGHT, ms, channel: 'storm', gap: 260 });
+  }
+
   staffTip(f) {
     const p = this.scene.views?.get(f.id)?.staffTip?.();
     if (p) return p;
@@ -462,6 +471,7 @@ export class MageFX {
   }
 
   flashAt(p, color, r) {
+    if ((color & 255) >= ((color >> 16) & 255)) this.stormLight(p, p.y + 90, Math.min(0.8, r / 40), 160 + r * 5, 130);
     // painted: a zap burst of about the flash's size (the flash is a crack of light)
     if (FX.magezap && r >= 14) {
       // (the frames with a white heart are over in two ticks; its arcs and embers are the show)
@@ -600,6 +610,13 @@ export class MageFX {
   // key: which painted bolt sheet (the hammer's own blue-violet bolts, when they're in)
   bolt(a, b, z, charged, life = 1, key = 'magebolts') {
     const storm = key === 'hammerbolts'; // the hammer's arcs are ice-blue and violet, not amber
+    {
+      // (lit from the middle of the bolt, stronger and wider the longer and heavier it is)
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const k = Math.min(1.1, 0.45 + len / 500 + (charged ? 0.3 : 0)) * Math.min(1.2, 0.6 + life * 0.4);
+      this.stormLight(m, Math.max(z, m.y), k, 220 + Math.min(260, len * 0.5) + (charged ? 80 : 0), charged ? 200 : 140);
+    }
     if (!FX[key]) key = 'magebolts';
     if (FX[key] && Math.hypot(b.x - a.x, b.y - a.y) > 34) return this.paintedBolt(a, b, z, charged, life, key);
     const g = this.scene.add.graphics().setDepth(Math.max(z, 0) + 2).setBlendMode(ADD());
@@ -692,6 +709,7 @@ export class MageFX {
     this.bolt(top, { x: s.x, y: s.z - 6 }, s.z, true, 1.6);
     this.bolt({ x: top.x + 40, y: top.y }, { x: s.x + rand(-40, 40), y: s.z - 6 }, s.z, false, 1);
     this.flashAt({ x: s.x, y: s.z - 20 }, 0xeef4ff, 50);
+    this.stormLight({ x: s.x, y: s.z - 120 }, s.z, 1.1, 560, 320);
     this.blastAt('magethunder', s.x, s.z, 150, { rush: [2, 50] });
     this.rune(s.x, s.z, s.radius * 2, { life: 26, bright: true });
     this.pulse(s.x, s.z, 0, 0x9ad0ff, s.radius);

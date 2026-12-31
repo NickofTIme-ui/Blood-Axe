@@ -16,6 +16,46 @@ branch, or ChatGPT's work gets lost.
   in project files ironbound/raw. STILL TO PAINT: impaled, throat, cowerB, fleeN, cowerN (stand-ins play), cut by tools/cut-ironbound.py (which pose is which: tools/ironbound_sheets.py).
   SECRET until the last level: who they are. Nothing in names, titles or lines may hint at it, and his mask never comes off.
   Test: tests/ironbound-test.js.
+- 31 December 2026 (cloud, thread "Fix the Chain Warden's art"). ON MAIN 31 December (Nick "push all"),
+  not on itch. Nick: "the chain warden art is soooo crappy, the black around his edges", "his execution looks bad, and the
+  sizing of his body". Look `warden` (level 3 boss) fully repainted by ChatGPT on magenta: all 7 sets, plus his own idle,
+  taunt, hurt and knock (LIFE_DRAWN). Raw sheets /mnt/project-files/chain-warden/final, built by
+  tools/build-chain-warden.py (keys, matches and calms the browns, puts his club in his fist in the walk). One size in
+  every pose; `wide: 60` so the thrown hook is not clipped. EXECUTION_HEAD.warden re-measured for the new kneel.
+- 27 December 2026 (cloud, thread "Make the metal war machine terrifying"). On main 31 December (Nick
+  "push all"), not on itch. Nick (Ore Crusher, level 3): "the art and animation on the spinning wheels is terrible, theres old
+  effects to when it dies, it also changes size a lot ... he should have a charge attack where he builds up steam then
+  charges, and he should be able to slam his front bucket down ... The sounds are bad too". The 4 painted strips (each at
+  its own size, wheels cut out and spun as discs) are gone (assets/enemies/strips/crusher_*.png deleted). New ChatGPT
+  parts (art-incoming/crusher/*_raw.png, cut by tools/cut-crusher-parts.py into assets/enemies/crusher/: hull, wreck,
+  wheel, drum, arm) put together by view/CrusherView.js at ONE scale (K, RIG, ARM constants): wheel + spiked drum
+  really turn, a toothed ore bucket on a boom replaces the hammer. Moves (data/enemies.js crusher): light1 grind,
+  heavy BUCKET SLAM (hauled up, held shuddering, smashed down; dust, rock, shake), special1 STEAM CHARGE (72-tick build:
+  painted steam jets out of the back vents (view/SteamJet.js), wheels spin in place, then lunge 430 with the bucket
+  low). Death: ArenaScene's kill handler sends machines to view.wreck() (no blood, meat, pools or flesh kill sound): the
+  boiler bursts, bucket/drum/wheel fly off and roll, the hull drops onto its belly as the wreck painting, burns and
+  smokes ~8 s (lingerCorpse keeps it past the fighter). Sounds: tools/sfx-gen/crusher-v2.sh (Kenney CC0 pitched
+  down + noise steam), REC.crusherHit/Creak/Chug/Hiss/Charge/Raise/Slam/Grind + new crusher-wreck. Pictures load as
+  crusher-* (shared group, levelPacks SHARED).
+  UPDATE 30 December 2026, Nick: "the thing is too damn big, and the bucket looks silly". K 0.36 -> 0.26 (body, hitboxes
+  and AI ranges scaled with it, charge lunge 360) and the bucket is now a great iron hammer (ChatGPT, hammer_raw.png,
+  its own SCALE in the cut tool). The thrown-off boom topples flat instead of stopping on a corner.
+- 27 December 2026 (cloud, thread "Make the LB fireball look amazing"). TEST BRANCH claude/project-thread-xdejfu,
+  not on main, not on itch. Nick: "the LB fireball needs art, still has old stuff. make it amazing and cast light from it",
+  then "the mages lighting should also cast light from it", and on the first try "cartoony not mean and fierce".
+  New ChatGPT fire (raw in art/firebolt/raw/, cut by tools/firebolt/cut-fire.py): firebolt-fierce-strip (flight),
+  firebolt-burst-strip (burst, played by view/ProjectileView.js paintBurst), firebolt-charge-strip (the fire gathering in
+  his hand, view/CastFire.js); the Hearthfire Bolt is the same fire toned white-gold (tools/firebolt/hearth-tone.py).
+  SPELL LIGHT (view/SpellLight.js): hold() lights that follow (the bolt, the hand) and flash() bursts; the camera pass
+  (postGrade.js uLit) brightens the painted wall/floor round each one, FireLight.lightAt now includes them (rim on men,
+  shadows swing away from them), and FireLight runs on every level now. Oryn: every MageFX.bolt, hammerCrack, flashAt
+  (cold colours) and thunder flash cold blue-white light on channel 'storm' (no stacking, quick repeats dimmed, so no
+  strobe). ?nospelllight turns it off. Nick: "the animation was already good": the cast animation stays as it was
+  (the v5-cast poses are dropped); the charge fire sits on the sword near its point (CastFire CAST_BLADE). Then "its the
+  trail behind the fireball ... old art" and "a large generic fire flashes" on a hit: new firebolt-trail-strip (comet
+  tail, replaces the old round ember dots), firebolt-hit-strip (directional splash, FX.firehit) and firebolt-cling-strip
+  (flames riding on the man it hit). The hit looked generic because FX_STRIPS 'fireburst' made texture fx-fireburst,
+  the same key as the props' fire picture (propArt fx_hits): the round strip is now 'boltburst' (fallback only).
 - 31 December 2026 (cloud, thread "Redo the falling rock warning"). On main (Nick "push"), not on itch. Nick: "this line that shows were the rocks will fall is low budget fix", "the effects too that are
   old". The code-drawn bar, dots and grey puff are now painted (ChatGPT, art/rockfall-fx/, cut by
   tools/cut-rockfall-fx.py; FX_STRIPS rockgrit / rockbits / rockpatch; view/RockfallFX.js): grit pouring from the roof,

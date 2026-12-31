@@ -14,7 +14,7 @@ export function voiceOf(f) {
   if (!id) return null;
   // a war machine (the Ore Crusher): no voice, its iron rings when struck and it goes down in
   // a crash of plates and steam (Nick, 2026-11-28)
-  if (f.stats.machine) return { pain: REC.crusherClank, death: REC.crusherWreck, yell: null, pitch: 0, spread: 120, machine: true };
+  if (f.stats.machine) return { pain: REC.crusherHit, death: REC.crusherWreck, yell: null, pitch: 0, spread: 120, machine: true };
   if (id === 'hound') return { pain: REC.houndYelp, death: REC.houndYelp, yell: REC.houndGrowl, pitch: 0, spread: 160 };
   if (id === 'rogue') return { pain: REC.vexaPain, death: REC.vexaDeath, yell: REC.vexaAttack, pitch: 0, spread: 80 };
   if (id === 'warrior' || id === 'mage') return { pain: REC.heroPain, death: [['heroDeath', 1]], yell: null, pitch: id === 'mage' ? 120 : -60, spread: 70 };

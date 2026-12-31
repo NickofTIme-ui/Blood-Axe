@@ -405,14 +405,6 @@ export const SPRITE_SHEETS = {
   // the strip is AI-upscaled 3x (tools/esrgan-upscale.py), its frames laid 4 x 2 to stay under
   // 4096 px wide, and cut at 600 tall; view/StageView.js HORSE.scale halved to match)
   'horse-pull': { file: 'assets/fx/horse_pull.png', frames: 8, columns: 4, rows: 2, height: 600 },
-  // the Crusher's strips: each is scaled to its tallest pose (the hammer hauled up, the
-  // sparks, the dust), and the machine is painted at a different size in each, so each
-  // strip has its own height that keeps the hull and wheels the walk's size. Measured
-  // (2026-11-28) on the rear wheel's rim, the hull (chimney to the rear badge) and the
-  // machine's area without its smoke: the wreck had been cut ~20% small, so the machine
-  // shrank the moment it died (Nick: "ore crushers sometimes shrink"); the slam ~3% small
-  'crusher-walk': { file: 'assets/enemies/strips/crusher_walk.png', frames: 6, height: 380 },
-  'crusher-atk1': { file: 'assets/enemies/strips/crusher_atk1.png', frames: 4, height: 395 },
-  'crusher-heavy': { file: 'assets/enemies/strips/crusher_heavy.png', frames: 5, height: 510 },
-  'crusher-doom': { file: 'assets/enemies/strips/crusher_doom.png', frames: 5, height: 410 },
+  // (the Ore Crusher's painted strips are gone: it is put together from parts, 2026-12-27,
+  // view/CrusherView.js, loaded by BootScene as crusher-*)
 };

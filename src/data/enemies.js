@@ -219,12 +219,15 @@ export const ENEMIES = {
   },
 
   // =========================================================== THE ORE CRUSHER (Hollow Mountain)
-  // A war machine: an iron hulk on rollers, a spiked drum in front and a pile-driver arm
-  // over it, a furnace in its belly; its crew stokes it. Slow, and iron doesn't flinch
-  // (`machine`: never staggered or knocked down, never blocks), so you hit it between its
-  // blows. The drum grinds whoever is in front of it; the arm comes down hard in front.
-  // Drawn in code by view/CrusherView.js until its art exists. A regular enemy (Hollow
-  // Mountain sends it five times, twice in pairs), with a grunt's health.
+  // A rusted steam war machine: an iron hulk on a spoked wheel, a spiked drum grinding in
+  // front, a great iron hammer on a boom over it, a furnace in its belly. Slow, and iron
+  // doesn't flinch (`machine`: never staggered or knocked down, never blocks, never bleeds),
+  // so you hit it between its blows. Put together from painted parts by view/CrusherView.js
+  // (Nick 2026-12-27: a steam charge and a bucket slam). A regular enemy (Hollow Mountain sends
+  // it five times, twice in pairs).
+  //   light1    the drum spun up and shoved in (close)
+  //   heavy     the bucket hauled up, held shuddering, smashed down in front (mid range)
+  //   special1  the vents scream for over a second, then it charges with the bucket down
   crusher: {
     ...BASE,
     id: 'crusher',
@@ -232,42 +235,52 @@ export const ENEMIES = {
     title: 'A war machine of the Ashen King',
     view: 'crusher',
     machine: true,
-    body: { w: 150, h: 170 },
+    body: { w: 145, h: 130 },
     look: { color: 0x2a2826, accent: 0x8a5a2a, skin: 0x3a3634 },
 
-    maxHealth: 70, maxStamina: 200,
-    walkSpeed: 52, depthSpeed: 40,
+    maxHealth: 70, maxStamina: 200, // (a grunt's)
+    walkSpeed: 50, depthSpeed: 38,
     meleeMult: 1.0,
     blockReduction: 0, guardEfficiency: 1.0,
     knockdownFrames: 10, getupFrames: 10, staggerFrames: 10,
     jumpStrength: 0,
 
     moves: {
-      light1: { // the drum grinds forward
+      light1: { // THE GRIND: the drum spun up to a scream and shoved in
         anim: 'grind', cut: 'crush',
-        startup: 21, active: 14, recovery: 22,
-        damage: 9, hitstun: 22, hitstop: 4, shake: 3,
-        knockback: { x: 220, y: 120 }, knockdown: true, guardDamage: 20, lunge: 60,
-        hitbox: { x: 40, y: 0, w: 90, h: 90 },
+        startup: 24, active: 16, recovery: 24,
+        damage: 10, hitstun: 22, hitstop: 4, shake: 3,
+        knockback: { x: 240, y: 140 }, knockdown: true, guardDamage: 24, lunge: 55,
+        hitbox: { x: 45, y: 0, w: 85, h: 75 },
       },
-      heavy: { // the pile-driver comes down in front of it
+      heavy: { // THE HAMMER: hauled up, held shuddering, smashed down in front of it
         anim: 'slam', cut: 'crush',
-        startup: 44, active: 5, recovery: 36,
+        startup: 50, active: 5, recovery: 40,
         damage: 30, hitstun: 30, hitstop: 12, shake: 10,
         knockback: { x: 260, y: 380 }, knockdown: true, breaksGuard: true,
         guardDamage: 60, lunge: 0,
-        hitbox: { x: 60, y: 0, w: 150, h: 120, depth: 34 },
+        hitbox: { x: 80, y: 0, w: 130, h: 95, depth: 32 },
+      },
+      special1: { // THE STEAM CHARGE: steam builds (startup, rocking back on its springs), then
+        // it lets go and runs everyone in front of it down
+        anim: 'charge', cut: 'blunt', superArmor: true,
+        startup: 72, active: 40, recovery: 40,
+        damage: 22, hitstun: 30, hitstop: 8, shake: 8,
+        knockback: { x: 420, y: 340 }, knockdown: true, breaksGuard: true,
+        guardDamage: 50, recoil: 4, lunge: 360,
+        hitbox: { x: 15, y: 0, w: 115, h: 110, depth: 28 },
       },
     },
 
     ai: {
-      attackRange: 150, minRange: 60, alignZ: 24,
-      waitRange: 260, maxCrowd: 1,
+      attackRange: 165, minRange: 70, alignZ: 24,
+      waitRange: 240, maxCrowd: 1,
       threatRange: 0,
       attackCooldown: [40, 90],
-      heavyChance: 0.45, comboChance: 0,
+      heavyChance: 0.5, comboChance: 0,
       blockChance: 0, blockHold: [0, 0],
-      specials: [],
+      specialEvery: 60,
+      specials: [{ press: 'special1', min: 170, max: 400, chance: 0.5 }],
     },
   },
 

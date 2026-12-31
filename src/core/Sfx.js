@@ -202,6 +202,11 @@ const TAKES = {
   // the Ore Crusher (Kenney CC0 metal impacts, tools/sfx-gen/crusher-kenney.sh): its iron
   // hull ringing when struck, and the machine wrecked (crash, clatter, steam)
   crusherClank: ['crusher-clank', 4], crusherWreck: ['crusher-wreck', 2],
+  // its second set (Nick 2026-12-27 "hes a rusty metal huge enemy": tools/sfx-gen/crusher-v2.sh,
+  // Kenney CC0 pitched right down): struck, rolling (groans, piston chugs), its three moves
+  crusherHit: ['crusher-hit', 3], crusherCreak: ['crusher-creak', 2], crusherChug: ['crusher-chug', 2],
+  crusherHiss: ['crusher-hiss', 1], crusherCharge: ['crusher-charge', 1], crusherRaise: ['crusher-raise', 1],
+  crusherSlam: ['crusher-slam', 2], crusherGrind: ['crusher-grind', 1],
   // the sound-gap fill, batch 1 (2026-11-29, tools/sfx-gen/kenney-batch1.sh; Kenney CC0):
   woodBreak: ['wood-break', 3], woodKnock: ['wood-knock', 3], // barrels, crates, stalls, carts breaking / struck
   potBreak: ['pot-break', 3], glassBreak: ['glass-break', 2],  // urns; the lamp's panes

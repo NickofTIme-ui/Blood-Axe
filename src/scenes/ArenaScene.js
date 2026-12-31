@@ -12,6 +12,8 @@ import { lightFlash } from '../effects/lightFlash.js';
 import { addAllies } from '../entities/Ally.js';
 import { ensureFloor, veteranStats } from '../progression/Veteran.js';
 import { applyGrade } from '../view/postGrade.js';
+import { SpellLight } from '../view/SpellLight.js';
+import { CastFire } from '../view/CastFire.js';
 import { LevelLight } from '../view/LevelLight.js';
 import { LevelAir } from '../view/LevelAir.js';
 import { SETTINGS } from '../config/settings.js';
@@ -333,6 +335,8 @@ export class ArenaScene extends Phaser.Scene {
       this.kills++;
       voiceDeath(this, e); // his last cry (core/Voices.js)
       if (e.finisher) return; // executions do their own gore (setupFinishers)
+      // a war machine has no blood in it: it is wrecked, its own way (view/CrusherView.js wreck)
+      if (e.defender.stats.machine) { this.views.get(e.defender.id)?.wreck?.(e); this.killBeat(false, e); return; }
       if (!e.move?.noBlood) playSfx(this, DK.kill, { x: e, volume: 0.55, spread: 100, minGapMs: 90 }); // the killing blow lands (Deadly Kombat)
       // killed by fire (a grate, or a fire spell that didn't blow him apart): no fountain
       // of blood — he burns (the 'burning' state, effects/Burn.js)
@@ -354,6 +358,7 @@ export class ArenaScene extends Phaser.Scene {
       this.popup(e.x, e.z - e.h - 30, e.limb === 'armF' ? 'DISARMED!' : 'ARM OFF!', '#ff3a2a');
     });
     ev.on('swing', ({ fighter, move }) => {
+      if (fighter.stats.machine) this.views.get(fighter.id)?.swing?.(move); // (the Ore Crusher's slam and charge)
       if (move.fx !== 'quake') return;
       const x = fighter.x + fighter.facing * ((move.hitbox.x + move.hitbox.w) - 20);
       this.fx.shake(move.shake ?? 5, 10);
@@ -561,7 +566,8 @@ export class ArenaScene extends Phaser.Scene {
     this.npcView = this.stage.story ? new NpcView(this, this.stage) : null;
     if (this.stageData.king) this.setupKing(this.world.events); // (King Hakon in the square: stage/KingHakon.js)
     // Stage-authored firelight and lantern reflections on painted fighters.
-    this.fireLight = this.stageData.firelight || this.stageData.lanternLight || this.stageData.lanternPosts?.length ? new FireLight(this, this.stage) : null;
+    // (every level has one now: spells throw light too, view/SpellLight.js)
+    this.fireLight = new FireLight(this, this.stage);
     // the fighters' cast shadows, and their reflections in water (view/GroundCopies.js)
     this.groundCopies = new GroundCopies(this, this.stage, this.terrainView?.waterShapes);
     // feet planted: contact spots, footfalls, prints, splashes, the settle (view/FootContact.js)
@@ -580,6 +586,9 @@ export class ArenaScene extends Phaser.Scene {
     // heat, beams, dust off the ground (view/LevelAir.js; after the backdrop and the ferns)
     this.levelLight = new LevelLight(this, this.stage);
     this.levelAir = new LevelAir(this, this.stage, this.gradePass);
+    // the light the Firebolt and Oryn's lightning throw on everything round them
+    this.spellLight = new SpellLight(this, this.gradePass);
+    this.castFire = new CastFire(this); // (the Firebolt gathering in Rurik's hand: view/CastFire.js)
     this.speakerMarker = this.stage.story ? new SpeakerMarker(this) : null; // over whoever is talking
     this.cutawayOn = false;
     this.scene.stop('Cutaway');
@@ -797,9 +806,11 @@ export class ArenaScene extends Phaser.Scene {
 
   // Firebolt hit: burst of flame and embers.
   fireImpact(x, z, h) {
-    lightFlash(this, x, z - h, 14, 0xffa030, { alpha: 0.95, grow: 3, ms: 220, depth: DEPTH.popups - 2, ease: 'Cubic.easeOut' });
-    this.gore.spark(x, z, h, 0xffc040, 16);
-    this.gore.spark(x, z, h, 0xff5010, 12);
+    // (only a short hot pop at the contact: the fire itself is the painted splash in
+    // view/ProjectileView.js, and the big round flash read as generic, Nick 2026-12-27)
+    lightFlash(this, x, z - h, 10, 0xffd070, { alpha: 0.7, grow: 1.8, ms: 130, depth: DEPTH.popups - 2, ease: 'Cubic.easeOut' });
+    this.gore.spark(x, z, h, 0xffc040, 8);
+    this.gore.spark(x, z, h, 0xff5010, 6);
   }
 
   // An execution gave the hero back a fifth of his bars (combat/Executions.js): the
@@ -2110,6 +2121,8 @@ export class ArenaScene extends Phaser.Scene {
       v.crushHid = gone;
     }
     this.vitalityFX.afterViews(this.views, this.paused); // (a hero low on health looks it: view/VitalityFX.js)
+    this.castFire?.update();
+    this.spellLight?.update(this.paused);
     this.fireLight?.update();
     this.liftShadows();
     this.terrainView?.update();

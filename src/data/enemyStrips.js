@@ -171,7 +171,10 @@ export const ENEMY_STRIPS = {
   houndmaster: bossSet('houndmaster'),
   // Hollow Mountain: the Chain Warden ('ghoul' with `look: 'warden'`, the Ghoul's moves: his
   // hook on its chain for the spiked ball, a short iron club for the knife). ChatGPT 2026-11-26
-  warden: bossSet('warden'),
+  // Repainted 2026-12-27 on magenta and keyed to alpha (Nick: "soooo crappy, the black around his
+  // edges"): the old strips were dark paintings on black with a soft black glow cut in as a rim.
+  // `wide`: his hook thrown out on its full chain ran off the standard cell.
+  warden: Object.fromEntries(Object.entries(bossSet('warden')).map(([n, v]) => [n, { ...v, wide: 60 }])),
   // ...and its Overseers ('butcher:overseer', the Butcher's moves: a studded club for the
   // cleaver, a whip for the chain hook). ChatGPT 2026-11-26
   overseer: bossSet('overseer'),
@@ -531,6 +534,7 @@ export const LIFE_DRAWN = {
   siegeguard: ['idle', 'taunt', 'hurt', 'knock'],
   stonebreaker: ['idle', 'taunt', 'hurt', 'knock'],
   warden5: ['idle', 'taunt', 'hurt', 'knock'],
+  warden: ['idle', 'taunt', 'hurt', 'knock'],
   ironclad: ['idle', 'taunt', 'hurt', 'knock'],
   bowman: ['idle', 'taunt', 'hurt', 'knock'],
   arbalest: ['idle', 'taunt', 'hurt', 'knock'],
