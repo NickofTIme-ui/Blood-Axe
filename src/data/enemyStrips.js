@@ -588,16 +588,19 @@ for (const [name, N] of Object.entries(FLAIL_NOTES)) if (ENEMY_STRIPS.penitent?.
 const IRON_FRAMES = {
   walk: 8, walkU: 8, walkD: 8, react: 6, atk1: 5, atk2: 5, heavy: 6, swing1: 8, swing2: 8, smash: 9,
   idle: 5, hurt: 4, knock: 6, recoil: 6, doom: 4, jump: 4, drop: 3, kneel: 3, fly: 5, scruff: 6, fleeF: 8, cowerF: 6,
+  fleeB: 8, cowerB: 6, fleeN: 8, cowerN: 6, impaled: 4, throat: 6,
 };
-// (still to be painted: impaled 4, throat 6, cowerB 6, fleeN 8, cowerN 6; fleeB is in, waiting for
-// its cowerB. Until then his fleeF / cowerF stand in for every lost arm, and he plays his own poses)
-const IRON_SIZE = { jump: [1, 1.153], drop: [1, 1.153], kneel: [1, 0.779], cowerF: [0, 0.908] };
+const IRON_SIZE = {
+  jump: [1, 1.153], drop: [1, 1.153], kneel: [1, 0.779], impaled: [0, 0.971], throat: [0, 1.079],
+  cowerF: [0, 0.908], cowerB: [0, 0.916], cowerN: [0, 0.916],
+};
 ENEMY_STRIPS.ironbound = Object.fromEntries(Object.entries(IRON_FRAMES).map(([n, frames]) => {
   const { align, ...std } = set('ironbound')[n] ?? {};
   return [n, {
     ref: 0, ...std, file: `${DIR}/ironbound_${n}.png`, frames, ground: 'drawn', wide: 36, softEdge: true,
     centers: Array.from({ length: frames }, (_, k) => (k + 0.5) / frames),
     ...(['walk', 'react', 'atk1', 'atk2', 'heavy'].includes(n) ? {} : { optional: true }),
+    ...(['impaled', 'throat'].includes(n) ? { wounds: true } : {}), // (his stumps are markers there too)
   }];
 }));
 // (the ones with no standing man in them: how tall a pose is beside him standing, read off the

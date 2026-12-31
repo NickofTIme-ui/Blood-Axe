@@ -101,12 +101,18 @@ def toned(f, gain):
 def sheet(name):
     s = SHEETS[name]
     px = key(os.path.join(RAW, s.get('file', name) + '.png'))
+    # stumps the sheet forgot: (x, y, half width, half height) on the raw picture, only ever on him
+    for x, y, rx, ry in s.get('mark', ()):
+        yy, xx = np.mgrid[:px.shape[0], :px.shape[1]]
+        px[(((xx - x) / rx) ** 2 + ((yy - y) / ry) ** 2 < 1) & (px[..., 3] > 200)] = [255, 0, 255, 255]
     figs = figures(px, s['rows'])
     ref = s.get('stand', 0)
     tall = lambda i: figs[i]['y1'] - figs[i]['y0']
     h = tall(ref) if isinstance(ref, int) else ref[1] if ref[0] == 'px' else tall(ref[0]) / ref[1]
     # one tone for all of them: each sheet's own warmth and brightness eased to TONE
-    solid = px[px[..., 3] > 250][:, :3].astype(float).mean(0)
+    # (the stump markers are no part of his colour)
+    mark = (px[..., 0] > 250) & (px[..., 1] < 5) & (px[..., 2] > 250)
+    solid = px[(px[..., 3] > 250) & ~mark][:, :3].astype(float).mean(0)
     gain = np.clip(TONE / solid, 0.8, 1.3)
     k = STAND / h
     ground = {}
@@ -121,6 +127,10 @@ def sheet(name):
         ch = [np.asarray(Image.fromarray(a[..., c].astype('float32'), 'F').resize((w, hh), Image.LANCZOS)) for c in range(4)]
         b = np.dstack(ch); al = np.clip(b[..., 3:], 0, 255)
         b[..., :3] = np.where(al > 1, b[..., :3] * 255 / np.maximum(al, 1), 0); b[..., 3:] = al
+        # (view/woundPaint.js takes near-black for open air and would leave a stump with a black
+        # outline as a black hole, so the pixels round one are lifted just off black)
+        near = nd.binary_dilation((b[..., 0] > 200) & (b[..., 1] < 60) & (b[..., 2] > 200), iterations=9) & (b[..., 3] > 24)
+        b[near, :3] = np.maximum(b[near, :3], [19, 16, 16])
         im = Image.fromarray(np.clip(b, 0, 255).round().astype('uint8'), 'RGBA')
         cx = s.get('hips', {}).get(n); cx = hips(f['img']) if cx is None else cx - f['x0']
         low = GROUND + (0 if n in s.get('land', ()) else round((f['y1'] - ground[f['row']]) * k))

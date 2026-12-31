@@ -13,12 +13,13 @@ SHEETS = {
     'stand': dict(rows=[4, 4]),
     'kneel': dict(rows=[4, 4]),
     'fleeF': dict(rows=[4, 4], stand=('px', 328)),
-    'fleeB': dict(rows=[4, 4], stand=('px', 322)),
-    'fleeN': dict(rows=[4, 4], stand=('px', 328)),
+    'fleeB': dict(rows=[4, 4], stand=('px', 314)),
+    'fleeN': dict(rows=[4, 4], stand=('px', 308)),
     'cowerF': dict(rows=[3, 3], stand=('px', 383)),
-    'cowerB': dict(rows=[3, 3], stand=('px', 383)),
-    'cowerN': dict(rows=[3, 3], stand=('px', 383)),
-    'finish': dict(rows=[5, 5], stand=('px', 328)),
+    'cowerB': dict(rows=[3, 3], stand=('px', 329),
+                   mark=[(254, 736, 13, 16), (706, 738, 15, 12), (1212, 884, 13, 13)]),
+    'cowerN': dict(rows=[3, 3], stand=('px', 329)),
+    'finish': dict(rows=[5, 5], stand=('px', 435), land=(4, 5, 6)),
     'grab': dict(rows=[4, 4], stand=('px', 328), land=(3,)),
 }
 

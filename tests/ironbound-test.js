@@ -83,7 +83,7 @@ test('he takes a grunt\'s place: no wave grows, and nobody with a job is replace
 });
 
 // (2026-12-31: ChatGPT's picture limit; take each off this list as it goes in)
-const TO_PAINT = ['impaled', 'throat', 'fleeB', 'cowerB', 'fleeN', 'cowerN'];
+const TO_PAINT = [];
 test('every strip is painted, and he never taunts', () => {
   for (const [n, s] of Object.entries(ENEMY_STRIPS.ironbound)) assert(fs.existsSync(new URL(`../${s.file}`, import.meta.url)), `${n}: ${s.file}`);
   for (const n of Object.keys(ENEMY_STRIPS.grunt)) if (!['taunt', 'guard', ...TO_PAINT].includes(n)) assert(ENEMY_STRIPS.ironbound[n], `the grunt has ${n}`);
