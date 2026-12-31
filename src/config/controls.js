@@ -27,6 +27,8 @@ export const CONTROLS = {
     jump:   ['SPACE'],
     sprint: ['C'],          // sprint on / off (while moving)
     grab:   ['F'],          // grab the man in front of you, then press again to throw him (left stick / keys aim)
+    item:     ['Q'],        // use the potion picked on your belt (data/shop.js; Nick 2026-12-27 picked LT / Q)
+    itemNext: ['TAB'],      // pick the next potion on the belt
 
     // Menus / system
     confirm: ['ENTER', 'J', 'SPACE'],
@@ -53,7 +55,9 @@ export const CONTROLS = {
     dodge:  [1],     // B
     block:  [7],     // RT: hold to block, tap to parry
     kick:   [5],     // RB — Sparta kick
-    magic:  [4, 6],  // LB or LT
+    magic:  [4],     // LB (LT is the belt now: Nick 2026-12-27)
+    item:   [6],     // LT: use the potion picked on your belt
+    itemNext: [11],  // click the right stick: pick the next potion on the belt
     sprint: [10],    // click the left stick: sprint on / off
     grab:   [15],    // D-pad right: grab, then again (or X / Y / RB) to throw where the stick points
     confirm: [0, 9],
@@ -81,6 +85,7 @@ export const CONTROLS_P2 = {
     dodge: ['NUMPAD_ZERO'], kick: ['NUMPAD_FOUR'], magic: ['NUMPAD_FIVE'], jump: ['NUMPAD_SIX'], sprint: ['NUMPAD_SEVEN'], grab: ['NUMPAD_NINE'],
     confirm: ['NUMPAD_ONE', 'ENTER'], pause: ['ENTER'], restart: [], menu: [], debug: [], gore: [], mute: [],
     padUp: ['NUMPAD_EIGHT'], padRight: ['NUMPAD_NINE'], padLeft: ['NUMPAD_ADD'],
+    item: ['NUMPAD_SUBTRACT'], itemNext: ['NUMPAD_MULTIPLY'],
   },
   gamepad: CONTROLS.gamepad,
   stickDeadzone: CONTROLS.stickDeadzone,
