@@ -50,6 +50,9 @@ export class ShopView {
       ['gearPulse', (e) => this.pulsed(e)],
       ['gearCrown', (e) => this.crowned(e)],
       ['ravenDive', (e) => this.dived(e)],
+      ['hellfire', (e) => this.flask(e)],
+      ['beltPick', () => playSfx(this.scene, 'uiMove', { volume: 0.5, minGapMs: 0 })],
+      ['beltNo', () => playSfx(this.scene, 'uiError', { volume: 0.5, minGapMs: 0 })],
     ];
     for (const [k, h] of this.handlers) ev.on(k, h);
     scene.events.once('shutdown', () => { for (const [k, h] of this.handlers) ev.off(k, h); });
@@ -298,7 +301,33 @@ export class ShopView {
     }
   }
 
-  drank({ fighter: f }) { this.burst(f, 0xd8e4f0, 18); playSfx(this.scene, REC.jar ?? 'block', { x: f, volume: 0.6, minGapMs: 0 }); }
+  // a belt potion used (combat/ShopGear.js useItem)
+  drank({ fighter: f, by }) {
+    const S = this.scene;
+    if (by === 'blackpowder') {
+      // a blinding white blast at his feet, black smoke rolling out
+      S.cameras.main.flash?.(220, 255, 250, 235);
+      S.cameras.main.shake?.(260, 0.012);
+      this.burst(f, 0xffffff, 40, 20);
+      for (let i = 0; i < 18; i++) S.gore?.spawn?.({ x: f.x + (Math.random() - 0.5) * 120, z: f.z, h: 10 + Math.random() * 60, vx: (Math.random() - 0.5) * 220, vz: 0, vh: 40 + Math.random() * 120, tint: 0x1a1a1a, scale: 0.8 + Math.random() * 0.8, decal: false, life: 50 + Math.random() * 40 });
+      playSfx(S, 'block', { x: f, volume: 1, pitch: 80, minGapMs: 0 });
+      return;
+    }
+    if (by === 'hellfire') return; // (the flask's burst: flask())
+    this.burst(f, by === 'tonic' ? 0xd02a2a : 0xd8e4f0, 18);
+    playSfx(S, REC.jar ?? 'block', { x: f, volume: 0.6, minGapMs: 0 });
+  }
+
+  flask({ fighter: f, x, z }) {
+    const S = this.scene;
+    // the flask flies in an arc from his hand and bursts where it lands
+    const fl = S.add.image(f.x, f.z - (f.h ?? 0) - 90, this.has('shop-icons') ? 'shop-icons' : 'glow', SHOP_ITEM.hellfire.icon).setDepth(z + 2);
+    fl.setScale(22 / (fl.height || 64));
+    const o = { k: 0 };
+    const x0 = fl.x, y0 = fl.y;
+    S.tweens.add({ targets: o, k: 1, duration: 260, onUpdate: () => { fl.setPosition(x0 + (x - x0) * o.k, y0 + (z - y0) * o.k - Math.sin(o.k * Math.PI) * 60).setRotation(o.k * 8); },
+      onComplete: () => { fl.destroy(); S.gore?.spark(x, z, 10, 0xff7a20, 30); playSfx(S, 'block', { x: { x }, volume: 0.7, pitch: 200, minGapMs: 0 }); } });
+  }
   recharged({ fighter: f, by }) { this.burst(f, by === 'pauldron' ? 0xff7a2a : by === 'tempest' ? 0x8ae0ff : 0xffe08a, 12); }
   pulsed({ fighter: f }) { const v = this.gear.get(f); if (v) v.ring = 24; playSfx(this.scene, 'block', { x: f, volume: 0.35, pitch: 1200, minGapMs: 0 }); }
   crowned({ fighter: f }) { this.burst(f, 0xc01810, 20, HERO_H + 20); }

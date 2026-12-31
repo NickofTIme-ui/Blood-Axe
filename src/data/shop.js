@@ -22,9 +22,13 @@
 //
 //   armour   for one hero only, worn for good once bought
 //   relic    any hero; ONE is worn at a time (swap freely at the trader)
-//   potion   any hero; used up; you carry up to `carry` of each
+//   potion   any hero; used up. Carried on THE BELT, one to a slot: LT / Q uses the one
+//            picked, the right stick / TAB picks the next (combat/ShopGear.js useBelt). The
+//            Phoenix Feather on the belt burns up by itself when you would die.
+//   pouch    another slot on the belt: it starts with one (Nick 2026-12-27: "upgrade how
+//            many items you could hold starting with one"), up to BELT.max
 //
-// `icon`: its frame in the painted icon sheet (assets/ui/shop-icons.png, 5 x 2).
+// `icon`: its frame in the painted icon sheet (assets/ui/shop-icons.png, 5 across).
 
 export const COINS = {
   // what each thing is worth
@@ -98,20 +102,49 @@ export const SHOP_ITEMS = [
   },
   // ---------------------------------------------------------------- potions, used up
   {
-    id: 'ironhide', kind: 'potion', price: 60, carry: 2, icon: 7,
+    id: 'tonic', kind: 'potion', price: 60, icon: 10,
+    name: 'Blood Tonic',
+    text: 'Drink it when you choose: gives back one whole hit of health.',
+    look: 'A small dark-red vial sealed with black wax.',
+  },
+  {
+    id: 'ironhide', kind: 'potion', price: 80, icon: 7,
     name: 'Ironhide Draught',
-    text: 'Drunk by itself when you are down to your last hit: for 10 seconds the next two blows clang off and throw the attacker back.',
+    text: 'Drink it when you choose: for 10 seconds the next two blows clang off and throw the attacker back.',
     look: 'The hero turns dark polished iron, sparking on every hit.',
   },
   {
-    id: 'phoenix', kind: 'potion', price: 300, carry: 1, icon: 8,
+    id: 'hellfire', kind: 'potion', price: 100, icon: 11,
+    name: 'Hellfire Flask',
+    text: 'Thrown ahead of you: it bursts into a wide pool of fire that sets the men in it alight.',
+    look: 'A clay flask with a burning rag in its neck.',
+  },
+  {
+    id: 'blackpowder', kind: 'potion', price: 120, icon: 12,
+    name: 'Blackpowder Cask',
+    text: 'Smashed at your feet: a blinding blast that leaves every man on screen reeling for 4 seconds (bosses barely flinch).',
+    look: 'A small tarred keg with a short fuse.',
+  },
+  {
+    id: 'phoenix', kind: 'potion', price: 300, icon: 8,
     name: 'Phoenix Feather',
-    text: 'Burns up when you fall: you rise on the spot with full health, stamina and mana in a blast of fire that sets everyone near alight.',
+    text: 'Burns up by itself when you fall: you rise on the spot with full health, stamina and mana in a blast of fire that sets everyone near alight.',
     look: 'A golden feather; a burst of flame on revival.',
+  },
+  // ---------------------------------------------------------------- the belt itself
+  {
+    id: 'pouch', kind: 'pouch', icon: 13,
+    name: 'Belt Pouch',
+    text: 'One more slot on your belt for a potion. The belt starts with one and holds four at most.',
+    look: 'A worn leather pouch with a brass buckle.',
   },
 ];
 
 export const SHOP_ITEM = Object.fromEntries(SHOP_ITEMS.map((it) => [it.id, it]));
+
+// THE BELT: slots to start with and at most; what each next pouch costs (2nd, 3rd, 4th slot)
+export const BELT = { start: 1, max: 4, prices: [100, 200, 350] };
+export const pouchPrice = (slots) => BELT.prices[slots - BELT.start] ?? null;
 
 // How each piece works (combat/ShopGear.js reads these)
 export const GEAR = {
@@ -122,7 +155,10 @@ export const GEAR = {
   crown: { share: 1 / 3, panicR: 360, panicFrames: 300, panicBelow: 90 }, // men under panicBelow max health run
   raven: { diveEvery: 360, diveR: 520, stun: 70, treasureR: 520 },
   purse: { mult: 2 },
-  ironhide: { frames: 600, hits: 2, below: 0.34 },  // drunk at or under this share of health
+  ironhide: { frames: 600, hits: 2 },
+  tonic: { share: 1 / 3 },
+  hellfire: { ahead: 130, w: 150, d: 46, frames: 300 },  // the pool: how far ahead, its size, how long it burns
+  blackpowder: { reach: 620, stun: 240, bossStun: 30 },
   phoenix: { burnR: 170, burnD: 80, iframes: 90 },
 };
 

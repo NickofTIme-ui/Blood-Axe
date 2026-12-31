@@ -17,7 +17,7 @@
 
 import { SKILL_TREES, nodesOf } from '../data/skills.js';
 import { TROPHIES, TROPHY_SLOTS } from '../data/trophies.js';
-import { SHOP_ITEM } from '../data/shop.js';
+import { SHOP_ITEM, BELT, pouchPrice } from '../data/shop.js';
 
 export const PROGRESS = {
   key: 'bloodaxe.progress.v1',
@@ -28,8 +28,8 @@ export const PROGRESS = {
 
 const fresh = () => ({ v: 1, blood: 0, bonus: PROGRESS.startPoints, picks: {}, claimed: {}, campaign: freshCampaign(), trophies: freshTrophies(), coins: 0, gear: freshGear() });
 // THE TRAVELLING SHOP (data/shop.js): what was bought (armour and relics kept for good), the
-// one relic worn, and the potions carried (how many of each)
-const freshGear = () => ({ owned: {}, relic: null, potions: {} });
+// one relic worn, and THE BELT: its slots and the potions on it, one to a slot
+const freshGear = () => ({ owned: {}, relic: null, slots: BELT.start, belt: [] });
 // BOSS LOOT (data/trophies.js): every trophy taken (kept for good), and the ones worn
 const freshTrophies = () => ({ owned: {}, worn: [] });
 // THE CAMPAIGN (docs/campaign/plan.md): levels finished, the villagers saved (by id: they
@@ -61,6 +61,11 @@ export class Progress {
       this.data.campaign = { ...freshCampaign(), ...this.data.campaign };
       this.data.trophies = { ...freshTrophies(), ...this.data.trophies };
       this.data.gear = { ...freshGear(), ...this.data.gear };
+      // (a save from before the belt: its potions go on the belt, as many as fit)
+      if (this.data.gear.potions) {
+        for (const [id, n] of Object.entries(this.data.gear.potions)) for (let i = 0; i < n; i++) if (this.data.gear.belt.length < this.data.gear.slots) this.data.gear.belt.push(id);
+        delete this.data.gear.potions;
+      }
       if (!(this.data.coins >= 0)) this.data.coins = 0;
     } catch { /* no saved progress: start fresh */ }
   }
@@ -201,24 +206,30 @@ export class Progress {
   // not on every coin (saveSoon), and at once whenever anything is bought.
   addCoins(n) { this.data.coins = Math.max(0, this.data.coins + Math.round(n)); }
   ownsGear(id) { return !!this.gear.owned[id]; }
-  potions(id) { return this.gear.potions[id] ?? 0; }
+  potions(id) { return this.gear.belt.filter((x) => x === id).length; }
+  get belt() { return this.gear.belt; }
+  get slots() { return this.gear.slots; }
+  // what a ware costs right now (the pouch: dearer for each slot)
+  priceOf(id) { return id === 'pouch' ? pouchPrice(this.slots) : SHOP_ITEM[id]?.price; }
 
-  // Why this can't be bought right now (null = it can): 'owned', 'full' (carrying all you can
-  // of a potion), 'hero' (armour for someone else: still sold, but say whose), 'coins'.
+  // Why this can't be bought right now (null = it can): 'owned', 'full' (no free slot on the
+  // belt for a potion), 'max' (the belt can't grow), 'coins'.
   shopBlocker(id) {
     const it = SHOP_ITEM[id];
     if (!it) return 'unknown';
-    if (it.kind === 'potion') { if (this.potions(id) >= (it.carry ?? 1)) return 'full'; }
+    if (it.kind === 'pouch') { if (this.slots >= BELT.max) return 'max'; }
+    else if (it.kind === 'potion') { if (this.belt.length >= this.slots) return 'full'; }
     else if (this.ownsGear(id)) return 'owned';
-    if (this.coins < it.price) return 'coins';
+    if (this.coins < this.priceOf(id)) return 'coins';
     return null;
   }
 
   buyGear(id) {
     if (this.shopBlocker(id)) return false;
     const it = SHOP_ITEM[id];
-    this.data.coins -= it.price;
-    if (it.kind === 'potion') this.gear.potions[id] = this.potions(id) + 1;
+    this.data.coins -= this.priceOf(id);
+    if (it.kind === 'pouch') this.gear.slots++;
+    else if (it.kind === 'potion') this.gear.belt.push(id);
     else {
       this.gear.owned[id] = true;
       if (it.kind === 'relic') this.gear.relic = id; // (a new relic goes on at once)
@@ -235,10 +246,11 @@ export class Progress {
     return true;
   }
 
-  // A potion used up in a fight (combat/ShopGear.js)
-  usePotion(id) {
-    if (!(this.potions(id) > 0)) return false;
-    this.gear.potions[id]--;
+  // A potion used up in a fight (combat/ShopGear.js): that one, or the one in slot `at`
+  usePotion(id, at = -1) {
+    const i = at >= 0 && this.belt[at] === id ? at : this.belt.indexOf(id);
+    if (i < 0) return false;
+    this.gear.belt.splice(i, 1);
     this.save();
     return true;
   }

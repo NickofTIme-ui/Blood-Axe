@@ -511,7 +511,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.progress?.play(this.stageId); // (level 1: Rurik's old sword until Brann gives him Oathkeeper)
     // the travelling shop's potions are the party's (combat/ShopGear.js): none online
-    this.world.shop = this.progress && !this.stageData.practice ? { usePotion: (id) => this.progress.usePotion(id) } : null;
+    this.world.shop = this.progress && !this.stageData.practice ? { usePotion: (id, at) => this.progress.usePotion(id, at), belt: () => this.progress.belt } : null;
     // THE VETERAN FLOOR (progression/Veteran.js): the last levels start everyone with their
     // advanced skills, however they got here
     this.veteranGiven = this.stageData.veteran && !this.stageData.practice ? ensureFloor(this.progress, this.stageData.veteran.points) : 0;

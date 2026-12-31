@@ -12,8 +12,8 @@
 //                                          Stage.hurt)
 //   cheatDeath(world, def, damage)         the blow would kill him: the Bell or a Phoenix
 //                                          Feather saves him. Returns the damage to take.
-//   updateGear(world, stage)               once a tick: the Tempest Crown's storm ring, the
-//                                          raven's dives, the Ironhide running out
+//   updateGear(world)                      once a tick: the belt (LT / Q), the Tempest Crown's
+//                                          storm ring, the raven's dives
 // and listeners (installShopGear) for executions (the Pauldron refills, the Crown's heal and
 // panic) and checkpoints (the Ward and the Crown of storms come back).
 
@@ -81,7 +81,7 @@ export function cheatDeath(world, def, damage) {
     world.events.emit('gearSave', { fighter: def, by: 'bell' });
     return 0;
   }
-  if (world.shop?.usePotion?.('phoenix')) {
+  if (world.shop?.usePotion?.('phoenix')) { // (on the belt: it burns up by itself)
     def.breakGuard = Math.max(def.breakGuard ?? 0, GEAR.phoenix.iframes);
     def.stamina = def.stats.maxStamina;
     def.mana = def.stats.maxMana;
@@ -94,14 +94,51 @@ export function cheatDeath(world, def, damage) {
   return damage;
 }
 
-// After a blow lands: down to his last hit, the Ironhide Draught goes down by itself
-function maybeIronhide(world, def) {
-  const g = gearOf(def);
-  if (!def.alive || def.health <= 0 || def.health > def.stats.maxHealth * GEAR.ironhide.below || g.ironhide > world.frame) return;
-  if (!world.shop?.usePotion?.('ironhide')) return;
-  g.ironhide = world.frame + GEAR.ironhide.frames;
-  g.ironhideHits = GEAR.ironhide.hits;
-  world.events.emit('gearDrink', { fighter: def, by: 'ironhide' });
+// THE BELT (data/shop.js): the potions carried, one to a slot. LT / Q uses the one picked,
+// the right stick / TAB picks the next. `world.shop.belt()` lists them (the party's: one belt).
+const BUSY = new Set(['executed', 'execute', 'grabbed', 'dead', 'knockdown', 'getup', 'burning', 'kneel']);
+export function useBelt(world, f) {
+  const belt = world.shop?.belt?.() ?? [];
+  const c = f.controller;
+  if (c.consume?.('itemNext') && belt.length) {
+    f.beltSel = ((f.beltSel ?? 0) + 1) % belt.length;
+    world.events.emit('beltPick', { fighter: f, at: f.beltSel, id: belt[f.beltSel] });
+  }
+  if (f.beltSel >= belt.length) f.beltSel = 0;
+  if (!c.consume?.('item')) return;
+  const at = f.beltSel ?? 0;
+  const id = belt[at];
+  // (the Phoenix Feather can't be drunk: it waits for the death it cheats)
+  if (!id || id === 'phoenix' || !f.alive || BUSY.has(f.state) || f.entering || f.cinematic || !useItem(world, f, id, true)) {
+    world.events.emit('beltNo', { fighter: f, id });
+    return;
+  }
+  world.shop.usePotion(id, at);
+}
+
+// What a belt potion does (dry: only whether it can be used now)
+export function useItem(world, f, id, go = true) {
+  const g = gearOf(f);
+  if (id === 'tonic') {
+    if (f.health >= f.stats.maxHealth - 0.5) return false; // (nothing to give back)
+    if (go) f.health = Math.min(f.stats.maxHealth, f.health + f.stats.maxHealth * GEAR.tonic.share);
+  } else if (id === 'ironhide') {
+    if (g.ironhide > world.frame) return false;
+    if (go) { g.ironhide = world.frame + GEAR.ironhide.frames; g.ironhideHits = GEAR.ironhide.hits; }
+  } else if (id === 'hellfire') {
+    if (go) world.stage?.hellfire?.(f, GEAR.hellfire);
+  } else if (id === 'blackpowder') {
+    if (go) {
+      const B = GEAR.blackpowder;
+      for (const m of world.fighters) {
+        if (m.team !== 'enemy' || !m.alive || m.entering || Math.abs(m.x - f.x) > B.reach) continue;
+        if (m.stats.boss || m.stats.machine) { m.hitstop = Math.max(m.hitstop ?? 0, B.bossStun); continue; }
+        m.fsm.change('stagger', { frames: B.stun, recoil: { kind: 'parry', dir: Math.sign(m.x - f.x) || 1, at: world.frame } });
+      }
+    }
+  } else return false;
+  if (go) world.events.emit('gearDrink', { fighter: f, by: id });
+  return true;
 }
 
 export function installShopGear(world) {
@@ -127,8 +164,6 @@ export function installShopGear(world) {
       ev.emit('gearCrown', { fighter: f, panicked: n });
     }
   });
-  // a hero hit: maybe the draught
-  ev.on('hit', (e) => { if (isHero(e.defender) && e.damage > 0) maybeIronhide(world, e.defender); });
   // a checkpoint (a new section, or rising at one): the Ward and the Tempest come back
   ev.on('sectionStart', () => {
     for (const f of world.fighters) {
@@ -148,6 +183,7 @@ export function installShopGear(world) {
 // Once a tick
 export function updateGear(world) {
   for (const f of world.fighters) {
+    if (isHero(f) && world.shop) useBelt(world, f);
     if (!isHero(f) || !f.alive || !f.stats?.gear) continue;
     const g = gearOf(f);
     // THE TEMPEST CROWN: a storm ring every few seconds throws back whoever crowds him

@@ -11,7 +11,7 @@ import { ENEMIES } from '../src/data/enemies.js';
 import { Progress } from '../src/progression/Progress.js';
 import { SHOP_ITEMS, COINS, GEAR } from '../src/data/shop.js';
 import { STAGES } from '../src/data/stages.js';
-import { soakBlow, cheatDeath, gearOf } from '../src/combat/ShopGear.js';
+import { soakBlow, cheatDeath, gearOf, useBelt } from '../src/combat/ShopGear.js';
 import { Coins } from '../src/stage/Coins.js';
 
 SETTINGS.feel.critChance = 0;
@@ -39,10 +39,9 @@ function assert(c, m) { if (!c) throw new Error(m); }
 
 console.log('Blood Axe — the travelling shop');
 
-test('ten wares, each with a price, a painted icon and words', () => {
-  assert(SHOP_ITEMS.length === 10, `${SHOP_ITEMS.length}`);
-  assert(new Set(SHOP_ITEMS.map((i) => i.icon)).size === 10, 'icons unique');
-  for (const it of SHOP_ITEMS) assert(it.price > 0 && it.text && it.name && it.icon >= 0 && it.icon < 10, it.id);
+test('every ware has a price, a painted icon of its own and words', () => {
+  assert(new Set(SHOP_ITEMS.map((i) => i.icon)).size === SHOP_ITEMS.length, 'icons unique');
+  for (const it of SHOP_ITEMS) assert((it.price > 0 || it.kind === 'pouch') && it.text && it.name && it.icon >= 0 && it.icon < 15, it.id);
 });
 
 test('the trader waits at the start of levels 2 to 6, not level 1', () => {
@@ -68,15 +67,39 @@ test('the purse: coins kept and saved, wares bought, relics worn one at a time',
   assert(again.coins === 20 && again.ownsGear('bell') && again.gear.relic === 'ward', 'saved');
 });
 
-test('armour is one hero\'s; potions are carried up to their limit and used up', () => {
+test('armour is one hero\'s; the belt starts with one slot and pouches add more', () => {
   const P = new Progress(store());
-  P.addCoins(2000);
+  P.addCoins(3000);
   P.buyGear('pauldron');
   assert(P.gearFor('warrior').pauldron && !P.gearFor('mage').pauldron, 'Rurik only');
   assert(P.statsFor('warrior', CHARACTERS.warrior).gear.pauldron, 'in his stats');
-  P.buyGear('ironhide'); P.buyGear('ironhide');
-  assert(P.shopBlocker('ironhide') === 'full', 'carry 2');
-  assert(P.usePotion('ironhide') && P.potions('ironhide') === 1, 'used');
+  assert(P.slots === 1 && P.buyGear('ironhide'), 'one slot');
+  assert(P.shopBlocker('tonic') === 'full', 'belt full');
+  const c = P.coins;
+  assert(P.buyGear('pouch') && P.slots === 2 && P.coins === c - 100, 'a pouch');
+  assert(P.priceOf('pouch') === 200, 'dearer next');
+  P.buyGear('pouch'); P.buyGear('pouch');
+  assert(P.slots === 4 && P.shopBlocker('pouch') === 'max', 'four at most');
+  P.buyGear('tonic');
+  assert(P.usePotion('tonic', 1) && P.belt.join() === 'ironhide', `used: ${P.belt}`);
+});
+
+test('the belt: Q / LT drinks the potion picked, TAB / the right stick picks the next', () => {
+  const t = setup('warrior', {});
+  const belt = ['ironhide', 'tonic'];
+  t.world.shop = { belt: () => belt, usePotion: (id, at) => { if (belt[at] !== id) return false; belt.splice(at, 1); return true; } };
+  t.run(2);
+  t.p.health = t.p.stats.maxHealth * 0.3;
+  t.p.controller.registerPress('itemNext');
+  t.run(1);
+  assert(t.p.beltSel === 1, `picked ${t.p.beltSel}`);
+  t.p.controller.registerPress('item');
+  t.run(1);
+  assert(t.p.health > t.p.stats.maxHealth * 0.6 && belt.join() === 'ironhide', `tonic: ${t.p.health} ${belt}`);
+  t.p.controller.registerPress('item');
+  t.run(1);
+  assert(gearOf(t.p).ironhide > t.world.frame && belt.length === 0, 'ironhide drunk');
+  assert(soakBlow(t.world, t.p, t.d, -1) && soakBlow(t.world, t.p, t.d, -1) && !soakBlow(t.world, t.p, t.d, -1), 'two blows, then gone');
 });
 
 test("the Saint's Ward takes a clean blow, then the next one lands", () => {
@@ -122,18 +145,6 @@ test('the Bell cheats one death a level; a Phoenix Feather another, full health'
   t.world.shop = { usePotion: (id) => (id === 'phoenix' && used++ === 0) };
   t.p.health = 5;
   assert(cheatDeath(t.world, t.p, 50) === 0 && t.p.health === t.p.stats.maxHealth, 'phoenix');
-});
-
-test('the Ironhide Draught goes down by itself on the last hit and turns two blows', () => {
-  const t = setup('rogue', {});
-  let n = 1;
-  t.world.shop = { usePotion: (id) => id === 'ironhide' && n-- > 0 };
-  t.run(2);
-  t.p.health = t.p.stats.maxHealth * 0.3;
-  t.world.events.emit('hit', { attacker: t.d, defender: t.p, damage: 10, move: {} });
-  assert(gearOf(t.p).ironhide > t.world.frame, 'drunk');
-  assert(soakBlow(t.world, t.p, t.d, -1) && soakBlow(t.world, t.p, t.d, -1), 'two blows');
-  assert(!soakBlow(t.world, t.p, t.d, -1), 'then gone');
 });
 
 test('coins spill, land, slide to the hero and count twice in the Cursed Purse', () => {

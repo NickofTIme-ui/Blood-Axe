@@ -1368,6 +1368,7 @@ export class Stage {
       for (const [id, c] of b.hz.cool) { if (c <= 1) b.hz.cool.delete(id); else b.hz.cool.set(id, c - 1); }
       if (b.left <= 0) { if (b.cart) { b.cart.burning = false; b.cart.burnt = true; this.world.events.emit('propBurnt', { prop: b.cart }); } continue; }
       for (const f of this.world.fighters) {
+        if (b.foes && f.team === 'player') continue; // (a hero's own Hellfire Flask)
         if (Math.abs(f.x - b.x) > b.w / 2 || Math.abs(f.z - b.z) > b.d / 2 || f.h - b.y > 40) continue;
         this.hurt(b.hz, f, FIRE.damage, Math.sign(f.x - b.x) || 1, 'fire');
       }
@@ -1562,6 +1563,16 @@ export class Stage {
       if (m.team !== 'enemy' || !m.alive || Math.abs(m.x - f.x) > P.burnR || Math.abs(m.z - f.z) > P.burnD) continue;
       this.hurt(hz, m, m.stats.boss ? m.stats.maxHealth * 0.08 : m.stats.maxHealth * 2, Math.sign(m.x - f.x) || 1, 'fire');
     }
+  }
+
+  // A Hellfire Flask thrown (combat/ShopGear.js): a pool of fire ahead of the hero that burns
+  // the men in it (never the heroes: `foes`)
+  hellfire(f, H) {
+    const b = this.world.bounds;
+    const x = Math.max(b.minX + H.w / 2, Math.min(b.maxX - H.w / 2, f.x + (f.facing || 1) * H.ahead));
+    const y = this.terrain ? Math.max(0, this.terrain.groundAt(x, f.z)) : 0;
+    this.blazes.push({ x, z: f.z, y, w: H.w, d: H.d, left: H.frames, at: this.propTick + 15, foes: true, flask: true, hz: { cool: new Map() } });
+    this.world.events.emit('hellfire', { fighter: f, x, z: f.z });
   }
 
   // THE TRAVELLING TRADER (data/shop.js): a hero standing by him can trade, once no fight is

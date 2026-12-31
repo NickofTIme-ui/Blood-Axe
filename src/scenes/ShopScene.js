@@ -18,7 +18,7 @@ import { FONT, epicFill } from '../view/fonts.js';
 import { playSfx, REC } from '../core/Sfx.js';
 
 const HERO_NAME = { warrior: 'RURIK', mage: 'ORYN', rogue: 'VEXA' };
-const KIND = { armour: 'ARMOUR', relic: 'RELIC', potion: 'POTION' };
+const KIND = { armour: 'ARMOUR', relic: 'RELIC', potion: 'POTION', pouch: 'THE BELT' };
 // what he says (one at random as the shop opens; another as you buy)
 const GREET = [
   'Coin for steel. Steel for breath.',
@@ -31,7 +31,7 @@ const SOLD = ['A fair trade. Fairer than the road.', 'Wear it well. Wear it long
 const BROKE = ['Come back heavier.', 'Barrels. Urns. Graves. Go and look.', 'Not enough. Never quite enough.'];
 
 const COLS = 5;
-const L = { gridX: 430, gridY: 118, cell: 98, icon: 74, deskY: 328, deskH: 158 };
+const L = { gridX: 430, gridY: 110, cell: 98, rowH: 86, icon: 60, deskY: 374, deskH: 134 };
 
 export class ShopScene extends Phaser.Scene {
   constructor() { super('Shop'); }
@@ -120,12 +120,12 @@ export class ShopScene extends Phaser.Scene {
   buildGrid() {
     this.cards = SHOP_ITEMS.map((it, i) => {
       const cx = L.gridX + (i % COLS) * L.cell + L.cell / 2 - 10;
-      const cy = L.gridY + Math.floor(i / COLS) * (L.cell + 8) + L.cell / 2;
-      const glow = this.add.circle(cx, cy - 8, L.icon / 2 + 10, 0xffc860, 0).setBlendMode(Phaser.BlendModes.ADD);
-      const ring = this.add.rectangle(cx, cy, L.cell - 8, L.cell + 2, 0x000000, 0).setStrokeStyle(2, 0xffd27a, 0);
+      const cy = L.gridY + Math.floor(i / COLS) * L.rowH + L.rowH / 2;
+      const glow = this.add.circle(cx, cy - 8, L.icon / 2 + 8, 0xffc860, 0).setBlendMode(Phaser.BlendModes.ADD);
+      const ring = this.add.rectangle(cx, cy, L.cell - 8, L.rowH - 4, 0x000000, 0).setStrokeStyle(2, 0xffd27a, 0);
       const img = this.icon(cx, cy - 8, it, L.icon);
-      const tag = this.add.text(cx, cy + L.icon / 2 + 1, '', { fontFamily: FONT.ui, fontSize: '11px', color: '#e0c080' }).setOrigin(0.5, 0).setStroke('#000000', 3);
-      const zone = this.add.zone(cx, cy, L.cell - 8, L.cell).setInteractive({ useHandCursor: true });
+      const tag = this.add.text(cx, cy + L.icon / 2 - 5, '', { fontFamily: FONT.ui, fontSize: '11px', color: '#e0c080' }).setOrigin(0.5, 0).setStroke('#000000', 3);
+      const zone = this.add.zone(cx, cy, L.cell - 8, L.rowH).setInteractive({ useHandCursor: true });
       zone.on('pointerdown', () => { if (this.pick === i) this.buy(); else { this.pick = i; this.refresh(); } });
       return { it, cx, cy, glow, ring, img, tag };
     });
@@ -134,11 +134,11 @@ export class ShopScene extends Phaser.Scene {
   buildDesk() {
     const x = L.gridX - 8, w = COLS * L.cell - 4;
     this.deskIcon = null;
-    this.deskName = this.add.text(x + 96, L.deskY + 14, '', { fontFamily: FONT.display, fontSize: '22px', color: '#ffe0a0' }).setStroke('#000000', 5);
-    this.deskKind = this.add.text(x + 96, L.deskY + 44, '', { fontFamily: FONT.ui, fontSize: '12px', color: '#c8a870' }).setStroke('#000000', 3);
-    this.deskText = this.add.text(x + 96, L.deskY + 64, '', { fontFamily: FONT.body, fontSize: '16px', color: '#eadcc0', wordWrap: { width: w - 110 }, lineSpacing: 1 }).setStroke('#000000', 3);
-    this.deskState = this.add.text(x + w - 6, L.deskY + 42, '', { fontFamily: FONT.display, fontSize: '15px', color: '#ffd24a' }).setOrigin(1, 0).setStroke('#000000', 4);
-    this.deskLook = this.add.text(x + 96, L.deskY + L.deskH - 16, '', { fontFamily: FONT.body, fontSize: '14px', fontStyle: 'italic', color: '#9a8a70', wordWrap: { width: w - 110 } }).setStroke('#000000', 3);
+    this.deskName = this.add.text(x + 96, L.deskY + 6, '', { fontFamily: FONT.display, fontSize: '22px', color: '#ffe0a0' }).setStroke('#000000', 5);
+    this.deskKind = this.add.text(x + 96, L.deskY + 34, '', { fontFamily: FONT.ui, fontSize: '12px', color: '#c8a870' }).setStroke('#000000', 3);
+    this.deskText = this.add.text(x + 96, L.deskY + 52, '', { fontFamily: FONT.body, fontSize: '16px', color: '#eadcc0', wordWrap: { width: w - 110 }, lineSpacing: 1 }).setStroke('#000000', 3);
+    this.deskState = this.add.text(x + w - 6, L.deskY + 32, '', { fontFamily: FONT.display, fontSize: '15px', color: '#ffd24a' }).setOrigin(1, 0).setStroke('#000000', 4);
+    this.deskLook = this.add.text(x + 96, L.deskY + L.deskH - 20, '', { fontFamily: FONT.body, fontSize: '14px', fontStyle: 'italic', color: '#9a8a70', wordWrap: { width: w - 110 } }).setStroke('#000000', 3);
   }
 
   say(line) { this.says.setText(`“${line}”`); }
@@ -146,13 +146,12 @@ export class ShopScene extends Phaser.Scene {
   // what this ware stands at for the hero shopping: [label, colour, buyable]
   state(it) {
     const P = this.progress;
+    const price = P.priceOf(it.id);
     if (it.kind === 'relic' && P.ownsGear(it.id)) return P.gear.relic === it.id ? ['WORN', '#9effa0'] : ['OWNED · WEAR', '#e0c080'];
     if (it.kind === 'armour' && P.ownsGear(it.id)) return ['OWNED', '#9effa0'];
-    if (it.kind === 'potion') {
-      const n = P.potions(it.id);
-      if (n >= (it.carry ?? 1)) return [`CARRYING ${n}`, '#9effa0'];
-    }
-    return [`${it.price}`, P.coins >= it.price ? '#ffd24a' : '#a0584a'];
+    if (it.kind === 'pouch' && P.shopBlocker('pouch') === 'max') return ['BELT FULL SIZE', '#9effa0'];
+    if (it.kind === 'potion' && P.shopBlocker(it.id) === 'full') return [P.potions(it.id) ? `ON BELT ×${P.potions(it.id)}` : 'BELT FULL', '#c0a070'];
+    return [`${price}`, P.coins >= price ? '#ffd24a' : '#a0584a'];
   }
 
   refresh() {
@@ -168,10 +167,10 @@ export class ShopScene extends Phaser.Scene {
     }
     const it = SHOP_ITEMS[this.pick];
     this.deskIcon?.destroy();
-    this.deskIcon = this.icon(L.gridX + 36, L.deskY + 50, it, 84);
+    this.deskIcon = this.icon(L.gridX + 36, L.deskY + 46, it, 80);
     this.deskName.setText(it.name.toUpperCase());
-    const whose = it.kind === 'armour' ? `${HERO_NAME[it.hero]} ONLY` : it.kind === 'relic' ? 'ANY HERO  ·  ONE WORN AT A TIME' : `ANY HERO  ·  USED UP  ·  CARRY ${it.carry ?? 1}`;
-    const own = it.kind === 'potion' ? `  ·  YOU HAVE ${P.potions(it.id)}` : '';
+    const whose = it.kind === 'armour' ? `${HERO_NAME[it.hero]} ONLY` : it.kind === 'relic' ? 'ANY HERO  ·  ONE WORN AT A TIME' : it.kind === 'pouch' ? `YOUR BELT HOLDS ${P.slots}` : 'TAKES A BELT SLOT  ·  USED UP';
+    const own = it.kind === 'potion' ? `  ·  BELT ${P.belt.length}/${P.slots}` : '';
     this.deskKind.setText(`${KIND[it.kind]}  ·  ${whose}${own}`);
     this.deskText.setText(it.text);
     this.deskLook.setText(it.look ?? '');
@@ -194,6 +193,7 @@ export class ShopScene extends Phaser.Scene {
     if (why) {
       playSfx(this, 'uiError', { volume: 0.7, minGapMs: 0 });
       if (why === 'coins') this.say(BROKE[Math.floor(Math.random() * BROKE.length)]);
+      else if (why === 'full') this.say('Your belt is full. A pouch, perhaps?');
       return this.refresh();
     }
     P.buyGear(it.id);
