@@ -17,6 +17,7 @@
 
 import { SKILL_TREES, nodesOf } from '../data/skills.js';
 import { TROPHIES, TROPHY_SLOTS } from '../data/trophies.js';
+import { SHOP_ITEM, BELT, pouchPrice } from '../data/shop.js';
 
 export const PROGRESS = {
   key: 'bloodaxe.progress.v1',
@@ -25,7 +26,10 @@ export const PROGRESS = {
   bloodPer: 1 / 6,    // blood for a kill = the man's max health x this
 };
 
-const fresh = () => ({ v: 1, blood: 0, bonus: PROGRESS.startPoints, picks: {}, claimed: {}, campaign: freshCampaign(), trophies: freshTrophies() });
+const fresh = () => ({ v: 1, blood: 0, bonus: PROGRESS.startPoints, picks: {}, claimed: {}, campaign: freshCampaign(), trophies: freshTrophies(), coins: 0, gear: freshGear() });
+// THE TRAVELLING SHOP (data/shop.js): what was bought (armour and relics kept for good), the
+// one relic worn, and THE BELT: its slots and the potions on it, one to a slot
+const freshGear = () => ({ owned: {}, relic: null, slots: BELT.start, belt: [] });
 // BOSS LOOT (data/trophies.js): every trophy taken (kept for good), and the ones worn
 const freshTrophies = () => ({ owned: {}, worn: [] });
 // THE CAMPAIGN (docs/campaign/plan.md): levels finished, the villagers saved (by id: they
@@ -56,6 +60,13 @@ export class Progress {
       if (raw) this.data = { ...fresh(), ...JSON.parse(raw) };
       this.data.campaign = { ...freshCampaign(), ...this.data.campaign };
       this.data.trophies = { ...freshTrophies(), ...this.data.trophies };
+      this.data.gear = { ...freshGear(), ...this.data.gear };
+      // (a save from before the belt: its potions go on the belt, as many as fit)
+      if (this.data.gear.potions) {
+        for (const [id, n] of Object.entries(this.data.gear.potions)) for (let i = 0; i < n; i++) if (this.data.gear.belt.length < this.data.gear.slots) this.data.gear.belt.push(id);
+        delete this.data.gear.potions;
+      }
+      if (!(this.data.coins >= 0)) this.data.coins = 0;
     } catch { /* no saved progress: start fresh */ }
   }
 
@@ -187,6 +198,71 @@ export class Progress {
     this.save();
   }
 
+  // ------------------------------------------------------------ coins and the shop (data/shop.js)
+
+  get coins() { return this.data.coins; }
+  get gear() { return this.data.gear; }
+  // Coins picked up (stage/Coins.js through the arena). Saved now and then by the arena,
+  // not on every coin (saveSoon), and at once whenever anything is bought.
+  addCoins(n) { this.data.coins = Math.max(0, this.data.coins + Math.round(n)); }
+  ownsGear(id) { return !!this.gear.owned[id]; }
+  potions(id) { return this.gear.belt.filter((x) => x === id).length; }
+  get belt() { return this.gear.belt; }
+  get slots() { return this.gear.slots; }
+  // what a ware costs right now (the pouch: dearer for each slot)
+  priceOf(id) { return id === 'pouch' ? pouchPrice(this.slots) : SHOP_ITEM[id]?.price; }
+
+  // Why this can't be bought right now (null = it can): 'owned', 'full' (no free slot on the
+  // belt for a potion), 'max' (the belt can't grow), 'coins'.
+  shopBlocker(id) {
+    const it = SHOP_ITEM[id];
+    if (!it) return 'unknown';
+    if (it.kind === 'pouch') { if (this.slots >= BELT.max) return 'max'; }
+    else if (it.kind === 'potion') { if (this.belt.length >= this.slots) return 'full'; }
+    else if (this.ownsGear(id)) return 'owned';
+    if (this.coins < this.priceOf(id)) return 'coins';
+    return null;
+  }
+
+  buyGear(id) {
+    if (this.shopBlocker(id)) return false;
+    const it = SHOP_ITEM[id];
+    this.data.coins -= this.priceOf(id);
+    if (it.kind === 'pouch') this.gear.slots++;
+    else if (it.kind === 'potion') this.gear.belt.push(id);
+    else {
+      this.gear.owned[id] = true;
+      if (it.kind === 'relic') this.gear.relic = id; // (a new relic goes on at once)
+    }
+    this.save();
+    return true;
+  }
+
+  // Wear an owned relic (the trader's: one at a time), or take it off (id null)
+  wearRelic(id) {
+    if (id && (!this.ownsGear(id) || SHOP_ITEM[id]?.kind !== 'relic')) return false;
+    this.gear.relic = id;
+    this.save();
+    return true;
+  }
+
+  // A potion used up in a fight (combat/ShopGear.js): that one, or the one in slot `at`
+  usePotion(id, at = -1) {
+    const i = at >= 0 && this.belt[at] === id ? at : this.belt.indexOf(id);
+    if (i < 0) return false;
+    this.gear.belt.splice(i, 1);
+    this.save();
+    return true;
+  }
+
+  // What this hero has on from the shop, for its stats: { pauldron: true, ward: true, ... }
+  gearFor(heroId) {
+    const g = {};
+    for (const id of Object.keys(this.gear.owned)) { const it = SHOP_ITEM[id]; if (it?.kind === 'armour' && it.hero === heroId) g[id] = true; }
+    if (this.gear.relic && this.ownsGear(this.gear.relic)) g[this.gear.relic] = true;
+    return g;
+  }
+
   // ------------------------------------------------------------ spending
 
   picks(heroId) { return this.data.picks[heroId] ?? []; }
@@ -239,8 +315,10 @@ export class Progress {
     const picks = SKILL_TREES[heroId] ? this.picks(heroId) : [];
     const worn = this.worn();
     const bare = base.birthright && !this.hasFlag(base.birthright.flag);
-    if (!picks.length && !worn.length && !bare) return base;
+    const gear = this.gearFor(heroId);
+    if (!picks.length && !worn.length && !bare && !Object.keys(gear).length) return base;
     const s = deepCopy(base);
+    s.gear = gear; // (the shop's pieces he has on: combat/ShopGear.js)
     s.skills = {};
     if (bare) Object.assign(s, deepCopy(base.birthright.before));
     for (const n of nodesOf(heroId)) if (picks.includes(n.id) && n.apply && !(n.needs && !this.hasFlag(n.needs))) n.apply(s);

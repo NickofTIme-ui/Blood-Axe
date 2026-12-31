@@ -4,6 +4,7 @@
 // the effects/HUD layers listen to — this file never draws anything.
 // A move marked `unblockable` skips parry and block and always lands as a clean hit.
 
+import { soakBlow, cheatDeath } from './ShopGear.js';
 import { SETTINGS } from '../config/settings.js';
 import { GUARD, guardLeft, riposteKills } from '../config/guardFeel.js';
 import { toWorldBox, overlaps, contactPoint } from './Boxes.js';
@@ -259,6 +260,8 @@ export class CombatSystem {
     }
 
     // ---- CLEAN HIT
+    // a piece from the travelling shop takes it instead (combat/ShopGear.js): no damage, no flinch
+    if (def.team === 'player' && attacker?.team !== 'player' && !move.nonLethal && !def.immortal && soakBlow(this.world, def, attacker, dir)) return;
     // answering a perfect dodge (the Rogue's shadow window): a counter, and it EXPOSES him
     const shadow = attacker?.shadowTarget === def && this.world.frame <= (attacker.shadowUntil ?? -1);
     if (shadow) attacker.shadowTarget = null;
@@ -309,6 +312,7 @@ export class CombatSystem {
         mercy = LH.mercy;
       } else damage *= heroHitScale(this.world, def) * DAMAGE_FEEL.incoming;
       if (!def.immortal && !move.nonLethal) damage = lastStand(this.world, def, damage);
+      if (!def.immortal && !move.nonLethal && attacker?.team !== 'player') damage = cheatDeath(this.world, def, damage); // (the Bell, a Phoenix Feather: combat/ShopGear.js)
     }
     const healthBefore = def.health;
     // BLASTED, NOT KILLED (Nick, 2026-11-05: 'the mage never gets enemies to run'): his

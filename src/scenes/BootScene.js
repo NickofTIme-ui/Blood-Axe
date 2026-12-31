@@ -1,6 +1,7 @@
 // BootScene.js — Runs first. Loads what the menus show, and knows how to load and cut
 // everything else (LoadingScene.js, on the way into a level, does it with the same code).
 
+import { SHOP_ART } from '../data/shop.js';
 import { FONT } from '../view/fonts.js';
 import { TitleBackdrop, titleLogo, LOGO_X } from '../view/TitleBackdrop.js';
 import { PORTRAIT_IDS } from '../data/speakers.js';
@@ -90,6 +91,8 @@ export class BootScene extends Phaser.Scene {
     for(const side of ['foe','ally'])this.load.image(`dialogue-frame-${side}`,`assets/ui/dialogue/frame-${side}.png`); // the story's red / blue box paintings, cut to each box's size in view/DialogueBox.js
     this.load.image('executioner-banner','assets/ui/executioner-banner.png'); // the hangman's clock plaque (scenes/HUDScene.js)
     this.load.image('blood-ink-sheet','assets/fx/blood-ink-sheet.png');
+    // the Ore Crusher's parts (view/CrusherView.js; tools/cut-crusher-parts.py)
+    for (const part of ['hull', 'wreck', 'wheel', 'drum', 'arm']) this.load.image(`crusher-${part}`, `assets/enemies/crusher/${part}.png`);
     this.load.image('guard-fx-atlas','assets/fx/guard-fx-atlas.png'); // ChatGPT-painted block/parry hit-sparks + bits (view/GuardFX.js GUARD_ATLAS)
     this.load.image('impale-puncture-rim', 'assets/fx/impale-puncture-rim.png');
     this.load.image('smear-gold', 'assets/fx/smear/smear-gold.png');   // Rurik's painted sword smears (view/PaintedSmear.js)
@@ -176,6 +179,12 @@ export class BootScene extends Phaser.Scene {
     this.load.image('yard-backdrop-src', 'assets/env/yard/backdrop.jpg'); // THE TRAINING YARD's own calm panorama (ChatGPT, 25 Dec)
     this.load.image('props-hd-src', 'assets/env/props-hd.png'); // the breakables, repainted
     this.load.image('props-src', 'assets/env/props.png'); // painted props & traps (view/propSheet.js)
+    // THE TRAVELLING SHOP (ChatGPT, 27 Dec: data/shop.js, view/ShopView.js, scenes/ShopScene.js)
+    this.load.spritesheet('shop-trader', 'assets/npcs/shop-trader.png', { frameWidth: SHOP_ART.trader.w, frameHeight: SHOP_ART.trader.h });
+    this.load.image('shop-trader-portrait', 'assets/ui/shop-trader-portrait.png');
+    this.load.spritesheet('shop-icons', 'assets/ui/shop-icons.png', { frameWidth: SHOP_ART.icon, frameHeight: SHOP_ART.icon });
+    this.load.spritesheet('shop-coin', 'assets/ui/shop-coin.png', { frameWidth: SHOP_ART.coin, frameHeight: SHOP_ART.coin });
+    this.load.spritesheet('shop-raven', 'assets/npcs/shop-raven.png', { frameWidth: SHOP_ART.raven.w, frameHeight: SHOP_ART.raven.h });
     this.load.image('pickups-hd-src', 'assets/env/pickups-hd.png'); // the pickups, repainted (until then: cut from props.png)
     preloadGrounds(this);
     // the layered backdrop (data/parallax.js): any layer not painted yet simply isn't there

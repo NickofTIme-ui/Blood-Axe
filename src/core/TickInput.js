@@ -18,7 +18,9 @@ export const ACTIONS = ['left', 'right', 'up', 'down', 'attack', 'heavy', 'block
   // know when both players are ready to move on: ArenaScene.netWonKeys)
   'ready',
   // D-pad right / F: grab and throw (combat/Grab.js)
-  'grab'];
+  'grab',
+  // THE BELT (combat/ShopGear.js useBelt): LT / Q uses the potion picked, the right stick / TAB picks the next
+  'item', 'itemNext'];
 const BIT = Object.fromEntries(ACTIONS.map((a, i) => [a, 1 << i]));
 
 export const EMPTY = [0, 0, 0, 0];

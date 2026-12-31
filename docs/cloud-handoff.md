@@ -6,12 +6,52 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 31 December 2026 (cloud, thread "Fix the Chain Warden's art"). Branch claude/project-thread-1djm2s, not on main, not on
-  itch. Nick: "the chain warden art is soooo crappy, the black around his edges", "his execution looks bad, and the
+- 31 December 2026 (cloud, thread "Fix the Chain Warden's art"). ON MAIN 31 December (Nick "push all"),
+  not on itch. Nick: "the chain warden art is soooo crappy, the black around his edges", "his execution looks bad, and the
   sizing of his body". Look `warden` (level 3 boss) fully repainted by ChatGPT on magenta: all 7 sets, plus his own idle,
   taunt, hurt and knock (LIFE_DRAWN). Raw sheets /mnt/project-files/chain-warden/final, built by
   tools/build-chain-warden.py (keys, matches and calms the browns, puts his club in his fist in the walk). One size in
   every pose; `wide: 60` so the thrown hook is not clipped. EXECUTION_HEAD.warden re-measured for the new kneel.
+- 27 December 2026 (cloud, thread "Make the metal war machine terrifying"). On main 31 December (Nick
+  "push all"), not on itch. Nick (Ore Crusher, level 3): "the art and animation on the spinning wheels is terrible, theres old
+  effects to when it dies, it also changes size a lot ... he should have a charge attack where he builds up steam then
+  charges, and he should be able to slam his front bucket down ... The sounds are bad too". The 4 painted strips (each at
+  its own size, wheels cut out and spun as discs) are gone (assets/enemies/strips/crusher_*.png deleted). New ChatGPT
+  parts (art-incoming/crusher/*_raw.png, cut by tools/cut-crusher-parts.py into assets/enemies/crusher/: hull, wreck,
+  wheel, drum, arm) put together by view/CrusherView.js at ONE scale (K, RIG, ARM constants): wheel + spiked drum
+  really turn, a toothed ore bucket on a boom replaces the hammer. Moves (data/enemies.js crusher): light1 grind,
+  heavy BUCKET SLAM (hauled up, held shuddering, smashed down; dust, rock, shake), special1 STEAM CHARGE (72-tick build:
+  painted steam jets out of the back vents (view/SteamJet.js), wheels spin in place, then lunge 430 with the bucket
+  low). Death: ArenaScene's kill handler sends machines to view.wreck() (no blood, meat, pools or flesh kill sound): the
+  boiler bursts, bucket/drum/wheel fly off and roll, the hull drops onto its belly as the wreck painting, burns and
+  smokes ~8 s (lingerCorpse keeps it past the fighter). Sounds: tools/sfx-gen/crusher-v2.sh (Kenney CC0 pitched
+  down + noise steam), REC.crusherHit/Creak/Chug/Hiss/Charge/Raise/Slam/Grind + new crusher-wreck. Pictures load as
+  crusher-* (shared group, levelPacks SHARED).
+  UPDATE 30 December 2026, Nick: "the thing is too damn big, and the bucket looks silly". K 0.36 -> 0.26 (body, hitboxes
+  and AI ranges scaled with it, charge lunge 360) and the bucket is now a great iron hammer (ChatGPT, hammer_raw.png,
+  its own SCALE in the cut tool). The thrown-off boom topples flat instead of stopping on a corner.
+- 27 December 2026 (cloud, thread "Make the LB fireball look amazing"). TEST BRANCH claude/project-thread-xdejfu,
+  not on main, not on itch. Nick: "the LB fireball needs art, still has old stuff. make it amazing and cast light from it",
+  then "the mages lighting should also cast light from it", and on the first try "cartoony not mean and fierce".
+  New ChatGPT fire (raw in art/firebolt/raw/, cut by tools/firebolt/cut-fire.py): firebolt-fierce-strip (flight),
+  firebolt-burst-strip (burst, played by view/ProjectileView.js paintBurst), firebolt-charge-strip (the fire gathering in
+  his hand, view/CastFire.js); the Hearthfire Bolt is the same fire toned white-gold (tools/firebolt/hearth-tone.py).
+  SPELL LIGHT (view/SpellLight.js): hold() lights that follow (the bolt, the hand) and flash() bursts; the camera pass
+  (postGrade.js uLit) brightens the painted wall/floor round each one, FireLight.lightAt now includes them (rim on men,
+  shadows swing away from them), and FireLight runs on every level now. Oryn: every MageFX.bolt, hammerCrack, flashAt
+  (cold colours) and thunder flash cold blue-white light on channel 'storm' (no stacking, quick repeats dimmed, so no
+  strobe). ?nospelllight turns it off. Nick: "the animation was already good": the cast animation stays as it was
+  (the v5-cast poses are dropped); the charge fire sits on the sword near its point (CastFire CAST_BLADE). Then "its the
+  trail behind the fireball ... old art" and "a large generic fire flashes" on a hit: new firebolt-trail-strip (comet
+  tail, replaces the old round ember dots), firebolt-hit-strip (directional splash, FX.firehit) and firebolt-cling-strip
+  (flames riding on the man it hit). The hit looked generic because FX_STRIPS 'fireburst' made texture fx-fireburst,
+  the same key as the props' fire picture (propArt fx_hits): the round strip is now 'boltburst' (fallback only).
+- 31 December 2026 (cloud, thread "Redo the falling rock warning"). On main (Nick "push"), not on itch. Nick: "this line that shows were the rocks will fall is low budget fix", "the effects too that are
+  old". The code-drawn bar, dots and grey puff are now painted (ChatGPT, art/rockfall-fx/, cut by
+  tools/cut-rockfall-fx.py; FX_STRIPS rockgrit / rockbits / rockpatch; view/RockfallFX.js): grit pouring from the roof,
+  stone chips, gravel gathering on the floor, the slam's dust burst on the crash. Every falling rock, levels 3 and 6.
+  slam-quake-strip.png recut (tools/cut-slam-fx.py): its big clouds had been sliced straight at the frame lines, so the
+  jump + Y slam is cleaner too, same size. +3 itch files.
 - 31 December 2026 (cloud, thread "Turn mine carts into weapons"). Branch claude/project-thread-8rvj7i, not on main,
   not on itch. Nick: the mine mouth's parked ore cart "should be on the track and you should be able to kick or charging
   shoulder it to turn it into a weapon blowing up baddies it hits". New stage/KickCart.js: the terrain block with
@@ -31,6 +71,14 @@ branch, or ChatGPT's work gets lost.
   exit, counterweightLink runs its chain to the gate and snaps on break; TerrainView PORTCULLIS (lean, light, raise) and
   raisePortcullis: the gate is hauled up into the roof in two heaves instead of vanishing. Counterweight moved to x 3950
   z 300, prop size 110x220.
+- 31 December 2026 (cloud, thread "Fix the rock wall chase"). On main (Nick "push", 31 December), not on
+  itch. Nick (level 3 chase): "didnt see the wall until the end ... the end where you break through the wall ... hard to
+  tell anything". A sprinting hero outran the 150 px/s wall and left it off screen: it now never falls more than ~400 px
+  behind the hindmost hero (`leash` in stageMine.js WALL, easing in Stage.updateCollapse; walkers' pace unchanged). The
+  passage: the prop you hit was a small picture hidden behind a second heap, with daylight all round it. Now one painting
+  fills the lane (prop `art`, block `drawnBy: 'prop'`), set in solid fallen rock from roof to floor (`cave`,
+  StageView.makeCaveIn), hit from anywhere across the lane (`reach`), and broken, the whole face comes down and the
+  daylight opens (fallCaveIn). No new art files. Also: the ruled line across the far side's backdrop is gone (MineView).
 - 27 December 2026 (cloud, thread "Replace the ugly gray smoke blobs"). Branch claude/project-thread-9da84n, not on
   main yet, not on itch. Nick (screenshot of the Crusher Hall, level 3): "whatever this is supposed to be, not good". The
   steam vents' jet was 14 small smoke stamps stacked in a column (read as grey blobs). Now a painted, looping steam jet
@@ -1787,6 +1835,12 @@ Nick: Y "a big overhead downstroke and a boom on impact"; jump "a little knee be
 - Jump: rise and fall legs repainted by ChatGPT from Blasphemous's jump (art/rurik-poses/jump-v6/, tools/rurik-poses/jump-v6-legs.py keeps the old art above the belt), both swords, rebuilt with bake-air.sh.
 - Swing: swingV5 poses 4, 5, 9 (1-based files) got Cloud-style deep lunges (art/rurik-poses/swing-v6/, tools/rurik-poses/swing-v6-legs.py), both swords; hands, arms and swords untouched. Rebuilt with bake-v5.sh.
 - ChatGPT uploads no longer need Nick's screen: inputs are pushed to the branch and loaded from raw.githubusercontent.com in the chatgpt.com tab.
+
+## The travelling shop and coins (27-31 Dec 2026, on main 31 Dec, not on itch)
+- The iron-masked trader (Nick's pick: hooded pack trader + iron war-mask + raven) stands at the start of levels 2-6 (each level's data `trader`). E / D-pad up by him opens scenes/ShopScene.js; shut while a fight is near. Not online.
+- Coins: barrels/crates 2, urns 4, chests 30, treasures 75, elites 10, bosses 100 (data/shop.js COINS; stage/Coins.js). One shared purse in Progress (`coins`), kept on death. HUD shows it under the bars.
+- The wares (data/shop.js SHOP_ITEMS): Juggernaut Pauldron (Rurik), Tempest Crown (Oryn), Widow's Hood (Vexa), relics (one worn): Saint's Ward, Bell of the Second Oath, Crown of the Executioner, Raven Familiar, Cursed Purse; potions on THE BELT (starts with 1 slot, Belt Pouches add more to 4; LT / Q uses, right stick / TAB picks the next; LB alone casts now): Blood Tonic, Ironhide Draught, Hellfire Flask, Blackpowder Cask, Phoenix Feather (burns up by itself). Fight rules: combat/ShopGear.js (hooks in CombatSystem.resolve, Stage.hurt, Enemy terror). Looks: view/ShopView.js.
+- Art (ChatGPT): assets/npcs/shop-trader.png (6-frame idle), shop-raven.png, assets/ui/shop-icons.png, shop-coin.png, shop-trader-portrait.png; cut by tools/cut-shop-art.py; raw paintings in /mnt/project-files/shop/game-art/. Cursed Purse's thief imp not built yet.
 
 ## What changed locally since `bcbf732`
 

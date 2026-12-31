@@ -19,6 +19,7 @@ import { GUARD, guardLeft } from '../config/guardFeel.js';
 import { SETTINGS } from '../config/settings.js';
 import { HUD_ART } from '../view/hudArt.js';
 import { says } from '../core/device.js';
+import { BELT, SHOP_ITEM } from '../data/shop.js';
 import { FONT, epicFill } from '../view/fonts.js';
 import { DeathScreen } from '../view/DeathScreen.js';
 import { StyleMeter, STYLE_WIDTH } from '../view/StyleMeter.js';
@@ -39,6 +40,9 @@ const HURT_ROW = { warrior: 0, rogue: 1, mage: 2 };
 
 const SERIF = FONT.ui;
 
+
+// where the purse sits, under my hero's bars (scenes/HUDScene.js makePurse)
+const PURSE_Y = 96;
 
 export class HUDScene extends Phaser.Scene {
   constructor() {
@@ -93,6 +97,7 @@ export class HUDScene extends Phaser.Scene {
     this.pauseUi = null;
 
     this.makeStageHud();
+    chrome.push(...this.makePurse());
     this.chrome = this.add.container(0, 0, chrome);
     this.chromeHidden = !!this.arena.stage?.opening?.active;
     this.chrome.setAlpha(this.chromeHidden ? 0 : 1);
@@ -105,6 +110,59 @@ export class HUDScene extends Phaser.Scene {
     ev.on('wave', this.onWave);
     ev.on('hit', this.onHit);
     this.events.once('shutdown', () => { ev.off('wave', this.onWave); ev.off('hit', this.onHit); ev.off('millWarning', this.onMillWarning); });
+  }
+
+  // ------------------------------------------------------------ the purse
+  // THE PURSE (data/shop.js): the party's coins, under my bars, and the potions carried.
+  // Only where there's a shop to spend them (a campaign level with a Progress, not online).
+  makePurse() {
+    const P = this.arena.progress;
+    if (!P || this.arena.stageData?.practice) return [];
+    const x = 16, y = PURSE_Y;
+    const icon = this.textures.exists('shop-coin') ? this.add.image(x + 8, y, 'shop-coin', 0).setDisplaySize(17, 17) : this.add.circle(x + 8, y, 7, 0xd8a830).setStrokeStyle(2, 0x6a4a10);
+    this.purseText = this.add.text(x + 22, y, `${P.coins}`, { fontFamily: FONT.display, fontSize: '17px', color: '#ffd76a' }).setOrigin(0, 0.5).setStroke('#000000', 4);
+    // THE BELT (data/shop.js): a slot for each it has, the potion picked ringed in gold
+    this.beltSlots = Array.from({ length: BELT.max }, (_, i) => {
+      const bx = x + 96 + i * 30;
+      const box = this.add.rectangle(bx, y, 26, 26, 0x0a0604, 0.75).setStrokeStyle(1.5, 0x8a6a3a);
+      const img = this.add.image(bx, y, this.textures.exists('shop-icons') ? 'shop-icons' : 'glow', 0).setDisplaySize(24, 24).setVisible(false);
+      return { box, img };
+    });
+    this.beltKey = this.add.text(x + 96 + BELT.max * 30 - 8, y, '', { fontFamily: FONT.ui, fontSize: '11px', color: '#c8a870' }).setOrigin(0, 0.5).setStroke('#000000', 3);
+    this.potionText = this.beltKey;
+    this.purseShown = P.coins;
+    this.purseIcon = icon;
+    this.purseIconScale = icon.scaleX;
+    const ev = this.arena.world.events;
+    const onCoins = () => { this.purseBump = this.time.now; };
+    ev.on('coins', onCoins);
+    this.events.once('shutdown', () => ev.off('coins', onCoins));
+    return [icon, this.purseText, this.beltKey, ...this.beltSlots.flatMap((b) => [b.box, b.img])];
+  }
+
+  updatePurse() {
+    const P = this.arena.progress;
+    if (!this.purseText || !P) return;
+    // (the count runs up to the purse rather than jumping)
+    const to = P.coins;
+    if (this.purseShown !== to) this.purseShown += Math.sign(to - this.purseShown) * Math.max(1, Math.ceil(Math.abs(to - this.purseShown) / 8));
+    this.purseText.setText(`${this.purseShown}`);
+    const k = Math.max(0, 1 - (this.time.now - (this.purseBump ?? -1e9)) / 260);
+    this.purseText.setScale(1 + 0.25 * k);
+    this.purseIcon.setScale(this.purseIconScale * (1 + 0.3 * k));
+    const sel = this.arena.player.beltSel ?? 0;
+    const on = this.textures.exists('shop-icons');
+    this.beltSlots.forEach((b, i) => {
+      const has = i < P.slots, id = P.belt[i];
+      b.box.setVisible(has).setStrokeStyle(i === sel && id ? 2.5 : 1.5, i === sel && id ? 0xffd24a : 0x8a6a3a);
+      const painted = on && !!id && this.textures.get('shop-icons').has(SHOP_ITEM[id].icon);
+      b.img.setVisible(has && painted);
+      if (painted) b.img.setFrame(SHOP_ITEM[id].icon).setDisplaySize(24, 24);
+      // (not painted yet: its first letter in the slot)
+      if (!b.letter) b.letter = this.add.text(b.box.x, b.box.y, '', { fontFamily: FONT.display, fontSize: '13px', color: '#e8d0a0' }).setOrigin(0.5).setStroke('#000000', 3);
+      b.letter.setVisible(has && !!id && !painted).setText(id ? SHOP_ITEM[id].name[0] : '').setAlpha(this.chrome?.alpha ?? 1);
+    });
+    this.beltKey.setX(this.beltSlots[0].box.x + P.slots * 30 - 8).setText(P.belt.length ? `${says('Q', 'LT')} use  ·  ${says('TAB', 'R-STICK')} next` : '');
   }
 
   // ------------------------------------------------------------ the stage
@@ -550,6 +608,7 @@ export class HUDScene extends Phaser.Scene {
 
   update(_time, delta) {
     const p = this.arena.player;
+    this.updatePurse();
     for (const set of this.barSets) {
       const q = set.p;
       const s = q.stats;

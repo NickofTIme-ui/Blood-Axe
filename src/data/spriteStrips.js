@@ -227,10 +227,30 @@ installRurikComboPoses(ANIM_OVERRIDES); // (the third set replaces it where pain
 
 // Effects strips: equal cells, trimmed and scaled to `height` px.
 export const FX_STRIPS = {
-  firebolt: { file: 'assets/fx/firebolt-strip.png', frames: 8, height: 44, fps: 14 },
-  // Rurik's Hearthfire Bolt (Oathkeeper Wakes, view/ProjectileView.js): white-gold, half again
-  // the Firebolt's size, on magenta
-  hearthfire: { file: 'assets/fx/hearthfire-strip.png', frames: 8, height: 64, fps: 14, bg: 'magenta' },
+  // Rurik's Firebolt (Nick 2026-12-27 "make it amazing", then "cartoony, not mean and fierce"):
+  // ChatGPT's violent white-hot ball, torn flame and black smoke, cut off black by
+  // tools/firebolt/cut-fire.py (art/firebolt/raw/flight.png)
+  firebolt: { file: 'assets/fx/firebolt-fierce-strip.png', frames: 8, height: 64, fps: 16 },
+  // Rurik's Hearthfire Bolt (Oathkeeper Wakes, view/ProjectileView.js): the same fire burnt
+  // white-gold (tools/firebolt/hearth-tone.py), half again the Firebolt's size
+  hearthfire: { file: 'assets/fx/hearthfire-fierce-strip.png', frames: 8, height: 92, fps: 16 },
+  // the Firebolt bursting on a man, a wall or the floor (scenes/ArenaScene.js fireImpact): flash,
+  // blast, torn flame, black smoke rolling off (ChatGPT, art/firebolt/raw/burst.png)
+  boltburst: { file: 'assets/fx/firebolt-burst-strip.png', frames: 8, height: 150, fps: 20 },
+  // the Firebolt smashing into a man (ChatGPT 2026-12-27, Nick: "a large generic fire flashes ... needs way
+  // better art and execution"): a white-hot contact, liquid fire splattering on forward and up, dripping,
+  // dying into black smoke. Directional: painted flying right, contact at the cell's left-low third
+  // the Firebolt and its tail as ONE burning mass (ChatGPT 2026-12-27, Nick: "still dont like the look of the
+  // tail and fireball it looks cartoonish"): a churning knot of flame, no dome, greasy smoke behind; flying right
+  firecomet: { file: 'assets/fx/firebolt-comet-strip.png', frames: 4, height: 120, fps: 12 },
+  firehit: { file: 'assets/fx/firebolt-hit-strip.png', frames: 8, height: 170, fps: 16 },
+  // a tongue of fire burning up off the man it hit, for a second (ChatGPT 2026-12-27; base at the bottom)
+  firecling: { file: 'assets/fx/firebolt-cling-strip.png', frames: 8, height: 90, fps: 18 },
+  // the long comet tail of flame and black smoke streaming behind the Firebolt (ChatGPT 2026-12-27,
+  // Nick: "its the trail behind the fireball that needs work its old art!"); its hot point is the right edge
+  firetrail: { file: 'assets/fx/firebolt-trail-strip.png', frames: 4, height: 80, fps: 14 },
+  // the fire gathering in his open hand through the cast's wind-up (view/CastFire.js; looping)
+  firecharge: { file: 'assets/fx/firebolt-charge-strip.png', frames: 8, height: 56, fps: 18 },
   // a Kingsfire / King's Wrath pillar (effects/WrathFX.js): crack, burst, the column, smoke,
   // embers, on magenta
   kingsfire: { file: 'assets/fx/kingsfire-pillar-strip.png', frames: 8, height: 340, fps: 15, bg: 'magenta' },
@@ -250,6 +270,13 @@ export const FX_STRIPS = {
   // grate, 8 looping frames in a row, already cut out with soft edges (tools/bake-steam-jet.py
   // from ChatGPT's sheet on black, 2026-12-27)
   steamjet: { file: 'assets/fx/steam-jet-strip.png', frames: 8, columns: 8, rows: 1, height: 512, fps: 14 },
+  // THE ROCKFALL WARNING (Nick 2026-12-27 "this line that shows where the rocks will fall is low
+  // budget", view/RockfallFX.js; ChatGPT, art/rockfall-fx/, cut by tools/cut-rockfall-fx.py,
+  // transparent): grit and pebbles pouring from the cracked roof (8 looping frames), 12 stone
+  // chips for the trickle and the burst, 3 spreads of gravel and dust on the floor where it lands
+  rockgrit: { file: 'assets/fx/rockfall-grit-strip.png', frames: 8, height: 400, fps: 14 },
+  rockbits: { file: 'assets/fx/rockfall-bits-strip.png', frames: 12, height: 48 },
+  rockpatch: { file: 'assets/fx/rockfall-patch-strip.png', frames: 3, height: 90 },
   // the Mage's stone wall: 6 jagged slab variants on magenta (effects/MageFX.js); until
   // the file exists the slabs are drawn as rock shapes
   earthwall: { file: 'assets/fx/earthwall-strip.png', frames: 6, height: 260, bg: 'magenta' },
@@ -286,7 +313,7 @@ export const FX_STRIPS = {
   magethunder: { file: 'assets/fx/mage-thunder-strip.png', frames: 8, height: 160, fps: 18 },
   // THE JUMP + Y SLAM (Nick 2026-12-27, effects/SlamFX.js; ChatGPT, art/slam-fx/): steel into
   // stone, the floor heaving up, dust and broken stone thrown out both ways (solid), feet on the ground line
-  slamquake: { file: 'assets/fx/slam-quake-strip.png', frames: 8, height: 280, fps: 18 },
+  slamquake: { file: 'assets/fx/slam-quake-strip.png', frames: 8, columns: 4, rows: 2, height: 256, fps: 18 },
   // Meteor Drop's eruption of fire and rock on its ring of runes (solid)
   magemeteor: { file: 'assets/fx/mage-meteor-strip.png', frames: 8, height: 160, fps: 16 },
   // the force blast's wave, rolling out to the right from the palm (left-aligned cells)

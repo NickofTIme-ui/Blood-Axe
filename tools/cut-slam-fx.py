@@ -36,16 +36,23 @@ for i, k in enumerate((1.10, 0.97, 0.82)):
 alpha = (a * 255).astype(np.uint8)
 alpha[alpha < 12] = 0
 rgba = np.dstack([F.astype(np.uint8), alpha])
-cells = [rgba[(k // cols) * ch:(k // cols + 1) * ch, (k % cols) * cw:(k % cols + 1) * cw] for k in range(8)]
-# union box, then each cell keeps the same box (ground lines align)
-ys, xs = [], []
-for c in cells:
-    yy, xx = np.nonzero(c[..., 3] > 0)
-    ys += [yy.min(), yy.max()]; xs += [xx.min(), xx.max()]
-y0, y1, x0, x1 = max(0, min(ys) - 2), min(ch, max(ys) + 3), max(0, min(xs) - 2), min(cw, max(xs) + 3)
-# symmetric round the cell centre so the impact point stays in the middle
-half = max(cw // 2 - x0, x1 - cw // 2)
-x0, x1 = max(0, cw // 2 - half), min(cw, cw // 2 + half)
-strip = np.concatenate([c[y0:y1, x0:x1] for c in cells], axis=1)
+# (2026-12-31: the clouds are wider than a quarter of the sheet, so an even grid sliced them with
+# straight edges and left slivers in the next frame. Each blast is cut out between the gaps
+# round it, and set down on its own impact point and ground line, 4 across and 2 down.)
+CUTS = [[0, 489, 967, 1504, W], [0, 608, 1184, 1705, W]]   # the magenta gaps between the blasts
+MID = [[269, 759, 1260, 1846], [315, 884, 1427, 1933]]     # where each one hits
+GROUND = [344, 684]                                         # each row's ground line, on the sheet
+HALF, UP, DOWN = 324, 330, 14
+strip = np.zeros(((UP + DOWN) * rows, HALF * 2 * cols, 4), np.uint8)
+for k in range(8):
+    ro, co = k // cols, k % cols
+    l, rr, m = CUTS[ro][co], CUTS[ro][co + 1], MID[ro][co]
+    x0, x1 = max(l, m - HALF), min(rr, m + HALF)
+    y0, y1 = max(ro * ch, GROUND[ro] - UP), min(H, GROUND[ro] + DOWN)
+    c = rgba[ro * ch:(ro + 1) * ch, :, 3].copy(); c[:, x0:x1] = 0
+    yy, xx = np.nonzero(c[:, l:rr] > 40)
+    assert len(xx) == 0, f'frame {k} clipped: {len(xx)} px, x {l + xx.min()}-{l + xx.max()} y {yy.min()}-{yy.max()}'
+    ty = ro * (UP + DOWN) + y0 - (GROUND[ro] - UP); tx = co * HALF * 2 + x0 - (m - HALF)
+    strip[ty:ty + y1 - y0, tx:tx + x1 - x0] = rgba[y0:y1, x0:x1]
 Image.fromarray(strip, 'RGBA').save(out)
-print('cell', x1 - x0, y1 - y0, 'strip', strip.shape)
+print('cell', HALF * 2, UP + DOWN, 'strip', strip.shape)

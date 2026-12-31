@@ -1546,6 +1546,7 @@ export class TerrainView {
   // (gone) once its rubble prop in front is broken.
   drawRubble(v, x0, x1, yTop0, yTop1) {
     const { front, b } = v;
+    if (b.drawnBy) { front.clear(); v.top?.clear?.(); return; } // (its prop's painting is the whole fall: StageView makeProp `art`)
     // painted (assets/env/mine/rubble_wall.png, on magenta: cut out once): the whole fall of
     // boulders, from the floor in front up past the top of the wall, its own width
     if (this.scene.textures.exists('rubble-wall-src')) {
