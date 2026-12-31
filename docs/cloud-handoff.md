@@ -1762,6 +1762,7 @@ Nick: "could his chain be completely physics based and not static art?" and "mak
 - `src/view/FlailSim.js` hangs a Verlet chain from his fist and swings the ChatGPT ball (`assets/enemies/penitent_flail_ball.png`) on it: pulled to the painted spot in swings, loose when walking, dropped when he's down; cut bodies keep it (SpriteCut.dropFlail).
 - Chain links drawn by `chainDraw.drawChain`, which now takes `dark/iron/light` colours (rusty for him).
 - Every pose with a painted flail now uses the real one (guard and the front walk by hand in `fix`). Strips with no flail painted (one-armed flee/cower, throat grab, impaled) are listed in `none`: there the ball drops from his hand, as it does when he dies whole (the doll) or is cut apart.
+- 30 Dec 2026 (Nick "push", ON MAIN, not on itch): the painted ball and chain is gone from the art itself. ChatGPT repainted all 31 strips that had one, and only the flail areas were patched into the originals. These strips skip the boot cutter: fist, ball spot, figure boxes and standing height come from `src/data/flailNotes.js`. A new or changed penitent strip needs its entry there updated.
 
 ## Rurik's walk, new upper body (25 Dec 2026, ON MAIN, Nick "push all", not on itch)
 Nick: the legs are "the best ive seen from the footwork", but "the left arm has a really bad frame and the overall body language is not what im looking for".
