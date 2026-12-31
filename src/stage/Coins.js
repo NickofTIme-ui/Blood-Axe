@@ -38,7 +38,7 @@ export class Coins {
       this.list.push({
         id, value: v, gold: v >= COINS.gold || big, x, z: Math.max(b.minZ + 4, Math.min(b.maxZ - 4, z)), h: y + 26, floor: y,
         vx: Math.cos(a) * sp, vz: Math.sin(a) * sp * 0.45, vh: 230 + W.roll(id, 7102) * (big ? 260 : 150),
-        age: 0, spin: W.roll(id, 7103), still: false,
+        x0: x, z0: z, back: 0, age: 0, spin: W.roll(id, 7103), still: false,
       });
     }
     W.events.emit('coinSpill', { why, x, z, value, n });
@@ -56,6 +56,10 @@ export class Coins {
         c.x += c.vx * dt; c.z += c.vz * dt; c.h += c.vh * dt;
         c.vh -= 1300 * dt;
         c.z = Math.max(b.minZ + 2, Math.min(b.maxZ - 2, c.z));
+        // over a pit: it skips back to where it spilled from, never lost down the hole
+        if (c.h <= 0 && c.back < 3 && this.stage.terrain && this.stage.terrain.groundAt(c.x, c.z) < -20) {
+          c.back++; c.h = 1; c.vh = 260; c.vx = (c.x0 - c.x) / 0.4; c.vz = (c.z0 - c.z) / 0.4;
+        }
         const floor = this.stage.terrain ? Math.max(0, this.stage.terrain.groundAt(c.x, c.z)) : c.floor;
         if (c.h <= floor) {
           c.h = floor;

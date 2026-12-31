@@ -13,6 +13,8 @@ import { SHOP_ITEMS, COINS, GEAR } from '../src/data/shop.js';
 import { STAGES } from '../src/data/stages.js';
 import { soakBlow, cheatDeath, gearOf, useBelt } from '../src/combat/ShopGear.js';
 import { Coins } from '../src/stage/Coins.js';
+import { Stage } from '../src/stage/Stage.js';
+import { createPlayer } from '../src/entities/Player.js';
 
 SETTINGS.feel.critChance = 0;
 
@@ -156,8 +158,103 @@ test('coins spill, land, slide to the hero and count twice in the Cursed Purse',
   C.spill('chest', 420, 420, 0);
   assert(C.list.length === COINS.pieces.chest, `${C.list.length} pieces`);
   for (let i = 0; i < 400; i++) { t.world.frame++; C.update(); }
-  assert(C.list.length === 0, `left: ${C.list.length}`);
+  // (one that rolled out of reach waits where it lies: he walks over to it)
+  while (C.list.length) { const n = C.list.length; t.p.x = C.list[0].x; t.p.z = C.list[0].z; for (let i = 0; i < 60; i++) C.update(); assert(C.list.length < n, `left: ${n}`); }
   assert(got === COINS.chest * 2, `got ${got}`);
+});
+
+// ---- on a real level, against real men
+class Still extends Controller { sample() { this.moveX = 0; this.moveZ = 0; } }
+// (X: a stretch of the wood's road with no pit near it)
+const X = (() => { const w = new World({ seed: 7 }); const st = new Stage(w, STAGES.gallowsWood); for (let x = 200; x < 1400; x += 10) { let ok = true; for (let d = -60; d <= 330; d += 10) if (st.terrain && st.terrain.groundAt(x + d, 420) !== 0) ok = false; if (ok) return x; } return null; })();
+function level(belt = []) {
+  const w = new World({ seed: 7 });
+  const p = createPlayer(w, new Still(), 'warrior', X, 420);
+  const st = new Stage(w, STAGES.gallowsWood);
+  st.start(p, { section: 0 });
+  st.story = null; st.opening = null; w.hold = null; // (past the opening talk, which holds everyone still)
+  w.shop = { belt: () => belt, usePotion: (id) => { const i = belt.indexOf(id); if (i < 0) return false; belt.splice(i, 1); return true; } };
+  p.fsm.change('idle'); p.x = X; p.z = 420; p.facing = 1;
+  for (const f of w.fighters) if (f.team === 'enemy') f.removeMe = true;
+  const man = (id, x) => { const m = w.addFighter(new Fighter({ stats: ENEMIES[id], team: 'enemy', x, z: 420, controller: new Still() })); return m; };
+  return { w, p, st, belt, man, use: () => p.controller.registerPress('item'), run: (n) => { for (let i = 0; i < n; i++) { w.tick(); st.update(); } } };
+}
+
+test('a Hellfire Flask burns the men in its pool, never the hero, and goes out', () => {
+  const t = level(['hellfire']);
+  const m = t.man('grunt', X + GEAR.hellfire.ahead);
+  t.use(); t.run(3);
+  assert(t.belt.length === 0 && t.st.blazes.some((b) => b.flask), 'thrown');
+  t.run(40);
+  assert(m.health < m.stats.maxHealth, `he burns: ${m.health}/${m.stats.maxHealth}`);
+  const h = t.p.health;
+  t.p.x = t.st.blazes.find((b) => b.flask).x; m.removeMe = true;
+  t.run(60);
+  assert(t.p.health >= h, 'the hero stands in his own fire unhurt');
+  t.run(GEAR.hellfire.frames);
+  assert(!t.st.blazes.some((b) => b.flask), 'it goes out');
+});
+
+test('a Blackpowder Cask leaves men reeling for its full time, then they recover', () => {
+  const t = level(['blackpowder']);
+  const m = t.man('grunt', X + 200);
+  t.run(1); t.use(); t.run(2);
+  assert(m.state === 'stagger', m.state);
+  t.run(GEAR.blackpowder.stun - 30);
+  assert(m.state === 'stagger', `still reeling: ${m.state}`);
+  t.run(60);
+  assert(m.state !== 'stagger', 'over');
+});
+
+test('a killing blow with a Phoenix Feather on the belt: up on full health, the men near alight', () => {
+  const t = level(['phoenix']);
+  const m = t.man('grunt', X + 60);
+  t.run(1);
+  t.p.lastStandUsed = true; t.p.health = 1; t.p.invincible = false; t.p.breakGuard = 0;
+  t.w.combat.resolve(m, t.p, { damage: 10, hitstun: 20, knockback: { x: 60, y: 0 } }, { kind: 'melee', fromX: m.x, dir: -1, contact: { x: X + 30, h: 60 } });
+  assert(t.p.alive && t.p.health === t.p.stats.maxHealth && t.belt.length === 0, `${t.p.health}`);
+  assert(m.health <= 0, `burnt: ${m.health}`);
+  t.run(30);
+  assert(t.p.alive && t.p.state !== 'dead', t.p.state);
+});
+
+test('over a pit, coins skip back to firm ground and the flask breaks short of the hole', () => {
+  const t = level(['hellfire']);
+  let edge = null;
+  for (let x = 200; x < 1400 && edge === null; x += 5) if (t.st.terrain.groundAt(x, 420) > -20 && t.st.terrain.groundAt(x + 10, 420) < -20) edge = x;
+  assert(edge !== null, 'a pit');
+  t.st.coins.spill('chest', edge - 20, 420, 0);
+  t.p.x = 5000; // (nobody near to pull them)
+  for (let i = 0; i < 300; i++) t.st.coins.update();
+  assert(t.st.coins.list.every((c) => t.st.terrain.groundAt(c.x, c.z) > -20), 'none lie over the hole');
+  t.p.x = edge - 60; t.p.z = 420;
+  t.st.hellfire(t.p, GEAR.hellfire);
+  assert(t.st.terrain.groundAt(t.st.blazes.at(-1).x, 420) > -20, 'fire on the ground');
+});
+
+test('the potion button pressed with an empty belt does nothing', () => {
+  const t = level([]);
+  t.use(); t.run(2);
+  assert(t.p.alive && !t.st.blazes.some((b) => b.flask), 'nothing');
+});
+
+test('a barrel broken on the road pays, and the trader opens only once the fight is over', () => {
+  const t = level();
+  let got = 0, open = 0, shut = 0;
+  t.w.events.on('coins', (e) => { got += e.value; }); t.w.events.on('shopOpen', () => open++); t.w.events.on('shopShut', () => shut++);
+  const pr = t.st.props.find((q) => q.kind === 'barrel');
+  t.st.breakProp(pr, 1); t.p.x = pr.x; t.p.z = pr.z + 6;
+  t.run(120);
+  assert(got === COINS.barrel, `paid ${got}`);
+  for (const f of t.w.fighters) if (f.team === 'enemy') f.removeMe = true;
+  t.p.x = t.st.trader.x - 40; t.p.z = t.st.trader.z + 10; t.p.fsm.change('idle'); t.p.health = t.p.stats.maxHealth;
+  t.run(1); t.p.x = t.st.trader.x - 40; t.p.z = t.st.trader.z + 10; t.w.fighters.filter((f) => f.team === 'enemy').forEach((f) => { f.removeMe = true; }); t.w.tick();
+  const m = t.man('grunt', t.st.trader.x + 200);
+  t.p.controller.registerPress('padUp'); t.st.updateTrader();
+  assert(shut === 1 && open === 0, `with a man near: ${shut} ${open}`);
+  m.removeMe = true; t.w.tick();
+  t.p.controller.registerPress('padUp'); t.st.updateTrader();
+  assert(open === 1, `open ${open}`);
 });
 
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');

@@ -108,7 +108,7 @@ export class ShopScene extends Phaser.Scene {
     return c;
   }
 
-  // one ware's painted icon (the sheet, 5 x 2), or a plain medallion until it's painted
+  // one ware's painted icon (the sheet, 5 across), or a plain medallion until it's painted
   icon(x, y, it, size) {
     if (this.textures.exists('shop-icons') && this.textures.get('shop-icons').has(it.icon)) return this.add.image(x, y, 'shop-icons', it.icon).setDisplaySize(size, size);
     const c = this.add.container(x, y);
@@ -136,9 +136,9 @@ export class ShopScene extends Phaser.Scene {
     this.deskIcon = null;
     this.deskName = this.add.text(x + 96, L.deskY + 6, '', { fontFamily: FONT.display, fontSize: '22px', color: '#ffe0a0' }).setStroke('#000000', 5);
     this.deskKind = this.add.text(x + 96, L.deskY + 34, '', { fontFamily: FONT.ui, fontSize: '12px', color: '#c8a870' }).setStroke('#000000', 3);
-    this.deskText = this.add.text(x + 96, L.deskY + 52, '', { fontFamily: FONT.body, fontSize: '16px', color: '#eadcc0', wordWrap: { width: w - 110 }, lineSpacing: 1 }).setStroke('#000000', 3);
+    this.deskText = this.add.text(x + 96, L.deskY + 52, '', { fontFamily: FONT.body, fontSize: '15px', color: '#eadcc0', wordWrap: { width: w - 110 }, lineSpacing: 1 }).setStroke('#000000', 3);
     this.deskState = this.add.text(x + w - 6, L.deskY + 32, '', { fontFamily: FONT.display, fontSize: '15px', color: '#ffd24a' }).setOrigin(1, 0).setStroke('#000000', 4);
-    this.deskLook = this.add.text(x + 96, L.deskY + L.deskH - 20, '', { fontFamily: FONT.body, fontSize: '14px', fontStyle: 'italic', color: '#9a8a70', wordWrap: { width: w - 110 } }).setStroke('#000000', 3);
+    this.deskLook = this.add.text(x + 96, L.deskY + L.deskH - 20, '', { fontFamily: FONT.body, fontSize: '13px', fontStyle: 'italic', color: '#9a8a70', wordWrap: { width: w - 110 } }).setStroke('#000000', 3);
   }
 
   say(line) { this.says.setText(`“${line}”`); }
@@ -173,7 +173,7 @@ export class ShopScene extends Phaser.Scene {
     const own = it.kind === 'potion' ? `  ·  BELT ${P.belt.length}/${P.slots}` : '';
     this.deskKind.setText(`${KIND[it.kind]}  ·  ${whose}${own}`);
     this.deskText.setText(it.text);
-    this.deskLook.setText(it.look ?? '');
+    this.deskLook.setText(it.look ?? '').setY(this.deskText.y + this.deskText.height + 4); // (under the words, however many lines they run to)
     const [label, col] = this.state(it);
     const buy = /^\d+$/.test(label);
     this.deskState.setText(buy ? `${label} COINS  ·  ${says('J', 'A')} BUY` : it.kind === 'relic' && P.ownsGear(it.id) ? `${label === 'WORN' ? 'WORN  ·  TAKE OFF' : 'WEAR IT'}` : label).setColor(col);

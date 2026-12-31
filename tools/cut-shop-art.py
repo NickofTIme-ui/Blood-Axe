@@ -3,11 +3,14 @@
 
   python tools/cut-shop-art.py <kind> <painting.png> <out.png>
   kind: trader | icons | coin | raven
+  python tools/cut-shop-art.py addrow <painting.png> <sheet.png> <icons across the painting>
+    (a later painting of one row of icons, put on as the sheet's next row: 10-13, the belt's)
 
 A strip's figures are found by the gaps of clear columns between them, then each is set in
 a cell of the same size, feet on the same line, centred on its own middle, so nothing slides.
 The icon grid is cut by equal cells (5 x 2) and each icon trimmed and centred.
 """
+import os
 import sys
 from PIL import Image
 
@@ -78,6 +81,22 @@ def icons(src, dst, cols=5, rows=2):
     print('icons', sheet.size)
 
 
+def addrow(src, sheet, n, row=2):
+    # (always the same row, so running it again changes nothing)
+    row_path = sheet + '.row.png'
+    icons(src, row_path, cols=n, rows=1)
+    old, new = Image.open(sheet).convert('RGBA'), Image.open(row_path).convert('RGBA')
+    out = Image.new('RGBA', (old.width, ICON * (row + 1)), (0, 0, 0, 0))
+    out.paste(old.crop((0, 0, old.width, ICON * row)), (0, 0))
+    out.paste(new, (0, ICON * row))
+    out.save(sheet)
+    os.remove(row_path)
+    print('sheet', out.size)
+
+
 if __name__ == '__main__':
     kind, src, dst = sys.argv[1:4]
+    if kind == 'addrow':
+        addrow(src, dst, int(sys.argv[4]))
+        sys.exit()
     icons(src, dst) if kind == 'icons' else strip(kind, src, dst)

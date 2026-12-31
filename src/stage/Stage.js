@@ -1569,7 +1569,9 @@ export class Stage {
   // the men in it (never the heroes: `foes`)
   hellfire(f, H) {
     const b = this.world.bounds;
-    const x = Math.max(b.minX + H.w / 2, Math.min(b.maxX - H.w / 2, f.x + (f.facing || 1) * H.ahead));
+    let x = Math.max(b.minX + H.w / 2, Math.min(b.maxX - H.w / 2, f.x + (f.facing || 1) * H.ahead));
+    // (over a pit it breaks short, on the last firm ground: fire doesn't burn on air)
+    for (let i = 0; i < 10 && this.terrain && this.terrain.groundAt(x, f.z) < -20; i++) x += (f.x - x) * 0.25;
     const y = this.terrain ? Math.max(0, this.terrain.groundAt(x, f.z)) : 0;
     this.blazes.push({ x, z: f.z, y, w: H.w, d: H.d, left: H.frames, at: this.propTick + 15, foes: true, flask: true, hz: { cool: new Map() } });
     this.world.events.emit('hellfire', { fighter: f, x, z: f.z });
