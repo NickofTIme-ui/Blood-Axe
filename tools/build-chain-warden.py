@@ -24,6 +24,7 @@ SHEETS = {'walk': ('Walk', 8), 'react': ('Hit', 6), 'atk1': ('Club-Jab', 5), 'at
           'idle': ('Idle', 4), 'taunt': ('Taunt', 4), 'hurt': ('Hurt', 3), 'knock': ('Knockdown-Get-Up', 5)}
 LIFE = ('idle', 'taunt', 'hurt', 'knock')
 GAP = 28
+LYING = 0.8
 
 
 def key(path):
@@ -123,6 +124,14 @@ def main():
     for name, spots in HELD.items():
         for i, spot in enumerate(spots):
             sets[name][i] = hold(sets[name][i], club, mask, *spot)
+    # his dead pose came back drawn a fifth longer than he stands: down to his standing size
+    dead = Image.fromarray(sets['react'][5], 'RGBA').convert('RGBa')
+    small = dead.resize([round(v * LYING) for v in dead.size], Image.LANCZOS).convert('RGBA')
+    foot = np.where((sets['react'][5][..., 3] > 0).any(1))[0][-1]
+    cell = np.zeros((sets['react'][5].shape[0], small.width, 4), np.uint8)
+    top = foot - round(foot * LYING)
+    cell[top:top + small.height] = np.asarray(small)[:cell.shape[0] - top]
+    sets['react'][5] = trim(cell)
     for name, cut in sets.items():
         if name in LIFE:
             cut = [sets['atk1'][0]] + cut  # his ready stance, club in hand
