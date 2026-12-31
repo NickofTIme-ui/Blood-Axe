@@ -6,6 +6,15 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 27 December 2026 (cloud, thread "Redo the mine gate and its mechanism"). Branch claude/project-thread-uxtjxs, not on
+  main, not on itch. Nick: the level 3 lift shaft gate, its break and the counterweight "needs updating ... the sizing
+  is weird and the lighting". New ChatGPT art (cut by tools/mine-gate/cut-gate-art.py, raws in
+  /mnt/project-files/mine-gate/): assets/env/mine/prop_counterweight.png (a timber headframe, pulley wheel, chain and
+  stone; smashed) and assets/env/mine/portcullis.png (painted straight on now, sheared across the lane in code like the
+  Iron Gates' drop gate). StageView PROP_TALL draws the counterweight 270 px tall (was ~90), COUNTERWEIGHT light/chain
+  exit, counterweightLink runs its chain to the gate and snaps on break; TerrainView PORTCULLIS (lean, light, raise) and
+  raisePortcullis: the gate is hauled up into the roof in two heaves instead of vanishing. Counterweight moved to x 3950
+  z 300, prop size 110x220.
 - 27 December 2026 (cloud, thread "Replace the ugly gray smoke blobs"). Branch claude/project-thread-9da84n, not on
   main yet, not on itch. Nick (screenshot of the Crusher Hall, level 3): "whatever this is supposed to be, not good". The
   steam vents' jet was 14 small smoke stamps stacked in a column (read as grey blobs). Now a painted, looping steam jet
