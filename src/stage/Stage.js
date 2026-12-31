@@ -109,11 +109,15 @@
 // opts.flags (the campaign's one-time flags: a sequence's progress). start(players,
 // { section }) starts at a later section's checkpoint.
 
+import { Coins } from './Coins.js';
+import { SHOP } from '../data/shop.js';
+import { soakBlow, cheatDeath } from '../combat/ShopGear.js';
 import { BOWMAN } from '../data/bowmanEnemy.js';
 import { lanternPostFeet } from '../data/lanternPosts.js';
 import { KeepSetPieces } from './KeepSetPieces.js';
 import { BladeLock } from './BladeLock.js';
 import { updateWardenHook } from './WardenHook.js';
+import { setupKickCarts, updateKickCarts } from './KickCart.js';
 import { updateDropGate, updateCaltrops, gateX, DROPGATE } from './GatesTraps.js';
 import { Tutorial } from './Tutorial.js';
 import { STAGE, PICKUPS, PROPS, PROP_LOOKS, PROP_VARIANTS } from '../data/stage.js';
@@ -176,7 +180,7 @@ const STAMPEDE = { period: 330, warn: 90, speed: 13, gap: 120, reach: 46, damage
 // how far ahead a `lethal` one takes him (its spikes in his back), how far on it throws him (and how much firm ground there must be: the knockdown carries him
 // on), and how far behind the hindmost hero it falls before it runs at `chaseMult` its speed
 // to catch up (it stays on screen, at your back)
-const COLLAPSE = { grace: 75, reach: 30, kill: 85, damage: 24, throw: 170, land: 120, chase: 420, chaseMult: 2.2 };
+const COLLAPSE = { grace: 75, reach: 30, kill: 85, damage: 24, throw: 170, land: 120, chase: 420, chaseMult: 2.2, leashPull: 0.05, leashMax: 220 };
 const BEAM = { period: 230, warn: 80, damage: 22, lethalH: 60 };
 // The Shattered Ascent's catapults (hazard 'bombard'): a volley every `period` frames, each
 // stone aimed at a hero (a little off where he stands), its landing spot shown for `warn`
@@ -248,6 +252,11 @@ export class Stage {
     this.pickups = [];
     this.hazards = [];
     this.secretsTotal = 0;
+    world.stage = this; // (the travelling shop's pieces reach back for the fire: combat/ShopGear.js)
+    // COINS (stage/Coins.js) and THE TRAVELLING TRADER at the start of the level (data/shop.js)
+    this.coins = new Coins(this);
+    this.trader = data.trader ? { ...data.trader, y: 0 } : null;
+    this.traderPrompt = null;
     // how far back the lane goes: to the foot of the painted back wall, not the old floorTop
     // 50 px short of it (an invisible wall in front of open floor; Nick, 2026-11-03: "more
     // room to move"). A stage whose painting runs back further says so with `laneTop`.
@@ -290,6 +299,7 @@ export class Stage {
       for (const h of sec.hazards ?? []) this.hazards.push({ id: id++, section: si, ...h, t: h.phase ?? 0, cool: new Map() });
     }
     this.fitLooks();
+    setupKickCarts(this); // (the mine mouth's loose ore cart: kick it down the rails, stage/KickCart.js)
     if (data.id === 'shatteredAscent') this.ascentSiege = new AscentSiege(this);
     // the Black Keep's drum formation and rising fire (stage/KeepSetPieces.js)
     if (this.sections.some((s) => s.formation || s.rise)) this.keep = new KeepSetPieces(this);
@@ -330,6 +340,7 @@ export class Stage {
       this.stats.kills++;
       if (e.finisher) this.stats.finishers++;
       this.dropLoot(e.defender);
+      this.dropPurse(e.defender);
       this.twinFell(e.defender);
     });
     // health the heroes lost, for the level's grade (progression/LevelRank.js)
@@ -918,6 +929,8 @@ export class Stage {
     if (!this.world.hold) this.woodTraps?.update();
     this.ascentSiege?.update();
     this.updatePickups();
+    this.coins.update();
+    this.updateTrader();
     this.updateDowned();
     if (!this.world.hold) this.updateLatecomers(); // (standing still while a boss walks in is not being stuck)
     this.story?.update();
@@ -1219,6 +1232,7 @@ export class Stage {
       }
     }
     this.updateKicked();
+    updateKickCarts(this);
     this.updateRolling();
     this.propTick++;
     this.updateChain();
@@ -1357,6 +1371,7 @@ export class Stage {
       for (const [id, c] of b.hz.cool) { if (c <= 1) b.hz.cool.delete(id); else b.hz.cool.set(id, c - 1); }
       if (b.left <= 0) { if (b.cart) { b.cart.burning = false; b.cart.burnt = true; this.world.events.emit('propBurnt', { prop: b.cart }); } continue; }
       for (const f of this.world.fighters) {
+        if (b.foes && f.team === 'player') continue; // (a hero's own Hellfire Flask)
         if (Math.abs(f.x - b.x) > b.w / 2 || Math.abs(f.z - b.z) > b.d / 2 || f.h - b.y > 40) continue;
         this.hurt(b.hz, f, FIRE.damage, Math.sign(f.x - b.x) || 1, 'fire');
       }
@@ -1501,6 +1516,8 @@ export class Stage {
     if (pr.opens && lastOfTag) this.openWay(pr.opens); // (two chains on one gate: both must go)
     if (pr.tag && lastOfTag) this.world.events.emit('propsDown', { tag: pr.tag });
     if (pr.challenge) this.ringBell(pr);
+    // coins spill from the breakables (data/shop.js COINS)
+    if (pr.kind === 'barrel' || pr.kind === 'crate' || pr.kind === 'urn') this.coins.spill(pr.kind, pr.x, pr.z + 6, pr.y ?? 0);
     if (pr.drop) {
       // a wall's shrine sits in the alcove behind it; everything else rolls out in front
       const z = pr.kind === 'wall' ? pr.z + 6 : Math.min(this.world.bounds.maxZ - 5, pr.z + 14);
@@ -1513,6 +1530,7 @@ export class Stage {
     pr.opened = true;
     pr.fly = null;
     this.world.events.emit('chestOpen', {prop:pr,by});
+    this.coins.spill('chest', pr.x, pr.z + 10, pr.y ?? 0); // (a chest bursts with coins: data/shop.js)
     if (pr.drop) this.pickups.push({kind:pr.drop,x:pr.x,z:Math.min(this.world.bounds.maxZ-5,pr.z+14),y:pr.y??0,age:0,taken:false,secret:!!pr.secret});
   }
 
@@ -1530,6 +1548,53 @@ export class Stage {
     const pk = { kind: 'trophy', from: boss ? 'boss' : 'elite', boss: f.stats.name, x, z, y, age: 0, taken: false };
     this.pickups.push(pk);
     this.world.events.emit('lootDrop', { pickup: pk, fighter: f });
+  }
+
+  // A big man or a boss drops a purse of coins as he falls (data/shop.js COINS)
+  dropPurse(f) {
+    if (f.pursed || f.team !== 'enemy' || f.dummy) return;
+    const boss = !!f.stats.boss;
+    if (!boss && f.stats.maxHealth < LOOT.eliteHealth) return;
+    f.pursed = true;
+    this.coins.spill(boss ? 'boss' : 'elite', f.x, f.z, this.terrain ? Math.max(0, this.terrain.groundAt(f.x, f.z)) : 0);
+  }
+
+  // A Phoenix Feather burns up (combat/ShopGear.js): everyone near the hero is set alight
+  phoenixBlast(f, P) {
+    const hz = { cool: new Map(), x: f.x, z: f.z };
+    for (const m of [...this.world.fighters]) {
+      if (m.team !== 'enemy' || !m.alive || Math.abs(m.x - f.x) > P.burnR || Math.abs(m.z - f.z) > P.burnD) continue;
+      this.hurt(hz, m, m.stats.boss ? m.stats.maxHealth * 0.08 : m.stats.maxHealth * 2, Math.sign(m.x - f.x) || 1, 'fire');
+    }
+  }
+
+  // A Hellfire Flask thrown (combat/ShopGear.js): a pool of fire ahead of the hero that burns
+  // the men in it (never the heroes: `foes`)
+  hellfire(f, H) {
+    const b = this.world.bounds;
+    let x = Math.max(b.minX + H.w / 2, Math.min(b.maxX - H.w / 2, f.x + (f.facing || 1) * H.ahead));
+    // (over a pit it breaks short, on the last firm ground: fire doesn't burn on air)
+    for (let i = 0; i < 10 && this.terrain && this.terrain.groundAt(x, f.z) < -20; i++) x += (f.x - x) * 0.25;
+    const y = this.terrain ? Math.max(0, this.terrain.groundAt(x, f.z)) : 0;
+    this.blazes.push({ x, z: f.z, y, w: H.w, d: H.d, left: H.frames, at: this.propTick + 15, foes: true, flask: true, hz: { cool: new Map() } });
+    this.world.events.emit('hellfire', { fighter: f, x, z: f.z });
+  }
+
+  // THE TRAVELLING TRADER (data/shop.js): a hero standing by him can trade, once no fight is
+  // on near him. `traderPrompt`: { hero, open } for the view; 'shopOpen' asks the arena.
+  updateTrader() {
+    const T = this.trader;
+    this.traderPrompt = null;
+    if (!T || this.world.hold || this.story?.holding) return;
+    T.y = this.terrain ? Math.max(0, this.terrain.groundAt(T.x, T.z)) : 0;
+    for (const f of this.players ?? []) {
+      if (!f?.alive || !f.grounded || !['idle', 'walk'].includes(f.state)) continue;
+      if (Math.abs(f.x - T.x) > SHOP.reach || Math.abs(f.z - T.z) > SHOP.depth) continue;
+      const fight = this.world.fighters.some((m) => m.team === 'enemy' && m.alive && !m.dummy && !m.lurking && Math.abs(m.x - T.x) < SHOP.fightNear);
+      this.traderPrompt = { hero: f, open: !fight };
+      if (f.controller.consume('padUp', 6)) this.world.events.emit(fight ? 'shopShut' : 'shopOpen', { fighter: f, trader: T });
+      break;
+    }
   }
 
   // Kicked crates and chests: they skid along the lane and burst on the first enemy they
@@ -1567,6 +1632,8 @@ export class Stage {
       const def = PICKUPS[pk.kind];
       if (def.heal) p.health = Math.min(p.stats.maxHealth, p.health + p.stats.maxHealth * def.heal);
       if (def.mana) p.mana = p.stats.maxMana;
+      // a treasure is worth a fortune to the trader (data/shop.js COINS.treasure)
+      if (def.score) this.coins.spill('treasure', pk.x, pk.z, pk.y ?? 0);
       if (pk.secret) {
         this.stats.secrets++;
         this.world.events.emit('secretFound', { pickup: pk, count: this.stats.secrets, total: this.secretsTotal });
@@ -1812,7 +1879,11 @@ export class Stage {
     const last = Math.min(...this.players.filter((q) => q.alive).map((q) => q.x));
     // (a `steady` wall comes on at one speed, never lurching or running to catch up: Nick 2026-11-28)
     const k = hz.steady ? 1 : (hz.surging ? hz.surge.mult : 1) * (last - hz.front > C.chase ? C.chaseMult : 1);
-    hz.front = Math.min(hz.to, hz.front + hz.speed * k / 60);
+    let step = hz.speed * k / 60;
+    // (a `leash`: never left far behind, off the screen; it eases up to a sprinter's pace,
+    // its extra speed growing with how far back it is, so it never jumps: Nick 2026-12-27)
+    if (hz.leash && Number.isFinite(last)) step += Math.min(C.leashMax / 60, Math.max(0, last - hz.leash - hz.front) * C.leashPull);
+    hz.front = Math.min(hz.to, hz.front + step);
     for (const f of this.world.fighters) {
       if (!f.alive || f.x > hz.front + (hz.lethal ? C.kill : C.reach)) continue;
       // a `lethal` wall doesn't knock you on: it takes you, and you burst under it (no dodge
@@ -2097,6 +2168,11 @@ export class Stage {
     // the Mage's staff twirl: arrows glance off the spinning staff (combat/Mage.js)
     if (kind === 'arrow' && f.twirling) { hz.cool.set(f.id, 20); this.world.events.emit('arrowDeflect', { fighter: f, dir }); return; }
     if ((f.spare || f.immortal) && f.health - dmg < 1) dmg = Math.max(0, f.health - 1); // (beaten to his knees, never killed: Sequence.js; immortal: config/testMode.js)
+    // a hero: a piece from the travelling shop may take it, or cheat the death (combat/ShopGear.js)
+    if (f.team === 'player' && kind !== 'pit') {
+      if (soakBlow(this.world, f, null, dir)) { hz.cool.set(f.id, 50); return; }
+      dmg = cheatDeath(this.world, f, dmg);
+    }
     const vent = kind === 'fire' || kind === 'steam'; // (the mine's steam vents scald like a fire grate, but nothing catches)
     if (vent && f.state === 'knockdown' && f.lyingSince === null) return; // already thrown clear
     hz.cool.set(f.id, vent ? FIRE.tick * 3 : 50);

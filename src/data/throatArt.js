@@ -29,18 +29,29 @@ export const PAIR_DRAWN = {
   penitent: { ulric: 0.5, ulricOath: 0.5, release: 61, neck: 26 },
   berserker: { ulric: 0.5, ulricOath: 0.5, release: 46, neck: 22 },
   gladiator: { ulric: 0.5, ulricOath: 0.5, release: 47, neck: 22 },
+  // the mine's Overseer (the Butcher's moves, his own look): ChatGPT 2026-12-27, the Butcher's
+  // hold repainted with him in it, Rurik's pixels kept (Nick: "he turned into another character")
+  overseer: { ulric: 0.5, ulricOath: 0.5, release: 45, neck: 22 },
 };
 // THE THROAT in the hold: where Rurik's blade crosses the front of the man's neck, in the
 // picture's own pixels (one 696x480 cell; the same spot with either sword). The cut's
 // blood comes out of exactly there (view/throatPoint.js).
 export const PAIR_THROAT = {
   grunt: [409, 270], stalker: [407, 272], butcher: [395, 272], ghoul: [395, 267],
-  penitent: [403, 257], berserker: [395, 267], gladiator: [392, 268],
+  penitent: [403, 257], berserker: [395, 267], gladiator: [392, 268], overseer: [395, 272],
 };
 
 // Grunts come in dyes (view/dye.js) and the picture has him undyed: their strips carry a
 // second row (frames 4-7, tools/bake-pair-dye-mask.py), just his rags, which the game lays
 // over the picture through the dye shader in his dye (view/SpriteFighterView.js).
 export const DYED = ['grunt'];
+// Whose painted hold a man is held in: the strips he's wearing (his view's sheet), so a man
+// with a look of his own (the mine's Overseer in the Butcher's moves, a boss) isn't swapped
+// for his kind mid-finisher (Nick, 2026-12-27: "he turned into another character"). With
+// no hold painted for that look the two figures play it apart (null).
+export function pairArtOf(scene, man) {
+  const worn = scene.views?.get(man?.id)?.sheet?.key?.replace(/^enemy-/, '') ?? man?.stats?.art;
+  return worn && PAIR_DRAWN[worn] ? worn : null;
+}
 const pair = (key, id, originX) => ({ id: `rurik-${key}-pair-${id}`, hero: 'rurik', key, name: `pair_${id}`, file: `assets/sprites/heroes-hd/rurik-${key}-pair-${id}.png`, frames: DYED.includes(id) ? 8 : 4, fw: 696, fh: 480, cols: 4, originX, originY: 460 / 480, swords: [] });
 for (const [id, m] of Object.entries(PAIR_DRAWN)) for (const key of ['ulric', 'ulricOath']) if (m[key] != null) THROAT_SHEETS.push(pair(key, id, m[key]));

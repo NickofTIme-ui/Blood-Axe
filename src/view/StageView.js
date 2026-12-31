@@ -14,7 +14,7 @@ import {siegeFlight, stoneDrop} from './SiegeFlight.js';
 import { SETTINGS } from '../config/settings.js';
 import { PHYSICS } from '../effects/Physics.js';
 import { drawStampedeTrail } from './StampedeTrail.js';
-import { drawOreCarts, drawWardenHook, hideOreCarts, oreCartImpact } from './OreCarts.js';
+import { drawKickCarts, drawOreCarts, drawWardenHook, hideOreCarts, oreCartImpact } from './OreCarts.js';
 import { hookLine } from '../stage/WardenHook.js';
 import { DEPTH } from './depths.js';
 import { PICKUPS, PROPS, PROP_LOOKS } from '../data/stage.js';
@@ -23,6 +23,7 @@ import { blockMid, shellSource, stampedeFrom } from '../core/SoundPlace.js';
 import { SOUND_FEEL } from '../config/soundFeel.js';
 import { buildPropSheet, PROP_HD, PICKUP_HD, PICKUP_PAINTED, PICKUP_SCALE, GRATE_HD } from './propSheet.js';
 import { FX } from './stripImporter.js';
+import { rockfallWarnFx, rockfallDownFx, hideRockfallFx } from './RockfallFX.js';
 import { BladeChain } from './BladeChain.js';
 import { DANGER } from './dangerCue.js';
 import { cutPieces, keyLayer } from './envArt.js';
@@ -31,9 +32,11 @@ import { GatesFoesView } from './GatesFoesView.js';
 import { SiegeAnim } from './SiegeAnim.js';
 import { PropShatter, SHATTER, LAMP_ART } from './PropShatter.js';
 import { propLight, lightProp, rimGlow, groundUnder, moveGround, debrisTint } from './propGround.js';
-import { SPRITES } from './levelArt.js';
+import { SPRITES, artKey } from './levelArt.js';
+import { PORTCULLIS } from './TerrainView.js';
 import { SeamSmoke } from './SeamSmoke.js';
 import { smokeColumn } from './SmokeColumn.js';
+import { steamJet } from './SteamJet.js';
 import { risingWisp } from './LivingFog.js';
 import { layFlat } from './floorDepth.js';
 import { gradient } from './atmosphere.js';
@@ -58,6 +61,19 @@ function sootSeam(scene, h) {
   ctx.fillStyle = g; ctx.fillRect(0, 0, HALF * 2, h);
   scene.textures.addCanvas(key, c);
   return key;
+}
+
+// The mine's rock face (assets/env/mine/collapse_wall.png, on magenta), cut out once: ragged
+// down its right side, its straight left side melting into whatever is behind.
+function rockFace(scene) {
+  const T = scene.textures;
+  if (T.exists('collapse-wall')) return true;
+  if (!T.exists('collapse-wall-src')) return false;
+  const c = keyLayer(T.get('collapse-wall-src').getSourceImage(), 'magenta'); const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, c.width * 0.24, 0); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, 0, c.width * 0.24, c.height);
+  T.addCanvas('collapse-wall', c);
+  return true;
 }
 
 // A bank of dust: a lumpy soft cloud, made once out of a few dozen soft blobs.
@@ -89,6 +105,15 @@ const HORSE = { scale: 0.36, ahead: 84, lift: 0, dz: 16, step: 36, gallop: 0.62 
 // they stand (origin y). The convoy wagon's painting has its wheels 18% up from the bottom
 // edge, so drawn from the bottom it floated ~70 px above where it really is and blows only
 // landed on the empty mud under it (Nick, 2026-11-24: "serious hit detection work")
+// A level's painted prop drawn this tall on screen, whatever its width (px): the mine's gate
+// counterweight is a machine standing over the heroes, not a box at their knees (Nick
+// 2026-12-27, "the sizing is weird")
+const PROP_TALL = { counterweight: 270 };
+// the counterweight's light (dimmer than the mine's crates: its painting is lit already) and
+// where its chain leaves the picture, as shares across and down the whole one
+const COUNTERWEIGHT = { light: { top: 0xd6c0a4, low: 0x6a5848, rim: 0xffa050 }, exit: [832 / 849, 98 / 911] };
+// where the bits fly from off a prop with a big painting of its own (`art`): all over it
+const artSpan = (pr) => (pr.art ? { x0: pr.art.x - pr.art.w * 0.35, x1: pr.art.x + pr.art.w * 0.35, h0: 10, h1: pr.art.w * 0.7 } : null);
 export const PROP_FOOT = { wagon: 0.82, crate: 0.96, barrel: 0.97, wreckage: 0.9, catapult: 0.865, winch: 0.875 }; // (catapult, winch: their wheels and feet end that far down the picture: at 1 they hovered over their own shadows, 2026-12-24) // (wreckage: prop_wreckage.png's rubble ends 0.9 down; at 1 the burning gate bar floated over the mud) // (crate, barrel: the mine's, data/levelArt.js; the only level-painted ones)
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -912,7 +937,9 @@ export class StageView {
     const lvl = (this.scene.registry.get('levelArt') ?? []).includes(key);
     // (a painted look: drawn exactly as tall as the game holds it, data/stage.js PROP_LOOKS)
     const fit = !lvl && PROP_LOOKS[pr.look] && key === `prop-${pr.look}` ? pr.h : 0;
-    const s = lvl ? (pr.w * (pr.kind==='catapult' || key.startsWith('prop-mine-') ? 1.9 : pr.kind === 'shackle' ? 3 : pr.kind === 'bell' ? 1.15 : 1.3)) / this.scene.textures.get(key).getSourceImage().width // (the mine's post: a man's chain runs to its ring, view/NpcView.js POST_RING)
+    const tall = lvl && PROP_TALL[pr.kind];
+    const s = tall ? tall / this.scene.textures.get(key).getSourceImage().height
+      : lvl ? (pr.w * (pr.kind==='catapult' || key.startsWith('prop-mine-') ? 1.9 : pr.kind === 'shackle' ? 3 : pr.kind === 'bell' ? 1.15 : 1.3)) / this.scene.textures.get(key).getSourceImage().width // (the mine's post: a man's chain runs to its ring, view/NpcView.js POST_RING)
       : fit ? fit / this.scene.textures.get(key).getSourceImage().height
       : this.hd.has(key) || this.art2.has(key) ? 0.25 : 0.5 * (pr.size ?? 1);
     if (pr.kind === 'wall') {
@@ -921,6 +948,13 @@ export class StageView {
       const alcove = this.scene.add.image(pr.x, y, 'alcove').setOrigin(0.5, 1).setScale(s).setDepth(DEPTH.floor + 2.5).setVisible(false);
       const img = this.scene.add.image(pr.x, y, key).setOrigin(0.5, 1).setScale(s).setDepth(DEPTH.floor + 2.6);
       return { img, alcove, s };
+    }
+    // (`art`: a big painting struck at a smaller spot, the mine's choked passage: its own place,
+    // width, foot and depth, so what you see across the way is the very thing you break)
+    if (pr.art) {
+      const A = pr.art;
+      const w = A.w / this.scene.textures.get(key).getSourceImage().width;
+      return { img: this.scene.add.image(A.x, A.foot, key).setOrigin(0.5, 1).setScale(w).setDepth(A.depth), s: w, key, cave: A.cave && this.makeCaveIn(A) };
     }
     // (y: up on a ledge, it's drawn on the ledge; its shadow too, just over the ledge's top.
     // `lift`: drawn higher than it's struck, on a doorway painted on the back wall)
@@ -942,11 +976,73 @@ export class StageView {
     }
     this.siege.setup(pr, v, lvl, key);
     v.key = key;
+    if (pr.kind === 'counterweight' && lvl) this.counterweightLink(pr, v);
     return v;
+  }
+
+  // The way out, buried (the mine's last passage): solid fallen rock from the roof to the floor,
+  // the choked passage set in it, no daylight past it, so it's plain what has to be broken
+  // (Nick 2026-12-27). Broken, the whole face comes down and the light is behind it (fallCaveIn).
+  makeCaveIn(A) {
+    const s = this.scene;
+    if (!rockFace(s)) return null;
+    const { x0, x1 } = A.cave; const top = -560; const h = SETTINGS.height + 640; const WIDE = 260; // (well above the view: its straight top never shows as it falls)
+    const fr = s.textures.get('collapse-wall').getSourceImage(); const k = WIDE / fr.width;
+    const parts = [s.add.rectangle(x0 + WIDE, top, x1 - x0 - WIDE, h, 0x0b0a0b).setOrigin(0).setDepth(A.depth - 0.9)];
+    // (the face looks back into the mine: the picture mirrored, laid again and again to the
+    // right, each at another height and further into shadow)
+    for (let i = 0; x0 + i * WIDE * 0.5 < x1; i++) {
+      parts.push(s.add.tileSprite(x0 + i * WIDE * 0.5, top, WIDE, h, 'collapse-wall').setOrigin(0).setFlipX(true).setTileScale(k, k)
+        .setTilePosition(0, fr.height * ((i * 0.37) % 1)).setTint([0xb8a898, 0x8c8078, 0x6a605a][Math.min(i, 2)]).setDepth(A.depth - 0.2 - i * 0.01));
+    }
+    return { parts, x0, x1 };
+  }
+
+  fallCaveIn(cave) {
+    const s = this.scene; const { x0, x1 } = cave;
+    cave.parts.forEach((o, i) => s.tweens.add({ targets: o, y: o.y + 420, alpha: 0, delay: i ? 60 * ((i * 3) % 5) : 0, duration: 750, ease: 'Quad.easeIn', onComplete: () => o.destroy() }));
+    // the dust of it rolling out, and stones down through it
+    const key = gradientPuff(s);
+    for (let i = 0; i < 14; i++) {
+      const im = s.add.image(rand(x0, x1), rand(150, 520), key).setTint(i % 3 ? 0x7d705f : 0x5d5248).setDisplaySize(180, 150).setAlpha(0).setDepth(DEPTH.floor + 900);
+      s.tweens.add({ targets: im, alpha: { from: 0.75, to: 0 }, x: im.x - rand(20, 120), y: im.y - rand(10, 60), displayWidth: 380, displayHeight: 300, delay: rand(0, 350), duration: rand(1000, 1700), ease: 'Quad.easeOut', onComplete: () => im.destroy() });
+    }
+    const stones = [0, 1, 2, 3, 4, 5].map((n) => `deb-stone-${n}`).filter((n) => s.textures.exists(n));
+    for (let i = 0; stones.length && i < 22; i++) {
+      const im = s.add.image(rand(x0, x1), rand(-60, 300), stones[i % stones.length]).setTint(0x8a7e74).setDepth(DEPTH.floor + 899);
+      im.setScale(rand(24, 64) / Math.max(im.width, im.height));
+      s.tweens.add({ targets: im, y: 580, x: im.x - rand(-30, 70), angle: rand(-260, 260), delay: rand(0, 300), duration: rand(450, 800), ease: 'Quad.easeIn', onComplete: () => im.destroy() });
+    }
+    s.fx?.shake(9, 34);
   }
 
   // Which painting: the repainted barrels and crates come in several kinds (view/propArt.js),
   // one picked by the prop's id (or named in the level: `look: 'sack'`, 'keg')
+  // The mine's gate counterweight (data/levelArt.js, ChatGPT 2026-12-27): in the mine's dark,
+  // its painted torchlight kept, a little sunk at the foot; and its chain, run off the top of its
+  // wheel to the portcullis's own (view/TerrainView.js drawPortcullis), so you can see what it
+  // holds down. Snapped when it's broken (propBreak).
+  counterweightLink(pr, v) {
+    const s = this.scene;
+    v.light = COUNTERWEIGHT.light;
+    lightProp(v.img, v.light);
+    v.rim ??= rimGlow(s, v.light, pr.x, pr.z, v.img.displayWidth, v.img.displayHeight, pr.z);
+    v.rim?.setAlpha(0.18);
+    const gate = this.stage.terrain?.blocks?.find((b) => b.tag === pr.opens);
+    const ck = artKey('mine', 'lift_chain');
+    if (!gate || !s.textures.exists(ck)) return;
+    // where the chain leaves the picture (its share across, and down): to straight over the
+    // gate's ring, half way back across the lane
+    const [ex, ey] = COUNTERWEIGHT.exit;
+    const x0 = pr.x + (ex - 0.5) * v.img.displayWidth; const y0 = pr.z - (1 - ey) * v.img.displayHeight;
+    const x1 = gate.x0 - PORTCULLIS.lean / 2; const y1 = y0 - 4;
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (len < 4) return;
+    const cf = s.textures.getFrame(ck); const k = 0.22;
+    v.link = s.add.tileSprite(x0, y0, cf.width, len / k, ck).setOrigin(0.5, 1).setScale(k)
+      .setRotation(Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2).setDepth(pr.z + 0.1).setTint(PORTCULLIS.top);
+  }
+
   propKey(pr) {
     const base = `prop-${pr.kind}`;
     // (a level's own painting of a kind another level paints too, or of a common kind, its
@@ -1121,8 +1217,8 @@ export class StageView {
     if (pr.kind === 'bell') playSfx(this.scene, REC.bellStrike, { x: pr, volume: 0.8, spread: 120, minGapMs: 120 }); // (the challenge bell rings when struck)
     else playSfx(this.scene, pr.kind === 'wall' ? 'block' : 'kick', { x: pr, volume: 0.5, pitch: pr.kind === 'wall' ? -600 : -200, minGapMs: 0 });
     if (SHATTER[pr.kind] && pr.kind !== 'urn') playSfx(this.scene, REC.woodKnock, { x: pr, volume: 0.6, pitch: -100, spread: 150, minGapMs: 40 }); // (struck wood: Kenney CC0)
-    this.scene.tweens.add({ targets: v.img, x: pr.x + dir * 4, duration: 40, yoyo: true, repeat: 1 });
-    this.chips(pr, 6, dir);
+    this.scene.tweens.add({ targets: v.img, x: (pr.art?.x ?? pr.x) + dir * 4, duration: 40, yoyo: true, repeat: 1 });
+    this.chips(pr, 6, dir, artSpan(pr));
     if (pr.kind !== 'wall') { if (v.light) lightProp(v.img, v.light, 0.85); else v.img.setTint(0xd8c8b8); } // knocked about: duller, dustier
     if (pr.kind === 'wall') v.img.setTint(0xffffff - 0x101010 * (5 - pr.hp));
   }
@@ -1206,6 +1302,13 @@ export class StageView {
     const v = this.propSprites.get(pr.id);
     if (v?.own) return;
     if (pr.kind === 'wagon' && v?.img?.active) this.wagonBreak(pr, v, dir || 1);
+    if (pr.kind === 'counterweight' && v?.link) {
+      // the chain goes with a crack and whips away; the stone comes down (the broken painting)
+      v.link.destroy(); v.link = null;
+      playSfx(this.scene, 'dkSlam', { x: pr, volume: 1, pitch: -500, minGapMs: 0 });
+      this.ironBits(pr, 12, dir || 1, pr.x, pr.h * 0.8);
+      dustRing(this.scene, pr.x, pr.z, 150, { n: 12, ms: 460 });
+    }
     if (pr.kind === 'lamppost') {
       this.chips(pr, 10, dir);
       v.ground?.forEach((g) => g.setAlpha(g.alpha * 0.5));
@@ -1243,7 +1346,7 @@ export class StageView {
     if (pr.kind === 'archers' || pr.kind === 'catapult') this.siege.burst(pr, dir); // (before the wreck goes in: it cuts the chunks from the piece as it stood)
     if (!SHATTER[pr.kind]) playSfx(this.scene, 'kick', { x: pr, volume: blast ? 1 : 0.8, pitch: blast ? -700 : -400, minGapMs: 0 });
     this.scene.fx?.shake(pr.kind === 'wall' || blast ? 6 : 3, blast ? 14 : 10);
-    this.chips(pr, pr.kind === 'wall' ? 40 : blast ? 46 : SHATTER[pr.kind] ? 10 : 18, dir);
+    this.chips(pr, pr.kind === 'wall' ? 40 : blast ? 46 : pr.art ? 70 : SHATTER[pr.kind] ? 10 : 18, dir, artSpan(pr));
     v.img.setAngle(0);
     if (blast) {
       // burst on an enemy: splinters both ways, a ring of dust, a hard flash
@@ -1258,6 +1361,8 @@ export class StageView {
       : this.art2.has(`prop-${pr.kind}-v0-broken`) && v.key !== `prop-${pr.kind}` ? `prop-${pr.kind}-v0-broken` : `prop-${pr.kind}-broken`;
     if (this.scene.textures.exists(wreck)) {
       v.img.setTexture(wreck).setOrigin(0.5, (this.scene.registry.get('levelArt') ?? []).includes(v.key) ? PROP_FOOT[pr.kind] ?? 1 : 1).setPosition(pr.x, pr.z - (pr.y ?? 0) - (pr.lift ?? 0)).setDepth(pr.z - 0.2).clearTint();
+      if (v.cave) { this.fallCaveIn(v.cave); v.cave = null; }
+      if (pr.art) v.img.setOrigin(0.5, 1).setPosition(pr.art.x, pr.art.foot).setDepth(DEPTH.decals + 1); // (dug through: low heaps either side of the way, underfoot)
       if (v.light) lightProp(v.img, v.light, 0.9); // (what's left of it, in the same light)
       moveGround(v.ground, pr.x, pr.z - (pr.y ?? 0));
       v.ground?.slice(0, 2).forEach((g) => g.setAlpha(g.alpha * 0.6)); // (lower now: less shadow)
@@ -1353,6 +1458,7 @@ export class StageView {
   drawHazards() {
     const cam = this.scene.cameras.main.worldView;
     this.drawStuckArrows();
+    drawKickCarts(this, cam); // (the mine mouth's kicked ore cart, rolling: stage/KickCart.js)
     for (const hz of this.stage.hazards) {
       if (hz.type === 'stampede') { this.drawStampede(hz, cam); continue; }
       if (hz.type === 'collapse') { this.drawCollapse(hz, cam); continue; }
@@ -1366,6 +1472,7 @@ export class StageView {
         hz.glow?.setVisible(false);
         hz.g?.setVisible(false);
         hz.log?.setVisible(false); hz.logGlow?.setVisible(false);
+        hz.jet?.hide();
         continue;
       }
       if (hz.type === 'fire') this.drawFire(hz);
@@ -1502,12 +1609,30 @@ export class StageView {
     if (hz.pipe) {
       const on = this.stage.beamLive(hz);
       hz.view.setVisible(false); hz.glow.setVisible(on);
-      if (!on) { hz.puffs.forEach((p) => p.img.setVisible(false)); return; }
+      if (!on) { hz.puffs.forEach((p) => p.img.setVisible(false)); hz.jet?.hide(); return; }
     } else hz.view.setVisible(true);
     const phase = this.stage.firePhase(hz);
     const t = hz.t % 210;
     const warm = phase === 'warn' ? (t - 110) / 50 : phase === 'burst' ? 1 : 0.05;
     hz.glow.setVisible(true).setAlpha(0.12 + 0.35 * warm);
+    // the painted jet (view/SteamJet.js): a hiss of steam at the grate through the warning, then
+    // the jet shoots up and roars, and dies back when the vent shuts
+    if (hz.jet === undefined) {
+      hz.jet = hz.pipe
+        ? steamJet(s, hz.x, hz.z - hz.d / 2 - 30, { height: 210, depth: hz.z - hz.d / 2 + 1, seed: 3, copies: 3, spread: hz.w * 0.2 })
+        : steamJet(s, hz.x, hz.z + 2, { height: 230 + hz.w * 0.4, depth: hz.z + 0.5, seed: Math.round(hz.x) % 97 + 1 });
+    }
+    if (hz.jet) {
+      hz.puffs.forEach((p) => p.img.setVisible(false));
+      if (phase === 'burst') {
+        const age = t - 160;
+        const shut = Math.max(0, Math.min(1, (age - 36) / 14));
+        hz.jet.set(1 - shut * 0.85, Math.min(1, 0.15 + age / 7));
+        if (shut >= 1) hz.jet.hide();
+      } else if (phase === 'warn' && !hz.pipe) hz.jet.set(0.06 + 0.12 * warm, 1);
+      else hz.jet.hide();
+      return;
+    }
     hz.puffs.forEach((p, i) => {
       const jet = phase === 'burst';
       const wisp = phase === 'warn' && i < 5;
@@ -1552,6 +1677,7 @@ export class StageView {
     const gy = hz.z - y;
     g.setDepth(hz.z - 1);
     hz.log?.setVisible(false); hz.logGlow?.setVisible(false); hz.slab?.setVisible(false); hz.heap?.setVisible(false);
+    if (hz.look === 'rock') hideRockfallFx(hz);
     if (!live) return;
     const { phase, warnT, since } = this.stage.beamPhase(hz);
     if (hz.look === 'rock') { this.drawRockfall(g, hz, gy, y, phase, warnT, since); return; }
@@ -1639,12 +1765,14 @@ export class StageView {
   // Where the rock will land (level 3 polish, 2026-11-27: a white ring read as a hole in the
   // floor): a soft shadow that darkens and spreads to the rock's full reach, a ring of grit
   // and dust on the floor round it, and a thin stream of grit pouring down from the crack.
-  rockfallWarning(g, hz, gy, warnT) {
+  rockfallWarning(g, hz, gy, warnT, y = 0, f = 0) {
     const sx = hz.w * 1.2, sz = hz.d * 0.6;
     for (let i = 0; i < 3; i++) {
       const k = 1 - i * 0.18;
       g.fillStyle(0x000000, (0.12 + 0.28 * warnT) * (0.6 + i * 0.25)).fillEllipse(hz.x, gy, sx * k * (0.7 + 0.3 * warnT), sz * k * (0.7 + 0.3 * warnT));
     }
+    // (painted: grit pouring from the roof and gravel gathering on the floor, view/RockfallFX.js)
+    if (rockfallWarnFx(this.scene, hz, gy, y, this.skyY(gy, 0), warnT, f)) return true;
     g.fillStyle(0x8a7a66, 0.18 + 0.3 * warnT);
     for (let i = 0; i < 14; i++) {
       const a = i * 0.45 + (hz.x % 7);
@@ -1653,6 +1781,7 @@ export class StageView {
     const sway = Math.sin(hz.t * 0.3) * 2;
     const top = this.skyY(gy, 0);
     g.fillStyle(0x9a8a74, 0.12 + 0.3 * warnT).fillRect(hz.x - 2 + sway, top, 3 + warnT * 3, gy - top);
+    return false;
   }
 
   // The falling rock, painted (assets/env/mine/rockfall.png, on magenta: the slab of roof
@@ -1671,18 +1800,20 @@ export class StageView {
     }
     const fit = (img, w) => img.setScale(w / img.frame.width);
     if (phase === 'warn') {
-      this.rockfallWarning(g, hz, gy, warnT);
+      hz.crashed = false;
       const f = Math.max(0, (warnT - 0.7) / 0.3);
+      const painted = this.rockfallWarning(g, hz, gy, warnT, y, f);
       const shake = Math.sin(hz.t * 1.7) * 3 * Math.min(warnT, 0.7) * (1 - f);
       const hang = this.skyY(gy, 18) + Math.min(warnT, 0.7) * 14; // (its foot just showing under the top edge)
       fit(hz.slab, hz.w * 1.1).setPosition(hz.x + shake, hang + (gy - hang) * f * f).setDepth(hz.z + 1).setVisible(true);
-      if (hz.t % 3 === 0 && f === 0) {
+      if (!painted && hz.t % 3 === 0 && f === 0) {
         s.gore.spawn({ x: hz.x + rand(-hz.w / 3, hz.w / 3), z: hz.z, h: y + gy - this.skyY(gy, 0), vx: rand(-6, 6), vz: 0, vh: -rand(20, 80), tint: 0x8a8070, texture: 'px', scale: rand(0.5, 1), decal: false, life: 50 });
       }
     } else if (since < 80) {
       const a = 1 - since / 80;
       fit(hz.heap, hz.w * 1.3).setPosition(hz.x, gy + 6).setDepth(hz.z - 0.5).setAlpha(Math.min(1, a * 2)).setVisible(true);
-      g.fillStyle(0x8a8070, a * 0.25).fillEllipse(hz.x, gy - 14, hz.w * 1.4, 40);
+      // (painted: the dust-and-stone burst and flying chips; else the old grey puff)
+      if (!rockfallDownFx(s, hz, gy, since, a)) g.fillStyle(0x8a8070, a * 0.25).fillEllipse(hz.x, gy - 14, hz.w * 1.4, 40);
     }
     return true;
   }
@@ -2052,12 +2183,7 @@ export class StageView {
       for (const o of [...(hz.walls ?? []), ...(hz.spikes ?? [])]) o.setVisible(false);
       return false;
     }
-    if (!T.exists('collapse-wall')) {
-      const c = keyLayer(T.get('collapse-wall-src').getSourceImage(), 'magenta'); const x = c.getContext('2d');
-      const g = x.createLinearGradient(0, 0, c.width * 0.24, 0); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, 0, c.width * 0.24, c.height); // (its straight left side melts into the rock behind)
-      T.addCanvas('collapse-wall', c);
-    }
+    rockFace(s);
     const WIDE = 240; // (px of wall face shown in front of the dark)
     const fr = T.get('collapse-wall').getSourceImage();
     const k = WIDE / fr.width;
@@ -2537,6 +2663,32 @@ export class StageView {
       this.scene.fx?.shake(5, 12);
       this.scene.callout(force ? 'BLADE HURLED BACK!' : 'BLADE STRUCK!', '#ffd24a', 22);
     });
+    // the mine mouth's ore cart kicked off down the rails (stage/KickCart.js): the boot on its
+    // planks, iron grinding into motion, a jolt; and where it stops, the thud of it (a crash
+    // into the buffers, a ledge or a drop's edge: splinters, ore and a shake)
+    ev.on('cartKick', ({ cart: c, speed }) => {
+      const at = { x: c.x, z: c.rails[1] };
+      playSfx(this.scene, 'kick', { x: at, volume: 1, pitch: -700, minGapMs: 0 });
+      playSfx(this.scene, 'clash', { x: at, volume: 0.5, pitch: -1100, minGapMs: 0 });
+      playSfx(this.scene, 'woodCreak', { x: at, volume: 0.6, pitch: -200, minGapMs: 0 });
+      this.scene.fx?.shake(speed > 12 ? 6 : 4, 40);
+      for (let i = 0; i < 10; i++) {
+        this.scene.gore.spawn({ x: c.x - c.dir * rand(20, 50), z: c.rails[1] + rand(-4, 4), h: rand(10, 70), vx: -c.dir * rand(40, 200), vz: rand(-20, 20), vh: rand(60, 220), tint: i % 3 ? 0x6a5e50 : 0x1c1c22, texture: 'px', scale: rand(1, 2), decal: false, life: rand(25, 50) });
+      }
+    });
+    ev.on('cartStop', ({ cart: c, crash, speed }) => {
+      const at = { x: c.x, z: c.rails[1] };
+      if (!crash) { playSfx(this.scene, 'woodCreak', { x: at, volume: 0.5, pitch: -500, minGapMs: 0 }); return; }
+      playSfx(this.scene, 'kick', { x: at, volume: 1, pitch: -2200, minGapMs: 0 });
+      playSfx(this.scene, 'clash', { x: at, volume: 0.6, pitch: -1300, minGapMs: 0 });
+      this.scene.fx?.shake(Math.min(9, 3 + speed * 0.5), 60);
+      const fx = c.x + c.dir * c.half;
+      this.scene.gore.fxAnim('dust', fx, c.rails[1] - 40, c.rails[1] + 3, { size: 180, tint: 0x6a5e50, ms: 70, alpha: 0.8, flip: c.dir < 0 });
+      this.scene.gore.spark(fx, c.rails[1], 40, 0xffc060, 16);
+      for (let i = 0; i < 18; i++) {
+        this.scene.gore.spawn({ x: fx + rand(-20, 10) * c.dir, z: c.rails[1] + rand(-8, 8), h: rand(30, 110), vx: c.dir * rand(40, 260), vz: rand(-30, 30), vh: rand(100, 300), tint: i % 3 === 0 ? 0x5a3a20 : i % 3 === 1 ? 0x1c1c22 : 0x6ab4ff, texture: 'px', scale: rand(1.2, 2.4), decal: false, life: rand(30, 60) });
+      }
+    });
     ev.on('propKick', ({ prop, dir }) => {
       playSfx(this.scene, 'kick', { x: prop, volume: 0.9, pitch: -100, minGapMs: 0 });
       this.chips(prop, 8, dir);
@@ -2608,7 +2760,7 @@ export class StageView {
     });
     ev.on('hazardHit', ({ hazard, fighter, kind }) => {
       if (kind === 'arrow') this.pinArrows(fighter);
-      if (kind === 'trample' && hazard?.look === 'cart') oreCartImpact(this, hazard, fighter); // (the mine's runaway cart runs someone down)
+      if (kind === 'trample' && (hazard?.look === 'cart' || hazard?.look === 'kickcart')) oreCartImpact(this, hazard, fighter); // (the mine's runaway cart runs someone down)
     });
     ev.on('shellLaunch', ({ hazard: hz }) => {
       if (hz.atHeroes) return; // (a ground bowman's high shot: his own loose sounds, GatesFoesView)
@@ -2710,6 +2862,10 @@ export class StageView {
   // crates stacked on others: where they are now (one comes down when what it stood on goes)
   syncStacked() {
     for (const pr of this.stage.props) {
+      if (pr.art?.cave && !pr.broken) { // (started past it, from a checkpoint: it's long been dug out)
+        const v = this.propSprites.get(pr.id); const on = this.stage.index <= pr.section;
+        if (v.img.visible !== on) { v.img.setVisible(on); v.cave?.parts.forEach((o) => o.setVisible(on)); }
+      }
       if (pr.under === undefined || pr.broken) continue;
       const v = this.propSprites.get(pr.id);
       if (!v?.img?.active || pr.fly) continue;

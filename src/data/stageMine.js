@@ -33,11 +33,17 @@
 
 const FULL = { z0: 282, z1: 520 };
 // The chase's wall of rock (Nick 2026-11-28: "real stakes"): one constant speed the whole way
-// (no lurching, no running to catch up), and it kills whoever it touches: he bursts under it
+// (no lurching; see `leash` for a man who outruns it), and it kills whoever it touches: he bursts under it
 // and rises again at the stretch's checkpoint (Stage.updateCollapse / crushUnder).
-const WALL = { speed: 150, steady: true, lethal: true };
+// `leash` (Nick 2026-12-27, "didn't see the wall until the end"): a sprinting hero left the
+// wall far off the screen behind him, so it never falls more than this many px behind the
+// hindmost hero; when he outruns it, it eases up to his pace (never jumps), its spikes always
+// in view at the left of the screen. A walker never outruns it, so for him it's unchanged.
+const WALL = { speed: 150, steady: true, lethal: true, leash: 380 };
 
 export const STAGE_MINE = {
+  // THE TRAVELLING TRADER waits here at the start (data/shop.js; Nick 2026-12-27)
+  trader: { x: 380, z: 300 },
   id: 'hollowMountain',
   name: 'HOLLOW MOUNTAIN',
   chapter: 'III',
@@ -81,9 +87,10 @@ export const STAGE_MINE = {
       hazards: [
         // the overseers knock the chocks out up the line: loaded ore carts down the rails at you
         // while the fight is on (jump clear, or knock them onto the rails: a cart smashes a man
-        // apart). z 379: between the two rails painted on the floor (ground_workings: z 355
-        // and 403), so it runs on them. Stage.updateStampede, view/OreCarts.js
-        { type: 'stampede', look: 'cart', during: 'fight', x0: 1250, x1: 2850, z: 379, d: 46, dir: -1, count: 1, speed: 9, reach: 60, period: 380, warn: 110, phase: 150 },
+        // apart). z 357: between the two rails painted on the floor (ground_workings: z ~334
+        // and ~380, measured in game 2026-12-27), so it runs on them. Stage.updateStampede,
+        // view/OreCarts.js
+        { type: 'stampede', look: 'cart', during: 'fight', x0: 1250, x1: 2850, z: 357, d: 46, dir: -1, count: 1, speed: 9, reach: 60, period: 380, warn: 110, phase: 150 },
       ],
       rest: { x: 2700, z: 320, kind: 'oath' },
     },
@@ -97,7 +104,7 @@ export const STAGE_MINE = {
       props: [
         // the counterweight: its chain holds the portcullis down (`opens` the terrain tagged
         // 'portcullis')
-        { kind: 'counterweight', tag: 'counterweight', x: 4060, z: 320, opens: 'portcullis', drop: null },
+        { kind: 'counterweight', tag: 'counterweight', x: 3950, z: 300, opens: 'portcullis', drop: null },
         { kind: 'crate', x: 3900, z: 490, drop: 'mana' },
       ],
       hazards: [],
@@ -199,7 +206,11 @@ export const STAGE_MINE = {
       waves: [],
       props: [
         // the escape passage, choked with fallen rock: the last miners are behind it
-        { kind: 'rubble', tag: 'passage', x: 10820, z: 400, opens: 'passage', drop: null, dug: { from: 5, every: 75 } }, // (break it once and the miners behind it dig from their side too: Stage.updateDiggers)
+        { kind: 'rubble', tag: 'passage', x: 10820, z: 400, opens: 'passage', drop: null, dug: { from: 5, every: 75 },
+          // (Nick 2026-12-27, "hard to tell anything": the thing you break was a small picture hidden
+          // behind a second heap. Now it's ONE painting, the caved-in timbered passage filling the
+          // lane, and a blow anywhere along its foot digs it: `reach`)
+          reach: 155, art: { x: 10950, foot: 528, w: 420, depth: 283, cave: { x0: 10800, x1: 11760 } } }, // (break it once and the miners behind it dig from their side too: Stage.updateDiggers)
       ],
       hazards: [
         { type: 'collapse', x0: 9800, to: 10620, ...WALL },
@@ -228,9 +239,12 @@ export const STAGE_MINE = {
   exit: { x: 11500, after: 'daylight' },
 
   terrain: [
-    // ---- I THE MINE MOUTH: an ore cart on its rails to hop (or walk round)
-    // (z: its wheels on the near rail painted on the mouth's floor, z ~404: Nick 2026-11-28)
-    { kind: 'block', look: 'orecart', x0: 600, x1: 690, z0: 352, z1: 396, top: 40 },
+    // ---- I THE MINE MOUTH: an ore cart on its rails to hop (or walk round), or to KICK (or
+    // shoulder-smash) off down them into the Ashen: it smashes apart every man in its way
+    // (Nick 2026-12-27, stage/KickCart.js). On the rails as painted on the mouth's floor: far
+    // rail z ~334, near rail z ~380 (measured in game 2026-12-27; it stood off them, at 396).
+    // Its painting stands with its wheels on the near rail (bottom at z1 + 4).
+    { kind: 'block', look: 'orecart', tag: 'kickcart', kickCart: { rails: [334, 380] }, x0: 600, x1: 690, z0: 334, z1: 376, top: 40 },
 
     // ---- III THE LIFT SHAFT: up the old workings onto the gallery, planks over the shaft
     { kind: 'block', x0: 3000, x1: 3200, ...FULL, top: 70 },              // +70
@@ -278,7 +292,7 @@ export const STAGE_MINE = {
     { kind: 'crumble', x0: 10450, x1: 10505, z0: 350, z1: 480, top: 0, fall: 24, back: 160 },   // gap 50
     { kind: 'crumble', x0: 10560, x1: 10610, z0: 350, z1: 480, top: 40, fall: 24, back: 160 },  // gap 55, +40
     { kind: 'block', x0: 10660, x1: 10740, ...FULL, top: 40 },            // gap 50: the far bank
-    { kind: 'block', tag: 'passage', mat: 'rubble', x0: 10880, x1: 10950, ...FULL, top: 320 },
+    { kind: 'block', tag: 'passage', mat: 'rubble', drawnBy: 'prop', x0: 10880, x1: 10950, ...FULL, top: 320 },
   ],
 
   // Each climb as ONE painting (view/TerrainView.js drawClimbs), wired and waiting for its art:

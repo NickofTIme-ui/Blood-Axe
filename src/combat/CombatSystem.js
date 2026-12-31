@@ -4,6 +4,7 @@
 // the effects/HUD layers listen to — this file never draws anything.
 // A move marked `unblockable` skips parry and block and always lands as a clean hit.
 
+import { soakBlow, cheatDeath } from './ShopGear.js';
 import { SETTINGS } from '../config/settings.js';
 import { GUARD, guardLeft, riposteKills } from '../config/guardFeel.js';
 import { toWorldBox, overlaps, contactPoint } from './Boxes.js';
@@ -259,6 +260,8 @@ export class CombatSystem {
     }
 
     // ---- CLEAN HIT
+    // a piece from the travelling shop takes it instead (combat/ShopGear.js): no damage, no flinch
+    if (def.team === 'player' && attacker?.team !== 'player' && !move.nonLethal && !def.immortal && soakBlow(this.world, def, attacker, dir)) return;
     // answering a perfect dodge (the Rogue's shadow window): a counter, and it EXPOSES him
     const shadow = attacker?.shadowTarget === def && this.world.frame <= (attacker.shadowUntil ?? -1);
     if (shadow) attacker.shadowTarget = null;
@@ -300,9 +303,16 @@ export class CombatSystem {
     }
     // a hero: a string of blows hurts less each time, and once per checkpoint a killing blow
     // leaves him on 1 (combat/Vitality.js; numbers: config/damageFeel.js)
+    let mercy = 0;
     if (def.team === 'player') {
-      damage *= heroHitScale(this.world, def) * DAMAGE_FEEL.incoming;
+      const LH = DAMAGE_FEEL.lethalHits;
+      if (LH.on && attacker?.team !== 'player' && !def.immortal && !move.nonLethal && (LH.practice || !this.world.practice)) {
+        // THREE HITS AND DEAD: a third of his full health, whatever hit him (config/damageFeel.js)
+        damage = def.stats.maxHealth / LH.hits + 0.01;
+        mercy = LH.mercy;
+      } else damage *= heroHitScale(this.world, def) * DAMAGE_FEEL.incoming;
       if (!def.immortal && !move.nonLethal) damage = lastStand(this.world, def, damage);
+      if (!def.immortal && !move.nonLethal && attacker?.team !== 'player') damage = cheatDeath(this.world, def, damage); // (the Bell, a Phoenix Feather: combat/ShopGear.js)
     }
     const healthBefore = def.health;
     // BLASTED, NOT KILLED (Nick, 2026-11-05: 'the mage never gets enemies to run'): his
@@ -320,6 +330,7 @@ export class CombatSystem {
     if (plate?.glance) def.glintAt = this.world.frame;
     else def.flash = 6;
     if (attacker) def.lastAttacker = attacker; // (a kick off a ledge into a pit is his kill)
+    if (mercy && def.health > 0) def.breakGuard = Math.max(def.breakGuard ?? 0, mercy); // (a moment nobody can touch him: combat/Vitality.js)
     // the Mage's staff refills him: mana equal to the health his melee blow took (data/characters.js manaOnMelee)
     if (melee && attacker?.stats.manaOnMelee && attacker.alive) {
       attacker.mana = Math.min(attacker.stats.maxMana, attacker.mana + (healthBefore - def.health) * attacker.stats.manaOnMelee);

@@ -22,6 +22,63 @@ branch, or ChatGPT's work gets lost.
   tail, replaces the old round ember dots), firebolt-hit-strip (directional splash, FX.firehit) and firebolt-cling-strip
   (flames riding on the man it hit). The hit looked generic because FX_STRIPS 'fireburst' made texture fx-fireburst,
   the same key as the props' fire picture (propArt fx_hits): the round strip is now 'boltburst' (fallback only).
+- 31 December 2026 (cloud, thread "Redo the falling rock warning"). On main (Nick "push"), not on itch. Nick: "this line that shows were the rocks will fall is low budget fix", "the effects too that are
+  old". The code-drawn bar, dots and grey puff are now painted (ChatGPT, art/rockfall-fx/, cut by
+  tools/cut-rockfall-fx.py; FX_STRIPS rockgrit / rockbits / rockpatch; view/RockfallFX.js): grit pouring from the roof,
+  stone chips, gravel gathering on the floor, the slam's dust burst on the crash. Every falling rock, levels 3 and 6.
+  slam-quake-strip.png recut (tools/cut-slam-fx.py): its big clouds had been sliced straight at the frame lines, so the
+  jump + Y slam is cleaner too, same size. +3 itch files.
+- 31 December 2026 (cloud, thread "Turn mine carts into weapons"). Branch claude/project-thread-8rvj7i, not on main,
+  not on itch. Nick: the mine mouth's parked ore cart "should be on the track and you should be able to kick or charging
+  shoulder it to turn it into a weapon blowing up baddies it hits". New stage/KickCart.js: the terrain block with
+  `kickCart` (data/stageMine.js, x 600-690) now stands with its wheels on the painted near rail (rails measured in game
+  at z ~334 / ~380, not the old 355 / 403). Sparta kick, shoulder smash, the Rogue's crescent kick or the Mage's force
+  blast sends it down the rails (shoulder 14 px/frame, kick 11, friction 0.989); every non-boss enemy it reaches is
+  'trample'd (blown apart), a boss takes 60 and slows it; it bursts barrels/crates, stops at a ledge, a drop or 40 px
+  short of its section's end, then is solid again and can be kicked again. Drawn rolling by view/OreCarts.js
+  drawKickCarts (shared drawCartAt with the Workings' runaways). The Workings' runaway carts were also off their rails:
+  lane z 379 -> 357, RAIL_Z [334, 380]. Two new logic tests. No new art.
+- 27 December 2026 (cloud, thread "Redo the mine gate and its mechanism"). Branch claude/project-thread-uxtjxs, not on
+  main, not on itch. Nick: the level 3 lift shaft gate, its break and the counterweight "needs updating ... the sizing
+  is weird and the lighting". New ChatGPT art (cut by tools/mine-gate/cut-gate-art.py, raws in
+  /mnt/project-files/mine-gate/): assets/env/mine/prop_counterweight.png (a timber headframe, pulley wheel, chain and
+  stone; smashed) and assets/env/mine/portcullis.png (painted straight on now, sheared across the lane in code like the
+  Iron Gates' drop gate). StageView PROP_TALL draws the counterweight 270 px tall (was ~90), COUNTERWEIGHT light/chain
+  exit, counterweightLink runs its chain to the gate and snaps on break; TerrainView PORTCULLIS (lean, light, raise) and
+  raisePortcullis: the gate is hauled up into the roof in two heaves instead of vanishing. Counterweight moved to x 3950
+  z 300, prop size 110x220.
+- 31 December 2026 (cloud, thread "Fix the rock wall chase"). On main (Nick "push", 31 December), not on
+  itch. Nick (level 3 chase): "didnt see the wall until the end ... the end where you break through the wall ... hard to
+  tell anything". A sprinting hero outran the 150 px/s wall and left it off screen: it now never falls more than ~400 px
+  behind the hindmost hero (`leash` in stageMine.js WALL, easing in Stage.updateCollapse; walkers' pace unchanged). The
+  passage: the prop you hit was a small picture hidden behind a second heap, with daylight all round it. Now one painting
+  fills the lane (prop `art`, block `drawnBy: 'prop'`), set in solid fallen rock from roof to floor (`cave`,
+  StageView.makeCaveIn), hit from anywhere across the lane (`reach`), and broken, the whole face comes down and the
+  daylight opens (fallCaveIn). No new art files. Also: the ruled line across the far side's backdrop is gone (MineView).
+- 27 December 2026 (cloud, thread "Replace the ugly gray smoke blobs"). Branch claude/project-thread-9da84n, not on
+  main yet, not on itch. Nick (screenshot of the Crusher Hall, level 3): "whatever this is supposed to be, not good". The
+  steam vents' jet was 14 small smoke stamps stacked in a column (read as grey blobs). Now a painted, looping steam jet
+  (new ChatGPT art art/steam-jet/raw-chatgpt.png, cut by tools/bake-steam-jet.py into assets/fx/steam-jet-strip.png,
+  FX_STRIPS.steamjet, view/SteamJet.js): a faint hiss at the grate during the warning, the jet shoots up on the burst and
+  dies back when it shuts; the burst steam main uses three copies. The old stamps stay only as a fallback if the strip
+  is missing. +1 itch file.
+- 27 December 2026 (cloud, thread "Find ways to reach AAA visuals"). Branch claude/project-thread-b0ahg6, not on main
+  yet, not on itch. Nick: "optimise so it runs smooth as butter". Measured on his PC (canvas 2400x1350), frames timed by
+  hand with the graphics card's work included: a normal fight frame is 2 to 6 ms. (Claude's built-in browser pane caps
+  itself at 30 to 45 fps: never judge the frame rate there, time game.step + a 1 px readPixels.) What hitched, and the fix:
+  a body cut in two (the cutting 10-27 ms, now 5-9; two men at once still about 25-30 a frame): SpriteCut.bake only works near the cut, frameMeasure.measurePixels / partsOf
+  measure a piece as it is painted (remember(); forget() a canvas you paint on later). Rurik's sheets first read in a fight
+  (45-50 ms): FootContact.warm reads the party's own heroes first, and a sheet that is still a plain picture is unpacked with
+  img.decode(). Call-outs, dialogue and shouts painted their words again for every setting: fonts.js atOnce(text, change)
+  paints once. SeamSmoke's soot was 30,000 rectangles a frame, now three pictures. LyingHalf works on his own rows only.
+  Test: tests/cut-speed-test.js.
+- 27 December 2026 (cloud, thread "Make the death screen iconic"). TEST BRANCH claude/project-thread-uzxfve,
+  not on main, not on itch. Nick: "make the death screen iconic". YOU DIED replaced by OATH BROKEN
+  (view/DeathScreen.js, all beat timings in DEATH_BEATS): hit-stop + red flash on the killing blow, the world drains to
+  grey (VitalityFX reads arena.deathDrain), the Oathkeepers' sigil (sword through the ring, new ChatGPT art
+  assets/ui/death-sigil.png, cut by tools/cut-death-sigil.py from art/death-sigil/) slams down with a clang, then
+  snaps in two along a jagged crack cut in code (sparks, glow dies, bell toll), OATH BROKEN lands, one prompt line on
+  the bottom bar. About 1.2 s; R / Start still rise at once. +1 itch file.
 - 27 December 2026 (cloud, thread "Bring back the split-in-half kill"). TEST BRANCH
   claude/project-thread-sipxce, not on main, not on itch. Nick: "whatever happened to the vertical slice ... i never
   see it". The head-to-groin kill (halfV) still fired on every overhead-chop kill (X X X third hit, heavy, air, sunder)
@@ -144,6 +201,12 @@ branch, or ChatGPT's work gets lost.
   penitent, arbalest, one-armed grunt and stalker back to front). The headsman's react pose 5 was a standing
   pose (he died on his feet): ChatGPT painted him a proper one (art/headsman-lying/source.png, fitted by fit.py). His
   pose 4 (knocked through the air) is still a crouch. Test: tests/lying-half-test.js.
+- 27 December 2026 (cloud, thread "Make damage harder and easier to read"). Nick: "make the game much harder, im about
+  to add items that will help, 3 hits and dead". config/damageFeel.js `lethalHits` (on, hits 3, mercy 40 frames):
+  every clean enemy blow or arrow on a hero takes maxHealth/3 whatever the move (CombatSystem hero branch), then 40
+  frames untouchable (breakGuard) so a flurry can't take all three at once. Off in the practice yard (world.practice,
+  set in ArenaScene). Last stand turned off (it made it four). Traps, fire, falls keep their own shares. logic-test
+  turns lethalHits off (it measures the older damage); tests/vitality-test.js covers three hits.
 - 25 December 2026 (cloud, same thread, "Make damage harder and easier to read"). Nick: "more difficult, still too much
   HP ... clear when you take damage or are low ... looks hurt like the old school doom games". config/damageFeel.js
   `incoming` 1.4 (enemy blows/arrows on heroes, traps unchanged), rally share 0.5, string floor 0.7. HURT PORTRAIT by
@@ -1729,6 +1792,7 @@ Nick: "could his chain be completely physics based and not static art?" and "mak
 - `src/view/FlailSim.js` hangs a Verlet chain from his fist and swings the ChatGPT ball (`assets/enemies/penitent_flail_ball.png`) on it: pulled to the painted spot in swings, loose when walking, dropped when he's down; cut bodies keep it (SpriteCut.dropFlail).
 - Chain links drawn by `chainDraw.drawChain`, which now takes `dark/iron/light` colours (rusty for him).
 - Every pose with a painted flail now uses the real one (guard and the front walk by hand in `fix`). Strips with no flail painted (one-armed flee/cower, throat grab, impaled) are listed in `none`: there the ball drops from his hand, as it does when he dies whole (the doll) or is cut apart.
+- 30 Dec 2026 (Nick "push", ON MAIN, not on itch): the painted ball and chain is gone from the art itself. ChatGPT repainted all 31 strips that had one, and only the flail areas were patched into the originals. These strips skip the boot cutter: fist, ball spot, figure boxes and standing height come from `src/data/flailNotes.js`. A new or changed penitent strip needs its entry there updated.
 
 ## Rurik's walk, new upper body (25 Dec 2026, ON MAIN, Nick "push all", not on itch)
 Nick: the legs are "the best ive seen from the footwork", but "the left arm has a really bad frame and the overall body language is not what im looking for".
@@ -1747,6 +1811,12 @@ Nick: Y "a big overhead downstroke and a boom on impact"; jump "a little knee be
 - Jump: rise and fall legs repainted by ChatGPT from Blasphemous's jump (art/rurik-poses/jump-v6/, tools/rurik-poses/jump-v6-legs.py keeps the old art above the belt), both swords, rebuilt with bake-air.sh.
 - Swing: swingV5 poses 4, 5, 9 (1-based files) got Cloud-style deep lunges (art/rurik-poses/swing-v6/, tools/rurik-poses/swing-v6-legs.py), both swords; hands, arms and swords untouched. Rebuilt with bake-v5.sh.
 - ChatGPT uploads no longer need Nick's screen: inputs are pushed to the branch and loaded from raw.githubusercontent.com in the chatgpt.com tab.
+
+## The travelling shop and coins (27-31 Dec 2026, on main 31 Dec, not on itch)
+- The iron-masked trader (Nick's pick: hooded pack trader + iron war-mask + raven) stands at the start of levels 2-6 (each level's data `trader`). E / D-pad up by him opens scenes/ShopScene.js; shut while a fight is near. Not online.
+- Coins: barrels/crates 2, urns 4, chests 30, treasures 75, elites 10, bosses 100 (data/shop.js COINS; stage/Coins.js). One shared purse in Progress (`coins`), kept on death. HUD shows it under the bars.
+- The wares (data/shop.js SHOP_ITEMS): Juggernaut Pauldron (Rurik), Tempest Crown (Oryn), Widow's Hood (Vexa), relics (one worn): Saint's Ward, Bell of the Second Oath, Crown of the Executioner, Raven Familiar, Cursed Purse; potions on THE BELT (starts with 1 slot, Belt Pouches add more to 4; LT / Q uses, right stick / TAB picks the next; LB alone casts now): Blood Tonic, Ironhide Draught, Hellfire Flask, Blackpowder Cask, Phoenix Feather (burns up by itself). Fight rules: combat/ShopGear.js (hooks in CombatSystem.resolve, Stage.hurt, Enemy terror). Looks: view/ShopView.js.
+- Art (ChatGPT): assets/npcs/shop-trader.png (6-frame idle), shop-raven.png, assets/ui/shop-icons.png, shop-coin.png, shop-trader-portrait.png; cut by tools/cut-shop-art.py; raw paintings in /mnt/project-files/shop/game-art/. Cursed Purse's thief imp not built yet.
 
 ## What changed locally since `bcbf732`
 
@@ -3239,3 +3309,14 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 - Nick: the tally "feels much lower quality than the rest of the game ... too much info". It is now one painted board, `src/view/VictoryBoard.js` (HUDScene.showVictory just builds it), on the pause menu's ChatGPT frame (`pause-frame`, already loaded at boot).
 - Shows only: title, then TIME / KILLS / EXECUTIONS / SECRETS / SAVED as a count (red if anyone was lost) / DEATHS only if you died, the grade stamp on the right, and one button line (ENTER or MENU on a pad, ESC or VIEW). No name list, no separate NEXT line.
 - RankStamp takes `scale` (0.78 on the board); its flat glow disc is gone, cracks are shorter. The S word is OATHKEEPER (was BLOOD AXE).
+
+## Loading screen off the heroes (27 Dec 2026, cloud)
+
+- Nick: the big centred logo "cuts through the center of art". `BootScene.loadingScreen` (Boot and every LoadingScene) now puts the logo where the title does (LOGO_X, 118, 282 wide) and the bar low in the same dark left column.
+- Bar is three canvas pictures made at render scale (`loadBarArt`: gold-rimmed trough, molten-gold fill cropped by progress, glowing tip). Text is Cinzel caps with a shadow (LOADING / SHARPENING THE BLADES). Boot sets its camera zoom in loadingScreen now, since it draws in preload.
+
+## The mine's Overseer fixed (27 Dec 2026, cloud, branch claude/project-thread-a0yag4)
+
+- Nick: "he turned into another character, and then when he died he became HUGE". The Overseer is `butcher:overseer` (the Butcher's moves, his own `overseer_*` strips).
+- Turning into another man: Rurik's painted throat hold (`data/throatArt.js` PAIR_DRAWN) was picked by `stats.art`, so the Overseer showed the Butcher. Now `pairArtOf` picks it by the sheet the man wears; a look with no painted hold plays the two figures apart. The Overseer has his own hold now (`rurik-ulric(-Oath)-pair-overseer.png`, ChatGPT repaint of the Butcher's with Rurik kept, mapped back cell for cell).
+- HUGE when dead: the 9 newer foes' cower strips open on a deep crouch and were sized as if it were him standing (`ref: 0`), so cowering and the dead pose it ends in were ~1.3x too big (x1.15 lying). `COWER_SHARE` in `data/enemyStrips.js` now has all nine (body area matched to the flee cycle).

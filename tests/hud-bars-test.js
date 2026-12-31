@@ -8,6 +8,8 @@ import { BossBar } from '../src/view/BossBar.js';
 import { StageView } from '../src/view/StageView.js';
 
 // a scene of stand-ins: everything chains, places and alphas are kept
+// (the banner measures its line with a canvas before it draws it: the same letters, less their spacing)
+globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText(t) { return { width: t.length * parseFloat(this.font.split(' ')[1]) * 0.72 }; } }) }) };
 const fit = (t) => { if (t.type === 'text') t.width = (t.text ?? '').length * (t.fs ?? 12) * 0.8; };
 const thing = (type, x = 0, y = 0) => {
   const o = { type, x, y, alpha: 1, visible: true, depth: 0, list: [], style: {}, active: true, width: 40, height: 10, displayHeight: 10,

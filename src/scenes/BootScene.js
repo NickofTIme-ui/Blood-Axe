@@ -1,8 +1,9 @@
 // BootScene.js — Runs first. Loads what the menus show, and knows how to load and cut
 // everything else (LoadingScene.js, on the way into a level, does it with the same code).
 
+import { SHOP_ART } from '../data/shop.js';
 import { FONT } from '../view/fonts.js';
-import { TitleBackdrop, titleLogo } from '../view/TitleBackdrop.js';
+import { TitleBackdrop, titleLogo, LOGO_X } from '../view/TitleBackdrop.js';
 import { PORTRAIT_IDS } from '../data/speakers.js';
 import { SPRITES } from '../data/sprites.js';
 import { CRACKS, CRACK_FILES } from '../effects/floorArt.js';
@@ -176,6 +177,12 @@ export class BootScene extends Phaser.Scene {
     this.load.image('yard-backdrop-src', 'assets/env/yard/backdrop.jpg'); // THE TRAINING YARD's own calm panorama (ChatGPT, 25 Dec)
     this.load.image('props-hd-src', 'assets/env/props-hd.png'); // the breakables, repainted
     this.load.image('props-src', 'assets/env/props.png'); // painted props & traps (view/propSheet.js)
+    // THE TRAVELLING SHOP (ChatGPT, 27 Dec: data/shop.js, view/ShopView.js, scenes/ShopScene.js)
+    this.load.spritesheet('shop-trader', 'assets/npcs/shop-trader.png', { frameWidth: SHOP_ART.trader.w, frameHeight: SHOP_ART.trader.h });
+    this.load.image('shop-trader-portrait', 'assets/ui/shop-trader-portrait.png');
+    this.load.spritesheet('shop-icons', 'assets/ui/shop-icons.png', { frameWidth: SHOP_ART.icon, frameHeight: SHOP_ART.icon });
+    this.load.spritesheet('shop-coin', 'assets/ui/shop-coin.png', { frameWidth: SHOP_ART.coin, frameHeight: SHOP_ART.coin });
+    this.load.spritesheet('shop-raven', 'assets/npcs/shop-raven.png', { frameWidth: SHOP_ART.raven.w, frameHeight: SHOP_ART.raven.h });
     this.load.image('pickups-hd-src', 'assets/env/pickups-hd.png'); // the pickups, repainted (until then: cut from props.png)
     preloadGrounds(this);
     // the layered backdrop (data/parallax.js): any layer not painted yet simply isn't there
@@ -188,28 +195,42 @@ export class BootScene extends Phaser.Scene {
     this.load.image('king-vaurath', 'assets/enemies/king_vaurath_stand.png'); // the king in his cutaways (scenes/CutawayScene.js)
     // the speakers' portraits for the dialogue box (data/speakers.js; one not painted yet gets a stand-in)
     for (const id of PORTRAIT_IDS) this.load.image(`portrait-${id}`, `assets/ui/portraits/${id}.png`);
+    this.load.image('hud-death-sigil', 'assets/ui/death-sigil.png'); // the Oathkeepers' sigil that snaps in two when the last hero falls (ChatGPT, 27 Dec: view/DeathScreen.js)
     this.load.spritesheet('hud-hurt', 'assets/ui/hud-hurt.webp', { frameWidth: 128, frameHeight: 128 }); // the heroes' hurt faces by the bars, five each (ChatGPT, 25 Dec: scenes/HUDScene.js)
     this.load.on('loaderror', (file) => { if (!file.key?.startsWith('plxsrc-') && !file.key?.startsWith('portrait-') && !isLevelArtKey(file.key) && !isPropArtKey(file.key) && file.key !== 'boss' && file.key !== 'fxsrc-earthwall' && file.key !== 'fxsrc-torchflame' && !['fx-aim-line', 'fx-impale-tip', 'pickups-hd-src', 'village-torch-src', 'village-mill-src', 'gates-brazier-src'].includes(file.key) && !file.key?.startsWith('village-chimney-')) console.warn(`[boot] Could not load ${file.src}`); }); // (unpainted backdrop layers are expected)
   }
 
   // The loading screen: the title painting, dark and still, the gold logo and one bar that
   // fills once, through the download and the cutting after it. The two pictures are asked for
-  // first (preload), and come up as soon as they're in.
+  // first (preload), and come up as soon as they're in. Logo and bar sit in the dark storm on
+  // the left, where the title puts its logo (Nick 2026-12-27: not across the heroes).
   loadingScreen() {
-    const cx = 480; const y = 486;
+    const RS = SETTINGS.renderScale ?? 1;
+    this.cameras.main.setOrigin(0, 0).setZoom(RS); // (Boot draws this in preload, before create sets it)
+    const cx = LOGO_X; const y = 486; const w = 236;
     const back = this.add.container(0, 0);
     const when = (key, fn) => (this.textures.exists(key) ? fn() : this.load.on(`filecomplete-image-${key}`, fn));
     when('cover', () => back.add(new TitleBackdrop(this, { still: true }).setAlpha(0).img));
-    when('select-logo', () => { const l = titleLogo(this, cx, 270, 520); if (l) this.tweens.add({ targets: l.setAlpha(0), alpha: 1, duration: 500 }); });
+    when('select-logo', () => { const l = titleLogo(this, cx, 118, 282); if (l) this.tweens.add({ targets: l.setAlpha(0), alpha: 1, duration: 500 }); });
     this.loadBack = back;
-    this.add.rectangle(cx, y, 366, 8, 0x000000, 0.7).setStrokeStyle(1, 0x7a5a30);
-    this.loadBar = this.add.rectangle(cx - 181, y, 0, 4, 0xe0a848).setOrigin(0, 0.5);
-    this.loadText = this.add.text(cx, y + 12, 'Loading', { fontFamily: FONT.ui, fontSize: '13px', color: '#c8b490' }).setOrigin(0.5, 0).setStroke('#000000', 3);
+    // the bar: a sunken iron trough with a gold rim, and a molten-gold fill that glows at its
+    // tip, both drawn at render resolution so they stay sharp
+    loadBarArt(this, w, RS);
+    this.add.image(cx, y, 'load-bar-trough').setScale(1 / RS);
+    this.loadBarW = w;
+    this.loadBar = this.add.image(cx - w / 2, y, 'load-bar-fill').setOrigin(0, 0.5).setScale(1 / RS).setCrop(0, 0, 0, 0);
+    this.loadTip = this.add.image(cx - w / 2, y, 'load-bar-tip').setScale(1 / RS).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+    this.loadText = this.add.text(cx, y + 11, 'LOADING', { fontFamily: FONT.carved, fontSize: '12px', fontStyle: '600', color: '#d8c29a', letterSpacing: 3 })
+      .setOrigin(0.5, 0).setShadow(0, 1, '#000000', 3, false, true);
     this.load.on('progress', (v) => this.showLoaded(v * LOAD_SHARE));
   }
 
   showLoaded(v) {
-    this.loadBar.width = 362 * v;
+    const RS = SETTINGS.renderScale ?? 1;
+    const px = (this.loadBarW ?? 236) * Math.max(0, Math.min(1, v));
+    const tex = this.loadBar.texture.getSourceImage();
+    this.loadBar.setCrop(0, 0, Math.round(px * RS), tex.height);
+    this.loadTip.setPosition(this.loadBar.x + px, this.loadBar.y).setAlpha(v > 0.005 && v < 0.999 ? 1 : 0);
     const pic = this.loadBack.list[0];
     if (pic && pic.alpha < 1) pic.setAlpha(Math.min(1, pic.alpha + 0.12)); // (fades up as the bar moves)
   }
@@ -267,7 +288,7 @@ export class BootScene extends Phaser.Scene {
     this.cutTotal = this.textures.getTextureKeys().filter((k) => /^(estrip|hstrip|strip)-/.test(k)).length;
     this.cutDone = 0;
     this.cutFresh = 0;
-    this.loadText.setText('Sharpening the blades');
+    this.loadText.setText('SHARPENING THE BLADES');
     try {
       await this.buildStrips();
     } catch (err) {
@@ -497,3 +518,40 @@ export class BootScene extends Phaser.Scene {
 }
 
 
+
+// The loading bar's three pictures (BootScene.loadingScreen), made once on canvases at the
+// render scale: the trough (dark, sunken, gold-rimmed), the fill (molten gold, lit from above)
+// and the glow at the fill's tip.
+function loadBarArt(scene, w, RS) {
+  if (scene.textures.exists('load-bar-trough')) return;
+  const make = (key, cw, ch, draw) => {
+    const c = document.createElement('canvas'); c.width = Math.ceil(cw * RS); c.height = Math.ceil(ch * RS);
+    const g = c.getContext('2d'); g.scale(RS, RS); draw(g); scene.textures.addCanvas(key, c);
+  };
+  const H = 6; const pad = 3;
+  const round = (g, x, y, rw, rh, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + rw, y, x + rw, y + rh, r); g.arcTo(x + rw, y + rh, x, y + rh, r); g.arcTo(x, y + rh, x, y, r); g.arcTo(x, y, x + rw, y, r); g.closePath(); };
+  make('load-bar-trough', w + pad * 2 + 2, H + pad * 2 + 2, (g) => {
+    const tw = w + pad * 2; const th = H + pad * 2;
+    round(g, 1, 1, tw, th, 3);
+    const rim = g.createLinearGradient(0, 1, 0, 1 + th);
+    rim.addColorStop(0, '#d9b36a'); rim.addColorStop(0.5, '#7a5526'); rim.addColorStop(1, '#3a2510');
+    g.fillStyle = rim; g.fill();
+    round(g, 2.2, 2.2, tw - 2.4, th - 2.4, 2.2);
+    const well = g.createLinearGradient(0, 2, 0, th);
+    well.addColorStop(0, '#050304'); well.addColorStop(1, '#1c1310');
+    g.fillStyle = well; g.fill();
+  });
+  make('load-bar-fill', w, H, (g) => {
+    const f = g.createLinearGradient(0, 0, 0, H);
+    f.addColorStop(0, '#fff0b8'); f.addColorStop(0.35, '#f2b84a'); f.addColorStop(0.7, '#c2701c'); f.addColorStop(1, '#6e3008');
+    round(g, 0, 0, w, H, 2); g.fillStyle = f; g.fill();
+    const warm = g.createLinearGradient(0, 0, w, 0);
+    warm.addColorStop(0, 'rgba(120,20,0,0.35)'); warm.addColorStop(1, 'rgba(255,200,90,0)');
+    g.fillStyle = warm; g.fill();
+  });
+  make('load-bar-tip', 28, 28, (g) => {
+    const r = g.createRadialGradient(14, 14, 0, 14, 14, 14);
+    r.addColorStop(0, 'rgba(255,236,170,0.95)'); r.addColorStop(0.25, 'rgba(255,170,60,0.55)'); r.addColorStop(1, 'rgba(255,90,0,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 28, 28);
+  });
+}

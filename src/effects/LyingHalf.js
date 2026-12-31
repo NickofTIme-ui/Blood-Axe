@@ -10,6 +10,7 @@
 import { lyingPose } from '../view/Ragdoll.js';
 import { RAGDOLL_GEAR } from '../data/ragdollGear.js';
 import { crushHeadPixels } from './HeadCrush.js';
+import { measure } from '../view/frameMeasure.js';
 
 // the cuts that go ACROSS him (a split down his length has no lying half painted)
 export const ACROSS = ['waist', 'waistPerch', 'diagDown', 'diagUp', 'legs'];
@@ -36,9 +37,11 @@ function crushLyingHead(img, crown, neck, seed) {
 }
 
 // Which way across the tear a weapon goes: with the half whose hand held it, whole.
+const masks = new Map(); // (notes -> their masks: the same for every man of his kind)
 function gearMask(W, H, notes) {
   if (!notes?.length) return null;
-  return notes.map((g) => {
+  if (masks.has(notes)) return masks.get(notes);
+  const out = notes.map((g) => {
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d', { willReadFrequently: true });
     x.fillStyle = x.strokeStyle = '#fff'; x.lineCap = x.lineJoin = 'round';
@@ -53,14 +56,16 @@ function gearMask(W, H, notes) {
     }
     return { at: (g.grip ?? g.hand)[0], px: x.getImageData(0, 0, W, H).data };
   });
+  masks.set(notes, out);
+  return out;
 }
 
 // Clear every scrap not joined to the body or a weapon; returns which pixels are his: 2 the
 // body itself, 1 other big pieces painted apart from it (a hand, a crossbow by his side).
-function crumbs(d, W, H, gear) {
+function crumbs(d, W, H, gear, from = 0, to = W * H) {
   const id = new Int32Array(W * H), sizes = [0], stack = [];
   const solid = (i) => d[i * 4 + 3] >= 40 && !gear?.some((g) => g.px[i * 4 + 3] > 100);
-  for (let i = 0; i < W * H; i++) {
+  for (let i = from; i < to; i++) {
     if (id[i] || !solid(i)) continue;
     const n = sizes.length; sizes.push(0);
     id[i] = n; stack.push(i);
@@ -70,7 +75,7 @@ function crumbs(d, W, H, gear) {
     }
   }
   const most = Math.max(...sizes), big = most * 0.12, body = new Uint8Array(W * H);
-  for (let i = 0; i < W * H; i++) {
+  for (let i = from; i < to; i++) {
     if (sizes[id[i]] >= big && id[i]) body[i] = sizes[id[i]] === most ? 2 : 1;
     else if (!gear?.some((g) => g.px[i * 4 + 3] > 100)) d[i * 4 + 3] = id[i] ? 0 : Math.min(d[i * 4 + 3], 39);
   }
@@ -100,13 +105,17 @@ export function lyingHalf(scene, lie, top) {
     const cx = lie.crush ? head : head + (feet - head) * lie.t, cy = B.pts[2].y;
     const gear = gearMask(W, H, RAGDOLL_GEAR[lie.gearId]?.[lie.ref]);
     const s = lie.seed;
+    // (he lies flat: only the rows he and his weapon fill are worked on, the rest is cleared)
+    const box = measure(scene, `${lie.sheet.key}-${strip}`, `f${n}`);
+    const Y0 = Math.max(0, (box.y0 ?? 0) - 4), Y1 = Math.min(H, (box.y1 ?? H - 1) + 5);
+    d.fill(0, 0, Y0 * W * 4); d.fill(0, Y1 * W * 4);
     // the tear, row by row: long bends, short tatters
     const tear = new Float32Array(H);
     for (let y = 0; y < H; y++) {
       tear[y] = lie.slope * (y - cy) + RAG * (Math.sin(y * 0.13 + s) * 0.55 + Math.sin(y * 0.41 + s * 2.3) * 0.3 + Math.sin(y * 1.13 + s * 4.1) * 0.25);
     }
     let sx = 0, count = 0, hi = 0;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    for (let y = Y0; y < Y1; y++) for (let x = 0; x < W; x++) {
       const o = (y * W + x) * 4;
       if (d[o + 3] < 8) continue;
       const held = gear?.find((g) => g.px[o + 3] > 100);
@@ -129,11 +138,11 @@ export function lyingHalf(scene, lie, top) {
     }
     if (count < 200) return null;
     // scraps the tear (or a weapon that went with the other half) left hanging on their own
-    const mine = crumbs(d, W, H, gear);
+    const mine = crumbs(d, W, H, gear, Y0 * W, Y1 * W);
     if (lie.crush) crushLyingHead(img, head, head + (feet - head) * lie.t, lie.seed);
     // where he rests: the underside of the body itself (a weapon lies on the ground nearer us)
     const rows = new Int32Array(H); let x0 = W, x1 = -1;
-    for (let i = 0; i < W * H; i++) if (mine[i]) { if (mine[i] === 2) rows[(i / W) | 0]++; x0 = Math.min(x0, i % W); x1 = Math.max(x1, i % W); }
+    for (let i = Y0 * W; i < Y1 * W; i++) if (mine[i]) { if (mine[i] === 2) rows[(i / W) | 0]++; x0 = Math.min(x0, i % W); x1 = Math.max(x1, i % W); }
     let base = H - 1; while (base > 0 && rows[base] < 10) base--;
     ctx.putImageData(img, 0, 0);
     const key = `lyinghalf-${++made}`;

@@ -1,5 +1,7 @@
 // Orsk's mountain siegeworks. Route geometry retained; garrison encounters expanded.
 export const STAGE_ASCENT = {
+  // THE TRAVELLING TRADER waits here at the start (data/shop.js; Nick 2026-12-27)
+  "trader": { "x": 470, "z": 300 },
   "id": "shatteredAscent",
   "name": "THE SHATTERED ASCENT",
   "chapter": "IV",

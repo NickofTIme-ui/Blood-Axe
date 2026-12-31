@@ -266,6 +266,17 @@ export const FX_STRIPS = {
   // the Ashen Road's roofs): 8 looping frames, 4 across and 2 down, already cut out with soft
   // edges (tools/bake-smoke-column.py from ChatGPT's sheet on white, 2026-12-02)
   smokecolumn: { file: 'assets/fx/smoke-column-strip.png', frames: 8, columns: 4, rows: 2, height: 256, fps: 7 },
+  // the Crusher Hall's steam vents (view/SteamJet.js): a jet of white steam blasting up out of a
+  // grate, 8 looping frames in a row, already cut out with soft edges (tools/bake-steam-jet.py
+  // from ChatGPT's sheet on black, 2026-12-27)
+  steamjet: { file: 'assets/fx/steam-jet-strip.png', frames: 8, columns: 8, rows: 1, height: 512, fps: 14 },
+  // THE ROCKFALL WARNING (Nick 2026-12-27 "this line that shows where the rocks will fall is low
+  // budget", view/RockfallFX.js; ChatGPT, art/rockfall-fx/, cut by tools/cut-rockfall-fx.py,
+  // transparent): grit and pebbles pouring from the cracked roof (8 looping frames), 12 stone
+  // chips for the trickle and the burst, 3 spreads of gravel and dust on the floor where it lands
+  rockgrit: { file: 'assets/fx/rockfall-grit-strip.png', frames: 8, height: 400, fps: 14 },
+  rockbits: { file: 'assets/fx/rockfall-bits-strip.png', frames: 12, height: 48 },
+  rockpatch: { file: 'assets/fx/rockfall-patch-strip.png', frames: 3, height: 90 },
   // the Mage's stone wall: 6 jagged slab variants on magenta (effects/MageFX.js); until
   // the file exists the slabs are drawn as rock shapes
   earthwall: { file: 'assets/fx/earthwall-strip.png', frames: 6, height: 260, bg: 'magenta' },
@@ -302,7 +313,7 @@ export const FX_STRIPS = {
   magethunder: { file: 'assets/fx/mage-thunder-strip.png', frames: 8, height: 160, fps: 18 },
   // THE JUMP + Y SLAM (Nick 2026-12-27, effects/SlamFX.js; ChatGPT, art/slam-fx/): steel into
   // stone, the floor heaving up, dust and broken stone thrown out both ways (solid), feet on the ground line
-  slamquake: { file: 'assets/fx/slam-quake-strip.png', frames: 8, height: 280, fps: 18 },
+  slamquake: { file: 'assets/fx/slam-quake-strip.png', frames: 8, columns: 4, rows: 2, height: 256, fps: 18 },
   // Meteor Drop's eruption of fire and rock on its ring of runes (solid)
   magemeteor: { file: 'assets/fx/mage-meteor-strip.png', frames: 8, height: 160, fps: 16 },
   // the force blast's wave, rolling out to the right from the palm (left-aligned cells)

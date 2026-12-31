@@ -11,6 +11,19 @@ export const DAMAGE_FEEL = {
   // about 70% as long as before. (Traps keep their own share of his health.)
   incoming: 1.4,
 
+  // THREE HITS AND DEAD (Nick, 2026-12-27: "make the game much harder, im about to add items
+  // that will help, 3 hits and dead"): every clean enemy blow or arrow on a hero takes this
+  // share of his full health, whatever hit him and however strong he is (a heavy or a boss's
+  // blow no less). `mercy`: frames he can't be touched after one lands, so a flurry can't
+  // take all three in a split second. Off in the practice yard. (Traps, fire and falls keep
+  // their own shares.) on: false brings back the old damage (incoming, below).
+  lethalHits: {
+    on: true,
+    hits: 3,
+    mercy: 40,
+    practice: false,
+  },
+
   // WIN IT BACK: part of every blow a hero takes stays on his health bar as a dark red chunk.
   // Strike back while it's there and each clean hit wins some of it back; let it sit and it
   // drains away.
@@ -68,7 +81,7 @@ export const DAMAGE_FEEL = {
   // LAST STAND: once per checkpoint, a blow that would kill a hero leaves him on 1 health,
   // with a moment nobody can touch him.
   lastStand: {
-    on: true,
+    on: false,           // (off with three hits and dead: it would make it four)
     iframes: 75,
   },
 

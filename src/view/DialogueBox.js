@@ -37,7 +37,7 @@
 // a speaker with none painted yet gets a stand-in drawn here once.
 
 import { SETTINGS } from '../config/settings.js';
-import { FONT, epicFill } from './fonts.js';
+import { FONT, epicFill, atOnce } from './fonts.js';
 import { speakerInfo, speakerSide } from '../data/speakers.js';
 import { speakerColor } from './SpeakerMarker.js';
 
@@ -149,24 +149,29 @@ export class DialogueBox {
       tx = px + s + (full ? 12 : 8);
     } else this.pic.setVisible(false);
     const tw = B.w - tx - (full ? 26 : 20);
-    this.name.setVisible(!!sp).setFontSize(B.name).setStroke(C.stroke, 4).setText(sp ? sp.name.toUpperCase() : '');
-    if (sp) epicFill(this.name, C.name);
+    // (each text is painted once with everything set, not again for every setting: 2026-12-27)
+    this.name.setVisible(!!sp);
+    atOnce(this.name, () => this.name.setFontSize(B.name).setStroke(C.stroke, 4).setText(sp ? sp.name.toUpperCase() : ''));
+    if (sp) atOnce(this.name, () => epicFill(this.name, C.name));
     this.name.setPosition(tx, full ? 9 : 5);
     // the hint: on the name's row when it fits beside the name, else on its own row at the foot
-    this.hint.setText(hint).setColor(C.hint).setVisible(full && !!hint);
+    if (this.hint.text !== hint || this.hint.style.color !== C.hint) atOnce(this.hint, () => this.hint.setText(hint).setColor(C.hint));
+    this.hint.setVisible(full && !!hint);
     const hintRight = B.w - 14;
     const nameEnd = sp ? this.name.x + this.name.width : tx;
     this.hintLow = this.hint.visible && (sp ? nameEnd + 12 > hintRight - this.hint.width : false);
     const ty = sp ? (full ? 27 : 19) : (full ? 12 : 9);
     // (the hint on a nameless box shares no row: narration starts under it)
     const tyN = !sp && this.hint.visible && !this.hintLow ? ty + 10 : ty;
-    this.text.setColor(C.text).setStroke(C.stroke, 3).setLineSpacing(B.spacing)
-      .setFontStyle(sp ? '600' : 'italic 600').setWordWrapWidth(tw).setPosition(tx, tyN);
+    this.text.setPosition(tx, tyN);
     // one size for every line: a long one makes the box taller, and only past B.lines rows
     // does it step down a size (never under B.min, so it stays crisp and readable)
     let f = B.text;
-    this.text.setFontSize(f).setText(text);
-    while (this.text.getWrappedText().length > B.lines && f > B.min) this.text.setFontSize(--f);
+    atOnce(this.text, () => {
+      this.text.setColor(C.text).setStroke(C.stroke, 3).setLineSpacing(B.spacing)
+        .setFontStyle(sp ? '600' : 'italic 600').setWordWrapWidth(tw).setFontSize(f).setText(text);
+      while (this.text.getWrappedText().length > B.lines && f > B.min) this.text.setFontSize(--f);
+    });
     const h = Math.max(B.h, Math.ceil(this.text.y + this.text.height + B.pad + (this.hintLow ? B.foot : 0)));
     this.h = h;
     const look = `${side}|${mode}|${h}`;
