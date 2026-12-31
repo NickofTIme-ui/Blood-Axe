@@ -10,9 +10,14 @@
 import { DEPTH } from './depths.js';
 import { FX } from './stripImporter.js';
 import { playSfx, startLoop } from '../core/Sfx.js';
+import { FIRE_LIGHT, HEARTH_LIGHT } from './SpellLight.js';
 
 // the bolt's length on screen (world px; the old dark box was 64 long): a quarrel is short and thick
 const BOLT_LEN = 74;
+
+// the comet painting: where its burning head sits across the cell (0 left, 1 right) and how tall it's drawn
+const COMET_HEAD = 0.82;
+const COMET_H = 100;
 
 export class ProjectileView {
   constructor(scene, projectile) {
@@ -40,6 +45,32 @@ export class ProjectileView {
         this.glow.setTint(0xffb030);
         this.heart = scene.add.image(0, 0, 'soft').setTint(0xfff2c0).setDisplaySize(d.w * 1.1, d.h * 0.9).setBlendMode(Phaser.BlendModes.ADD);
       }
+      // THE COMET (Nick 2026-12-27 "still dont like the look of the tail and fireball it looks
+      // cartoonish"): the ball and its tail painted as one burning mass (FX.firecomet, ChatGPT),
+      // drawn as paint with only a faint light copy, so the turbulent flame and the dark smoke
+      // keep their detail instead of washing out into a neon blob
+      this.comet = d.cut === 'fire' && !this.hearth && FX.firecomet ? FX.firecomet : null;
+      if (this.comet) {
+        this.core.setVisible(false);
+        this.glow.setVisible(false);
+        this.cometImgs = [false, true].map((glow) => {
+          const im = scene.add.image(0, 0, this.comet.key, 'f0').setOrigin(COMET_HEAD, 0.5);
+          if (glow) im.setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.16);
+          return im;
+        });
+      }
+      if (d.cut === 'fire' && FX.firetrail && !this.comet) {
+        // the painted comet tail (FX.firetrail): drawn as it is (the smoke darkens what's behind
+        // it) with a copy laid on as light, so the flame glows. It grows out of the ball as it
+        // leaves the sword. (Replaces the old round ember dots.)
+        const T = FX.firetrail;
+        this.trail = [false, true].map((glow) => {
+          const im = scene.add.image(0, 0, T.key, 'f0').setOrigin(0.985, 0.5);
+          if (glow) im.setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.2);
+          if (this.hearth) im.setTint(0xfff0c8);
+          return im;
+        });
+      }
       if (d.cut === 'fire') {
         // cast whoosh + the lava roar riding along with the fireball, together
         const loud = projectile.team === 'player' ? 1 : 0.5;
@@ -48,6 +79,8 @@ export class ProjectileView {
         if (this.hearth && scene.cache.audio.exists('hearthfireCast')) playSfx(scene, 'hearthfireCast', { x: projectile, volume: 0.9 * loud, spread: 60, minGapMs: 30 });
         else playSfx(scene, 'fireWhoosh', { x: projectile, volume: 0.8 * loud, spread: 100, minGapMs: 30 });
         this.loop = startLoop(scene, 'fireLoop', { x: projectile, volume: 0.45 * loud });
+        // its light on the walls, the floor and every man it passes (view/SpellLight.js)
+        this.light = scene.spellLight?.hold({ x: projectile.x, z: projectile.z, h: projectile.h + d.y, r: this.hearth ? 380 : 320, k: this.hearth ? 0.95 : 0.8, color: this.hearth ? HEARTH_LIGHT : FIRE_LIGHT, flicker: 0.16, rise: 40 });
       }
     } else if (d.look === 'knife' || d.look === 'shuriken') {
       // thrown steel (the Rogue): a spinning blade or star, no glow — just a glint
@@ -115,20 +148,31 @@ export class ProjectileView {
       const frame = Math.floor((this.age * this.fx.fps) / 60) % this.fx.count;
       this.core.setFrame(`f${frame}`).setPosition(p.x + p.dir * d.w / 2, y).setDepth(p.z + 0.2);
       const big = this.hearth ? 1.5 : 1;
+      this.light?.move(p.x + p.dir * d.w * 0.3, p.z, p.h + d.h / 2);
       this.glow.setPosition(p.x - p.dir * 10, y).setDepth(p.z + 0.1)
         .setAlpha(0.34 + Math.random() * 0.14)
         .setScale(this.glowSize.x * big * (1 + Math.sin(this.age * 0.5) * 0.06), this.glowSize.y * big * (1 + Math.sin(this.age * 0.5) * 0.06));
       this.heart?.setPosition(p.x + p.dir * d.w * 0.25, y).setDepth(p.z + 0.3).setAlpha(0.6 + Math.random() * 0.35);
-      // embers shed off the tail
-      const gore = this.scene.gore;
-      for (let k = 0; gore && k < (this.hearth ? 2 : this.age % 2 === 0 ? 1 : 0); k++) {
-        gore.spawn({
-          x: p.x - p.dir * (d.w * 0.6 + Math.random() * 20), z: p.z, h: p.h + d.h / 2 + (Math.random() - 0.5) * 14,
-          vx: -p.dir * (40 + Math.random() * 60), vz: 0, vh: 30 + Math.random() * 60,
-          tint: this.hearth ? [0xfff0b0, 0xffc040, 0xff7a10][Math.floor(Math.random() * 3)] : Math.random() < 0.5 ? 0xffb030 : 0xff5a10,
-          scale: (0.25 + Math.random() * 0.25) * big,
-          decal: false, life: 12 + Math.floor(Math.random() * 10),
-        });
+      if (this.cometImgs) {
+        const C = this.comet;
+        const grow = Math.min(1, this.age / 8);                 // the tail unrolls off the blade
+        const cf = `f${Math.floor((this.age * C.fps) / 60) % C.count}`;
+        const sc = COMET_H / C.fh;
+        for (const im of this.cometImgs) {
+          im.setFrame(cf).setPosition(p.x + p.dir * d.w * 0.6, y).setDepth(p.z + (im.blendMode === Phaser.BlendModes.ADD ? 0.21 : 0.2))
+            .setScale(p.dir * sc * (0.45 + 0.55 * grow), sc * (0.96 + Math.random() * 0.08));
+        }
+      }
+      if (this.trail) {
+        const T = FX.firetrail;
+        const big = this.hearth ? 1.35 : 1;
+        const grow = Math.min(1, this.age / 9);                 // out of the ball as it leaves the blade
+        const tf = `f${Math.floor((this.age * T.fps) / 60) % T.count}`;
+        const tx = p.x + p.dir * d.w * 0.2;                     // its point tucked into the ball's heart
+        for (const im of this.trail) {
+          im.setFrame(tf).setPosition(tx, y + Math.sin(this.age * 0.7) * 1.2).setDepth(p.z + (im.blendMode === Phaser.BlendModes.ADD ? 0.16 : 0.15))
+            .setScale(p.dir * big * (0.35 + 0.65 * grow) * (0.95 + Math.random() * 0.1), big * (0.9 + Math.random() * 0.12));
+        }
       }
       return;
     }
@@ -158,11 +202,110 @@ export class ProjectileView {
   // the fireball bursting on a body (or a guard)
   burst() {
     this.fire.hits = this.p.hitList.size;
+    const p = this.p;
+    this.scene.spellLight?.flash(p.x + p.dir * p.data.w * 0.5, p.z, p.h + p.data.h / 2, { r: this.hearth ? 520 : 440, k: 1.1, color: this.hearth ? HEARTH_LIGHT : FIRE_LIGHT, ms: 420, channel: 'fireburst', gap: 120 });
+    this.paintBurst();
     playSfx(this.scene, 'fireImpact', { x: this.p, volume: 0.9 * this.fire.loud, spread: 120, minGapMs: 60 });
   }
 
+  // The hit (Nick 2026-12-27: "a large generic fire flashes on screen it needs way better art and
+  // execution"). Not a round blast pasted over him any more: the fire SPLASHES on through him the
+  // way the bolt was going (FX.firehit, ChatGPT: contact flash, liquid fire fanning forward and up,
+  // dripping, dying into black smoke), and the man it hit CATCHES: flames cling to him and ride
+  // with him as he's thrown, lighting him, then gutter out in smoke. On a wall or the floor there's
+  // no one to catch, so only the splash. (The old round strip stays as the fallback.)
+  paintBurst() {
+    const s = this.scene; const p = this.p; const d = p.data;
+    const H = FX.firehit;
+    const x = p.x + p.dir * d.w * 0.45; const y = p.z - p.h - d.h / 2;
+    if (!H) return this.paintBurstOld();
+    const sc = (this.hearth ? 1.25 : 0.95) * (0.92 + Math.random() * 0.16);
+    const imgs = [false, true].map((glow) => {
+      const img = s.add.image(x, y, H.key, 'f0').setOrigin(0.3, 0.74).setScale(sc * p.dir, sc).setDepth(p.z + (glow ? 0.45 : 0.4))
+        .setRotation((Math.random() - 0.5) * 0.2 * p.dir);
+      if (glow) img.setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.45);
+      if (this.hearth) img.setTint(0xfff0c8);
+      return img;
+    });
+    const t = { f: 0 };
+    s.tweens.add({
+      targets: t, f: H.count - 0.001, duration: (H.count / H.fps) * 1000, ease: 'Linear',
+      onUpdate: () => { for (const im of imgs) if (im.active) im.setFrame(`f${Math.floor(t.f)}`); },
+      onComplete: () => imgs.forEach((im) => im.destroy()),
+    });
+    // a few torn burning gobbets thrown on past him
+    s.gore?.spark(x, p.z, p.h + d.h / 2, this.hearth ? 0xffe090 : 0xffa030, 6);
+    // the man it hit catches fire
+    const ids = [...p.hitList];
+    const victim = ids.length ? s.world?.fighters?.find((f) => f.id === ids[ids.length - 1]) : null;
+    if (victim && FX.firecling) this.cling(victim);
+  }
+
+  // flames clinging to the man it hit for a moment, riding with him as he's thrown
+  cling(v) {
+    const s = this.scene; const C = FX.firecling; const hearth = this.hearth;
+    const bh = v.stats?.body?.h ?? 90;
+    const n = 3; const life = 760;
+    const spots = Array.from({ length: n }, (_, i) => ({ u: (i - 1) * 0.3 + (Math.random() - 0.5) * 0.1, k: 0.15 + i * 0.2 + Math.random() * 0.1 }));
+    const flames = spots.map((sp) => {
+      const im = s.add.image(0, 0, C.key, `f${Math.floor(Math.random() * C.count)}`).setOrigin(0.5, 0.95);
+      if (hearth) im.setTint(0xfff0c0);
+      return { im, sp, ph: Math.random() * 10, flip: Math.random() < 0.5 ? 1 : -1 };
+    });
+    const light = s.spellLight?.hold({ x: v.x, z: v.z, h: v.h + bh * 0.5, r: 260, k: 0.55, color: hearth ? HEARTH_LIGHT : FIRE_LIGHT, flicker: 0.25, rise: 30 });
+    const t0 = s.time.now;
+    const tick = () => {
+      const u = (s.time.now - t0) / life;
+      if (u >= 1 || !v || v.dead && u > 0.8) {
+        s.events.off('update', tick);
+        flames.forEach((f) => s.tweens.add({ targets: f.im, alpha: 0, scaleY: f.im.scaleY * 1.3, duration: 180, onComplete: () => f.im.destroy() }));
+        light?.release(200);
+        return;
+      }
+      const w = v.stats?.body?.w ?? 40;
+      const fade = u < 0.15 ? u / 0.15 : 1 - Math.max(0, (u - 0.55) / 0.45);
+      for (const f of flames) {
+        const fr = Math.floor(((s.time.now - t0) / 1000) * C.fps + f.ph) % C.count;
+        const sz = (0.55 + 0.3 * f.sp.k) * (1 - 0.4 * u);
+        f.im.setFrame(`f${fr}`).setPosition(v.x + f.sp.u * w, v.z - v.h - bh * f.sp.k).setDepth(v.z + 0.55)
+          .setScale(sz * f.flip, sz * (1 + Math.random() * 0.15)).setAlpha(Math.max(0, fade));
+      }
+      light?.move(v.x, v.z, v.h + bh * 0.5).set({ k: 0.55 * Math.max(0, fade) });
+      if (Math.random() < 0.25) s.gore?.spark(v.x + (Math.random() - 0.5) * w, v.z, v.h + bh * (0.3 + Math.random() * 0.6), hearth ? 0xffe090 : 0xff8a20, 1);
+    };
+    s.events.on('update', tick);
+  }
+
+  // the first painted burst (round): only if the hit strip failed to load
+  paintBurstOld() {
+    const B = FX.boltburst;
+    if (!B) return;
+    const s = this.scene; const p = this.p; const d = p.data;
+    const x = p.x + p.dir * d.w * 0.55; const y = p.z - p.h - d.h / 2;
+    const h = (this.hearth ? 1.4 : 1) * B.fh * (0.92 + Math.random() * 0.16);
+    const sc = h / B.fh;
+    const flip = p.dir < 0;
+    const imgs = [false, true].map((glow) => {
+      const img = s.add.image(x, y, B.key, 'f0').setScale(sc).setFlipX(flip).setDepth(p.z + (glow ? 0.45 : 0.4))
+        .setRotation((Math.random() - 0.5) * 0.3);
+      if (glow) img.setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55);
+      if (this.hearth) img.setTint(0xfff0c8);
+      return img;
+    });
+    const t = { f: 0 };
+    s.tweens.add({
+      targets: t, f: B.count - 0.001, duration: (B.count / B.fps) * 1000, ease: 'Linear',
+      onUpdate: () => { for (const im of imgs) if (im.active) im.setFrame(`f${Math.floor(t.f)}`); },
+      onComplete: () => imgs.forEach((im) => im.destroy()),
+    });
+  }
+
   destroy() {
+    // the tail doesn't vanish with the ball: it trails off as smoke
+    for (const im of [...(this.trail ?? []), ...(this.cometImgs ?? [])]) this.scene.tweens.add({ targets: im, alpha: 0, scaleY: im.scaleY * 1.4, duration: 260, ease: 'Quad.easeOut', onComplete: () => im.destroy() });
+    this.trail = null; this.cometImgs = null;
     this.loop?.stop(300); // fire roar dies out as the bolt lands
+    this.light?.release(160);
     // it burst on the last body it met, or on the ground or a wall (not just burnt out in the air)
     if (this.fire && (this.p.hitList.size > this.fire.hits || this.p.grounded)) this.burst();
     this.glow.destroy();

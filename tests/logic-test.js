@@ -4577,7 +4577,7 @@ test('mine: the collapse chases you at one steady speed and kills whoever it tou
   p.controller.sample = function () { this.held = {}; this.moveX = 0; this.moveZ = 0; };
   run(2);
   assert(started === 1 && hz.front != null && hz.front < 7300, `the rock starts behind him (${hz.front})`);
-  run(80); // (past the rumble before it comes on)
+  run(140); // (past the rumble before it comes on, and the last of its easing up to him)
   // one speed: the same px every second
   const steps = [];
   for (let k = 0; k < 3; k++) { const f0 = hz.front; run(60); steps.push(hz.front - f0); }
@@ -4756,17 +4756,39 @@ test('mine: the chase runs on through three stretches: each picks the rock up wh
   p.x = 8950; p.z = 420; st.placeOnGround(p);
   run(2);
   assert(st.section.id === 'gallery', st.section.id);
-  assert(a.front == null && b.front != null && b.front < was + 10, `the rock comes on from where it was (${Math.round(was)} -> ${Math.round(b.front)})`);
+  assert(a.front == null && b.front != null && b.front < was + 14, `the rock comes on from where it was (${Math.round(was)} -> ${Math.round(b.front)})`);
   assert(chained.join() === 'false,true', `RUN!, then FASTER! (${chained})`);
-  // it never runs to catch up: far behind, it comes on at its one speed
+  // left far behind it eases up, never jumping, until it's at a sprinter's heels: always in
+  // view behind him (`leash`, Nick 2026-12-27), and from there on at its one speed
   p.x = 9700; p.z = 420; st.placeOnGround(p);
-  const f0 = b.front;
-  run(60);
-  assert(Math.abs(b.front - f0 - b.speed) < 1, `one speed (${Math.round(b.front - f0)} px in a second)`);
+  let most = 0;
+  for (let i = 0; i < 60 * 6; i++) { const f0 = b.front; run(1); most = Math.max(most, b.front - f0); }
+  assert(most * 60 <= 375, `no lurch (${Math.round(most * 60)} px/s at most)`);
+  assert(b.front > 9700 - b.leash - 5, `caught up with him (${Math.round(b.front)})`);
   // dead here: back to this stretch's start, the rock behind it
   st.respawn();
   run(2);
   assert(b.front <= b.x0 + 10 && p.x > b.front + 60 && a.front == null, `back behind the start (${Math.round(b.front)}, hero ${Math.round(p.x)})`);
+});
+
+test('mine: a sprinting hero never leaves the falling rock off the screen behind him, and it never touches him', () => {
+  for (const hero of ['warrior', 'rogue', 'mage']) {
+    const { p, st, run } = mineSetup(MINE_SEC('gallery'), { x: 8680, z: 440, hero });
+    const hz = st.hazards.find((h) => h.type === 'collapse' && h.section === MINE_SEC('gallery'));
+    p.immortal = true; run(80);
+    const v = p.stats.walkSpeed * p.stats.sprint.speed / 60;
+    let far = 0; let near = Infinity; let x = 8680;
+    for (let i = 0; x < 9800; i++) { x += v; p.x = x; p.h = 200; p.vh = 0; p.health = p.stats.maxHealth; run(1); if (hz.front != null && i > 60) { far = Math.max(far, x - hz.front); near = Math.min(near, x - hz.front); } }
+    assert(far < 460 && near > 130, `${hero}: between ${Math.round(near)} and ${Math.round(far)} px behind`);
+  }
+});
+
+test('mine: the choked passage is one painted wall, and a blow anywhere along its foot digs it', () => {
+  const { p, st } = mineSetup(MINE_SEC('leap'), { x: 10780, z: 420 });
+  const pr = st.props.find((q) => q.opens === 'passage'); const b = st.terrain.blocks.find((q) => q.tag === 'passage');
+  assert(pr.art && b.drawnBy === 'prop', 'the thing struck is the thing drawn');
+  assert(pr.z - pr.reach <= b.z0 && pr.z + pr.reach >= b.z1, `the whole lane (${pr.z} +- ${pr.reach}, ${b.z0} to ${b.z1})`);
+  assert(pr.art.x - pr.art.w / 2 < b.x0 && pr.art.x + pr.art.w / 2 > b.x1, 'the painting covers what stops you');
 });
 
 test('mine: the Ore Crusher is a regular enemy: a grunt\'s health, five times over the level, twice in pairs', () => {

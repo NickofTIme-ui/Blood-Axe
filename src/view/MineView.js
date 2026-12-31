@@ -225,7 +225,7 @@ export class MineBackdrop {
     const M = this.mouth;
     if (!M) return false;
     const s = this.scene;
-    this.art.piece('tunnel_mouth', M.x0, M.x1, { depth: DEPTH.floor + 2.4, bottom: 60, feather: { left: M.fade, bottom: 0.2 } }); // (over the floor's back edge, its foot melting into it: no ruled line where wall meets floor; set low, so the Keep's spires come into view)
+    this.art.piece('tunnel_mouth', M.x0, M.x1, { depth: DEPTH.floor + 2.4, bottom: 60, feather: { left: M.fade, bottom: 0.13 } }); // (its foot fades only over the floor, 60 px of 450: at 0.2 the fade began above the floor's back edge and the edge showed through as a ruled line, 2026-12-31) (over the floor's back edge, its foot melting into it: no ruled line where wall meets floor; set low, so the Keep's spires come into view)
     const x0 = this.dayX - 240; const ramp = 560;
     const floor = s.add.graphics().setDepth(DEPTH.floor + 0.5);
     // (from below the painting's melted foot, and itself faded in from above: no ruled line)

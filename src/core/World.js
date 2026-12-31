@@ -16,6 +16,7 @@ import { installSkills } from '../combat/Skills.js';
 import { installRogue } from '../combat/RogueMoves.js';
 import { installStyle, tickStyle } from '../combat/Style.js';
 import { installExecutions } from '../combat/Executions.js';
+import { installShopGear, updateGear } from '../combat/ShopGear.js';
 import { installVitality, tickVitality } from '../combat/Vitality.js';
 import { CombatDirector } from '../ai/CombatDirector.js';
 
@@ -44,6 +45,7 @@ export class World {
     installRogue(this);  // (Vexa's: combat/RogueMoves.js)
     installStyle(this);  // (the combo counter and style rank: combat/Style.js)
     installExecutions(this); // (every execution gives back 20% health, stamina, mana: combat/Executions.js)
+    installShopGear(this); // (the travelling shop's pieces: combat/ShopGear.js; inert without them)
     installVitality(this); // (win-it-back health, break free, magic from fighting, last stand: combat/Vitality.js)
     // Dice. Every roll the simulation makes comes from roll(): a number fixed by the
     // seed, the tick, who's asking and what about — never Math.random — so two machines
@@ -139,6 +141,7 @@ export class World {
     this.barriers.update(); // (last word on where people stand: nobody is shoved through a wall)
     this.mines.update();
     this.combat.update();
+    updateGear(this);
     this.quakes.update(); // (after the melee: whoever the slam itself hit, the wave passes by)
     this.storms.update();
     this.wraths.update();
