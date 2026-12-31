@@ -33,9 +33,13 @@
 
 const FULL = { z0: 282, z1: 520 };
 // The chase's wall of rock (Nick 2026-11-28: "real stakes"): one constant speed the whole way
-// (no lurching, no running to catch up), and it kills whoever it touches: he bursts under it
+// (no lurching; see `leash` for a man who outruns it), and it kills whoever it touches: he bursts under it
 // and rises again at the stretch's checkpoint (Stage.updateCollapse / crushUnder).
-const WALL = { speed: 150, steady: true, lethal: true };
+// `leash` (Nick 2026-12-27, "didn't see the wall until the end"): a sprinting hero left the
+// wall far off the screen behind him, so it never falls more than this many px behind the
+// hindmost hero; when he outruns it, it eases up to his pace (never jumps), its spikes always
+// in view at the left of the screen. A walker never outruns it, so for him it's unchanged.
+const WALL = { speed: 150, steady: true, lethal: true, leash: 380 };
 
 export const STAGE_MINE = {
   id: 'hollowMountain',
@@ -199,7 +203,11 @@ export const STAGE_MINE = {
       waves: [],
       props: [
         // the escape passage, choked with fallen rock: the last miners are behind it
-        { kind: 'rubble', tag: 'passage', x: 10820, z: 400, opens: 'passage', drop: null, dug: { from: 5, every: 75 } }, // (break it once and the miners behind it dig from their side too: Stage.updateDiggers)
+        { kind: 'rubble', tag: 'passage', x: 10820, z: 400, opens: 'passage', drop: null, dug: { from: 5, every: 75 },
+          // (Nick 2026-12-27, "hard to tell anything": the thing you break was a small picture hidden
+          // behind a second heap. Now it's ONE painting, the caved-in timbered passage filling the
+          // lane, and a blow anywhere along its foot digs it: `reach`)
+          reach: 155, art: { x: 10950, foot: 528, w: 420, depth: 283, cave: { x0: 10800, x1: 11760 } } }, // (break it once and the miners behind it dig from their side too: Stage.updateDiggers)
       ],
       hazards: [
         { type: 'collapse', x0: 9800, to: 10620, ...WALL },
@@ -278,7 +286,7 @@ export const STAGE_MINE = {
     { kind: 'crumble', x0: 10450, x1: 10505, z0: 350, z1: 480, top: 0, fall: 24, back: 160 },   // gap 50
     { kind: 'crumble', x0: 10560, x1: 10610, z0: 350, z1: 480, top: 40, fall: 24, back: 160 },  // gap 55, +40
     { kind: 'block', x0: 10660, x1: 10740, ...FULL, top: 40 },            // gap 50: the far bank
-    { kind: 'block', tag: 'passage', mat: 'rubble', x0: 10880, x1: 10950, ...FULL, top: 320 },
+    { kind: 'block', tag: 'passage', mat: 'rubble', drawnBy: 'prop', x0: 10880, x1: 10950, ...FULL, top: 320 },
   ],
 
   // Each climb as ONE painting (view/TerrainView.js drawClimbs), wired and waiting for its art:

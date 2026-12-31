@@ -176,7 +176,7 @@ const STAMPEDE = { period: 330, warn: 90, speed: 13, gap: 120, reach: 46, damage
 // how far ahead a `lethal` one takes him (its spikes in his back), how far on it throws him (and how much firm ground there must be: the knockdown carries him
 // on), and how far behind the hindmost hero it falls before it runs at `chaseMult` its speed
 // to catch up (it stays on screen, at your back)
-const COLLAPSE = { grace: 75, reach: 30, kill: 85, damage: 24, throw: 170, land: 120, chase: 420, chaseMult: 2.2 };
+const COLLAPSE = { grace: 75, reach: 30, kill: 85, damage: 24, throw: 170, land: 120, chase: 420, chaseMult: 2.2, leashPull: 0.05, leashMax: 220 };
 const BEAM = { period: 230, warn: 80, damage: 22, lethalH: 60 };
 // The Shattered Ascent's catapults (hazard 'bombard'): a volley every `period` frames, each
 // stone aimed at a hero (a little off where he stands), its landing spot shown for `warn`
@@ -1812,7 +1812,11 @@ export class Stage {
     const last = Math.min(...this.players.filter((q) => q.alive).map((q) => q.x));
     // (a `steady` wall comes on at one speed, never lurching or running to catch up: Nick 2026-11-28)
     const k = hz.steady ? 1 : (hz.surging ? hz.surge.mult : 1) * (last - hz.front > C.chase ? C.chaseMult : 1);
-    hz.front = Math.min(hz.to, hz.front + hz.speed * k / 60);
+    let step = hz.speed * k / 60;
+    // (a `leash`: never left far behind, off the screen; it eases up to a sprinter's pace,
+    // its extra speed growing with how far back it is, so it never jumps: Nick 2026-12-27)
+    if (hz.leash && Number.isFinite(last)) step += Math.min(C.leashMax / 60, Math.max(0, last - hz.leash - hz.front) * C.leashPull);
+    hz.front = Math.min(hz.to, hz.front + step);
     for (const f of this.world.fighters) {
       if (!f.alive || f.x > hz.front + (hz.lethal ? C.kill : C.reach)) continue;
       // a `lethal` wall doesn't knock you on: it takes you, and you burst under it (no dodge

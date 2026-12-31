@@ -15,6 +15,14 @@ branch, or ChatGPT's work gets lost.
   exit, counterweightLink runs its chain to the gate and snaps on break; TerrainView PORTCULLIS (lean, light, raise) and
   raisePortcullis: the gate is hauled up into the roof in two heaves instead of vanishing. Counterweight moved to x 3950
   z 300, prop size 110x220.
+- 31 December 2026 (cloud, thread "Fix the rock wall chase"). Branch claude/project-thread-7bl9bi, not on main yet, not on
+  itch. Nick (level 3 chase): "didnt see the wall until the end ... the end where you break through the wall ... hard to
+  tell anything". A sprinting hero outran the 150 px/s wall and left it off screen: it now never falls more than ~400 px
+  behind the hindmost hero (`leash` in stageMine.js WALL, easing in Stage.updateCollapse; walkers' pace unchanged). The
+  passage: the prop you hit was a small picture hidden behind a second heap, with daylight all round it. Now one painting
+  fills the lane (prop `art`, block `drawnBy: 'prop'`), set in solid fallen rock from roof to floor (`cave`,
+  StageView.makeCaveIn), hit from anywhere across the lane (`reach`), and broken, the whole face comes down and the
+  daylight opens (fallCaveIn). No new art files. Also: the ruled line across the far side's backdrop is gone (MineView).
 - 27 December 2026 (cloud, thread "Replace the ugly gray smoke blobs"). Branch claude/project-thread-9da84n, not on
   main yet, not on itch. Nick (screenshot of the Crusher Hall, level 3): "whatever this is supposed to be, not good". The
   steam vents' jet was 14 small smoke stamps stacked in a column (read as grey blobs). Now a painted, looping steam jet

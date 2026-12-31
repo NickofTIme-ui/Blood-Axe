@@ -62,6 +62,19 @@ function sootSeam(scene, h) {
   return key;
 }
 
+// The mine's rock face (assets/env/mine/collapse_wall.png, on magenta), cut out once: ragged
+// down its right side, its straight left side melting into whatever is behind.
+function rockFace(scene) {
+  const T = scene.textures;
+  if (T.exists('collapse-wall')) return true;
+  if (!T.exists('collapse-wall-src')) return false;
+  const c = keyLayer(T.get('collapse-wall-src').getSourceImage(), 'magenta'); const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, c.width * 0.24, 0); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, 0, c.width * 0.24, c.height);
+  T.addCanvas('collapse-wall', c);
+  return true;
+}
+
 // A bank of dust: a lumpy soft cloud, made once out of a few dozen soft blobs.
 function gradientPuff(scene) {
   const key = 'dust-bank';
@@ -98,6 +111,8 @@ const PROP_TALL = { counterweight: 270 };
 // the counterweight's light (dimmer than the mine's crates: its painting is lit already) and
 // where its chain leaves the picture, as shares across and down the whole one
 const COUNTERWEIGHT = { light: { top: 0xd6c0a4, low: 0x6a5848, rim: 0xffa050 }, exit: [832 / 849, 98 / 911] };
+// where the bits fly from off a prop with a big painting of its own (`art`): all over it
+const artSpan = (pr) => (pr.art ? { x0: pr.art.x - pr.art.w * 0.35, x1: pr.art.x + pr.art.w * 0.35, h0: 10, h1: pr.art.w * 0.7 } : null);
 export const PROP_FOOT = { wagon: 0.82, crate: 0.96, barrel: 0.97, wreckage: 0.9, catapult: 0.865, winch: 0.875 }; // (catapult, winch: their wheels and feet end that far down the picture: at 1 they hovered over their own shadows, 2026-12-24) // (wreckage: prop_wreckage.png's rubble ends 0.9 down; at 1 the burning gate bar floated over the mud) // (crate, barrel: the mine's, data/levelArt.js; the only level-painted ones)
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -933,6 +948,13 @@ export class StageView {
       const img = this.scene.add.image(pr.x, y, key).setOrigin(0.5, 1).setScale(s).setDepth(DEPTH.floor + 2.6);
       return { img, alcove, s };
     }
+    // (`art`: a big painting struck at a smaller spot, the mine's choked passage: its own place,
+    // width, foot and depth, so what you see across the way is the very thing you break)
+    if (pr.art) {
+      const A = pr.art;
+      const w = A.w / this.scene.textures.get(key).getSourceImage().width;
+      return { img: this.scene.add.image(A.x, A.foot, key).setOrigin(0.5, 1).setScale(w).setDepth(A.depth), s: w, key, cave: A.cave && this.makeCaveIn(A) };
+    }
     // (y: up on a ledge, it's drawn on the ledge; its shadow too, just over the ledge's top.
     // `lift`: drawn higher than it's struck, on a doorway painted on the back wall)
     const y = (pr.y ?? 0) + (pr.lift ?? 0);
@@ -955,6 +977,42 @@ export class StageView {
     v.key = key;
     if (pr.kind === 'counterweight' && lvl) this.counterweightLink(pr, v);
     return v;
+  }
+
+  // The way out, buried (the mine's last passage): solid fallen rock from the roof to the floor,
+  // the choked passage set in it, no daylight past it, so it's plain what has to be broken
+  // (Nick 2026-12-27). Broken, the whole face comes down and the light is behind it (fallCaveIn).
+  makeCaveIn(A) {
+    const s = this.scene;
+    if (!rockFace(s)) return null;
+    const { x0, x1 } = A.cave; const top = -560; const h = SETTINGS.height + 640; const WIDE = 260; // (well above the view: its straight top never shows as it falls)
+    const fr = s.textures.get('collapse-wall').getSourceImage(); const k = WIDE / fr.width;
+    const parts = [s.add.rectangle(x0 + WIDE, top, x1 - x0 - WIDE, h, 0x0b0a0b).setOrigin(0).setDepth(A.depth - 0.9)];
+    // (the face looks back into the mine: the picture mirrored, laid again and again to the
+    // right, each at another height and further into shadow)
+    for (let i = 0; x0 + i * WIDE * 0.5 < x1; i++) {
+      parts.push(s.add.tileSprite(x0 + i * WIDE * 0.5, top, WIDE, h, 'collapse-wall').setOrigin(0).setFlipX(true).setTileScale(k, k)
+        .setTilePosition(0, fr.height * ((i * 0.37) % 1)).setTint([0xb8a898, 0x8c8078, 0x6a605a][Math.min(i, 2)]).setDepth(A.depth - 0.2 - i * 0.01));
+    }
+    return { parts, x0, x1 };
+  }
+
+  fallCaveIn(cave) {
+    const s = this.scene; const { x0, x1 } = cave;
+    cave.parts.forEach((o, i) => s.tweens.add({ targets: o, y: o.y + 420, alpha: 0, delay: i ? 60 * ((i * 3) % 5) : 0, duration: 750, ease: 'Quad.easeIn', onComplete: () => o.destroy() }));
+    // the dust of it rolling out, and stones down through it
+    const key = gradientPuff(s);
+    for (let i = 0; i < 14; i++) {
+      const im = s.add.image(rand(x0, x1), rand(150, 520), key).setTint(i % 3 ? 0x7d705f : 0x5d5248).setDisplaySize(180, 150).setAlpha(0).setDepth(DEPTH.floor + 900);
+      s.tweens.add({ targets: im, alpha: { from: 0.75, to: 0 }, x: im.x - rand(20, 120), y: im.y - rand(10, 60), displayWidth: 380, displayHeight: 300, delay: rand(0, 350), duration: rand(1000, 1700), ease: 'Quad.easeOut', onComplete: () => im.destroy() });
+    }
+    const stones = [0, 1, 2, 3, 4, 5].map((n) => `deb-stone-${n}`).filter((n) => s.textures.exists(n));
+    for (let i = 0; stones.length && i < 22; i++) {
+      const im = s.add.image(rand(x0, x1), rand(-60, 300), stones[i % stones.length]).setTint(0x8a7e74).setDepth(DEPTH.floor + 899);
+      im.setScale(rand(24, 64) / Math.max(im.width, im.height));
+      s.tweens.add({ targets: im, y: 580, x: im.x - rand(-30, 70), angle: rand(-260, 260), delay: rand(0, 300), duration: rand(450, 800), ease: 'Quad.easeIn', onComplete: () => im.destroy() });
+    }
+    s.fx?.shake(9, 34);
   }
 
   // Which painting: the repainted barrels and crates come in several kinds (view/propArt.js),
@@ -1158,8 +1216,8 @@ export class StageView {
     if (pr.kind === 'bell') playSfx(this.scene, REC.bellStrike, { x: pr, volume: 0.8, spread: 120, minGapMs: 120 }); // (the challenge bell rings when struck)
     else playSfx(this.scene, pr.kind === 'wall' ? 'block' : 'kick', { x: pr, volume: 0.5, pitch: pr.kind === 'wall' ? -600 : -200, minGapMs: 0 });
     if (SHATTER[pr.kind] && pr.kind !== 'urn') playSfx(this.scene, REC.woodKnock, { x: pr, volume: 0.6, pitch: -100, spread: 150, minGapMs: 40 }); // (struck wood: Kenney CC0)
-    this.scene.tweens.add({ targets: v.img, x: pr.x + dir * 4, duration: 40, yoyo: true, repeat: 1 });
-    this.chips(pr, 6, dir);
+    this.scene.tweens.add({ targets: v.img, x: (pr.art?.x ?? pr.x) + dir * 4, duration: 40, yoyo: true, repeat: 1 });
+    this.chips(pr, 6, dir, artSpan(pr));
     if (pr.kind !== 'wall') { if (v.light) lightProp(v.img, v.light, 0.85); else v.img.setTint(0xd8c8b8); } // knocked about: duller, dustier
     if (pr.kind === 'wall') v.img.setTint(0xffffff - 0x101010 * (5 - pr.hp));
   }
@@ -1287,7 +1345,7 @@ export class StageView {
     if (pr.kind === 'archers' || pr.kind === 'catapult') this.siege.burst(pr, dir); // (before the wreck goes in: it cuts the chunks from the piece as it stood)
     if (!SHATTER[pr.kind]) playSfx(this.scene, 'kick', { x: pr, volume: blast ? 1 : 0.8, pitch: blast ? -700 : -400, minGapMs: 0 });
     this.scene.fx?.shake(pr.kind === 'wall' || blast ? 6 : 3, blast ? 14 : 10);
-    this.chips(pr, pr.kind === 'wall' ? 40 : blast ? 46 : SHATTER[pr.kind] ? 10 : 18, dir);
+    this.chips(pr, pr.kind === 'wall' ? 40 : blast ? 46 : pr.art ? 70 : SHATTER[pr.kind] ? 10 : 18, dir, artSpan(pr));
     v.img.setAngle(0);
     if (blast) {
       // burst on an enemy: splinters both ways, a ring of dust, a hard flash
@@ -1302,6 +1360,8 @@ export class StageView {
       : this.art2.has(`prop-${pr.kind}-v0-broken`) && v.key !== `prop-${pr.kind}` ? `prop-${pr.kind}-v0-broken` : `prop-${pr.kind}-broken`;
     if (this.scene.textures.exists(wreck)) {
       v.img.setTexture(wreck).setOrigin(0.5, (this.scene.registry.get('levelArt') ?? []).includes(v.key) ? PROP_FOOT[pr.kind] ?? 1 : 1).setPosition(pr.x, pr.z - (pr.y ?? 0) - (pr.lift ?? 0)).setDepth(pr.z - 0.2).clearTint();
+      if (v.cave) { this.fallCaveIn(v.cave); v.cave = null; }
+      if (pr.art) v.img.setOrigin(0.5, 1).setPosition(pr.art.x, pr.art.foot).setDepth(DEPTH.decals + 1); // (dug through: low heaps either side of the way, underfoot)
       if (v.light) lightProp(v.img, v.light, 0.9); // (what's left of it, in the same light)
       moveGround(v.ground, pr.x, pr.z - (pr.y ?? 0));
       v.ground?.slice(0, 2).forEach((g) => g.setAlpha(g.alpha * 0.6)); // (lower now: less shadow)
@@ -2115,12 +2175,7 @@ export class StageView {
       for (const o of [...(hz.walls ?? []), ...(hz.spikes ?? [])]) o.setVisible(false);
       return false;
     }
-    if (!T.exists('collapse-wall')) {
-      const c = keyLayer(T.get('collapse-wall-src').getSourceImage(), 'magenta'); const x = c.getContext('2d');
-      const g = x.createLinearGradient(0, 0, c.width * 0.24, 0); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, 0, c.width * 0.24, c.height); // (its straight left side melts into the rock behind)
-      T.addCanvas('collapse-wall', c);
-    }
+    rockFace(s);
     const WIDE = 240; // (px of wall face shown in front of the dark)
     const fr = T.get('collapse-wall').getSourceImage();
     const k = WIDE / fr.width;
@@ -2773,6 +2828,10 @@ export class StageView {
   // crates stacked on others: where they are now (one comes down when what it stood on goes)
   syncStacked() {
     for (const pr of this.stage.props) {
+      if (pr.art?.cave && !pr.broken) { // (started past it, from a checkpoint: it's long been dug out)
+        const v = this.propSprites.get(pr.id); const on = this.stage.index <= pr.section;
+        if (v.img.visible !== on) { v.img.setVisible(on); v.cave?.parts.forEach((o) => o.setVisible(on)); }
+      }
       if (pr.under === undefined || pr.broken) continue;
       const v = this.propSprites.get(pr.id);
       if (!v?.img?.active || pr.fly) continue;
