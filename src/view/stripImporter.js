@@ -399,8 +399,12 @@ function importStrip(img, spec, palette) {
     if(spec.centers?.[i-1]!=null)cx=spec.centers[i-1]*W;
     figs.push({ i, x0, x1, y0, y1, cx });
   }
+  // (a strip repainted without the Penitent's ball and chain keeps the boxes and size its
+  //  painted poses had, data/flailNotes.js, so he stands and scales exactly as before)
+  const kept = spec.flail?.boxes;
+  if (kept) figs.forEach((f, k) => { const b = kept[k]; if (b) [f.x0, f.y0, f.x1, f.y1, f.cx] = b; });
   const heights = figs.map((f) => f.y1 - f.y0);
-  let stand = Math.max(...heights);
+  let stand = spec.flail?.stand ?? Math.max(...heights);
   if (spec.ref != null) stand = spec.ref > 20 ? spec.ref : heights[spec.ref];
   // refFrac: [pose, share]: that pose stands `share` of a standing man's height (a strip
   // with no standing pose: a crouch, a kneel), so the strip matches the walk's size
@@ -468,9 +472,10 @@ function importStrip(img, spec, palette) {
     const fl = flails?.[k];
     if (fl) {
       const at = (x, y) => [dx + (x - f.x0) * s, dy + (y - f.y0) * s];
-      flail[k] = { hand: fl.hand ? at(...fl.hand) : null, ball: [...at(fl.ball[0], fl.ball[1]), fl.ball[2] * s], len: fl.len * s, src: [Math.round(fl.ball[0]), Math.round(fl.ball[1])] };
+      flail[k] = { hand: fl.hand ? at(...fl.hand) : null, ball: [...at(fl.ball[0], fl.ball[1]), fl.ball[2] * s], len: fl.len * s, src: [Math.round(fl.ball[0]), Math.round(fl.ball[1])],
+        note: [fl.ball[0], fl.ball[1], fl.hand?.[0] ?? null, fl.hand?.[1] ?? null, fl.ball[2], fl.len].map((v) => (v == null ? null : Math.round(v * 10) / 10)) };
       // the ball's picture: from the first pose it hangs clear in
-      if (!flailBall) {
+      if (!flailBall && fl.img) {
         const bc = downscale(fl.img.canvas, Math.max(1, Math.round(fl.img.canvas.width * s)), Math.max(1, Math.round(fl.img.canvas.height * s)));
         flailBall = bc.toDataURL('image/png');
       }
@@ -482,7 +487,7 @@ function importStrip(img, spec, palette) {
   // sharpen: an unsharp mask on the finished sheet (amount, e.g. 0.6), so painted figures
   // cut down from big strips keep the crisp detail the heroes have
   if (spec.sharpen) unsharp(sheet, spec.sharpen, spec.sharpenRadius ?? 1);
-  return { canvas: sheet, count: n, scale: s, fw: FW, fh: FH, swords, flail, flailBall };
+  return { canvas: sheet, count: n, scale: s, fw: FW, fh: FH, swords, flail, flailBall, boxes: figs.map((f) => [f.x0, f.y0, f.x1, f.y1, Math.round(f.cx * 10) / 10]), stand };
 }
 
 // Effects strips (fireballs etc.): n equal cells, each trimmed and scaled to `height` px,

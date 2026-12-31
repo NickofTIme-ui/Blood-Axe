@@ -16,6 +16,7 @@
 // the paper doll). Preview a strip with tools/strip-preview.html?file=...&frames=N.
 
 import { FLAILS } from './flails.js';
+import { FLAIL_NOTES } from './flailNotes.js';
 
 const DIR = 'assets/enemies/strips';
 // walk: centred on the chest (median) and kept on the drawn baseline, so swinging arms
@@ -571,3 +572,6 @@ for (const id of ['bowman', 'arbalest']) {
 for (const [id, F] of Object.entries(FLAILS)) {
   for (const [name, v] of Object.entries(ENEMY_STRIPS[id] ?? {})) if (v?.file && !F.none?.includes(name)) v.flail = { template: id, like: 0.45, ...(F.fix[name] ? { fix: F.fix[name] } : {}) };
 }
+// ...and the strips ChatGPT has repainted without it have nothing left to cut: where his fist and
+// the ball were is written down (data/flailNotes.js)
+for (const [name, N] of Object.entries(FLAIL_NOTES)) if (ENEMY_STRIPS.penitent?.[name]) ENEMY_STRIPS.penitent[name].flail = { ...N };
