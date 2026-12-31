@@ -81,9 +81,10 @@ export const STAGE_MINE = {
       hazards: [
         // the overseers knock the chocks out up the line: loaded ore carts down the rails at you
         // while the fight is on (jump clear, or knock them onto the rails: a cart smashes a man
-        // apart). z 379: between the two rails painted on the floor (ground_workings: z 355
-        // and 403), so it runs on them. Stage.updateStampede, view/OreCarts.js
-        { type: 'stampede', look: 'cart', during: 'fight', x0: 1250, x1: 2850, z: 379, d: 46, dir: -1, count: 1, speed: 9, reach: 60, period: 380, warn: 110, phase: 150 },
+        // apart). z 357: between the two rails painted on the floor (ground_workings: z ~334
+        // and ~380, measured in game 2026-12-27), so it runs on them. Stage.updateStampede,
+        // view/OreCarts.js
+        { type: 'stampede', look: 'cart', during: 'fight', x0: 1250, x1: 2850, z: 357, d: 46, dir: -1, count: 1, speed: 9, reach: 60, period: 380, warn: 110, phase: 150 },
       ],
       rest: { x: 2700, z: 320, kind: 'oath' },
     },
@@ -228,9 +229,12 @@ export const STAGE_MINE = {
   exit: { x: 11500, after: 'daylight' },
 
   terrain: [
-    // ---- I THE MINE MOUTH: an ore cart on its rails to hop (or walk round)
-    // (z: its wheels on the near rail painted on the mouth's floor, z ~404: Nick 2026-11-28)
-    { kind: 'block', look: 'orecart', x0: 600, x1: 690, z0: 352, z1: 396, top: 40 },
+    // ---- I THE MINE MOUTH: an ore cart on its rails to hop (or walk round), or to KICK (or
+    // shoulder-smash) off down them into the Ashen: it smashes apart every man in its way
+    // (Nick 2026-12-27, stage/KickCart.js). On the rails as painted on the mouth's floor: far
+    // rail z ~334, near rail z ~380 (measured in game 2026-12-27; it stood off them, at 396).
+    // Its painting stands with its wheels on the near rail (bottom at z1 + 4).
+    { kind: 'block', look: 'orecart', tag: 'kickcart', kickCart: { rails: [334, 380] }, x0: 600, x1: 690, z0: 334, z1: 376, top: 40 },
 
     // ---- III THE LIFT SHAFT: up the old workings onto the gallery, planks over the shaft
     { kind: 'block', x0: 3000, x1: 3200, ...FULL, top: 70 },              // +70

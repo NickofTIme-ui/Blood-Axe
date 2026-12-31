@@ -6,6 +6,16 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 31 December 2026 (cloud, thread "Turn mine carts into weapons"). Branch claude/project-thread-8rvj7i, not on main,
+  not on itch. Nick: the mine mouth's parked ore cart "should be on the track and you should be able to kick or charging
+  shoulder it to turn it into a weapon blowing up baddies it hits". New stage/KickCart.js: the terrain block with
+  `kickCart` (data/stageMine.js, x 600-690) now stands with its wheels on the painted near rail (rails measured in game
+  at z ~334 / ~380, not the old 355 / 403). Sparta kick, shoulder smash, the Rogue's crescent kick or the Mage's force
+  blast sends it down the rails (shoulder 14 px/frame, kick 11, friction 0.989); every non-boss enemy it reaches is
+  'trample'd (blown apart), a boss takes 60 and slows it; it bursts barrels/crates, stops at a ledge, a drop or 40 px
+  short of its section's end, then is solid again and can be kicked again. Drawn rolling by view/OreCarts.js
+  drawKickCarts (shared drawCartAt with the Workings' runaways). The Workings' runaway carts were also off their rails:
+  lane z 379 -> 357, RAIL_Z [334, 380]. Two new logic tests. No new art.
 - 27 December 2026 (cloud, thread "Redo the mine gate and its mechanism"). Branch claude/project-thread-uxtjxs, not on
   main, not on itch. Nick: the level 3 lift shaft gate, its break and the counterweight "needs updating ... the sizing
   is weird and the lighting". New ChatGPT art (cut by tools/mine-gate/cut-gate-art.py, raws in
