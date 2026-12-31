@@ -34,7 +34,7 @@ const feetCache = new Map();
 // first step, 2026-12-24.)
 let budget = 0;
 const BUDGET = 1;
-const WARM_MS = 900;
+const WARM_MS = 2200;
 const waiting = [];
 const asked = new Set();
 export function warmPoses(key, names) {
@@ -50,6 +50,21 @@ export function poseFeet(scene, key, name) {
   if (feetCache.has(id)) return feetCache.get(id);
   if (budget <= 0) return undefined;
   budget--;
+  // a sheet that is still a plain picture has to be unpacked before it can be read, whole, 10 to
+  // 45 ms of it: in a fight the browser does that on the side and the pose is read when it's done
+  const img = scene.textures.getFrame(key, name)?.source?.image;
+  if (!warming && img?.decode) {
+    if (!unpacking.has(id)) {
+      unpacking.add(id);
+      img.decode().catch(() => {}).then(() => { unpacking.delete(id); if (scene.textures.exists(key)) readPose(scene, key, name, id); });
+    }
+    return undefined;
+  }
+  return readPose(scene, key, name, id);
+}
+const unpacking = new Set();
+let warming = false; // (the level is still loading: read it all now)
+function readPose(scene, key, name, id) {
   let fp = null;
   try {
     const fr = scene.textures.getFrame(key, name);
@@ -255,6 +270,15 @@ export class FootContact {
   warm() {
     const T = this.scene.textures;
     const kinds = new Set();
+    // the heroes in play come first: theirs are the biggest sheets to read, each a hitch of its
+    // own the first time he took a step or swung (2026-12-27; Rurik's weren't read ahead at all)
+    const SHEETS = {
+      warrior: /^ulric-(idleHD|walk\w*|sprint|swing\w*|combo\d|airV5|slash|cleave|thrust|kick|launcher|charge\w*)$/,
+      mage: /^hero-mage-(idle|walk[UD]?|hover[UD]?|run[UD]?|combo\d|smash\d)$/,
+      rogue: /^hero-rogue-(idle|breath|walk[UD]?|run[UD]?|sprint|combo\d|smash\d)$/,
+    };
+    const party = new Set((this.scene.players ?? []).map((p) => p.stats?.id));
+    for (const who of party) for (const key of T.getTextureKeys()) if (SHEETS[who]?.test(key)) warmPoses(key, T.get(key).getFrameNames());
     // (a wave names its men many ways: any word in the level that has a walk drawn is one of them)
     const word = (w) => { if (typeof w === 'string' && w.length < 24 && T.exists(`enemy-${w}-walk`)) kinds.add(w); };
     JSON.stringify(this.scene.stageData ?? {}, (k, v) => { word(k); word(v); return v; });
@@ -264,11 +288,9 @@ export class FootContact {
         if (T.exists(key)) warmPoses(key, Array.from({ length: n }, (_, i) => `f${i}`).filter((f) => T.get(key).has(f)));
       }
     }
-    // (and the heroes', Vexa's and Oryn's: their sheets are the biggest to read back)
-    for (const who of ['mage', 'rogue']) {
-      for (const key of T.getTextureKeys()) if (new RegExp(`^hero-${who}-(idle|walk|walkU|walkD|hover|hoverU|hoverD|run|combo[123]|smash[123])$`).test(key)) warmPoses(key, T.get(key).getFrameNames());
-    }
+    warming = true;
     for (const until = performance.now() + WARM_MS; waiting.length && performance.now() < until;) { budget = 1; readWaiting(this.scene); }
+    warming = false;
   }
 
   person(m, tick) {

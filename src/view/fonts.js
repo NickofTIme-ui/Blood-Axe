@@ -36,3 +36,10 @@ export function epicFill(text, stops = ['#ff5a3a', '#b3000f', '#3d0004']) {
   text.setShadow(0, 3, 'rgba(0,0,0,0.85)', 8, true, true);
   return text;
 }
+
+// Several changes to a text, painted once at the end instead of once each.
+export function atOnce(t, change) {
+  t.updateText = () => t;
+  try { change(); } finally { delete t.updateText; }
+  t.updateText?.();
+}

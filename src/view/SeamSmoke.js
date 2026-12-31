@@ -79,18 +79,30 @@ export class SeamSmoke {
   }
 
   // a still, soft soot shadow right on the seam under the puffs (so the line is gone even
-  // where the drift thins), feathered at both ends of the band
+  // where the drift thins), feathered at both ends of the band. One small painted end piece,
+  // its inner column drawn out for the middle and turned round for the other end. (It was laid
+  // down as thousands of little rectangles, drawn again every frame, 2026-12-27.)
   soot(b) {
-    const g = this.scene.add.graphics().setDepth(DEPTH.floor + 2.85);
-    const step = 8;
-    for (let x = b.x0; x < b.x1; x += step) {
-      const e = this.edge(b, x + step / 2);
-      for (let k = 0; k < 6; k++) {
-        const t = k / 6;
-        g.fillStyle(0x16100e, 0.32 * e * (1 - t)).fillRect(x, b.seam - 4 + k * 4, step, 4);
-        g.fillStyle(0x16100e, 0.18 * e * (1 - t)).fillRect(x, b.seam - 8 - k * 3, step, 3);
-      }
+    const s = this.scene; const f = Math.round(Math.min(b.feather, (b.x1 - b.x0) / 2));
+    const key = `seam-soot-${f}`; const UP = 26; const H = UP + 24;
+    if (!s.textures.exists(key)) {
+      const c = document.createElement('canvas'); c.width = f + 2; c.height = H;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      const down = ctx.createLinearGradient(0, UP - 4, 0, H); // (below the seam)
+      down.addColorStop(0, 'rgba(22,16,14,0.32)'); down.addColorStop(1, 'rgba(22,16,14,0)');
+      ctx.fillStyle = down; ctx.fillRect(0, UP - 4, c.width, H - UP + 4);
+      const up = ctx.createLinearGradient(0, UP - 5, 0, 0);   // (and a fainter breath above it)
+      up.addColorStop(0, 'rgba(22,16,14,0.18)'); up.addColorStop(1, 'rgba(22,16,14,0)');
+      ctx.fillStyle = up; ctx.fillRect(0, 0, c.width, UP - 4);
+      ctx.globalCompositeOperation = 'destination-in';
+      const across = ctx.createLinearGradient(0, 0, f, 0);
+      for (let i = 0; i <= 10; i++) { const t = i / 10; across.addColorStop(t, `rgba(0,0,0,${t * t * (3 - 2 * t)})`); }
+      ctx.fillStyle = across; ctx.fillRect(0, 0, c.width, H);
+      const t = s.textures.addCanvas(key, c); t.add('end', 0, 0, 0, f, H); t.add('mid', 0, f, 0, 1, H);
     }
+    const y = b.seam - UP; const put = (x, frame) => s.add.image(x, y, key, frame).setOrigin(0).setDepth(DEPTH.floor + 2.85);
+    put(b.x0, 'end'); put(b.x1 - f, 'end').setFlipX(true);
+    if (b.x1 - b.x0 > f * 2) put(b.x0 + f, 'mid').setDisplaySize(b.x1 - b.x0 - f * 2, H);
   }
 
   // 1 inside the band, easing to 0 over `feather` at either end

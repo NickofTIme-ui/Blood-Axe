@@ -130,6 +130,11 @@ export class ShoutPlate {
         const carry = line.splice(lastSpace); carry.shift(); lines.push(carry); lastSpace = -1;
       }
     }
+    // (the words of a line stand still, so a line is one picture, not one for every word: each is
+    // painted twice and sent to the graphics card, 17 ms for a long shout, 2026-12-27)
+    if (M.byWord) lines.forEach((line, i) => {
+      if (line.length > 1 && !line.some((x) => x.big)) lines[i] = [{ u: line.map((x) => (/^\s+$/.test(x.u) ? ' ' : x.u)).join('').trim(), big: false }];
+    });
     const heightOf = (line) => (line.some((x) => x.big) ? 1.25 : 1) * M.size * 1.1;
     this.w = Math.max(...lines.map(lineWidth)) + style.strokeThickness;
     this.h = lines.reduce((a, l) => a + heightOf(l), 0) + style.strokeThickness;

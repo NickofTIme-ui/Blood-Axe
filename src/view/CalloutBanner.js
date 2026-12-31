@@ -11,7 +11,7 @@
 // fits at a good size; a long one drops to the wider place under the hero bars, and only
 // then is it set smaller. So nothing ever runs into the bars or the style meter.
 // API kept from the old bare Text: .active, .callout(text, colour, size).
-import { epicFill } from './fonts.js';
+import { epicFill, atOnce } from './fonts.js';
 
 const FACE = "'Cinzel', Georgia, serif";
 
@@ -81,6 +81,14 @@ function bandTexture(scene) {
   return key;
 }
 
+// How wide a line is at a size, in the banner's face (no spacing, no stroke).
+let ruler = null;
+function lineWidth(text, px) {
+  ruler ??= document.createElement('canvas').getContext('2d');
+  ruler.font = `700 ${px}px ${FACE}`;
+  return ruler.measureText(text).width;
+}
+
 export class CalloutBanner {
   constructor(scene, x, y) {
     this.scene = scene;
@@ -129,14 +137,15 @@ export class CalloutBanner {
     for (const o of this.parts) s.tweens.killTweensOf(o);
     this.said = String(text);
     const want = Math.round(Math.max(17, Math.min(40, size * 0.92)));
-    t.setText(this.said).setScale(1);
-    const width = (px) => { t.setFontSize(px).setLetterSpacing?.(Math.round(px * 0.08)); return t.width; };
+    // (measured without drawing it, then drawn twice: once to size its canvas, once in its
+    // metal. Every change of size, spacing or stroke used to paint the whole line again,
+    // letter by letter: a 12 to 60 ms hitch as a wave came in, 2026-12-27)
+    const stroke = (px) => Math.max(4, Math.round(px * 0.2)), gap1 = (px) => Math.round(px * 0.08);
+    const width = (px) => lineWidth(this.said, px) + this.said.length * gap1(px) + stroke(px);
     const { slot, fs } = fitLine(this.slots, width, want);
-    width(fs);
     this.moveTo(slot.y);
-    t.setStroke('#140806', Math.max(4, Math.round(fs * 0.2)));
-    epicFill(t, L.stops);
-    t.setShadow(0, Math.round(fs * 0.1), 'rgba(0,0,0,0.9)', Math.round(fs * 0.35), true, true);
+    atOnce(t, () => t.setScale(1).setFill('#ffffff').setText(this.said).setFontSize(fs).setLetterSpacing(gap1(fs)).setStroke('#140806', stroke(fs)));
+    atOnce(t, () => epicFill(t, L.stops).setShadow(0, Math.round(fs * 0.1), 'rgba(0,0,0,0.9)', Math.round(fs * 0.35), true, true));
 
     // the smoked band (one soft painted texture, stretched) and the rules either side
     const w = t.width, h = t.height;
