@@ -6,6 +6,12 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 31 December 2026 (cloud, thread "Fix the Chain Warden's art"). Branch claude/project-thread-1djm2s, not on main, not on
+  itch. Nick: "the chain warden art is soooo crappy, the black around his edges", "his execution looks bad, and the
+  sizing of his body". Look `warden` (level 3 boss) fully repainted by ChatGPT on magenta: all 7 sets, plus his own idle,
+  taunt, hurt and knock (LIFE_DRAWN). Raw sheets /mnt/project-files/chain-warden/final, built by
+  tools/build-chain-warden.py (keys, matches and calms the browns, puts his club in his fist in the walk). One size in
+  every pose; `wide: 60` so the thrown hook is not clipped. EXECUTION_HEAD.warden re-measured for the new kneel.
 - 27 December 2026 (cloud, thread "Redo the mine gate and its mechanism"). Branch claude/project-thread-uxtjxs, not on
   main, not on itch. Nick: the level 3 lift shaft gate, its break and the counterweight "needs updating ... the sizing
   is weird and the lighting". New ChatGPT art (cut by tools/mine-gate/cut-gate-art.py, raws in
