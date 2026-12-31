@@ -6,6 +6,13 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 31 December 2026 (cloud, thread "Redo the falling rock warning"). Branch claude/project-thread-i0cn5e, not on main
+  yet, not on itch. Nick: "this line that shows were the rocks will fall is low budget fix", "the effects too that are
+  old". The code-drawn bar, dots and grey puff are now painted (ChatGPT, art/rockfall-fx/, cut by
+  tools/cut-rockfall-fx.py; FX_STRIPS rockgrit / rockbits / rockpatch; view/RockfallFX.js): grit pouring from the roof,
+  stone chips, gravel gathering on the floor, the slam's dust burst on the crash. Every falling rock, levels 3 and 6.
+  slam-quake-strip.png recut (tools/cut-slam-fx.py): its big clouds had been sliced straight at the frame lines, so the
+  jump + Y slam is cleaner too, same size. +3 itch files.
 - 27 December 2026 (cloud, thread "Redo the mine gate and its mechanism"). Branch claude/project-thread-uxtjxs, not on
   main, not on itch. Nick: the level 3 lift shaft gate, its break and the counterweight "needs updating ... the sizing
   is weird and the lighting". New ChatGPT art (cut by tools/mine-gate/cut-gate-art.py, raws in

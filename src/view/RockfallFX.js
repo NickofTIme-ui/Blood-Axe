@@ -23,7 +23,7 @@ export const ROCKFALL_FX = {
   patchWide: 2.1,      // the gravel spread on the floor, times the rock's width
   chipEvery: 5,        // ticks between stone chips dropping out of the stream
   burstChips: 10,      // chips thrown out on the crash
-  burstHigh: 1.9,      // the dust burst's height, times the rock's width
+  burstHigh: 1.75,     // the dust burst's height, times the rock's width
 };
 
 export function paintedRockfallFx(scene) {
