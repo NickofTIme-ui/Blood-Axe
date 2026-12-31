@@ -6,7 +6,7 @@
 #   assets/enemies/crusher/wreck.png   the same body wrecked (cross-faded in as it dies)
 #   assets/enemies/crusher/wheel.png   the rear spoked wheel, a disc (spun in code)
 #   assets/enemies/crusher/drum.png    the spiked grinding drum, centred on its hub (spun)
-#   assets/enemies/crusher/arm.png     the boom and its toothed ore bucket (swung on its pivot)
+#   assets/enemies/crusher/arm.png     the boom and its iron hammer head (swung on its pivot)
 # Prints each piece's size and the hull crop's offset, and the arm's pivot, in output pixels:
 # CrusherView's RIG constants are in those.
 #   python3 tools/cut-crusher-parts.py
@@ -78,14 +78,13 @@ for name, (x0, x1) in (('wheel', (0, W // 2)), ('drum', (W // 2, W))):
         sq.putalpha(Image.fromarray(np.minimum(np.asarray(sq.getchannel('A')), np.asarray(mask))))
     print(name, save(sq, name))
 
-# the boom and bucket; its pivot = the middle of the bolt hole at its left end (the background
-# shut in by the ring)
-arm, afg = keyed(f'{SRC}/bucket_raw.png')
+# the boom and its iron hammer head (Nick 2026-12-30: the bucket "looks silly"); painted bigger than
+# the hull, so it has its own scale. Its pivot = the middle of the hub at its left end.
+SCALE = 0.37
+arm, afg = keyed(f'{SRC}/hammer_raw.png')
 ab = bbox(afg)
-# (the ring at the far left is round: its height across its first 200 columns (the boom joins it further right) gives its middle)
-cols = afg[:, ab[0]:ab[0] + 200]
+cols = afg[:, ab[0]:ab[0] + 100]
 ys = np.where(cols.any(1))[0]
-ry0, ry1 = ys[0], ys[-1] + 1
-best = (ab[0] + (ry1 - ry0) / 2, (ry0 + ry1) / 2)
+r = (ys[-1] + 1 - ys[0]) / 2
 size = save(arm.crop(ab), 'arm')
-print('arm', size, 'pivot', round((best[0] - ab[0]) * SCALE, 1), round((best[1] - ab[1]) * SCALE, 1))
+print('arm', size, 'pivot', round(r * SCALE, 1), round((ys[0] + r - ab[1]) * SCALE, 1))

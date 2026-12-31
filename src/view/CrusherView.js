@@ -3,7 +3,7 @@
 // cut by tools/cut-crusher-parts.py, all at one scale):
 //   hull   the body: furnace, chimney, skull plates, the two steam vents at the back
 //   wheel  the rear spoked wheel        drum  the spiked grinding drum in front
-//   arm    the boom and its toothed ore bucket, hinged on the bracket at the hull's front top
+//   arm    the boom and its iron hammer head, hinged on the bracket at the hull's front top
 //   wreck  the same body torn open (cross-faded in as it dies)
 //
 // Nick, 2026-12-27: "the art and animation on the spinning wheels is terrible, theres old
@@ -15,10 +15,10 @@
 //   rolling    the wheel turns with the ground covered, the drum grinds, the pistons chug,
 //              the frame groans, the chimney smokes
 //   light1     THE GRIND: the drum spun up to a scream and shoved in, sparks and grit
-//   heavy      THE BUCKET: the boom hauled up and back, held shuddering, then smashed down
+//   heavy      THE HAMMER: the boom hauled up and back, held shuddering, then smashed down
 //   special1   THE STEAM CHARGE: the vents scream, steam pours out behind, the wheels spin in
-//              place, then it lets go and charges with the bucket down like a ram
-//   dead       WRECKED: the boiler bursts, the bucket and the drum are thrown off, the wheel
+//              place, then it lets go and charges with the hammer down like a ram
+//   dead       WRECKED: the boiler bursts, the hammer and the drum are thrown off, the wheel
 //              rolls away, the hull drops on its belly torn open, burning and smoking a while
 // (No blood and no flesh: scenes/ArenaScene.js hands a machine's death to wreck() here.)
 //
@@ -32,7 +32,7 @@ import { playSfx, REC } from '../core/Sfx.js';
 import { PHYSICS } from '../effects/Physics.js';
 import { steamJet } from './SteamJet.js';
 
-const K = 0.36;          // world px per hull px (the hull is 629 x 441)
+const K = 0.26;          // world px per hull px (the hull is 629 x 441; Nick 12-30 "too damn big": was 0.36)
 const CX = 330;          // the fighter's x, in the hull's pixels
 const G = 560;           // the ground (the wheel's and the drum's spikes' feet)
 // where each part sits on the hull, and how big it is drawn (its texture's px to hull px)
@@ -40,16 +40,16 @@ const RIG = {
   hull: { x: 314.5, y: 220.5 },
   wheel: { x: 203, y: 405, r: 155, scale: 310 / 356 },
   drum: { x: 560, y: 405, r: 155, scale: 310 / 394 },
-  // the boom: its pivot on the hull's bracket, the bolt hole in its own picture (667 x 419)
-  arm: { x: 545, y: 68, px: 55, py: 67, w: 667, h: 419, scale: 1 },
+  // the boom: its pivot on the hull's bracket, the hub's bolt in its own picture (707 x 252)
+  arm: { x: 545, y: 68, px: 38, py: 97, w: 707, h: 252, scale: 1 },
   vents: [{ x: 10, y: 325 }, { x: 10, y: 382 }],
   chimney: { x: 130, y: 6 },
   furnace: { x: 165, y: 262 },
 };
 // the boom's angle (rad, + = down toward the ground in front) for each pose
-const ARM = { rest: -0.5, raised: -1.3, slam: 0.5, ram: 0.05 };
-// the bucket's teeth in the arm's picture (the lowest tooth's tip): where the slam lands
-const TEETH = { x: 440, y: 418 };
+const ARM = { rest: -0.5, raised: -1.3, slam: 0.55, ram: 0.15 };
+// the middle of the hammer's striking face in the arm's picture: where the slam lands
+const FACE = { x: 620, y: 250 };
 
 const STEAM = 0xdfe7ec;
 const SMOKE = 0x3a3634;
@@ -119,7 +119,7 @@ export class CrusherView {
     img.setPosition(x, y).setRotation(d * (rot + this.tilt)).setFlipX(d < 0).setScale(K * scale).setDepth(depth);
   }
 
-  // the boom's picture centred at its pivot turned `ang`; and the teeth's tip in hull px
+  // the boom's picture centred at its pivot turned `ang`; and the hammer's face in hull px
   armPoint(ax, ay, ang) {
     const A = RIG.arm;
     const vx = (ax - A.px) * A.scale; const vy = (ay - A.py) * A.scale;
@@ -161,7 +161,7 @@ export class CrusherView {
       else if (ph === 'active') { drumWant = 0.75; tiltWant = 0.03; heat = 0.7; shudder = 1; this.grindFx(); }
       else { drumWant = 0.2; tiltWant = 0; }
       armWant = ARM.rest + 0.1;
-    } else if (st === 'heavy' && ph) { // THE BUCKET
+    } else if (st === 'heavy' && ph) { // THE HAMMER
       if (ph === 'startup') {
         const u = fr / m.startup;
         armWant = ARM.rest + (ARM.raised - ARM.rest) * ease(u / 0.7); armRate = 0.12;
@@ -245,7 +245,7 @@ export class CrusherView {
     this.place(this.arm, cx, cy, this.armAng, A.scale, z + 0.03);
     const [gx, gy] = this.at(RIG.furnace.x, RIG.furnace.y);
     this.glow.setPosition(gx, gy).setScale(1.6 + heat * 1.6, 1.3 + heat * 1.1).setAlpha(0.12 + 0.5 * heat).setDepth(z + 0.015);
-    this.shadow.setPosition(f.x + this.facing * 8, f.z).setDisplaySize(250, 36).setAlpha(0.5);
+    this.shadow.setPosition(f.x + this.facing * 8, f.z).setDisplaySize(180, 28).setAlpha(0.5);
   }
 
   // a move begins: its sound
@@ -264,14 +264,14 @@ export class CrusherView {
     const f = this.f; const s = this.scene;
     if (this.wrecked) return;
     if (f.state === 'heavy') {
-      // the bucket hits the floor: a deep boom, the ground jumps, rock flies
+      // the hammer hits the floor: a deep boom, the ground jumps, rock flies
       playSfx(s, REC.crusherSlam, { x: f, volume: 0.95, minGapMs: 200 });
       s.fx?.shake?.(11, 16);
       this.armAng = ARM.slam; // (it lands on the frame the blow does)
       this.facing = f.facing || 1;
-      const [tx, ty] = this.armPoint(TEETH.x, TEETH.y, ARM.slam);
+      const [tx, ty] = this.armPoint(FACE.x, FACE.y, ARM.slam);
       const [wx] = this.at(tx, ty);
-      for (let i = 0; i < 3; i++) s.gore?.fxAnim?.('dust', wx + rand(-30, 30), f.z - rand(4, 14), f.z + 3, { size: rand(110, 160), alpha: 0.85, tint: 0xb0a090, ms: 60 });
+      for (let i = 0; i < 3; i++) s.gore?.fxAnim?.('dust', wx + rand(-30, 30), f.z - rand(4, 14), f.z + 3, { size: rand(80, 115), alpha: 0.85, tint: 0xb0a090, ms: 60 });
       s.gore?.spark?.(wx, f.z, 8, 0xffd080, 10);
       for (let i = 0; i < 10; i++) {
         s.gore?.spawn({ x: wx + rand(-30, 30), z: f.z + rand(-6, 6), h: 6, vx: rand(-160, 160), vz: rand(-30, 30), vh: rand(160, 380), tint: 0x6a6660, texture: 'px', scale: rand(0.9, 1.8), decal: false, life: 90, spin: rand(-8, 8), material: PHYSICS.stone });
@@ -314,7 +314,7 @@ export class CrusherView {
     for (const v of RIG.vents) {
       for (let i = 0; i < n; i++) {
         const [x, y] = this.at(v.x, v.y);
-        this.puff(x, y, -this.facing * rand(90, 200) * power, rand(-40, -5) * power, STEAM, rand(40, 64) * (0.7 + power * 0.5), rand(2, 3.2), Math.min(0.95, alpha * 1.3), rand(30, 50));
+        this.puff(x, y, -this.facing * rand(90, 200) * power, rand(-40, -5) * power, STEAM, rand(30, 48) * (0.7 + power * 0.5), rand(2, 3.2), Math.min(0.95, alpha * 1.3), rand(30, 50));
       }
     }
   }
@@ -351,7 +351,7 @@ export class CrusherView {
   }
 
   // ---------------------------------------------------------------- wrecked
-  // Its last blow: the boiler bursts, the bucket and the drum are flung off, the wheel pops off
+  // Its last blow: the boiler bursts, the hammer and the drum are flung off, the wheel pops off
   // and rolls, the hull drops onto its belly torn open (the wreck painting), and burns and smokes
   // a while where it lies. Runs on the screen's clock from here, so it outlives the fighter
   // (lingerCorpse / destroy).
@@ -423,7 +423,12 @@ export class CrusherView {
         if (p.h <= foot) {
           p.h = foot;
           if (p.vh < -140) { p.vh *= -0.35; p.vx *= 0.7; p.spin = p.r ? p.vx / p.r : p.spin * 0.5; playSfx(s, REC.crusherHit, { x: p.x, volume: 0.45, pitch: 200, minGapMs: 60 }); this.scene.gore?.spark?.(p.x, z, 4, 0xffd080, 5); }
-          else { p.vh = 0; p.vx *= 0.96; p.spin = p.r ? p.vx / p.r : p.spin * 0.8; if (Math.abs(p.vx) < 4) p.rest = true; }
+          else { p.vh = 0; p.vx *= 0.96; p.spin = p.r ? p.vx / p.r : p.spin * 0.8; 
+            // (the long boom never stops stood on a corner: it topples over flat)
+            const flat = p.r ? p.rot : Math.round(p.rot / Math.PI) * Math.PI;
+            if (!p.r) { p.spin = 0; p.fall = (p.fall || 0) + 0.006; const d = flat - p.rot; p.rot += Math.sign(d) * Math.min(Math.abs(d), p.fall); }
+            if (Math.abs(p.vx) < 4 && Math.abs(flat - p.rot) < 0.01) p.rest = true;
+          }
         }
       }
       p.img.setPosition(p.x, z - p.h).setRotation(p.rot).setScale(K * p.scale).setAlpha(a);

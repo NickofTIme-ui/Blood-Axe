@@ -21,6 +21,9 @@ branch, or ChatGPT's work gets lost.
   smokes ~8 s (lingerCorpse keeps it past the fighter). Sounds: tools/sfx-gen/crusher-v2.sh (Kenney CC0 pitched
   down + noise steam), REC.crusherHit/Creak/Chug/Hiss/Charge/Raise/Slam/Grind + new crusher-wreck. Pictures load as
   crusher-* (shared group, levelPacks SHARED).
+  UPDATE 30 December 2026, Nick: "the thing is too damn big, and the bucket looks silly". K 0.36 -> 0.26 (body, hitboxes
+  and AI ranges scaled with it, charge lunge 360) and the bucket is now a great iron hammer (ChatGPT, hammer_raw.png,
+  its own SCALE in the cut tool). The thrown-off boom topples flat instead of stopping on a corner.
 - 27 December 2026 (cloud, thread "Replace the ugly gray smoke blobs"). Branch claude/project-thread-9da84n, not on
   main yet, not on itch. Nick (screenshot of the Crusher Hall, level 3): "whatever this is supposed to be, not good". The
   steam vents' jet was 14 small smoke stamps stacked in a column (read as grey blobs). Now a painted, looping steam jet
