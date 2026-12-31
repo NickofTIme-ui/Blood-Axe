@@ -168,7 +168,7 @@ export class ShopView {
   icon(id, size, depth) {
     const S = this.scene;
     const it = SHOP_ITEM[id];
-    if (this.has('shop-icons')) {
+    if (this.has('shop-icons') && S.textures.get('shop-icons').has(it.icon)) {
       const img = S.add.image(0, 0, 'shop-icons', it.icon).setDepth(depth);
       img.setScale(size / S.textures.getFrame('shop-icons', it.icon).height);
       return img;
@@ -321,7 +321,8 @@ export class ShopView {
   flask({ fighter: f, x, z }) {
     const S = this.scene;
     // the flask flies in an arc from his hand and bursts where it lands
-    const fl = S.add.image(f.x, f.z - (f.h ?? 0) - 90, this.has('shop-icons') ? 'shop-icons' : 'glow', SHOP_ITEM.hellfire.icon).setDepth(z + 2);
+    const painted = this.has('shop-icons') && S.textures.get('shop-icons').has(SHOP_ITEM.hellfire.icon);
+    const fl = painted ? S.add.image(f.x, f.z - (f.h ?? 0) - 90, 'shop-icons', SHOP_ITEM.hellfire.icon).setDepth(z + 2) : S.add.image(f.x, f.z - (f.h ?? 0) - 90, 'glow').setTint(0xff7a20).setDepth(z + 2);
     fl.setScale(22 / (fl.height || 64));
     const o = { k: 0 };
     const x0 = fl.x, y0 = fl.y;

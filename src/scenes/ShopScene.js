@@ -31,7 +31,7 @@ const SOLD = ['A fair trade. Fairer than the road.', 'Wear it well. Wear it long
 const BROKE = ['Come back heavier.', 'Barrels. Urns. Graves. Go and look.', 'Not enough. Never quite enough.'];
 
 const COLS = 5;
-const L = { gridX: 430, gridY: 110, cell: 98, rowH: 86, icon: 60, deskY: 374, deskH: 134 };
+const L = { gridX: 430, gridY: 110, cell: 98, rowH: 86, icon: 60, deskY: 370, deskH: 130 };
 
 export class ShopScene extends Phaser.Scene {
   constructor() { super('Shop'); }
@@ -110,7 +110,7 @@ export class ShopScene extends Phaser.Scene {
 
   // one ware's painted icon (the sheet, 5 x 2), or a plain medallion until it's painted
   icon(x, y, it, size) {
-    if (this.textures.exists('shop-icons')) return this.add.image(x, y, 'shop-icons', it.icon).setDisplaySize(size, size);
+    if (this.textures.exists('shop-icons') && this.textures.get('shop-icons').has(it.icon)) return this.add.image(x, y, 'shop-icons', it.icon).setDisplaySize(size, size);
     const c = this.add.container(x, y);
     c.add(this.add.circle(0, 0, size / 2, 0x221816).setStrokeStyle(3, 0xb08a40));
     c.add(this.add.text(0, 0, it.name.split(' ').map((w) => w[0]).join('').slice(0, 3), { fontFamily: FONT.display, fontSize: `${Math.round(size / 3)}px`, color: '#e8d0a0' }).setOrigin(0.5));

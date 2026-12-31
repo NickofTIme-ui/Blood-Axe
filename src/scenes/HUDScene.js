@@ -155,8 +155,12 @@ export class HUDScene extends Phaser.Scene {
     this.beltSlots.forEach((b, i) => {
       const has = i < P.slots, id = P.belt[i];
       b.box.setVisible(has).setStrokeStyle(i === sel && id ? 2.5 : 1.5, i === sel && id ? 0xffd24a : 0x8a6a3a);
-      b.img.setVisible(has && !!id && on);
-      if (id && on) b.img.setFrame(SHOP_ITEM[id].icon).setDisplaySize(24, 24);
+      const painted = on && !!id && this.textures.get('shop-icons').has(SHOP_ITEM[id].icon);
+      b.img.setVisible(has && painted);
+      if (painted) b.img.setFrame(SHOP_ITEM[id].icon).setDisplaySize(24, 24);
+      // (not painted yet: its first letter in the slot)
+      if (!b.letter) b.letter = this.add.text(b.box.x, b.box.y, '', { fontFamily: FONT.display, fontSize: '13px', color: '#e8d0a0' }).setOrigin(0.5).setStroke('#000000', 3);
+      b.letter.setVisible(has && !!id && !painted).setText(id ? SHOP_ITEM[id].name[0] : '').setAlpha(this.chrome?.alpha ?? 1);
     });
     this.beltKey.setX(this.beltSlots[0].box.x + P.slots * 30 - 8).setText(P.belt.length ? `${says('Q', 'LT')} use  ·  ${says('TAB', 'R-STICK')} next` : '');
   }
