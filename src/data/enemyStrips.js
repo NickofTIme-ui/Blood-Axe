@@ -44,6 +44,14 @@ const COWER_SHARE = {
   butcher: { B: 0.9, F: 0.82, N: 0.86 }, ghoul: { B: 0.92, F: 0.85, N: 0.86 },
   penitent: { B: 0.93, F: 0.83, N: 0.95 }, berserker: { B: 0.84, F: 0.89, N: 0.88 },
   gladiator: { B: 0.93, F: 0.93, N: 0.78 },
+  // the newer foes (their fear sets, 2026-11-29: each cower opens in a deep crouch). Without
+  // these the crouch was sized as a standing man, so the whole set came out a third too big
+  // and the Overseer died HUGE (Nick, 2026-12-27). Same body-area match to the flee cycle.
+  overseer: { B: 0.74, F: 0.76, N: 0.78 }, wagonmaster: { B: 0.78, F: 0.79, N: 0.8 },
+  hornblower: { B: 0.77, F: 0.77, N: 0.69 }, woodsman: { B: 0.89, F: 0.76, N: 0.74 },
+  executioner: { B: 0.81, F: 0.78, N: 0.77 }, siegeguard: { B: 0.77, F: 0.82, N: 0.85 },
+  stonebreaker: { B: 0.76, F: 0.78, N: 0.77 }, warden5: { B: 0.79, F: 0.65, N: 0.81 },
+  ironclad: { B: 0.83, F: 0.83, N: 0.83 },
 };
 const cowerRef = (id, side) => (COWER_SHARE[id]?.[side] ? { refFrac: [0, COWER_SHARE[id][side]] } : { ref: 0 });
 const set = (id) => ({

@@ -6,6 +6,22 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 27 December 2026 (cloud, thread "Redo the mine gate and its mechanism"). Branch claude/project-thread-uxtjxs, not on
+  main, not on itch. Nick: the level 3 lift shaft gate, its break and the counterweight "needs updating ... the sizing
+  is weird and the lighting". New ChatGPT art (cut by tools/mine-gate/cut-gate-art.py, raws in
+  /mnt/project-files/mine-gate/): assets/env/mine/prop_counterweight.png (a timber headframe, pulley wheel, chain and
+  stone; smashed) and assets/env/mine/portcullis.png (painted straight on now, sheared across the lane in code like the
+  Iron Gates' drop gate). StageView PROP_TALL draws the counterweight 270 px tall (was ~90), COUNTERWEIGHT light/chain
+  exit, counterweightLink runs its chain to the gate and snaps on break; TerrainView PORTCULLIS (lean, light, raise) and
+  raisePortcullis: the gate is hauled up into the roof in two heaves instead of vanishing. Counterweight moved to x 3950
+  z 300, prop size 110x220.
+- 27 December 2026 (cloud, thread "Replace the ugly gray smoke blobs"). Branch claude/project-thread-9da84n, not on
+  main yet, not on itch. Nick (screenshot of the Crusher Hall, level 3): "whatever this is supposed to be, not good". The
+  steam vents' jet was 14 small smoke stamps stacked in a column (read as grey blobs). Now a painted, looping steam jet
+  (new ChatGPT art art/steam-jet/raw-chatgpt.png, cut by tools/bake-steam-jet.py into assets/fx/steam-jet-strip.png,
+  FX_STRIPS.steamjet, view/SteamJet.js): a faint hiss at the grate during the warning, the jet shoots up on the burst and
+  dies back when it shuts; the burst steam main uses three copies. The old stamps stay only as a fallback if the strip
+  is missing. +1 itch file.
 - 27 December 2026 (cloud, thread "Find ways to reach AAA visuals"). Branch claude/project-thread-b0ahg6, not on main
   yet, not on itch. Nick: "optimise so it runs smooth as butter". Measured on his PC (canvas 2400x1350), frames timed by
   hand with the graphics card's work included: a normal fight frame is 2 to 6 ms. (Claude's built-in browser pane caps
@@ -3251,3 +3267,9 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 
 - Nick: the big centred logo "cuts through the center of art". `BootScene.loadingScreen` (Boot and every LoadingScene) now puts the logo where the title does (LOGO_X, 118, 282 wide) and the bar low in the same dark left column.
 - Bar is three canvas pictures made at render scale (`loadBarArt`: gold-rimmed trough, molten-gold fill cropped by progress, glowing tip). Text is Cinzel caps with a shadow (LOADING / SHARPENING THE BLADES). Boot sets its camera zoom in loadingScreen now, since it draws in preload.
+
+## The mine's Overseer fixed (27 Dec 2026, cloud, branch claude/project-thread-a0yag4)
+
+- Nick: "he turned into another character, and then when he died he became HUGE". The Overseer is `butcher:overseer` (the Butcher's moves, his own `overseer_*` strips).
+- Turning into another man: Rurik's painted throat hold (`data/throatArt.js` PAIR_DRAWN) was picked by `stats.art`, so the Overseer showed the Butcher. Now `pairArtOf` picks it by the sheet the man wears; a look with no painted hold plays the two figures apart. The Overseer has his own hold now (`rurik-ulric(-Oath)-pair-overseer.png`, ChatGPT repaint of the Butcher's with Rurik kept, mapped back cell for cell).
+- HUGE when dead: the 9 newer foes' cower strips open on a deep crouch and were sized as if it were him standing (`ref: 0`), so cowering and the dead pose it ends in were ~1.3x too big (x1.15 lying). `COWER_SHARE` in `data/enemyStrips.js` now has all nine (body area matched to the flee cycle).

@@ -97,7 +97,7 @@ export const STAGE_MINE = {
       props: [
         // the counterweight: its chain holds the portcullis down (`opens` the terrain tagged
         // 'portcullis')
-        { kind: 'counterweight', tag: 'counterweight', x: 4060, z: 320, opens: 'portcullis', drop: null },
+        { kind: 'counterweight', tag: 'counterweight', x: 3950, z: 300, opens: 'portcullis', drop: null },
         { kind: 'crate', x: 3900, z: 490, drop: 'mana' },
       ],
       hazards: [],

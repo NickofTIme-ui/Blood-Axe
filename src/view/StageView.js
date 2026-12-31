@@ -31,9 +31,11 @@ import { GatesFoesView } from './GatesFoesView.js';
 import { SiegeAnim } from './SiegeAnim.js';
 import { PropShatter, SHATTER, LAMP_ART } from './PropShatter.js';
 import { propLight, lightProp, rimGlow, groundUnder, moveGround, debrisTint } from './propGround.js';
-import { SPRITES } from './levelArt.js';
+import { SPRITES, artKey } from './levelArt.js';
+import { PORTCULLIS } from './TerrainView.js';
 import { SeamSmoke } from './SeamSmoke.js';
 import { smokeColumn } from './SmokeColumn.js';
+import { steamJet } from './SteamJet.js';
 import { risingWisp } from './LivingFog.js';
 import { layFlat } from './floorDepth.js';
 import { gradient } from './atmosphere.js';
@@ -89,6 +91,13 @@ const HORSE = { scale: 0.36, ahead: 84, lift: 0, dz: 16, step: 36, gallop: 0.62 
 // they stand (origin y). The convoy wagon's painting has its wheels 18% up from the bottom
 // edge, so drawn from the bottom it floated ~70 px above where it really is and blows only
 // landed on the empty mud under it (Nick, 2026-11-24: "serious hit detection work")
+// A level's painted prop drawn this tall on screen, whatever its width (px): the mine's gate
+// counterweight is a machine standing over the heroes, not a box at their knees (Nick
+// 2026-12-27, "the sizing is weird")
+const PROP_TALL = { counterweight: 270 };
+// the counterweight's light (dimmer than the mine's crates: its painting is lit already) and
+// where its chain leaves the picture, as shares across and down the whole one
+const COUNTERWEIGHT = { light: { top: 0xd6c0a4, low: 0x6a5848, rim: 0xffa050 }, exit: [832 / 849, 98 / 911] };
 export const PROP_FOOT = { wagon: 0.82, crate: 0.96, barrel: 0.97, wreckage: 0.9, catapult: 0.865, winch: 0.875 }; // (catapult, winch: their wheels and feet end that far down the picture: at 1 they hovered over their own shadows, 2026-12-24) // (wreckage: prop_wreckage.png's rubble ends 0.9 down; at 1 the burning gate bar floated over the mud) // (crate, barrel: the mine's, data/levelArt.js; the only level-painted ones)
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -912,7 +921,9 @@ export class StageView {
     const lvl = (this.scene.registry.get('levelArt') ?? []).includes(key);
     // (a painted look: drawn exactly as tall as the game holds it, data/stage.js PROP_LOOKS)
     const fit = !lvl && PROP_LOOKS[pr.look] && key === `prop-${pr.look}` ? pr.h : 0;
-    const s = lvl ? (pr.w * (pr.kind==='catapult' || key.startsWith('prop-mine-') ? 1.9 : pr.kind === 'shackle' ? 3 : pr.kind === 'bell' ? 1.15 : 1.3)) / this.scene.textures.get(key).getSourceImage().width // (the mine's post: a man's chain runs to its ring, view/NpcView.js POST_RING)
+    const tall = lvl && PROP_TALL[pr.kind];
+    const s = tall ? tall / this.scene.textures.get(key).getSourceImage().height
+      : lvl ? (pr.w * (pr.kind==='catapult' || key.startsWith('prop-mine-') ? 1.9 : pr.kind === 'shackle' ? 3 : pr.kind === 'bell' ? 1.15 : 1.3)) / this.scene.textures.get(key).getSourceImage().width // (the mine's post: a man's chain runs to its ring, view/NpcView.js POST_RING)
       : fit ? fit / this.scene.textures.get(key).getSourceImage().height
       : this.hd.has(key) || this.art2.has(key) ? 0.25 : 0.5 * (pr.size ?? 1);
     if (pr.kind === 'wall') {
@@ -942,11 +953,37 @@ export class StageView {
     }
     this.siege.setup(pr, v, lvl, key);
     v.key = key;
+    if (pr.kind === 'counterweight' && lvl) this.counterweightLink(pr, v);
     return v;
   }
 
   // Which painting: the repainted barrels and crates come in several kinds (view/propArt.js),
   // one picked by the prop's id (or named in the level: `look: 'sack'`, 'keg')
+  // The mine's gate counterweight (data/levelArt.js, ChatGPT 2026-12-27): in the mine's dark,
+  // its painted torchlight kept, a little sunk at the foot; and its chain, run off the top of its
+  // wheel to the portcullis's own (view/TerrainView.js drawPortcullis), so you can see what it
+  // holds down. Snapped when it's broken (propBreak).
+  counterweightLink(pr, v) {
+    const s = this.scene;
+    v.light = COUNTERWEIGHT.light;
+    lightProp(v.img, v.light);
+    v.rim ??= rimGlow(s, v.light, pr.x, pr.z, v.img.displayWidth, v.img.displayHeight, pr.z);
+    v.rim?.setAlpha(0.18);
+    const gate = this.stage.terrain?.blocks?.find((b) => b.tag === pr.opens);
+    const ck = artKey('mine', 'lift_chain');
+    if (!gate || !s.textures.exists(ck)) return;
+    // where the chain leaves the picture (its share across, and down): to straight over the
+    // gate's ring, half way back across the lane
+    const [ex, ey] = COUNTERWEIGHT.exit;
+    const x0 = pr.x + (ex - 0.5) * v.img.displayWidth; const y0 = pr.z - (1 - ey) * v.img.displayHeight;
+    const x1 = gate.x0 - PORTCULLIS.lean / 2; const y1 = y0 - 4;
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (len < 4) return;
+    const cf = s.textures.getFrame(ck); const k = 0.22;
+    v.link = s.add.tileSprite(x0, y0, cf.width, len / k, ck).setOrigin(0.5, 1).setScale(k)
+      .setRotation(Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2).setDepth(pr.z + 0.1).setTint(PORTCULLIS.top);
+  }
+
   propKey(pr) {
     const base = `prop-${pr.kind}`;
     // (a level's own painting of a kind another level paints too, or of a common kind, its
@@ -1206,6 +1243,13 @@ export class StageView {
     const v = this.propSprites.get(pr.id);
     if (v?.own) return;
     if (pr.kind === 'wagon' && v?.img?.active) this.wagonBreak(pr, v, dir || 1);
+    if (pr.kind === 'counterweight' && v?.link) {
+      // the chain goes with a crack and whips away; the stone comes down (the broken painting)
+      v.link.destroy(); v.link = null;
+      playSfx(this.scene, 'dkSlam', { x: pr, volume: 1, pitch: -500, minGapMs: 0 });
+      this.ironBits(pr, 12, dir || 1, pr.x, pr.h * 0.8);
+      dustRing(this.scene, pr.x, pr.z, 150, { n: 12, ms: 460 });
+    }
     if (pr.kind === 'lamppost') {
       this.chips(pr, 10, dir);
       v.ground?.forEach((g) => g.setAlpha(g.alpha * 0.5));
@@ -1366,6 +1410,7 @@ export class StageView {
         hz.glow?.setVisible(false);
         hz.g?.setVisible(false);
         hz.log?.setVisible(false); hz.logGlow?.setVisible(false);
+        hz.jet?.hide();
         continue;
       }
       if (hz.type === 'fire') this.drawFire(hz);
@@ -1502,12 +1547,30 @@ export class StageView {
     if (hz.pipe) {
       const on = this.stage.beamLive(hz);
       hz.view.setVisible(false); hz.glow.setVisible(on);
-      if (!on) { hz.puffs.forEach((p) => p.img.setVisible(false)); return; }
+      if (!on) { hz.puffs.forEach((p) => p.img.setVisible(false)); hz.jet?.hide(); return; }
     } else hz.view.setVisible(true);
     const phase = this.stage.firePhase(hz);
     const t = hz.t % 210;
     const warm = phase === 'warn' ? (t - 110) / 50 : phase === 'burst' ? 1 : 0.05;
     hz.glow.setVisible(true).setAlpha(0.12 + 0.35 * warm);
+    // the painted jet (view/SteamJet.js): a hiss of steam at the grate through the warning, then
+    // the jet shoots up and roars, and dies back when the vent shuts
+    if (hz.jet === undefined) {
+      hz.jet = hz.pipe
+        ? steamJet(s, hz.x, hz.z - hz.d / 2 - 30, { height: 210, depth: hz.z - hz.d / 2 + 1, seed: 3, copies: 3, spread: hz.w * 0.2 })
+        : steamJet(s, hz.x, hz.z + 2, { height: 230 + hz.w * 0.4, depth: hz.z + 0.5, seed: Math.round(hz.x) % 97 + 1 });
+    }
+    if (hz.jet) {
+      hz.puffs.forEach((p) => p.img.setVisible(false));
+      if (phase === 'burst') {
+        const age = t - 160;
+        const shut = Math.max(0, Math.min(1, (age - 36) / 14));
+        hz.jet.set(1 - shut * 0.85, Math.min(1, 0.15 + age / 7));
+        if (shut >= 1) hz.jet.hide();
+      } else if (phase === 'warn' && !hz.pipe) hz.jet.set(0.06 + 0.12 * warm, 1);
+      else hz.jet.hide();
+      return;
+    }
     hz.puffs.forEach((p, i) => {
       const jet = phase === 'burst';
       const wisp = phase === 'warn' && i < 5;

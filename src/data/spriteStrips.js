@@ -246,6 +246,10 @@ export const FX_STRIPS = {
   // the Ashen Road's roofs): 8 looping frames, 4 across and 2 down, already cut out with soft
   // edges (tools/bake-smoke-column.py from ChatGPT's sheet on white, 2026-12-02)
   smokecolumn: { file: 'assets/fx/smoke-column-strip.png', frames: 8, columns: 4, rows: 2, height: 256, fps: 7 },
+  // the Crusher Hall's steam vents (view/SteamJet.js): a jet of white steam blasting up out of a
+  // grate, 8 looping frames in a row, already cut out with soft edges (tools/bake-steam-jet.py
+  // from ChatGPT's sheet on black, 2026-12-27)
+  steamjet: { file: 'assets/fx/steam-jet-strip.png', frames: 8, columns: 8, rows: 1, height: 512, fps: 14 },
   // the Mage's stone wall: 6 jagged slab variants on magenta (effects/MageFX.js); until
   // the file exists the slabs are drawn as rock shapes
   earthwall: { file: 'assets/fx/earthwall-strip.png', frames: 6, height: 260, bg: 'magenta' },

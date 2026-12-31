@@ -30,7 +30,7 @@ import { MarchCycle } from './MarchCycle.js';
 import { SUNDER } from '../combat/Juggle.js';
 import { GRAB } from '../combat/Grab.js';
 import { dyeImage } from './dye.js';
-import { DYED } from '../data/throatArt.js';
+import { DYED, pairArtOf } from '../data/throatArt.js';
 import { RURIK_SHEET_GROW, RURIK_SIZE, RURIK_SIZE_SKIP } from '../data/spriteStrips.js';
 import { PROP_LIGHT, propLight } from './propGround.js';
 
@@ -413,7 +413,7 @@ export class SpriteFighterView {
     this.pairActive = false;
     if (ex.kind === 'throat') {
       // the hold painted as one picture with the man in it (data/throatArt.js PAIR_DRAWN)
-      const art = ex.targets[0]?.stats?.art;
+      const art = pairArtOf(this.scene, ex.targets[0]);
       if (art && fr >= THROAT.pairFrom && fr < THROAT.pairUntil && this.scene.textures.exists(`${this.key}-pair_${art}`)) {
         this.pairActive = true;
         return `pair_${art}:${fr < THROAT.set ? 0 : fr < THROAT.slit ? 1 : fr < THROAT.shove ? 2 : 3}`;
