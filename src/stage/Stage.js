@@ -114,6 +114,7 @@ import { lanternPostFeet } from '../data/lanternPosts.js';
 import { KeepSetPieces } from './KeepSetPieces.js';
 import { BladeLock } from './BladeLock.js';
 import { updateWardenHook } from './WardenHook.js';
+import { setupKickCarts, updateKickCarts } from './KickCart.js';
 import { updateDropGate, updateCaltrops, gateX, DROPGATE } from './GatesTraps.js';
 import { Tutorial } from './Tutorial.js';
 import { STAGE, PICKUPS, PROPS, PROP_LOOKS, PROP_VARIANTS } from '../data/stage.js';
@@ -290,6 +291,7 @@ export class Stage {
       for (const h of sec.hazards ?? []) this.hazards.push({ id: id++, section: si, ...h, t: h.phase ?? 0, cool: new Map() });
     }
     this.fitLooks();
+    setupKickCarts(this); // (the mine mouth's loose ore cart: kick it down the rails, stage/KickCart.js)
     if (data.id === 'shatteredAscent') this.ascentSiege = new AscentSiege(this);
     // the Black Keep's drum formation and rising fire (stage/KeepSetPieces.js)
     if (this.sections.some((s) => s.formation || s.rise)) this.keep = new KeepSetPieces(this);
@@ -1219,6 +1221,7 @@ export class Stage {
       }
     }
     this.updateKicked();
+    updateKickCarts(this);
     this.updateRolling();
     this.propTick++;
     this.updateChain();
