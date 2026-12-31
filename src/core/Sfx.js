@@ -212,6 +212,8 @@ const TAKES = {
   grabCloth: ['grab-cloth', 4],
   // Nick's picks (2026-11-30): sword-combat grunts pitched down to sound more evil (an
   // enemy knocked down or killed), and gore stabs under a man split in two
+  // the Ironbound (2026-12-31, tools/sfx-gen/ironbound.sh; CC0): men behind iron
+  ironPain: ['iron-pain', 4], ironDeath: ['iron-death', 3], ironStep: ['iron-step', 4], ironPlate: ['iron-plate', 3], ironBreath: ['iron-breath', 2],
   evilCry: ['evil-cry', 4], splitStab: ['split-stab', 2],
   swordStab: ['sword-stab', 3], // Nick's sword-stab hits, in FLESH_CUT                                // a fist closing on a man's tunic (the grab)
 };

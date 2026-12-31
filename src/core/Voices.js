@@ -18,6 +18,8 @@ export function voiceOf(f) {
   if (id === 'hound') return { pain: REC.houndYelp, death: REC.houndYelp, yell: REC.houndGrowl, pitch: 0, spread: 160 };
   if (id === 'rogue') return { pain: REC.vexaPain, death: REC.vexaDeath, yell: REC.vexaAttack, pitch: 0, spread: 80 };
   if (id === 'warrior' || id === 'mage') return { pain: REC.heroPain, death: [['heroDeath', 1]], yell: null, pitch: id === 'mage' ? 120 : -60, spread: 70 };
+  // the Ironbound: a grunt shut in behind the iron, and never a war cry
+  if (id === 'ironbound') return { pain: REC.ironPain, death: REC.ironDeath, yell: null, pitch: 0, spread: 110 };
   if (id === 'ghoul') return { pain: REC.brutePain, death: REC.bruteDeath, yell: REC.bruteYell, pitch: 0, spread: 120 };
   // (Nick's deepened cries, 2026-11-30: an enemy knocked down, and mixed into the death cries)
   return { pain: REC.manPain, death: [...REC.manDeath, ...REC.evilCry.map(([k]) => [k, 2.5])], down: REC.evilCry, yell: REC.manYell, pitch: DEEP[id] ?? 0, spread: 160 };

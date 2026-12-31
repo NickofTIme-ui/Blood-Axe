@@ -11,8 +11,10 @@ import { STAGE_MINE } from './stageMine.js';
 import { STAGE_ASCENT } from './stageAscent.js';
 import { STAGE_GATES } from './stageGates.js';
 import { STAGE_KEEP } from './stageKeep.js';
+import { mixIronbound } from './ironboundMix.js';
 
 export const STAGES = { oath: STAGE, gallows: STAGE_GALLOWS, village: STAGE_VILLAGE, gallowsWood: STAGE_WOOD, hollowMountain: STAGE_MINE, shatteredAscent: STAGE_ASCENT, ironGates: STAGE_GATES, blackKeep: STAGE_KEEP };
+mixIronbound(STAGES); // (some of the grunts in the waves are the Ironbound)
 
 // The campaign level after this one, if it's built (null: none yet, or the end).
 export function nextLevel(data) {

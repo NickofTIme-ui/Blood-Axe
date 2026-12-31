@@ -6,6 +6,16 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 31 December 2026 (cloud, thread "Create the Ironbound enemy"). Branch claude/project-thread-p0ysvc, not on main, not on
+  itch. New foot soldier THE IRONBOUND (`ironbound`, data/ironboundEnemy.js): iron-masked axemen beside the grunts. Health
+  and damage 110%, walk 95%, longer wind-ups, a little more reach; Horizontal Cleave, a backhand, a long-held Overhead Chop;
+  his own AI profile (plants his feet a beat before a blow, never feints). No taunt, no shouts: core/IronboundAudio.js (boots,
+  chain, breath; only the nearest two heard) + iron-* sounds (tools/sfx-gen/ironbound.sh, all CC0). data/ironboundMix.js puts
+  him in place of some grunts (and some of each thrall horde) in the waves of all six levels, 14% rising to 48%; no wave
+  grows, men with jobs / bosses' escorts / called men untouched. Art: ChatGPT chat "Create Ironbound Walk Cycle", sheets
+  in project files ironbound/raw. STILL TO PAINT: impaled, throat, cowerB, fleeN, cowerN (stand-ins play), cut by tools/cut-ironbound.py (which pose is which: tools/ironbound_sheets.py).
+  SECRET until the last level: who they are. Nothing in names, titles or lines may hint at it, and his mask never comes off.
+  Test: tests/ironbound-test.js.
 - 31 December 2026 (cloud, thread "Redo the falling rock warning"). On main (Nick "push"), not on itch. Nick: "this line that shows were the rocks will fall is low budget fix", "the effects too that are
   old". The code-drawn bar, dots and grey puff are now painted (ChatGPT, art/rockfall-fx/, cut by
   tools/cut-rockfall-fx.py; FX_STRIPS rockgrit / rockbits / rockpatch; view/RockfallFX.js): grit pouring from the roof,

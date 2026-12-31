@@ -65,6 +65,19 @@ export const PROFILES = {
     heavyScale: 1, heavyWindupMs: 0, heavyRecoverMs: 0,
     priority: 0,
   },
+  // the Ironbound: drilled, not brave. They plant their feet and stand dead still a beat
+  // before a blow, hardly drift while they wait, never feint, and step in one at a time
+  ironbound: {
+    slotX: 0.84, slotDepth: 18,
+    holdRange: [145, 185], holdDepth: 34,
+    strafeMs: 1500, strafeDepth: 12, strafePace: 0.35,
+    feintChance: 0, flankChance: 0.2,
+    settleMs: 300, recoverMs: 420, swingsPerToken: [1, 2],
+    separation: { rx: 64, rz: 26, strength: 0.9 },
+    guard: { baseScale: 0.4, spamHits: 3, spamWindowMs: 1200, spamScale: 1.9 },
+    heavyScale: 1, heavyWindupMs: 0, heavyRecoverMs: 0,
+    priority: 0,
+  },
   berserker: {
     slotX: 0.78, slotDepth: 14,
     holdRange: [120, 160], holdDepth: 30,
@@ -125,6 +138,7 @@ export const KIND_PROFILE = {
   grunt: 'soldier', thrall: 'soldier', siegeguard: 'soldier', warden5: 'soldier', ironclad: 'soldier',
   butcher: 'soldier', stalker: 'soldier', penitent: 'soldier', ghoul: 'soldier', gladiator: 'soldier',
   berserker: 'berserker', stonebreaker: 'berserker', crusher: 'berserker', executioner: 'berserker',
+  ironbound: 'ironbound',
   hound: 'hound',
   bowman: 'ranged', arbalest: 'ranged',
 };

@@ -116,3 +116,11 @@ split-stab-1..2.mp3 (a man split in two), sword-stab-1..3.mp3 (sword hits)
 guard-thud.wav, parry-ring.wav, guard-clank.wav, guard-shatter.wav, riposte-crunch.wav (2026-12-19):
   cut from "Medieval sound effects - Weapon impacts" by Still North Media (Ben Jaszczak & Brian Nelson),
   CC0 (no credit required), https://opengameart.org/node/146863 . Made by tools/sfx-gen/guard-recorded.py.
+
+THE IRONBOUND (2026-12-31, made by tools/sfx-gen/ironbound.sh from CC0 takes above)
+iron-pain-1..4.mp3, iron-death-1..3.mp3
+    from "grunts of male death and pain" by thebardofblasphemy, CC0 (man-pain-9, 10, 11, 13; man-death-4, 6, 7), muffled
+iron-step-1..4.mp3, iron-plate-1..3.mp3
+    from Kenney "Impact Sounds" and "RPG Audio", CC0
+iron-breath-1..2.mp3
+    made from filtered noise, no source recording

@@ -33,10 +33,15 @@ export const LYING_NECK = {
   grunt: 0.23, berserker: 0.25, gladiator: 0.37, stalker: 0.29, penitent: 0.22, ghoul: 0.24,
   warlord: 0.3, orsk: 0.21, twin: 0.31, wagonmaster: 0.21, houndmaster: 0.25, warden: 0.21,
   overseer: 0.2, hornblower: 0.21, woodsman: 0.21, forgemaster: 0.2, crownguard: 0.2,
-  headsman: 0.19, king: 0.21, butcher: 0.21,
+  headsman: 0.19, king: 0.21, butcher: 0.21, ironbound: 0.16,
 };
 
 export const RAGDOLL_GEAR = {
+  ironbound: { // (his frames are 560 wide: `wide` 36 each side)
+    'react:5': [
+      { kind: 'blade', polys: [[[288, 451], [358, 449], [358, 445], [374, 445], [375, 455], [378, 467], [348, 467], [356, 459], [288, 462]]], grip: [296, 456], tip: [366, 456] },
+    ],
+  },
   grunt: {
     'react:5': [
       { kind: 'blade', polys: [[[195, 447], [205, 436], [214, 437], [216, 442], [284, 455], [284, 459], [212, 454], [201, 457], [195, 453]]], grip: [199, 449], tip: [282, 457] },
@@ -123,6 +128,11 @@ export const EXECUTION_GEAR = {
 // neck cut is a level line across the frame, and his pauldrons stand as high as his
 // neck (bowed, the helmet sits lower than them): the head would take a slab of shoulder.
 export const EXECUTION_HEAD = {
+  // hood, mask and all: the mask never comes off the head it's on
+  ironbound: {
+    'kneel:1': { head: [[280,302],[287,290],[297,285],[306,288],[311,298],[310,308],[304,317],[298,322],[291,326],[285,321],[280,312]], neck: [[279,308],[292,326]] },
+    'kneel:2': { head: [[251,293],[253,284],[259,277],[268,276],[278,280],[285,288],[291,297],[286,302],[275,304],[262,305],[254,303]], neck: [[255,304],[285,302]] },
+  },
   // Measured from the imported 832x960 kneel frame. Banner finials are not his crown.
   warlord: {
     'kneel:1': {
