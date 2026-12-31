@@ -14,7 +14,7 @@ import {siegeFlight, stoneDrop} from './SiegeFlight.js';
 import { SETTINGS } from '../config/settings.js';
 import { PHYSICS } from '../effects/Physics.js';
 import { drawStampedeTrail } from './StampedeTrail.js';
-import { drawOreCarts, drawWardenHook, hideOreCarts, oreCartImpact } from './OreCarts.js';
+import { drawKickCarts, drawOreCarts, drawWardenHook, hideOreCarts, oreCartImpact } from './OreCarts.js';
 import { hookLine } from '../stage/WardenHook.js';
 import { DEPTH } from './depths.js';
 import { PICKUPS, PROPS, PROP_LOOKS } from '../data/stage.js';
@@ -1457,6 +1457,7 @@ export class StageView {
   drawHazards() {
     const cam = this.scene.cameras.main.worldView;
     this.drawStuckArrows();
+    drawKickCarts(this, cam); // (the mine mouth's kicked ore cart, rolling: stage/KickCart.js)
     for (const hz of this.stage.hazards) {
       if (hz.type === 'stampede') { this.drawStampede(hz, cam); continue; }
       if (hz.type === 'collapse') { this.drawCollapse(hz, cam); continue; }
@@ -2655,6 +2656,32 @@ export class StageView {
       this.scene.fx?.shake(5, 12);
       this.scene.callout(force ? 'BLADE HURLED BACK!' : 'BLADE STRUCK!', '#ffd24a', 22);
     });
+    // the mine mouth's ore cart kicked off down the rails (stage/KickCart.js): the boot on its
+    // planks, iron grinding into motion, a jolt; and where it stops, the thud of it (a crash
+    // into the buffers, a ledge or a drop's edge: splinters, ore and a shake)
+    ev.on('cartKick', ({ cart: c, speed }) => {
+      const at = { x: c.x, z: c.rails[1] };
+      playSfx(this.scene, 'kick', { x: at, volume: 1, pitch: -700, minGapMs: 0 });
+      playSfx(this.scene, 'clash', { x: at, volume: 0.5, pitch: -1100, minGapMs: 0 });
+      playSfx(this.scene, 'woodCreak', { x: at, volume: 0.6, pitch: -200, minGapMs: 0 });
+      this.scene.fx?.shake(speed > 12 ? 6 : 4, 40);
+      for (let i = 0; i < 10; i++) {
+        this.scene.gore.spawn({ x: c.x - c.dir * rand(20, 50), z: c.rails[1] + rand(-4, 4), h: rand(10, 70), vx: -c.dir * rand(40, 200), vz: rand(-20, 20), vh: rand(60, 220), tint: i % 3 ? 0x6a5e50 : 0x1c1c22, texture: 'px', scale: rand(1, 2), decal: false, life: rand(25, 50) });
+      }
+    });
+    ev.on('cartStop', ({ cart: c, crash, speed }) => {
+      const at = { x: c.x, z: c.rails[1] };
+      if (!crash) { playSfx(this.scene, 'woodCreak', { x: at, volume: 0.5, pitch: -500, minGapMs: 0 }); return; }
+      playSfx(this.scene, 'kick', { x: at, volume: 1, pitch: -2200, minGapMs: 0 });
+      playSfx(this.scene, 'clash', { x: at, volume: 0.6, pitch: -1300, minGapMs: 0 });
+      this.scene.fx?.shake(Math.min(9, 3 + speed * 0.5), 60);
+      const fx = c.x + c.dir * c.half;
+      this.scene.gore.fxAnim('dust', fx, c.rails[1] - 40, c.rails[1] + 3, { size: 180, tint: 0x6a5e50, ms: 70, alpha: 0.8, flip: c.dir < 0 });
+      this.scene.gore.spark(fx, c.rails[1], 40, 0xffc060, 16);
+      for (let i = 0; i < 18; i++) {
+        this.scene.gore.spawn({ x: fx + rand(-20, 10) * c.dir, z: c.rails[1] + rand(-8, 8), h: rand(30, 110), vx: c.dir * rand(40, 260), vz: rand(-30, 30), vh: rand(100, 300), tint: i % 3 === 0 ? 0x5a3a20 : i % 3 === 1 ? 0x1c1c22 : 0x6ab4ff, texture: 'px', scale: rand(1.2, 2.4), decal: false, life: rand(30, 60) });
+      }
+    });
     ev.on('propKick', ({ prop, dir }) => {
       playSfx(this.scene, 'kick', { x: prop, volume: 0.9, pitch: -100, minGapMs: 0 });
       this.chips(prop, 8, dir);
@@ -2726,7 +2753,7 @@ export class StageView {
     });
     ev.on('hazardHit', ({ hazard, fighter, kind }) => {
       if (kind === 'arrow') this.pinArrows(fighter);
-      if (kind === 'trample' && hazard?.look === 'cart') oreCartImpact(this, hazard, fighter); // (the mine's runaway cart runs someone down)
+      if (kind === 'trample' && (hazard?.look === 'cart' || hazard?.look === 'kickcart')) oreCartImpact(this, hazard, fighter); // (the mine's runaway cart runs someone down)
     });
     ev.on('shellLaunch', ({ hazard: hz }) => {
       if (hz.atHeroes) return; // (a ground bowman's high shot: his own loose sounds, GatesFoesView)
