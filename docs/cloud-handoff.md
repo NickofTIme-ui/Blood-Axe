@@ -13,7 +13,8 @@ branch, or ChatGPT's work gets lost.
   chain, breath; only the nearest two heard) + iron-* sounds (tools/sfx-gen/ironbound.sh, all CC0). data/ironboundMix.js puts
   him in place of some grunts (and some of each thrall horde) in the waves of all six levels, 14% rising to 48%; no wave
   grows, men with jobs / bosses' escorts / called men untouched. Art: ChatGPT chat "Create Ironbound Walk Cycle", sheets
-  in project files ironbound/raw. STILL TO PAINT: impaled, throat, cowerB, fleeN, cowerN (stand-ins play), cut by tools/cut-ironbound.py (which pose is which: tools/ironbound_sheets.py).
+  in project files ironbound/raw. ALL PAINTED (31 December), cut by tools/cut-ironbound.py (which pose is which: tools/ironbound_sheets.py). Rurik's painted
+  throat hold has him in it too (rurik-*-pair-ironbound.png, tools/cut-ironbound-pair.py).
   SECRET until the last level: who they are. Nothing in names, titles or lines may hint at it, and his mask never comes off.
   Test: tests/ironbound-test.js.
 - 31 December 2026 (cloud, thread "Fix the Chain Warden's art"). ON MAIN 31 December (Nick "push all"),

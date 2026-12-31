@@ -170,4 +170,5 @@ def main():
         print(f'ironbound_{strip}.png  {len(poses)} poses')
 
 
-main()
+if __name__ == '__main__':
+    main()
