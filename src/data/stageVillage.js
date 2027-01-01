@@ -196,10 +196,6 @@ export const STAGE_VILLAGE = {
           ['sack', 2574, 504],
         ]),
       ],
-      hazards: [
-        { type: 'fire', look: 'cart', x: 1900, z: 470, w: 110, d: 60, phase: 0 },
-        { type: 'fire', look: 'cart', x: 2520, z: 380, w: 110, d: 60, phase: 105 },
-      ],
       // (at the back of the lane, out of the walk-path, and solid: data/stageVillage.js terrain)
       rest: SHRINE_SQUARE,
     },
@@ -258,9 +254,6 @@ export const STAGE_VILLAGE = {
         { kind: 'archers', tag: 'millArchers', x: 4390, z: 300, drop: null },
         { kind: 'archers', tag: 'millArchers', x: 5280, z: 300, drop: 'mana' },
       ],
-      hazards: [
-        { type: 'fire', look: 'cart', x: 4620, z: 490, w: 100, d: 50, phase: 60 },
-      ],
       // Cinder is a named regular enemy: ordinary death, no boss event or sentence.
       regular: { type: 'penitent', name: 'Brother Cinder', health: 1.6, size: 1.3,
         escort: ['grunt', 'grunt'], beat: 'cinder' },
@@ -296,7 +289,6 @@ export const STAGE_VILLAGE = {
         ...group([['crate-v5', 6912, 500, { drop: 'health' }], ['crate-v2', 6978, 502], ['crate-v0', 7044, 504]]),
       ],
       hazards: [
-        { type: 'fire', look: 'cart', x: 6720, z: 330, w: 100, d: 50, phase: 30 },
         // the stampede (stage/Stage.js updateStampede): every horse comes out of the stable
         // door (its threshold, under the painted gate), slants down the yard and turns along
         // its lane, the lanes in turn and the herd turning a different way each time: the

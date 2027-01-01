@@ -6,6 +6,55 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Remove the floor fire pits"). Nick: "all these firepits in ground is stupid, remove
+  them". ON MAIN 1 January (Nick "push all"), not on itch. Every round fire grate in the floor is gone from the campaign: level 1 (4), level 5 gatehouse (2, with its hint and
+  Oryn's "murder holes" line), level 6 Burning Cells (12), Crucible Line (2) and Forge Floor (2). The Burning Cells' rising
+  fire still loses shut cells on its timer (callouts only). Kept: mine steam vents, the colossus's breath, and the old
+  test stages (oath road, gallows slice) that the logic tests use. Don't add floor fire grates back.
+- 1 January 2027 (cloud, thread "Make Vincent push forward behind you"). ON MAIN 1 January (Nick "push all"),
+  not on itch. Nick: enemies spawned behind Vincent; he jumped about and popped up in front. Now the Iron
+  Gates' gate yard, lower town and Malgor's yard have `entranceSide: 1` (every wave walks on from ahead). Vincent's scorpion
+  is ONE cart (ballista `follow: true`, Stage.rollCart, tuning CART_FOLLOW): parked by the yard's gate (x 4960, turned the
+  Ashen's way, Vincent standing by it) until the heroes come in, then he turns it and pushes it steadily up the road
+  240 px behind the rearmost hero (never back, never past him, still while he aims), through the town and on into
+  Malgor's yard (the marshal ballista shares the cart; cartShift gone). Vincent says on entering the yard: "Push on, I'll
+  roll her up right behind you. I built her: every bolt flies past you and into them. You have my word."
+- 1 January 2027 (cloud, thread "Toughen the spiked-shield gladiators"). On branch claude/project-thread-tny47l, not on
+  main yet. Level 5 winch twins (Hask and Hrolf, data/stageGates.js winch boss): health 1.8 -> 3.0 each, damage 1.15,
+  their own brain numbers (`boss.ai`: faster follow-ups, 70% guard, shield rush far more often) and a new 'twin' AI
+  profile (ai/aiProfiles.js: close in, flank from both sides, short breather). The one left gets `grief.ai` too. Room:
+  `section.gatesUpForBoss` keeps the passage drop gates up while a twin stands (Stage.js gatesHeldUp), so the fight
+  has the whole winch room. Test: logic-test "the twins get the whole room".
+- 1 January 2027 (cloud, thread "Make the step up easy to see"). ON MAIN 1 January (Nick "push all"),
+  not on itch. Nick: "you cant tell this is a step up" (level 4 battery terrace). The
+  battery's earth ends (view/ClimbRelief.js, theme ascent) were darkened into the road with no shadow beside them;
+  now the broken edge gets a lit lip and the road beside the step takes the step's shadow. Code only.
+- 1 January 2027 (cloud, thread "Shrink and repaint catapult markers"). ON MAIN 1 January (Nick "push all"), NOT on
+  itch. Nick: "the catapult markers at times are WAY too big and in general look low quality". assets/fx/catapult-mark.png
+  repainted by ChatGPT (chat "Create catapult impact sprite") as a thin ring of fire with four inward flame points on black,
+  keyed to alpha and drawn ADD (raw: project files catapult-marker-jan01/). StageView.drawCatapultMark now sizes it to the
+  exact ground the stone hurts (radius across, depth up/down the lane) with no swell on the first flash, and the stone's
+  hard black shadow ellipse is a feathered soft-shadow pool instead. Arrow volleys and friendly stones are unchanged.
+- 1 January 2027 (cloud, thread "Resize the heroes and shopkeeper"). ON MAIN 1 January (Nick "push all"), not on itch.
+  Nick: "the shopkeeper looks big compared to the main characters. make the mains like 5 percent bigger, and shrink the
+  shopkeeper 5 percent". view/depths.js HERO_VISUAL_SCALE 1.05 -> 1.05 x 1.05 (all three heroes; Rurik's walk stride in
+  data/spriteStrips.js follows), view/ShopView.js TRADER.height 172 -> 163. No art touched.
+- 1 January 2027 (cloud, thread "Fix the skipping level 2 cinematic"). ON MAIN 1 January (Nick "push all"), not on itch.
+  Nick: "the second cinematic after the second level always skips by ... make the start button the only button you can use
+  to skip these scenes". The war map after each Black Keep scene ended on ANY next-line press (A, D-pad left, Space, a click)
+  once its 5 s lock ran out, so tapping through the king's lines skipped it. Now in CutawayScene.js and EpilogueScene.js
+  only Start (pad button 9) / Esc skips; B, View and Backspace no longer do; the map plays out with its music unless
+  Start is pressed. Hints read "ESC/START skip". Test in tests/logic-test.js.
+- 1 January 2027 (cloud, thread "Have Nicholas standing when met"). ON MAIN 1 January (Nick "push all"), not on itch.
+  Nick: "it doesnt really make sense nicholas is sitting when met. have him standing at the end". Level 2's
+  blocked-road Nicholas (npc `pilgrim`, data/stageWood.js) lost `pose: 'wounded'` (drawn sitting), so he stands.
+- 1 January 2027 (cloud, thread "Make the swinging log trap satisfying"). On branch claude/project-thread-eyocn4,
+  NOT on main yet (waiting for Nick's "push"), not on itch. Gallows Wood deadfall (swinging spiked log): its ropes are now
+  the trap painting's own twisted rope (assets/env/wood/trap_rope.png, cut by tools/cut-trap-rope.py from trap_deadfall.png,
+  repeated along each line as a tileSprite) instead of flat code-drawn lines. BULLET TIME, trap only (blade kills keep no
+  slow-mo): stage/WoodTraps.js deadfallBrace looks 12 ticks ahead and emits `deadfallBrace`; WoodTrapsView slows the world
+  to 0.3x and leans the camera in, then 0.12x for 1.7 s on the hit so the guts are seen flying (TRAPS.deadfall.bullet).
+  Kills by it now blow the whole man apart (move.fx 'deadfall' -> Gore.blowApart 14 pieces, full guts, thrown with the swing).
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and
@@ -3360,3 +3409,20 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 - Nick: "he turned into another character, and then when he died he became HUGE". The Overseer is `butcher:overseer` (the Butcher's moves, his own `overseer_*` strips).
 - Turning into another man: Rurik's painted throat hold (`data/throatArt.js` PAIR_DRAWN) was picked by `stats.art`, so the Overseer showed the Butcher. Now `pairArtOf` picks it by the sheet the man wears; a look with no painted hold plays the two figures apart. The Overseer has his own hold now (`rurik-ulric(-Oath)-pair-overseer.png`, ChatGPT repaint of the Butcher's with Rurik kept, mapped back cell for cell).
 - HUGE when dead: the 9 newer foes' cower strips open on a deep crouch and were sized as if it were him standing (`ref: 0`), so cowering and the dead pose it ends in were ~1.3x too big (x1.15 lying). `COWER_SHARE` in `data/enemyStrips.js` now has all nine (body area matched to the flee cycle).
+
+## Gallows Wood pine: old pale "arrow" wedge removed (1 Jan 2027, cloud, branch claude/project-thread-twhc3c)
+
+- Nick: "this arrow is old art fix" (shot of a flat beige triangle by the felled pine's roots).
+- It was the code-drawn notch wedge in `WoodTrapsView.drawNotch`, drawn over the painted pine on every axe blow; once the tree fell it rotated with the trunk and lay on the road pointing up.
+- The painted pine (`trap_pine_stump`/`trap_pine_top`) already has its notch and chips painted, so the painted path now draws nothing. Each blow still shakes the tree, throws chips and plays the chop. The code wedge only remains as the fallback when the pine art is missing.
+## King's Wrath floor brand repainted + cut to the ground (1 Jan 2027, cloud, branch claude/project-thread-o1e77f)
+
+- Nick: the ground art from Rurik's special "looks stretched and low quality and around ledges it just covers the air and floats".
+- Art: `assets/fx/kingswrath-mark.png` is now a ChatGPT painting made wide and low for the side view (1519x373, dark char + glowing cracks + crown, no pale slabs). WrathFX.cracks lays it unsquashed (a round top-down one would still be squashed 0.36).
+- Ledges: new `floorStamp` / `floorCover` in `effects/floorArt.js` cut a floor mark to the ground it lies on (Terrain.groundAt within 6 px of the impact's floor, inside the lane), soft edge, as a one-off canvas texture released when the mark fades. Test: tests/floor-stamp-test.js. Other floor marks can use it too.
+
+## Vincent's cage and the winches planted (1 Jan 2027, cloud)
+
+- Nick: Vincent "just floats there, you can walk through his cage"; then the winch room's winches "need to be better PLANTED".
+- Cage: solid now (`Stage.solidAt`, `VCAGE_FOOT`: 46 px either side, 12 deep, too tall to jump) while it's shown (Vincent trapped or just freed). The lock is picked from in front of it (the gates test stands there now). Drawn in the Iron Gates' prop light (`lightProp` ironGates 1.12) on a `groundUnder` pool and grit (`NpcView.drawGatewright`, `v.cageGround`).
+- Winches: in the level's prop light (`LIT_PROPS`), deeper ground pool that stays full when smashed, and the gate chain runs on up from the painted one to past the view's top (`StageView.winchChain`, links tiled from the painting's own chain, `WINCH_CHAIN`). Smashed, the painting's snapped end now hangs from that chain instead of floating.

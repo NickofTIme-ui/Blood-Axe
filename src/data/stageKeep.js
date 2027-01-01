@@ -157,22 +157,10 @@ export const STAGE_KEEP = {
         { kind: 'crate', x: 5250, z: 440, drop: 'mana' },
       ],
       hazards: [
-        // the near end of the hall burning, the next stretch catching
-        { type: 'fire', x: 3830, z: 360, w: 110, d: 100, phase: 0 },
-        { type: 'fire', x: 3830, z: 470, w: 110, d: 100, phase: 100 },
-        { type: 'fire', x: 4020, z: 470, w: 90, d: 80, phase: 50 },
-        { type: 'fire', x: 4380, z: 440, w: 80, d: 80, phase: 150 },
+        // (no fire grates in the floor: Nick 2027-01-01 "firepits in ground is stupid". The
+        // rising fire still takes the cells on its timer: stage/KeepSetPieces.js)
         // a crossbow up on the gallery over the hall
         { type: 'bombard', look: 'arrows', period: 230, warn: 70, shots: 1, damage: 9 },
-        // the fire taking each stretch of the hall in turn (`rise:<n>`: once it has reached it)
-        { type: 'fire', when: 'rise:1', x: 3990, z: 380, w: 120, d: 100, phase: 0 },
-        { type: 'fire', when: 'rise:1', x: 4180, z: 450, w: 110, d: 90, phase: 90 },
-        { type: 'fire', when: 'rise:2', x: 4320, z: 400, w: 100, d: 100, phase: 30 },
-        { type: 'fire', when: 'rise:2', x: 4570, z: 430, w: 110, d: 90, phase: 120 },
-        { type: 'fire', when: 'rise:3', x: 4720, z: 390, w: 110, d: 100, phase: 60 },
-        { type: 'fire', when: 'rise:3', x: 4910, z: 440, w: 110, d: 90, phase: 150 },
-        { type: 'fire', when: 'rise:4', x: 5080, z: 430, w: 110, d: 90, phase: 20 },
-        { type: 'fire', when: 'rise:4', x: 5230, z: 380, w: 100, d: 90, phase: 110 },
       ],
     },
     {
@@ -225,9 +213,6 @@ export const STAGE_KEEP = {
         { kind: 'barrel', x: 8560, z: 480, drop: 'health' },
       ],
       hazards: [
-        // the furnace belches: flame up out of the mouth over the front of the buckets (ride at the back)
-        { type: 'fire', x: 7430, z: 465, w: 90, d: 60, y: 30, phase: 30 },
-        { type: 'fire', x: 8210, z: 465, w: 90, d: 60, y: 30, phase: 140 },
         // crossbows on the gantry across the cavern
         { type: 'bombard', look: 'arrows', period: 260, warn: 70, shots: 1, damage: 9 },
       ],
@@ -237,7 +222,7 @@ export const STAGE_KEEP = {
       id: 'mill', propLight: FIRE_ROOM, ground: 'k-forge', groundFade: 160, name: 'THE FORGE FLOOR', x0: 8600, x1: 10000,
       spawn: { x: 8680, z: 420 },
       objective: 'Kill the Forgemaster',
-      hint: 'Mind the furnace vents',
+      hint: 'Kill the Forgemaster',
       fightAt: 8900,
       // (the Ash Mill's turning floor, its three drive pins and its sweeping spokes are gone:
       // Nick, 2026-12-04, couldn't tell what they were. A plain, hard fight on the forge floor)
@@ -246,9 +231,6 @@ export const STAGE_KEEP = {
         { kind: 'barrel', x: 9300, z: 470, drop: 'health' },
       ],
       hazards: [
-        // the furnace vents along the back of the floor: flame up, then quiet
-        { type: 'fire', x: 9000, z: 330, w: 90, d: 60, y: 30, phase: 0 },
-        { type: 'fire', x: 9600, z: 330, w: 90, d: 60, y: 30, phase: 110 },
       ],
       boss: {
         type: 'berserker', look: 'forgemaster', name: 'The Forgemaster', health: 3.0, damage: 1.1, size: 1.12,

@@ -453,7 +453,7 @@ export const STAGE_WOOD = {
     // At the blocked road it's only Nicholas and the Oath Keepers: the freed go home and
     // don't gather here (Nick, 2026-11-24: "just have nicholas and the oathkeepers at the end")
     // (up off the bottom edge, where the talk box hid him, and clear of the crowd that's gone)
-    { id: 'pilgrim', name: 'Nicholas', art: 'nicholas', x: 8560, z: 400, pose: 'wounded', talk: 'pilgrim', ask: true },
+    { id: 'pilgrim', name: 'Nicholas', art: 'nicholas', x: 8560, z: 400, talk: 'pilgrim', ask: true },
   ],
 
   story: [

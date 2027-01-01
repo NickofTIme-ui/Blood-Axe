@@ -64,3 +64,59 @@ export function dustRing(scene, x, y, r, { tint = 0xb8a890, n = 10, ms = 420, al
   }
   return true;
 }
+
+let stampN = 0;
+const CELL = 4;
+
+// Which CELL-px cells of a w x h mark laid at (x, z) on ground `floor` high lie on that ground
+// (1) and which hang over something else (0): a drop, a pit, a taller block, off the lane.
+export function floorCover(world, x, z, floor, w, h) {
+  const T = world?.terrain;
+  const B = world?.bounds;
+  const ok = (wx, wz) => (!B || (wz >= B.minZ - 6 && wz <= B.maxZ + 12))
+    && (!T || Math.abs(T.groundAt(wx, wz) - floor) <= 6);
+  const cols = Math.ceil(w / CELL), rows = Math.ceil(h / CELL);
+  const grid = new Uint8Array(cols * rows);
+  let out = 0;
+  for (let r = 0; r < rows; r++) {
+    const wz = z - h / 2 + (r + 0.5) * CELL;
+    for (let c = 0; c < cols; c++) {
+      const wx = x - w / 2 + (c + 0.5) * CELL;
+      if (ok(wx, wz)) grid[r * cols + c] = 1; else out++;
+    }
+  }
+  return { cols, rows, grid, out };
+}
+
+// A painted mark laid flat on the ground under (x, z) at height `floor`, drawn w x h px, CUT TO
+// THE GROUND IT LIES ON: nothing of it hangs out past a ledge's edge, over a pit or a drop, past
+// the lane's front or back edge or up the face of a taller block (Nick 2027-01-01: "around
+// ledges it just covers the air and floats"). Where the whole mark fits, it is the painting
+// itself; where it doesn't, a copy of it with the overhang faded off (a soft few-px edge).
+// Kept at the painting's own sharpness up to 2x (the camera zooms in on it).
+// Returns { key, scale, release } (release: drop the cut copy once its images are gone).
+export function floorStamp(scene, key, x, z, floor, w, h) {
+  const src = scene.textures.get(key).getSourceImage();
+  const { cols, rows, grid, out } = floorCover(scene.world, x, z, floor, w, h);
+  const res = Math.max(1, Math.min(2, src.width / w));
+  if (!out) return { key, scaleX: w / src.width, scaleY: h / src.height, release: () => {} };
+  const mask = document.createElement('canvas');
+  mask.width = cols; mask.height = rows;
+  const m = mask.getContext('2d');
+  const img = m.createImageData(cols, rows);
+  for (let i = 0; i < grid.length; i++) img.data[i * 4 + 3] = grid[i] ? 255 : 0;
+  m.putImageData(img, 0, 0);
+  const cv = document.createElement('canvas');
+  cv.width = Math.ceil(w * res); cv.height = Math.ceil(h * res);
+  const g = cv.getContext('2d');
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(src, 0, 0, cv.width, cv.height);
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(mask, 0, 0, cv.width, cv.height); // (smoothed up: a soft edge a cell wide)
+  const k = `floor-stamp-${++stampN}`;
+  scene.textures.addCanvas(k, cv);
+  return {
+    key: k, scaleX: 1 / res, scaleY: 1 / res,
+    release: () => { if (scene.textures.exists(k)) scene.textures.remove(k); },
+  };
+}
