@@ -106,6 +106,12 @@ export const LINE = {
 // (who the heroes are, for telling a conversation from a remark)
 const HEROES = new Set(['RURIK', 'ORYN', 'VEXA']);
 
+// THE RECKONING's crowd (gatherAudience): ring slots [dx, dz] from where the king kneels
+export const AUDIENCE = {
+  slots: [[-250, -96], [250, -96], [-105, -112], [105, -112], [-370, -20], [370, -20], [-400, 50], [400, 50]],
+  zMin: 300, zMax: 500, from: 760, speed: 120, cheer: 150,
+};
+
 export const NPC = {
   speed: 110, fleeSpeed: 150, offScreen: 1100, offCrowd: 320, runOffMax: 900, reach: 44, depth: 32, height: 34, talkReach: 90, talkDepth: 260, freeFor: 50,
   askReach: 70, askDepth: 50,          // how near a hero must be to ask (INTERACT)
@@ -191,6 +197,58 @@ export class Story {
     ev.on('waveStart', ({ section, wave }) => this.trigger(`wave:${section.id}:${wave}`));
     ev.on('emberCounter', () => this.trigger('counter'));
     ev.on('heartOpen', () => this.trigger('heart'));
+    // THE RECKONING (stage/Sentence.js RECKON): the people the heroes saved come in and ring
+    // the floor where the king is judged; they cheer the blow
+    ev.on('reckonStart', ({ spot }) => this.gatherAudience(spot));
+    ev.on('sentenceStrike', () => { if (this.audience) this.audience.cheer = 1; });
+  }
+
+  // Everyone saved who waits in this room: a loose ring at the back and the sides of `spot`,
+  // the open front left for the camera. They come in from both ends of the hall.
+  gatherAudience(spot) {
+    const room = this.stage.section ?? {};
+    const x0 = room.x0 ?? spot.x - 800; const x1 = room.x1 ?? spot.x + 800;
+    const here = this.npcs.filter((n) => n.state === 'gathered' && n.x >= x0 - 40 && n.x <= x1 + 40);
+    const slots = AUDIENCE.slots;
+    const A = this.audience = { spot, t: 0, cheer: 0, who: [] };
+    here.forEach((n, i) => {
+      const [dx, dz] = slots[i % slots.length];
+      const ring = Math.floor(i / slots.length); // (more than the slots: a second ring behind)
+      const side = Math.sign(dx) || 1;
+      const tx = Math.max(x0 + 40, Math.min(x1 - 40, spot.x + dx + side * ring * 60));
+      let tz = Math.max(AUDIENCE.zMin, Math.min(AUDIENCE.zMax, spot.z + dz - ring * 30));
+      // (never up on a block: the colossus's hands, its plinth. Forward onto the floor)
+      const T = this.stage.terrain;
+      while (T && tz < AUDIENCE.zMax && T.groundAt(tx, tz) > 4) tz += 8;
+      // (in from the near end of the hall, just out of sight)
+      n.x = Math.max(x0, Math.min(x1, spot.x + side * AUDIENCE.from + dx * 0.3));
+      n.z = tz;
+      n.audience = { x: tx, z: tz };
+      n.showNow = true; // (hidden in the fight, view/NpcView.js: shown from here on)
+      A.who.push(n);
+    });
+  }
+
+  updateAudience() {
+    const A = this.audience;
+    if (!A) return;
+    A.t++;
+    const T = this.stage.terrain;
+    for (const n of A.who) {
+      const a = n.audience;
+      if (!a || n.state !== 'gathered') continue;
+      const dx = a.x - n.x; const dz = a.z - n.z; const d = Math.hypot(dx, dz);
+      const step = Math.min(d, AUDIENCE.speed / 60);
+      n.gatherMoving = d > 2;
+      if (d > 0) { n.x += dx / d * step; n.z += dz / d * step; }
+      n.h = T ? Math.max(0, T.groundAt(n.x, n.z)) : 0;
+      if (!n.gatherMoving) n.dir = Math.sign(A.spot.x - n.x) || 1;
+      else n.dir = Math.sign(dx) || n.dir;
+      n.gatherDir = n.dir;
+      // the blow lands: arms up, a roar
+      if (A.cheer) { A.cheer++; n.act = A.cheer < AUDIENCE.cheer ? 'wave' : null; }
+    }
+    if (A.cheer >= AUDIENCE.cheer) A.cheer = 0;
   }
 
   // ------------------------------------------------------------ queries
@@ -440,6 +498,7 @@ export class Story {
     const T = st.terrain;
     this.prompts = [];
     this.updateChurchProcession();
+    this.updateAudience();
     for (const n of this.npcs) {
       n.t++;
       if(n.helpAge>0)n.helpAge--;

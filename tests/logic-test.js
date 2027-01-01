@@ -6023,6 +6023,32 @@ test('keep: Rurik\'s judgment: the King\'s sentence is Rurik\'s to pass, in his 
   assert(S.pickHero(b) === S.stage.players[1], 'Rurik passes it, though Vexa struck last');
 });
 
+test('keep: THE RECKONING: beaten, the King is dragged by Rurik (marched by anyone else) out in front of the people, who ring the floor; then the words and the blow, and they cheer', () => {
+  for (const hero of ['warrior', 'rogue']) {
+    const { world, p, st, ev, run } = sentenceSetup(hero, STAGE_KEEP, 'throne', 16250);
+    const b = st.boss;
+    assert(b?.stats.id === 'king', `the King (${b?.stats.id})`);
+    // the people the heroes saved, waiting in the hall
+    const folk = st.story.npcs.filter((n) => n.gather && n.gather.x > 16000);
+    for (const n of folk) { n.state = 'gathered'; n.x = n.gather.x; n.z = n.gather.z; }
+    assert(folk.length >= 3, `people to watch (${folk.length})`);
+    const steps = new Set(); const spots = [];
+    world.events.on('reckonStart', (e) => spots.push(e));
+    b.health = 1; b.x = 16700; st.placeOnGround(b); b.phase = 9;
+    blowOf(world, p, b);
+    run(60 * 70, () => steps.add(st.sentence.step));
+    const want = hero === 'warrior' ? ['seize', 'drag', 'fling', 'speak', 'swing', 'after'] : ['march', 'speak', 'swing', 'after'];
+    for (const s of want) assert(steps.has(s), `${hero}: ${s} (${[...steps]})`);
+    assert(spots.length === 1 && Math.abs(spots[0].spot.x - 16700) >= 259, `${hero}: taken at least 260 out (${spots[0]?.spot.x})`);
+    assert(ev.kill.length === 1 && ev.kill[0].defender === b && !b.alive, `${hero}: the blow takes him`);
+    assert(Math.abs(ev.kill[0].x - spots[0].spot.x) < 8, `${hero}: where the people can see (${Math.round(ev.kill[0].x)} / ${spots[0].spot.x})`);
+    const A = st.story.audience;
+    assert(A && A.who.length === folk.length && A.who.every((n) => Math.hypot(n.x - n.audience.x, n.z - n.audience.z) < 3), `${hero}: they ring the floor`);
+    assert(A.who.every((n) => Math.abs(n.x - A.spot.x) > 80 && n.dir === (Math.sign(A.spot.x - n.x) || 1)), `${hero}: around him, facing him`);
+    assert(!world.hold && !p.scripted && !p.reckon, `${hero}: the hero is his own again`);
+  }
+});
+
 test('sentence: no two go alike: the head and the fall are rolled from the lists, never the same as the last man\'s, and the same on both online machines', () => {
   const { st, ev, run, world, p } = sentenceSetup('warrior');
   const b = st.boss;

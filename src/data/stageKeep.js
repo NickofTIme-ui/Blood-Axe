@@ -409,15 +409,21 @@ export const STAGE_KEEP = {
         sentence: {
           speaker: 'VAURATH',
           by: 'warrior',
+          // THE RECKONING (Nick 2027-01-01, "hes made an example of"): not judged where he
+          // falls. The people come in and ring the floor before the throne; Rurik drags him out
+          // in front of them (anyone else marches him there), then the words and the blow.
+          reckon: { spot: { x: 16650, z: 430 }, room: THRONE, min: 260 },
+          raise: 64, // (the long lift of Graveoath overhead, held, before it comes down)
+          after: 150, // (the crowd's roar)
           lines: [
-            ['RURIK', 'Vaurath. On your knees, the Ashen Crown hears what it answers for.'],
-            ['RURIK', 'For the burning of our village.'],
+            ['RURIK', 'Look at him! The Ashen Crown, on his knees before the people he burned.'],
+            ['RURIK', 'For the burning of our village, and every village before it.'],
             ['RURIK', 'For the murder of our people. And of my father, Hakon, their king.'],
             ['RURIK', 'For those you chained and carried away, and ground into your Ashen.'],
             ['VAURATH', 'I made a kingdom out of ash. What will you make of it, boy?'],
             ['RURIK', 'A home. With no crown over it.'],
             ['ORYN', 'They are all watching, Rurik. Every one we brought home.'],
-            ['RURIK', 'Have you any last words?'],
+            ['RURIK', 'Then let them see it. Have you any last words?'],
             ['VAURATH', 'Kneel... I told you to kneel...'],
             ['RURIK', 'By the oath I keep, I, Rurik, the people\'s king, sentence you to die.'],
           ],

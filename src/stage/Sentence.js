@@ -91,7 +91,7 @@ export const SENTENCE = {
 //   fling -> kneel -> walk (to his side) -> speak -> raise -> swing -> after
 //                        kneel -> march -> kneel -> walk (to his side) -> ...
 export const RECKON = {
-  gap: 74,        // Rurik stands this far from him to seize him, and drags him this far behind
+  gap: 134,       // Rurik's feet to the king's, in the painted pair (data/reckonArt.js): where he seizes him, how far behind he drags him
   seize: 26,      // frames: bending to grab the scruff
   haul: 22,       // frames: hauling him round
   speed: 0.42,    // the drag's pace (of his walk speed): slow, heavy
@@ -269,7 +269,7 @@ export class Sentence {
     } else if (this.step === 'after') {
       if (this.t >= (this.afterFor??SENTENCE.after)) this.finish();
     }
-    if (this.rk && h) h.reckon = { ...(h.reckon ?? {}), step: this.step, t: this.t, d: this.rk.d ?? h.facing, pair: this.rk.pair };
+    if (this.rk && h && this.running) h.reckon = { ...(h.reckon ?? {}), step: this.step, t: this.t, d: this.rk.d ?? h.facing, pair: this.rk.pair };
     this.steer();
     return this.running;
   }
