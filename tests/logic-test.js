@@ -5470,6 +5470,27 @@ test('gates: the twins: both must die; when one falls the other takes his place 
   assert(st.phase !== 'fight' && beats.includes('gateUp'), `the way on opens (${st.phase}, ${beats})`);
 });
 
+test('gates: the twins get the whole room: the passage gates stay up while either stands, and drop again after; they fight as a pair (Nick 2027-01-01)', () => {
+  const { world, p, st, run } = gatesSetup(GATE_SEC('winch'), { x: 4200, z: 440 });
+  st.fightOn = true; st.waveIndex = 99;
+  const gates = st.hazards.filter((hz) => hz.type === 'dropgate');
+  assert(gates.length >= 3, 'the gate run is there');
+  run(60, () => { p.health = p.stats.maxHealth; p.invincible = true; });
+  assert(st.twins?.length === 2, 'the twins are on');
+  const [hask, hrolf] = st.twins;
+  for (const t of [hask, hrolf]) {
+    assert(t.controller.profile?.slotX === 0.8 && t.controller.ai.blockChance === 0.7, 'each fights as the twin profile, shield up more');
+    assert(t.stats.maxHealth >= Math.round(ENEMIES.gladiator.maxHealth * 3), 'tougher than a pit champion');
+  }
+  run(60 * 12, () => { p.health = p.stats.maxHealth; p.invincible = true; });
+  let down = 0;
+  run(60 * 10, () => { p.health = p.stats.maxHealth; p.invincible = true; down += gates.filter((g) => g.gate && g.gate.phase !== 'up').length; });
+  assert(down === 0, `no gate drops while the twins stand (${down} gate-frames down)`);
+  slay(world, hask); run(2); slay(world, hrolf); hrolf.removeMe = true;
+  run(60 * 8, () => { p.health = p.stats.maxHealth; down += gates.filter((g) => g.gate && g.gate.phase !== 'up').length; });
+  assert(down > 0, 'both dead: the gates run again');
+});
+
 test('gates: the rescued come back: the miners\' slings hit only the Ashen, never a boss; nobody saved, nobody throws', () => {
   const yard = GATE_SEC('yard');
   const { world, p, st, run } = gatesSetup(yard, { x: 5400, z: 440, opts: { saved: ['shelter'] } });

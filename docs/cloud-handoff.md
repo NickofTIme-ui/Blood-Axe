@@ -6,6 +6,12 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Toughen the spiked-shield gladiators"). On branch claude/project-thread-tny47l, not on
+  main yet. Level 5 winch twins (Hask and Hrolf, data/stageGates.js winch boss): health 1.8 -> 3.0 each, damage 1.15,
+  their own brain numbers (`boss.ai`: faster follow-ups, 70% guard, shield rush far more often) and a new 'twin' AI
+  profile (ai/aiProfiles.js: close in, flank from both sides, short breather). The one left gets `grief.ai` too. Room:
+  `section.gatesUpForBoss` keeps the passage drop gates up while a twin stands (Stage.js gatesHeldUp), so the fight
+  has the whole winch room. Test: logic-test "the twins get the whole room".
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and
