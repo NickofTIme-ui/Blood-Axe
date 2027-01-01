@@ -320,6 +320,7 @@ export const STAGE_GATES = {
       "objective": "Hold the gate",
       "hint": "They want the gate back. Light cuts glance off plate: hit the Iron Guard hard",
       "fightAt": 5300,
+      "entranceSide": 1,
       "waves": [
         [
           "thrall",
@@ -383,9 +384,12 @@ export const STAGE_GATES = {
           "type": "ballista",
           "crew": "vincent",
           "if": "saved:vincent",
-          "x": 5300,
+          "x": 4960,
           "z": 400,
-          "first": 170
+          "first": 170,
+          "follow": true,
+          "park": true,
+          "upto": "town"
         },
         {
           "type": "caltrops",
@@ -411,6 +415,7 @@ export const STAGE_GATES = {
       "objective": "Save the townsfolk",
       "hint": "Break the bar on the granary door. Wreck the catapult up the street",
       "fightAt": 6900,
+      "entranceSide": 1,
       "waves": [
         [
           "grunt",
@@ -484,6 +489,7 @@ export const STAGE_GATES = {
       "objective": "Kill Malgor, the Iron Marshal",
       "hint": "When the archers loose, watch the shadows. Jump his Earthbreaker",
       "fightAt": 8260,
+      "entranceSide": 1,
       "waves": [
         [
           "ironclad",
@@ -529,9 +535,9 @@ export const STAGE_GATES = {
           "type": "ballista",
           "crew": "vincent",
           "if": "saved:vincent",
-          "x": 8060,
+          "x": 7700,
           "z": 400,
-          "cartShift": 170,
+          "follow": true,
           "noIntro": true,
           "when": "phase:walls",
           "bossShot": "iron"
@@ -1145,12 +1151,8 @@ export const STAGE_GATES = {
       "if": "rescued:vincent",
       "lines": [
         [
-          "VOICE",
-          "",
-          {
-            "autoAdvance": true,
-            "minFrames": 1
-          }
+          "VINCENT",
+          "Push on, I'll roll her up right behind you. I built her: every bolt flies past you and into them. You have my word."
         ]
       ]
     },

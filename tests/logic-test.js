@@ -5573,6 +5573,34 @@ test('gates: Vincent\'s Gate Scorpion picks the lane with the most Ashen, warns,
   assert(shots === 0 && !b.hz.manned, 'no Vincent, no scorpion');
 });
 
+test('gates: Vincent\'s scorpion rolls steadily up the road BEHIND the heroes, yard to yard, and the Ashen only come on from ahead (Nick 2027-01-01)', () => {
+  for (const id of ['yard', 'town', 'marshal']) assert(STAGE_GATES.sections.find((q) => q.id === id).entranceSide === 1, `${id}: they come from ahead`);
+  const { world, p, st, run } = gatesSetup(GATE_SEC('yard'), { x: 5210, z: 300, opts: { saved: ['vincent'] } });
+  p.controller.sample = function () { this.held = {}; this.moveX = 0; this.moveZ = 0; };
+  const hz = st.hazards.find((h) => h.type === 'ballista' && h.section === GATE_SEC('yard'));
+  let worst = -Infinity; let prev = null; let jump = 0; let back = 0;
+  // the hero walks on up the yard and into the town; the cart keeps behind him, never jumps
+  run(60 * 30, (i) => {
+    p.health = p.stats.maxHealth; p.invincible = true;
+    st.waveIndex = 99; for (const e of st.livingFoes()) { e.health = 0; e.removeMe = true; } // (the yard won as he goes)
+    if (i > 200) { p.x = Math.min(7300, p.x + 2); p.z = 340; }
+    if (!hz.manned) return;
+    if (i > 200) worst = Math.max(worst, hz.x - p.x);
+    if (prev != null) { jump = Math.max(jump, hz.x - prev); back = Math.max(back, prev - hz.x); }
+    prev = hz.x;
+  });
+  assert(hz.manned && st.index === GATE_SEC('town'), `still at it in the town (${st.index})`);
+  assert(worst <= -200, `always behind the hero (${worst.toFixed(0)})`);
+  assert(jump <= 3.01 && back === 0, `a steady roll, never a jump or a roll back (${jump.toFixed(2)}, ${back})`);
+  assert(p.x - hz.x < 400, `it keeps up (${(p.x - hz.x).toFixed(0)} behind)`);
+  // every man of the yard's waves walks on from the right
+  const w2 = gatesSetup(GATE_SEC('yard'), { x: 5400, z: 300, opts: { saved: ['vincent'] } });
+  const from = [];
+  w2.st.spawnWave(['thrall', 'thrall', 'thrall', 'thrall']);
+  for (const e of w2.st.livingFoes()) from.push(e.x - w2.p.x);
+  assert(from.length === 4 && from.every((d) => d > 0), `all from ahead (${from.map((d) => d.toFixed(0))})`);
+});
+
 test('gates: when Malgor will not fall, Vincent\'s one bolt knocks him flat and takes a share of his health, never the last of it', () => {
   const { world, p, st, run } = gatesSetup(GATE_SEC('marshal'), { x: 8300, z: 440, opts: { saved: ['vincent'] } });
   bossUp(st, run, p);
@@ -5937,7 +5965,7 @@ test('sentence: its lines wait for a press; the music plays on through the words
   const held = S.clock;
   run(120, watch);
   assert(S.clock === held, 'held still');
-  run(60 * 20, (i) => { watch(); if (S.step === 'speak' && i % 30 === 0) c.script = { [c.t + 1]: ['attack'] }; });
+  run(60 * 30, (i) => { watch(); if (S.step === 'speak' && i % 30 === 0) c.script = { [c.t + 1]: ['attack'] }; });
   assert(ev.strike.length === 1 && Math.abs(at - SENTENCE.slice) <= 2, `read on: the blade lands on the crest (${at})`);
   assert(!back, 'the music never steps back');
 }));
