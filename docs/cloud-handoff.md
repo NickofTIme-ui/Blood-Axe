@@ -6,8 +6,8 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 1 January 2027 (cloud, thread "Make Vincent push forward behind you"). Branch claude/project-thread-0nzpwn, NOT on main
-  yet (awaiting Nick's push). Nick: enemies spawned behind Vincent; he jumped about and popped up in front. Now the Iron
+- 1 January 2027 (cloud, thread "Make Vincent push forward behind you"). ON MAIN 1 January (Nick "push all"),
+  not on itch. Nick: enemies spawned behind Vincent; he jumped about and popped up in front. Now the Iron
   Gates' gate yard, lower town and Malgor's yard have `entranceSide: 1` (every wave walks on from ahead). Vincent's scorpion
   is ONE cart (ballista `follow: true`, Stage.rollCart, tuning CART_FOLLOW): parked by the yard's gate (x 4960, turned the
   Ashen's way, Vincent standing by it) until the heroes come in, then he turns it and pushes it steadily up the road
