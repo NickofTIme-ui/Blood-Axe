@@ -822,6 +822,7 @@ export class StageView {
     const covers = keys.filter((k) => !k.includes('_crack_')); // (ash and debris: soft enough to hide a seam)
     // (a touch darker than the paving: they sit in its dirt, not lit on top of it)
     const shade = Phaser.Display.Color.ValueToColor(tint).darken(12).color;
+    const dim = Phaser.Display.Color.ValueToColor(tint).darken(30).color;
     let seed = (sec.x0 * 9301 + 49297) % 233280;
     const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
     const H = SETTINGS.height;
@@ -838,7 +839,10 @@ export class StageView {
       const y = y0 + t * (H - 6 - y0); // t: 0 = back of the lane, 1 = the front edge of the screen
       const w = (150 + rnd() * 130) * (key.includes('_crack_') ? 1.6 : 1) * (0.6 + 0.55 * t);
       if (!force && placed.some((p) => Math.abs(p.x - x) < (p.w + w) * 0.5 && Math.abs(p.y - y) < (p.w + w) * 0.17)) return false;
-      const img = scene.add.image(x, y, key).setDepth(DEPTH.floor + 0.5).setTint(shade)
+      // (the Ascent's loose stones and snow were painted in their own bright light, and lay on the
+      // storm-dark road like cut-outs: Nick 2027-01-01, "the objects arent lit right")
+      const lit = /_(scree|snow)_/.test(key) ? dim : shade;
+      const img = scene.add.image(x, y, key).setDepth(DEPTH.floor + 0.5).setTint(lit)
         .setFlipX(rnd() < 0.5).setAlpha(key.includes('_ash_') ? 0.8 : 0.95);
       img.setScale(w / img.width).setAngle((rnd() - 0.5) * 16);
       placed.push({ x, y, w, key });

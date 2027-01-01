@@ -343,13 +343,13 @@ export const STAGE_MINE = {
     },
     // (optional: left on the high ledge when the lift was cut; reach him)
     { id: 'pip', name: 'Pip', art: 'pip', x: 3600, z: 300, pose: 'child', rescue: 'reach', flee: null, gather: { x: 11540, z: 448 } },
-    // behind the fallen rock in the escape passage: Bram (Hilde's man, "tell Bram I'm alive") and
-    // two more of the mine's own, painted like the chained men, not the village folk (Nick,
+    // behind the fallen rock in the escape passage: three of the mine's own, painted like the
+    // chained men, not the village folk (Bram, Hilde's man, is found in level 4) (Nick,
     // 2027-01-01: the end of the level "looks random and not cohesive": three bright outlined
     // villagers in front of the grey miners). keepCrowd: these three, not a deal from data/folk.js
     {
       id: 'passage', name: 'the miners in the passage', x: 10990, z: 400, pose: 'group', rescue: 'wreckage', tag: 'passage',
-      crowd: ['prisoner-bram', 'miner', 'miner-old'], keepCrowd: true,
+      crowd: ['miner', 'captive', 'miner-old'], keepCrowd: true,
       flee: { x: 11680, z: 420 }, gather: { x: 11680, z: 420 },
     },
   ],

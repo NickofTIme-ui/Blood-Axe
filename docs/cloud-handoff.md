@@ -12,6 +12,11 @@ branch, or ChatGPT's work gets lost.
   crowd keeps its own looks (stageMine.js `crowd` + `keepCrowd`, NpcView.folkFor): Bram (Hilde's man, his sheet was
   painted but unused), a miner and an old miner, all the mine's own style. Gather spots moved into one knot at the
   way out; Tobin and Hilde wave thanks (`gatherPose`), the three chained miners stand staggered (NpcView MINERS_GATHER).
+  (The passage three are miner, captive and old miner: Bram stays in level 4, where he is found.)
+  Level 4's end too ("npcs just staring around at nothing and the objects arent lit right"): Wren, the shelter miners
+  (folk picks apprentice/farmer/one-eye) and Bram gather as one group all facing the Iron Gates (`gatherDir: 1`), one
+  or two raising a hand at them; the Ascent lantern posts lit by the storm sky (lanternPosts.js top 0xc6c4ce, was
+  near white); scree and snow floor decals tinted 30% darker (StageView.groundDecals) so they sit on the dark road.
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and

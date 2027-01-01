@@ -442,7 +442,9 @@ export class NpcView {
       }
       return;
     }
-    const dir = n.dir ?? -1;
+    // (gathered at the end of a level, all looking the same way, at what the heroes are looking at:
+    // Nick 2027-01-01, "the npcs just staring around at nothing")
+    const dir = n.state === 'gathered' && n.gatherDir ? n.gatherDir : n.dir ?? -1;
     v.shadow.setPosition(n.x, n.z - (n.shadowH ?? n.h)).setDepth(n.h > 0 ? n.z - 0.4 : DEPTH.shadows);
     g.setDepth(n.z);
     const tun = (i) => TUNIC[(v.seed + i) % TUNIC.length];
@@ -511,6 +513,7 @@ export class NpcView {
         if (H.hide) continue; // (still inside the wreck)
         const who = H.who ?? n.crowd?.[i] ?? (i === 0 && n.id === 'barn' ? 'irvolino' : undefined);
         this.tilt = H.tilt;
+        if (n.state === 'gathered' && n.gatherPose) H.pose = n.gatherPose[i % n.gatherPose.length];
         this.figure(g, n.x + H.dx, y + H.dz - (H.up ?? 0), k * (H.s ?? (n.crowd || i !== 1 ? 1 : 0.75)), H.pose, H.tt, tun(i + 4), H.dir, who);
         this.tilt = undefined;
         if(i===0&&n.carrier)for(const img of v.imgs.slice(first,this.curN))img.setAlpha(g.alpha*(n.carrierBlend??0));
