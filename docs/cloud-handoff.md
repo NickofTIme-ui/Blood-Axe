@@ -6,6 +6,21 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Shrink the game for itch"). Branch claude/project-thread-a6zwdc, NOT on main, not on itch.
+  ITCH BUILD FITS: python tools/build-release.py on main 6f6e720a gives 634 files / 472 MB (was 1099 / 597; limits
+  1000 / 500). What changed in the build only (the repo keeps every original): the 170 pictures and sounds the game
+  never asks for are left out (tools/release-drop.json, written by `node tools/release-drop.mjs` from BootScene.queueArt;
+  tests/release-drop-test.js fails if a listed file comes back into use, so re-run the tool then). Hero HD sheets and
+  assets/npcs go AVIF 4:4:4 q90 inside packs (needs Pillow 11.3+, `pip install -U pillow`; without it the build warns
+  and is ~40 MB bigger). Never lossy WebP for heroes: it halves colour detail and dulls gold trim and red cloth.
+  Opaque pictures: WebP q94 only where smaller AND closer to the original than the JPEG. 320 kbps music: -V2 web copies
+  in tools/release-media. Packs are fetched when first asked for (new packs people, scenes, heroes).
+  TWO BUILD BUGS FIXED: since 25 Dec the pack list was pasted inside the play-link script of index.html, so no pack
+  loaded (no sounds, level art or effects); and the web copy of the opening film was the Nov one ending on the old
+  BLOOD AXE logo (the date check missed it after a git checkout). Web copies are now matched by SHA-256 in
+  tools/release-media/sources.json: remake the copy and update its hash whenever the original changes.
+  Build now uses every core (~8 min). Checked: levels 1 and 2 play from release/stage in headless Chromium, every pack
+  read, all 133 hero sheets in, no errors. AVIF needs Safari 16.4+ (March 2023).
 - 1 January 2027 (cloud, thread "Send out three headsmen at once"). ON MAIN 1 January (Nick "push all"), not on itch.
   Level 6: the Headsman and the Forgemaster are no longer bosses (Nick: no boss music, no slow walk out, no execution).
   The scaffold's 2nd wave is three `butcher:headsman`; the forge floor's 3rd wave is three `berserker:forgemaster` with
