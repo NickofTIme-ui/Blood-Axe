@@ -24,6 +24,7 @@ const STAND_IN = {
 };
 // (painted turned back over his shoulder, to the left: only flipped when he faces right)
 const LOOKS_BACK = new Set(['look']);
+const rand = (a, b) => a + Math.random() * (b - a);
 const SIZE = 0.4; // (was 0.5: a head over Rurik)
 const R = SIZE / 0.5; // everything drawn about him (glow, arcs, embers) shrinks with him
 
@@ -65,7 +66,14 @@ export class KingView {
   arc(king, move) {
     const A = ARCS[move];
     if (A) this.arcs.push({ x: king.x, z: king.z, dir: king.facing, A, t: 0, img: this.fire(A) });
-    for (let i = 0; i < 14; i++) this.embers.push({ x: king.x + king.facing * (60 + i * 3) * R, y: king.z - (60 + (i % 5) * 8) * R, vx: king.facing * (1 + (i % 4)), vy: -1.5 - (i % 3), t: 0, life: 30 + (i % 6) * 4 });
+    for (let i = 0; i < 16; i++) this.ember(king.x + king.facing * rand(30, 110) * R, king.z - rand(40, 105) * R, king.facing * rand(0.6, 4.2), -rand(0.8, 3.6), rand(26, 54));
+  }
+
+  // one painted spark off his sword (assets/fx/blade-ember.png)
+  ember(x, y, vx, vy, life, t = 0) {
+    const img = this.scene.textures.exists('blade-ember')
+      ? this.scene.add.image(x, y, 'blade-ember').setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.popups - 2).setVisible(false) : null;
+    this.embers.push({ img, x, y, vx, vy, t, life, size: rand(4, 9) });
   }
 
   // the painted fire of one blow: the sweep for a swing, the sword's gold streak for a straight
@@ -94,7 +102,7 @@ export class KingView {
   }
 
   roar(king) {
-    for (let i = 0; i < 40; i++) this.embers.push({ x: king.x + (-30 + (i * 37) % 60) * R, y: king.z + (-150 + (i * 13) % 40) * R, vx: ((i * 7) % 9 - 4) * 0.35, vy: -1 - (i % 5) * 0.5, t: -(i % 20), life: 50 + (i % 7) * 6 });
+    for (let i = 0; i < 40; i++) this.ember(king.x + rand(-32, 32) * R, king.z - rand(108, 152) * R, rand(-1.5, 1.5), -rand(1, 3.2), rand(50, 88), -rand(0, 20));
   }
 
   draw(king) {
@@ -139,12 +147,12 @@ export class KingView {
         g.strokePath();
       }
     }
-    this.embers = this.embers.filter((e) => ++e.t < e.life);
+    this.embers = this.embers.filter((e) => { if (++e.t < e.life) return true; e.img?.destroy(); return false; });
     for (const e of this.embers) {
       if (e.t < 0) continue;
-      e.x += e.vx; e.y += e.vy; e.vy *= 0.985;
-      const f = 1 - e.t / e.life;
-      g.fillStyle(e.t % 6 < 3 ? 0xffd070 : 0xff8a20, 0.9 * f).fillCircle(e.x, e.y, 1.6 + 1.6 * f);
+      e.x += e.vx; e.y += e.vy; e.vy *= 0.985; e.vx *= 0.97;
+      const f = 1 - e.t / e.life, size = e.size * (0.35 + 0.65 * f);
+      e.img?.setVisible(true).setPosition(e.x, e.y).setDisplaySize(size, size).setAlpha(Math.min(1, f * 1.6));
     }
   }
 }
