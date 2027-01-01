@@ -1936,6 +1936,9 @@ export class TerrainView {
     v.arts ??= [s.add.image(0, 0, tex).setOrigin(0.5, 1), s.add.image(0, 0, tex).setOrigin(0.5, 1)];
     v.arts.forEach((img, i) => img.setPosition((x0 + x1) / 2, yB).setDisplaySize(x1 - x0 + over, yB - yA)
       .setCrop(0, i ? cut : 0, W, i ? H - cut : cut).setFlipX(flip).setDepth(i ? b.z1 + 0.4 : b.z0 - 0.5).setVisible(true));
+    // (the King's plinth stands hidden while he sits on his painted throne behind it; it
+    // rises with the Keep when the hall falls: view/KeepView.js plinth)
+    if (b.look === 'chest' && this.backdrop?.plinth) this.backdrop.plinth(v.arts);
     v.grounds ??= [];
     v.grounds[0] ??= groundUnder(s, (x0 + x1) / 2, b.z1 - 2, (x1 - x0) * 1.1, b.z1 + 0.4, { seed: b.id * 7, deep: 1.2 });
     moveGround(v.grounds[0], (x0 + x1) / 2, b.z1 - 2);

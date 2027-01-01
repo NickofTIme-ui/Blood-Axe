@@ -6,6 +6,14 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Put Vaurath on his throne"). Not on main yet (branch claude/project-thread-ksnq1d).
+  Nick: "he should be sitting on his throne when you find him, have an epic exchange then he steps down to kill you".
+  King Vaurath now sits on the painted Ashen Throne (boss `throne` in stageKeep.js, stage/ThroneKing.js), seated as
+  soon as the Falling Span is cleared. At fightAt the held 'king' exchange plays (12 lines, all three heroes); he
+  points while he speaks, rises on "Then let them watch." (riseAt), walks down the dais, and the duel starts after the
+  last line. New ChatGPT strip king_throne.png (4 poses: seated, pointing, rising, standing; chat "Create Vaurath
+  Sprite Strip"). The colossus plinth ('chest' block) is hidden until the Keep phase so the throne shows.
+  His old walk-in entrance is gone. Test: logic-test "King Vaurath waits on his throne".
 - 1 January 2027 (cloud, thread "Send out three headsmen at once"). ON MAIN 1 January (Nick "push all"), not on itch.
   Level 6: the Headsman and the Forgemaster are no longer bosses (Nick: no boss music, no slow walk out, no execution).
   The scaffold's 2nd wave is three `butcher:headsman`; the forge floor's 3rd wave is three `berserker:forgemaster` with

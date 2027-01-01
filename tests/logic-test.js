@@ -5233,6 +5233,33 @@ test('keep: the blade lock: parry the King\'s glide and the blades lock; mash to
   }
 });
 
+test('keep: King Vaurath waits on his throne (Nick 2027-01-01), speaks with the heroes held, rises on his line and walks down the dais to fight', () => {
+  const { world, p, st, run } = keepSetup(KEEP_SEC('throne'), { x: 16000, z: 420 });
+  const T = STAGE_KEEP.sections[KEEP_SEC('throne')].boss.throne;
+  const beat = st.story.beats.find((b) => b.id === T.talk);
+  beat.fired = false;
+  run(30, () => {});
+  const k = st.throned;
+  assert(k && k.state === 'bossEntrance' && k.stripPose === 'throne:0' && Math.abs(k.h - T.h) < 0.5 && k.x === T.x, `seated on the throne (${k?.state}, ${k?.stripPose}, h ${k?.h})`);
+  assert(k.invincible && !st.livingFoes().includes(k) && !st.bossSpawned, 'untouchable, and not yet one of the room\'s foes');
+  p.x = 16300; st.placeOnGround(p);
+  run(60, () => {});
+  assert(st.bossSpawned && st.boss === k && world.hold && st.story.current?.beat.id === T.talk, 'at the fight line: the held exchange');
+  const c = st.story.current;
+  c.index = T.riseAt - 1; c.age = 0;
+  run(10, () => {});
+  assert(k.entrance.step === 'sit', 'still seated before his line');
+  c.index = T.riseAt; c.age = 0;
+  run(10, () => {});
+  assert(k.entrance.step === 'rise' && k.stripPose === 'throne:2', `he rises on "${beat.lines[T.riseAt][1]}"`);
+  for (let i = 0; i < 700 && k.entrance.step !== 'wait'; i++) run(1, () => {});
+  assert(k.entrance.step === 'wait' && Math.abs(k.x - T.toX) < 1 && Math.abs(k.z - T.toZ) < 1 && k.h < 1, `down the dais (${k.entrance.step}, ${Math.round(k.x)}, ${Math.round(k.z)}, h ${Math.round(k.h)})`);
+  if (st.story.current?.beat.id === T.talk) assert(world.hold && k.state === 'bossEntrance', 'and waits there for the last word');
+  st.story.cutShort('none');
+  run(120, () => {});
+  assert(!world.hold && k.state !== 'bossEntrance' && !k.invincible && !k.stripPose && st.livingFoes().includes(k), `then the duel (${k.state})`);
+});
+
 test('keep: the King\'s last swing: in his last phase, near the end, he puts everything into one thrust, once', () => {
   const { world, p, st, run } = keepSetup(KEEP_SEC('throne'), { x: 16400, z: 420 });
   st.fightOn = true; st.waveIndex = 99;
