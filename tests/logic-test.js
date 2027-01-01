@@ -6290,10 +6290,23 @@ test('keep: the drum formation: the drummers beat, the shield line steps forward
   run(60 * 6, () => { p.health = p.stats.maxHealth; });
   const men = world.fighters.filter((f) => f.team === 'enemy' && f.alive);
   const drummers = men.filter((f) => f.role === 'drummer'); const line = men.filter((f) => f.role === 'line');
-  assert(drummers.length === 2 && line.length === 4, `two drummers and four in the line (${men.map((f) => f.role)})`);
+  assert(drummers.length === 2 && line.length === 12, `two drummers and three ranks of four in the line (${men.map((f) => f.role)})`);
   assert(beats.length >= 3 && beats[beats.length - 1] < beats[0], `the line comes on beat by beat (${beats.map(Math.round)})`);
   assert(line.filter((f) => f.state === 'block').length >= 2, `shields locked between beats (${line.map((f) => f.state)})`);
   assert(drummers.every((f) => f.floor >= 60), 'the drummers are up on the balcony');
+  // Vaurath's last line (Nick 2027-01-01): two ranks of gladiators, the Gate Wardens' pavises behind
+  const rankOf = (r) => line.filter((f) => f.formation?.rank === r);
+  assert([0, 1, 2].every((r) => rankOf(r).length === 4), `four to a rank (${line.map((f) => f.formation?.rank)})`);
+  assert(rankOf(0).every((f) => f.stats.id === 'gladiator') && rankOf(1).every((f) => f.stats.id === 'gladiator') && rankOf(2).every((f) => f.stats.id === 'warden5'), 'gladiators in front, wardens at the back');
+  const xOf = (r) => rankOf(r).reduce((s, f) => s + f.x, 0) / 4;
+  assert(xOf(0) < xOf(1) && xOf(1) < xOf(2), `the ranks stand one behind the other, the front nearest the heroes (${[0, 1, 2].map((r) => Math.round(xOf(r)))})`);
+  // a man of the front rank falls: the man behind him steps up into his place
+  const fallen = rankOf(0)[0]; const lane = fallen.formSlot.lane;
+  const behind = line.find((f) => f.formSlot.lane === lane && f.formation.rank === 1);
+  slay(world, fallen);
+  run(60 * 2, () => { p.health = p.stats.maxHealth; });
+  assert(behind.formation.rank === 0, 'the second rank steps up into the gap');
+  line.splice(line.indexOf(fallen), 1);
   for (const d of drummers) slay(world, d);
   run(10);
   assert(broke === 1 && line.every((f) => !f.formation && !f.script), 'both drummers dead: the line breaks into a brawl');

@@ -90,19 +90,28 @@ export const STAGE_KEEP = {
       id: 'muster', ground: 'k-muster', groundFade: 160, name: 'THE MUSTER HALL', x0: 1900, x1: 3700,
       spawn: { x: 1980, z: 440 },
       objective: 'Break the muster',
-      hint: 'Kill the drummers on the balcony and the shield line breaks. A heavy blow breaks a shield',
+      hint: 'Kill the drummers on the balcony and the shield wall breaks. A heavy blow breaks a shield',
       fightAt: 2300,
       // THE DRUM FORMATION (stage/KeepSetPieces.js): two drummers on the balcony beat the
       // time, and on every beat the shield line steps forward as one, shields locked, and
       // strikes at whoever is in front of it. A heavy breaks a shield; round the end works
-      // too. Kill both drummers and the line breaks into a brawl
-      formation: { beat: 78, step: 32, hold: 90, lanes: [362, 408, 454, 498], slant: 58 }, // (slant 58: at 26 the four read as one man stacked four times, inconsistency sweep 2026-12-18)
+      // too. Kill both drummers and the line breaks into a brawl.
+      // VAURATH'S LAST LINE (Nick 2027-01-01 "two layers of them and then after a layer of the
+      // iron guys with shields"): three ranks deep, two of gladiators and the Gate Wardens'
+      // iron pavises behind them. A man in the front rank falls and the one behind him steps
+      // up into his place, so it's cut through rank by rank
+      formation: { beat: 78, step: 32, hold: 90, lanes: [362, 408, 454, 498], slant: 58, rankGap: 74 }, // (slant 58: at 26 the four read as one man stacked four times, inconsistency sweep 2026-12-18)
       spawns: [[
         { x: 2760, z: 304, inPlace: true }, { x: 3160, z: 304, inPlace: true },
-        { x: 2834, z: 362, inPlace: true }, { x: 2776, z: 408, inPlace: true }, { x: 2718, z: 454, inPlace: true }, { x: 2660, z: 498, inPlace: true }, // (on the formation's slant from the start)
+        // (on the formation's slant from the start: front rank, second rank, the wardens)
+        { x: 2834, z: 362, inPlace: true }, { x: 2776, z: 408, inPlace: true }, { x: 2718, z: 454, inPlace: true }, { x: 2660, z: 498, inPlace: true },
+        { x: 2908, z: 362, inPlace: true }, { x: 2850, z: 408, inPlace: true }, { x: 2792, z: 454, inPlace: true }, { x: 2734, z: 498, inPlace: true },
+        { x: 2982, z: 362, inPlace: true }, { x: 2924, z: 408, inPlace: true }, { x: 2866, z: 454, inPlace: true }, { x: 2808, z: 498, inPlace: true },
       ]],
       waves: [
-        ['grunt:drummer', 'grunt:drummer', 'gladiator:line', 'gladiator:line', 'gladiator:line', 'gladiator:line'],
+        ['grunt:drummer', 'grunt:drummer', 'gladiator:line', 'gladiator:line', 'gladiator:line', 'gladiator:line',
+          'gladiator:line', 'gladiator:line', 'gladiator:line', 'gladiator:line',
+          'warden5:line', 'warden5:line', 'warden5:line', 'warden5:line'],
         ['gladiator', 'gladiator', 'penitent', 'penitent'],
         ['berserker', 'berserker', 'grunt', 'stalker', 'arbalest'],
       ],
@@ -583,7 +592,7 @@ export const STAGE_KEEP = {
     { id: 'shields', on: 'fight:causeway', lines: [['VOICE', '(drums, shields slamming together) HOLD THE CAUSEWAY!']] },
     { id: 'doors', on: 'clear:causeway', calm: true, lines: [['VEXA', 'No more running behind carts.'], ['ORYN', 'Then we go in the front.']] },
     { id: 'muster', at: 2050, lines: [] },
-    { id: 'bows', on: 'fight:muster', lines: [['VEXA', 'Crossbows on the balcony! Wreck them!']] },
+    { id: 'bows', on: 'fight:muster', lines: [['VOICE', "(drums, three ranks of shields slam down) THE KING'S LAST LINE! HOLD!"], ['VEXA', 'Crossbows on the balcony! Wreck them!']] },
     { id: 'smoke', on: 'clear:muster', calm: true, lines: [["ORYN", "That's the last of his men."], ["RURIK", "There's still work to be done."]] },
     { id: 'cells', at: 3760, lines: [['RURIK', 'He\'s burning them in their cells. Get them out!']] },
     { id: 'cellOpen', on: 'rescued:cellsLow', lines: [['VOICE', '(from the cell) Oathkeepers? You came all this way?'], ['RURIK', 'We said we would. Get down the far stair.']] },
