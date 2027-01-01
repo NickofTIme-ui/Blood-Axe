@@ -5418,7 +5418,12 @@ test('the Black Keep scenes: five chapters, one shape (the Keep, the hall, the o
   assert((src.match(/^  '.*',$/gm) ?? []).length >= 5 && src.includes('export const OATH'), 'five lines of the oath');
   assert(src.includes('ROADS[t]') && src.includes('TENSION.guards[t]'), 'the roads count down and the guard thins out');
   assert(src.includes('if (!b) { this.oath(); return; }') && src.includes('if (this.endWait) { this.endWait = false; this.map(); return; }'), 'every scene ends on the oath, then the war map (Nick: after each scene)');
-  assert(src.includes('if (this.mapWait) { this.finish(); return; }') && !src.includes("{ act: 'map' }"), 'the map is its own part, last, and waits for a press');
+  assert(src.includes('if (this.mapWait) return;') && src.includes('[20.6, () => this.finish()]') && !src.includes("{ act: 'map' }"), 'the map is its own part, last, and plays out with its music (a next-line press does not end it)');
+  // only Start (Esc on the keyboard) skips a between-level scene (Nick, 2027-01-01): not B, not View, not Backspace
+  for (const f of ['src/scenes/CutawayScene.js', 'src/scenes/EpilogueScene.js']) {
+    const s = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+    assert(s.includes('button.index === 9) press(') && !s.includes('[1, 8, 9]') && !s.includes("'Backspace'") && s.includes("e.key === 'Escape') press("), `${f}: only Start / Esc skips the scene`);
+  }
   assert(src.includes("playCue(this, 'warmap', 0)") && src.includes('s?.isPlaying ? s.seek'), 'the map has its own music, and keeps time by it');
 });
 

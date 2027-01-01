@@ -26,7 +26,8 @@
 // the light, the ash and embers in the air and, from the fourth scene, a heartbeat.
 //
 // SPACE / ENTER / J (pad A) or a click: next line (a line waits for it; the king's acts
-// play out by themselves).  ESC (pad B or Start): skip the scene. Skipping changes nothing:
+// play out by themselves).  START (ESC on the keyboard) is the ONLY skip (Nick, 2027-01-01: a
+// stray A or B press was skipping them); it skips the whole scene, war map too. Skipping changes nothing:
 // the scene is only shown, and its outcome is the level's (already saved).
 //
 // Art: everything here is painted (the war table, the thrown map and the ash: ChatGPT, 27 Nov)
@@ -293,12 +294,12 @@ export class CutawayScene extends Phaser.Scene {
     const press = (fn) => { if (!this.skipLocked()) fn(); };
     const k = this.input.keyboard;
     k?.on('keydown', (e) => {
-      if (['Escape', 'Backspace'].includes(e.key)) press(() => this.finish());
+      if (e.key === 'Escape') press(() => this.finish()); // (the skip: Start / Esc only)
       else if ([' ', 'Enter', 'j', 'J', 'x', 'X', 'n', 'N'].includes(e.key)) press(() => this.next());
     });
     this.input.gamepad?.on('down', (pad, button) => {
       if (button.index === 0 || button.index === 14) press(() => this.next()); // (A, or D-pad left: the story button in levels too)
-      else if ([1, 8, 9].includes(button.index)) press(() => this.finish());
+      else if (button.index === 9) press(() => this.finish()); // (Start: the only skip; B and View do nothing here)
     });
     this.input.on('pointerdown', () => press(() => this.next()));
 
@@ -773,7 +774,7 @@ export class CutawayScene extends Phaser.Scene {
   }
 
   // a line in the box (who null: the box goes)
-  say(who, text = '', hint = `${says('SPACE', 'A')}  next      ${says('ESC', 'VIEW')}  skip`) {
+  say(who, text = '', hint = `${says('SPACE', 'A')}  next      ${says('ESC', 'START')}  skip`) {
     this.tweens.killTweensOf(this.box.root);
     if (!who) { this.box.setAlpha(0); return; }
     // the kneeling messenger looks up, afraid, to speak, and bows his head again to listen
@@ -785,7 +786,7 @@ export class CutawayScene extends Phaser.Scene {
 
   next() {
     if (this.finished || this.busy || this.root.alpha < 0.5) return;
-    if (this.mapWait) { this.finish(); return; }
+    if (this.mapWait) return; // (the war map plays out with its music: only Start skips it)
     if (this.endWait) { this.endWait = false; this.map(); return; }
     this.step++;
     const b = this.beats[this.step];
@@ -1146,7 +1147,7 @@ export class CutawayScene extends Phaser.Scene {
   // every 4 s, at 4.0, 8.15, 12.2 and 16.3, the last hit at 18.45, and it dies away by 20.5).
   // The beats below are seconds into the track; update() fires them by the track's own clock
   // (its seek), so they stay on the music even if it starts late. Without the track: the
-  // scene's clock. A press skips the rest.
+  // scene's clock. Only Start (Esc) skips it: a next-line press does nothing here.
   map() {
     const W = SETTINGS.width; const H = SETTINGS.height;
     const t = this.t;
@@ -1347,7 +1348,7 @@ export class CutawayScene extends Phaser.Scene {
     this.mapSound = playCue(this, 'warmap', 0);
     this.mapStart = this.time.now;
     this.mapAt = -1;
-    // (a press from here on skips the rest)
+    // (from here on only Start / Esc skips the rest: SKIP_LOCK_MS after it starts)
     this.busy = false;
     this.mapWait = true;
   }

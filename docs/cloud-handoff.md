@@ -6,6 +6,12 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Fix the skipping level 2 cinematic"). NOT PUSHED YET (waits for Nick's "push"), not on itch.
+  Nick: "the second cinematic after the second level always skips by ... make the start button the only button you can use
+  to skip these scenes". The war map after each Black Keep scene ended on ANY next-line press (A, D-pad left, Space, a click)
+  once its 5 s lock ran out, so tapping through the king's lines skipped it. Now in CutawayScene.js and EpilogueScene.js
+  only Start (pad button 9) / Esc skips; B, View and Backspace no longer do; the map plays out with its music unless
+  Start is pressed. Hints read "ESC/START skip". Test in tests/logic-test.js.
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and
