@@ -3360,3 +3360,9 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 - Nick: "he turned into another character, and then when he died he became HUGE". The Overseer is `butcher:overseer` (the Butcher's moves, his own `overseer_*` strips).
 - Turning into another man: Rurik's painted throat hold (`data/throatArt.js` PAIR_DRAWN) was picked by `stats.art`, so the Overseer showed the Butcher. Now `pairArtOf` picks it by the sheet the man wears; a look with no painted hold plays the two figures apart. The Overseer has his own hold now (`rurik-ulric(-Oath)-pair-overseer.png`, ChatGPT repaint of the Butcher's with Rurik kept, mapped back cell for cell).
 - HUGE when dead: the 9 newer foes' cower strips open on a deep crouch and were sized as if it were him standing (`ref: 0`), so cowering and the dead pose it ends in were ~1.3x too big (x1.15 lying). `COWER_SHARE` in `data/enemyStrips.js` now has all nine (body area matched to the flee cycle).
+
+## King's Wrath floor brand repainted + cut to the ground (1 Jan 2027, cloud, branch claude/project-thread-o1e77f)
+
+- Nick: the ground art from Rurik's special "looks stretched and low quality and around ledges it just covers the air and floats".
+- Art: `assets/fx/kingswrath-mark.png` is now a ChatGPT painting made wide and low for the side view (1519x373, dark char + glowing cracks + crown, no pale slabs). WrathFX.cracks lays it unsquashed (a round top-down one would still be squashed 0.36).
+- Ledges: new `floorStamp` / `floorCover` in `effects/floorArt.js` cut a floor mark to the ground it lies on (Terrain.groundAt within 6 px of the impact's floor, inside the lane), soft edge, as a one-off canvas texture released when the mark fades. Test: tests/floor-stamp-test.js. Other floor marks can use it too.
