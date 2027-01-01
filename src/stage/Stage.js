@@ -32,6 +32,10 @@
 //                       twins): both must die; when one falls the other takes his place on
 //                       the HUD and fights harder (`boss.grief`: { damage, speed } x).
 //                       Emits twinFall { fallen, left }; story beats 'twin:<section>'
+//   boss.ai / boss.grief.ai       his brain's numbers over his kind's (data/enemies.js ai), and
+//                       how the twin left standing changes them
+//   section.gatesUpForBoss        its drop gates finish the drop they're in and stay up while
+//                       its boss (either twin) stands: the whole room to fight in
 //   prop.opens + prop.tag         with a tag, the way opens only once every prop with that
 //                       tag is broken (the Iron Gates' two winch chains)
 //   hazard.if / hazard.unless     a hazard only runs if the story's condition holds
@@ -849,6 +853,9 @@ export class Stage {
       meleeMult: (base.meleeMult ?? 1) * def.damage,
       knockdownFrames: Math.round((base.knockdownFrames ?? 40) * 0.6),
     };
+    // boss.ai: his brain's numbers, over his kind's (the winch twins: they press, guard and
+    // rush far more than a pit champion in a wave; wind-ups untouched, the TELEGRAPH rule)
+    if (def.ai && boss.controller) boss.controller.ai = { ...boss.controller.ai, ...def.ai };
     if (def.grow) grow(boss, def.grow); // (grown: drawn bigger AND hit and hurt over more ground)
     boss.health = boss.stats.maxHealth;
     boss.dye = null; // (his own colours: no grunt's dye)
@@ -867,6 +874,7 @@ export class Stage {
     const G = { ...GRIEF, ...(this.section?.boss?.grief ?? {}) };
     left.stats.meleeMult *= G.damage;
     left.stats.walkSpeed *= G.speed; left.stats.depthSpeed *= G.speed;
+    if (G.ai && left.controller) left.controller.ai = { ...left.controller.ai, ...G.ai }; // (grief.ai: how his brain changes)
     left.raged = true;
     left.phase = Infinity;
     this.boss = left;
@@ -1673,10 +1681,22 @@ export class Stage {
       else if (hz.type === 'ballista') this.updateBallista(hz);
       else if (hz.type === 'drift') this.updateDrift(hz);
       else if (hz.type === 'hook') updateWardenHook(this, hz);
-      else if (hz.type === 'dropgate') updateDropGate(this, hz); // (the Iron Gates: stage/GatesTraps.js)
+      else if (hz.type === 'dropgate') {
+        // (section.gatesUpForBoss: once its boss is on, each gate finishes the drop it's in
+        // and then stays up until he's dead, so the fight has the whole room. The winch
+        // twins, Nick 2027-01-01: "you dont have much space to fight them in")
+        if (hz.gate?.phase === 'up' && this.gatesHeldUp(hz)) { hz.t--; continue; }
+        updateDropGate(this, hz); // (the Iron Gates: stage/GatesTraps.js)
+      }
       else if (hz.type === 'caltrops') updateCaltrops(this, hz);
       else this.updateBlade(hz);
     }
+  }
+
+  // a drop gate held up while its section's boss (or either twin) still stands
+  gatesHeldUp(hz) {
+    const sec = this.sections[hz.section];
+    return !!sec?.gatesUpForBoss && this.index === hz.section && this.bossSpawned && !!this.boss?.alive;
   }
 
   // phase of a fire grate: 'idle' | 'warn' | 'burst'
@@ -2202,7 +2222,7 @@ export class Stage {
     }
     const e = {
       attacker: null, defender: f, dir, kind: 'hazard', hazard: kind,
-      move: { cut: crushed ? 'crush' : kind === 'fire' ? 'fire' : kind === 'bolt' || kind === 'arrow' ? 'pierce' : kind === 'siegeBlast' || kind === 'crate' || kind === 'beam' || kind === 'trample' || kind === 'log' || kind === 'steam' ? 'blunt' : 'slash', damage: dmg, hitstop: 6, fx: crushed?'trample':undefined },
+      move: { cut: crushed ? 'crush' : kind === 'fire' ? 'fire' : kind === 'bolt' || kind === 'arrow' ? 'pierce' : kind === 'siegeBlast' || kind === 'crate' || kind === 'beam' || kind === 'trample' || kind === 'log' || kind === 'steam' ? 'blunt' : 'slash', damage: dmg, hitstop: 6, fx: crushed?(hz.fx ?? 'trample'):undefined },
       x: f.x, z: f.z, h: f.h + f.stats.body.h * 0.5, damage: dmg, fatality: crushed?'explode':'none',
     };
     this.world.events.emit('hazardHit', { hazard: hz, fighter: f, kind });
