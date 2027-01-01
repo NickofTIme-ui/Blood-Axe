@@ -1,3 +1,4 @@
+import { RECKON } from '../stage/Sentence.js';
 import {HERO_VISUAL_SCALE} from './depths.js';
 // SpriteFighterView.js — Draws a fighter with a real sprite sheet.
 //
@@ -120,11 +121,43 @@ export class SpriteFighterView {
     return null;
   }
 
+  // THE RECKONING (stage/Sentence.js RECKON): Rurik hauling the beaten king out in front of the
+  // people, painted as one picture with the king in it (data/reckonArt.js `reckon`: 0 the
+  // grab, 1 the haul, 2-4 the drag's steps, 5 the fling), and his overhead judgment (`judge`:
+  // 0 the lift, 1 held high, 2 coming down, 3 the blow landed, 4 leaning on the sword).
+  // null: not his, or not painted (he plays his own moves).
+  reckonFrame() {
+    const f = this.f;
+    const r = f.reckon;
+    this.reckonPair = 0;
+    if (!r?.pair) return null;
+    const has = (n) => this.scene.textures.exists(`${this.key}-${n}`);
+    const t = r.t ?? 0;
+    if (has('reckon')) {
+      let i = null;
+      if (r.step === 'seize') i = t < RECKON.seize ? 0 : 1;
+      else if (r.step === 'drag') {
+        // the steps go with the ground he covers: A, passing, B, passing
+        this.rkWalk = (this.rkWalk ?? 0) + Math.abs(f.vx) / 60;
+        i = [2, 3, 4, 3][Math.floor(this.rkWalk / (RECKON.stride / 4)) % 4];
+      } else if (r.step === 'fling' && t < Math.round(RECKON.fling * 0.45)) i = 5;
+      if (i != null) { this.reckonPair = r.d || f.facing; return `reckon:${i}`; }
+    }
+    if (has('judge')) {
+      if (r.step === 'raise') return `judge:${t < 24 ? 0 : 1}`;
+      if (r.step === 'swing') return `judge:${(f.move && f.fsm.frame < f.move.startup * 0.6) ? 1 : 2}`;
+      if (r.step === 'after') return `judge:${t < 36 ? 3 : 4}`;
+    }
+    return null;
+  }
+
   frameFor() {
     const f = this.f;
     const a = this.meta.anims;
     const st = f.state;
     const fr = f.fsm.frame;
+    const rk = this.reckonFrame();
+    if (rk) return rk;
     const loop = (anim) => anim.frames[Math.floor((fr * anim.fps) / 60) % anim.frames.length];
 
     // Coming out of a back / front / three-quarter walk into a stance or a swing: turn
@@ -528,6 +561,7 @@ export class SpriteFighterView {
     // Guard swap: whip round to the other side — squash through edge-on, small hop, glint.
     let sx = scale * f.facing;
     let sy = scale;
+    if (this.reckonPair) sx = Math.abs(sx) * this.reckonPair; // (the painted pair keeps its own sides)
     if ((st === 'block' || st === 'parry') && f.guardSwap > 0) {
       const t = easeOut(1 - f.guardSwap / 9);
       sx = scale * f.facing * (-1 + 2 * t);
