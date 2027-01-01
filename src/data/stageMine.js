@@ -331,22 +331,26 @@ export const STAGE_MINE = {
   npcs: [
     {
       id: 'tobin', name: 'Old Tobin', x: 1900, z: 312, pose: 'chained', rescue: 'wreckage', tag: 'tobin',
-      flee: { x: 1400, z: 480 }, gather: { x: 11470, z: 320 },
+      flee: { x: 1400, z: 480 }, gather: { x: 11490, z: 360 }, gatherPose: ['wave'],
     },
     {
       id: 'hilde', name: 'Hilde', x: 2160, z: 312, pose: 'chained', rescue: 'wreckage', tag: 'hilde',
-      flee: { x: 1400, z: 400 }, gather: { x: 11560, z: 360 },
+      flee: { x: 1400, z: 400 }, gather: { x: 11600, z: 392 }, gatherPose: ['wave'],
     },
     {
       id: 'miners', name: 'the chained miners', x: 2440, z: 312, pose: 'chained', group: true, rescue: 'wreckage', tag: 'miners',
-      flee: { x: 1400, z: 330 }, gather: { x: 11640, z: 310 },
+      flee: { x: 1400, z: 330 }, gather: { x: 11560, z: 312 },
     },
     // (optional: left on the high ledge when the lift was cut; reach him)
-    { id: 'pip', name: 'Pip', art: 'pip', x: 3600, z: 300, pose: 'child', rescue: 'reach', flee: null, gather: { x: 11650, z: 420 } },
-    // behind the fallen rock in the escape passage
+    { id: 'pip', name: 'Pip', art: 'pip', x: 3600, z: 300, pose: 'child', rescue: 'reach', flee: null, gather: { x: 11540, z: 448 } },
+    // behind the fallen rock in the escape passage: three of the mine's own, painted like the
+    // chained men, not the village folk (Bram, Hilde's man, is found in level 4) (Nick,
+    // 2027-01-01: the end of the level "looks random and not cohesive": three bright outlined
+    // villagers in front of the grey miners). keepCrowd: these three, not a deal from data/folk.js
     {
       id: 'passage', name: 'the miners in the passage', x: 10990, z: 400, pose: 'group', rescue: 'wreckage', tag: 'passage',
-      flee: { x: 11560, z: 500 }, gather: { x: 11560, z: 500 },
+      crowd: ['miner', 'captive', 'miner-old'], keepCrowd: true,
+      flee: { x: 11680, z: 420 }, gather: { x: 11680, z: 420 },
     },
   ],
 

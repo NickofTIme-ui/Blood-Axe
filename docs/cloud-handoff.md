@@ -6,6 +6,31 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Send out three headsmen at once"). ON MAIN 1 January (Nick "push all"), not on itch.
+  Level 6: the Headsman and the Forgemaster are no longer bosses (Nick: no boss music, no slow walk out, no execution).
+  The scaffold's 2nd wave is three `butcher:headsman`; the forge floor's 3rd wave is three `berserker:forgemaster` with
+  thralls and a ghoul. Role looks (levelPacks ROLE_LOOKS) + Enemy.js ROLE_TUNE (health 1.6x, damage 1.1x, a little bigger,
+  named foe bar). Scaffold rock falls now start with the headsmen (hazard `when: 'wave:N'`).
+  The Crown Guard (Ser Aldous/Berric twins) are no longer bosses either: 'gladiator:crownguard' (health 1.5x) two in the
+  Crown Walk's 2nd wave and one each in the causeway, cells, crucible and spire waves (none added to the Muster Hall).
+- 1 January 2027 (cloud, thread "Build Vaurath's last line of defense"). ON MAIN 1 January (Nick "push all"), not on itch.
+  Nick: "two layers of them and then after a layer of the iron guys with shields". Level 6 Muster Hall drum formation is
+  three ranks of four: two of gladiators, then Gate Wardens (`warden5`, iron pavise; the Iron Guard carries a maul).
+  `formation.rankGap` 74 (stage/KeepSetPieces.js): each man keeps his lane; when one falls the men behind step up a rank.
+  VOICE "THE KING'S LAST LINE! HOLD!" on fight:muster. Test: logic-test "the drum formation".
+- 1 January 2027 (cloud, thread "Remove the floor fire pits"). Nick: "all these firepits in ground is stupid, remove
+  them". ON MAIN 1 January (Nick "push all"), not on itch. Every round fire grate in the floor is gone from the campaign: level 1 (4), level 5 gatehouse (2, with its hint and
+  Oryn's "murder holes" line), level 6 Burning Cells (12), Crucible Line (2) and Forge Floor (2). The Burning Cells' rising
+  fire still loses shut cells on its timer (callouts only). Kept: mine steam vents, the colossus's breath, and the old
+  test stages (oath road, gallows slice) that the logic tests use. Don't add floor fire grates back.
+- 1 January 2027 (cloud, thread "Make Vincent push forward behind you"). ON MAIN 1 January (Nick "push all"),
+  not on itch. Nick: enemies spawned behind Vincent; he jumped about and popped up in front. Now the Iron
+  Gates' gate yard, lower town and Malgor's yard have `entranceSide: 1` (every wave walks on from ahead). Vincent's scorpion
+  is ONE cart (ballista `follow: true`, Stage.rollCart, tuning CART_FOLLOW): parked by the yard's gate (x 4960, turned the
+  Ashen's way, Vincent standing by it) until the heroes come in, then he turns it and pushes it steadily up the road
+  240 px behind the rearmost hero (never back, never past him, still while he aims), through the town and on into
+  Malgor's yard (the marshal ballista shares the cart; cartShift gone). Vincent says on entering the yard: "Push on, I'll
+  roll her up right behind you. I built her: every bolt flies past you and into them. You have my word."
 - 1 January 2027 (cloud, thread "Toughen the spiked-shield gladiators"). On branch claude/project-thread-tny47l, not on
   main yet. Level 5 winch twins (Hask and Hrolf, data/stageGates.js winch boss): health 1.8 -> 3.0 each, damage 1.15,
   their own brain numbers (`boss.ai`: faster follow-ups, 70% guard, shield rush far more often) and a new 'twin' AI
@@ -42,6 +67,25 @@ branch, or ChatGPT's work gets lost.
   slow-mo): stage/WoodTraps.js deadfallBrace looks 12 ticks ahead and emits `deadfallBrace`; WoodTrapsView slows the world
   to 0.3x and leans the camera in, then 0.12x for 1.7 s on the hit so the guts are seen flying (TRAPS.deadfall.bullet).
   Kills by it now blow the whole man apart (move.fx 'deadfall' -> Gore.blowApart 14 pieces, full guts, thrown with the swing).
+- 1 January 2027 (cloud, thread "Make the level-end villagers look cohesive"). ON MAIN 1 January (Nick "push all"), not on itch. Nick: level 3's far side crowd "looks random and not cohesive". The passage
+  miners were dealt bright outlined village folk (data/folk.js) in front of the grimy mine prisoners. Now the passage
+  crowd keeps its own looks (stageMine.js `crowd` + `keepCrowd`, NpcView.folkFor): Bram (Hilde's man, his sheet was
+  painted but unused), a miner and an old miner, all the mine's own style. Gather spots moved into one knot at the
+  way out; Tobin and Hilde wave thanks (`gatherPose`), the three chained miners stand staggered (NpcView MINERS_GATHER).
+  (The passage three are miner, captive and old miner: Bram stays in level 4, where he is found.)
+  Level 4's end too ("npcs just staring around at nothing and the objects arent lit right"): Wren, the shelter miners
+  (folk picks apprentice/farmer/one-eye) and Bram gather as one group all facing the Iron Gates (`gatherDir: 1`), one
+  or two raising a hand at them; the Ascent lantern posts lit by the storm sky (lanternPosts.js top 0xc6c4ce, was
+  near white); scree and snow floor decals tinted 30% darker (StageView.groundDecals) so they sit on the dark road.
+  Level 5's end ("same thing here"): Bram, Hilde and Joren were three copies of the bearded villager (no `art`); now on
+  their own sheets. Everyone saved stands as one crowd on the Keep road, all facing the Keep (`gatherDir` now also works
+  for 'idle' people), weary cowering dropped, each group given its own folk picks (no repeats). Vincent not moved.
+  ALL LEVELS: freed/standing people now take the level's light like the heroes do (NpcView.peopleLight, half way to
+  plain, same as SpriteFighterView.heroLight); they used to stand daylight-bright with glowing rims.
+  Level 6 throne room ("place them better"): the whole road's saved stood in one clump beside the colossus's right arm
+  for the entire fight. Now `showAfter: 'oathKept'` (NpcView.notYet, Story.talkBeat) keeps them out until the last words,
+  then two loose knots along the back wall: the Keep's prisoners at the way in (x ~15950-16150, facing right) and the
+  road's people past the right arm (x ~17150-17370, facing left). Vincent on his own sheet (drawVincent), Joren on his.
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and
@@ -3408,6 +3452,11 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 - Art: `assets/fx/kingswrath-mark.png` is now a ChatGPT painting made wide and low for the side view (1519x373, dark char + glowing cracks + crown, no pale slabs). WrathFX.cracks lays it unsquashed (a round top-down one would still be squashed 0.36).
 - Ledges: new `floorStamp` / `floorCover` in `effects/floorArt.js` cut a floor mark to the ground it lies on (Terrain.groundAt within 6 px of the impact's floor, inside the lane), soft edge, as a one-off canvas texture released when the mark fades. Test: tests/floor-stamp-test.js. Other floor marks can use it too.
 
+## Vincent's cage and the winches planted (1 Jan 2027, cloud)
+
+- Nick: Vincent "just floats there, you can walk through his cage"; then the winch room's winches "need to be better PLANTED".
+- Cage: solid now (`Stage.solidAt`, `VCAGE_FOOT`: 46 px either side, 12 deep, too tall to jump) while it's shown (Vincent trapped or just freed). The lock is picked from in front of it (the gates test stands there now). Drawn in the Iron Gates' prop light (`lightProp` ironGates 1.12) on a `groundUnder` pool and grit (`NpcView.drawGatewright`, `v.cageGround`).
+- Winches: in the level's prop light (`LIT_PROPS`), deeper ground pool that stays full when smashed, and the gate chain runs on up from the painted one to past the view's top (`StageView.winchChain`, links tiled from the painting's own chain, `WINCH_CHAIN`). Smashed, the painting's snapped end now hangs from that chain instead of floating.
 ## The Reckoning: Vaurath dragged out before the people, then judged (1 Jan 2027, cloud, branch claude/project-thread-vqhknp)
 
 - Nick: "have rurik drag the king out in front of the NPC all gathered around, HIGH quality, then he tells the crimes and a final powerful execution. Hes made an example of".

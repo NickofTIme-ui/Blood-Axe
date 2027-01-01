@@ -107,6 +107,8 @@
 //                       that phase, one bolt for HIM: it knocks him flat and takes `share` of
 //                       his health (never the last of it: the kill is yours). Emits boltAim,
 //                       boltLoose { hazard, bolt }, boltHit { hazard, bolt, fighter }
+//                       follow: true   the cart rolls up the road behind the heroes (CART_FOLLOW)
+//                       park: true     ...parked at x while they're still in the section before
 //
 // new Stage(world, data, opts): opts.rescued / opts.lost (villagers already saved / lost in
 // this level: a saved checkpoint), opts.saved (every level's saved, from the campaign save),
@@ -202,6 +204,15 @@ const ARROW_SLOW = 1.4;
 // high he can be), the damage; the cart's roll across the yard (px a frame); the boss shot's
 // warning and its share of his health
 const BALLISTA = { period: 240, warn: 70, speed: 30, range: 1700, depth: 30, high: 110, damage: 80, roll: 4, bossWarn: 90, share: 0.15, first: 90 };
+// `follow: true` (Nick 2027-01-01: "he steadily rolls forward behind you, not jumping around
+// and spawning in front of you"): the cart rolls up the road BEHIND the heroes instead of
+// standing at hz.x. One cart for its crew, shared by every follow-hazard of that crew, so
+// it carries on from yard to yard. behind: px its centre stays behind the rearmost hero;
+// pace: its fastest roll (px a frame; it eases in as it closes up); catchUp: further
+// behind than this it's brought up (only ever out of sight); intro: frames of the view's
+// turn (VincentView CART.turn) before it first rolls. `park: true`: while the heroes are still in the
+// section before, it stands parked at hz.x (the cart turned the Ashen's way, Vincent by it)
+const CART_FOLLOW = { behind: 240, pace: 3, ease: 0.03, creep: 0.8, catchUp: 700, intro: 70 };
 // The Black Keep's wind and moving floors (hazard 'drift'): a gust's warning and push
 // (frames), by default; how fast a squeezed room closes in (px a frame)
 const DRIFT = { warn: 90, for: 120, margin: 75 }; // (margin: a hero is never pushed within this many frames' push of a drop)
@@ -242,6 +253,9 @@ const DECOR_FOOT = { signpost: { w: 0.18, d: 6, h: 140 }, lantern: { w: 0.18, d:
 // (front: the side the notch faces, the way it falls), each side of its foot line, and the
 // stump's height once the trunk's down
 const PINE_STUMP = { front: 53, back: 40, d: 14, h: 118 };
+// Vincent's cage footprint (its painted base, ~105 px wide at VCAGE_H): px either side of its
+// middle, its foot line's offset and half depth, and too tall to jump
+const VCAGE_FOOT = { hw: 46, dz: -4, hd: 12, h: 180 };
 const SOLID_EDGE = 6; // how close a man gets to one (px)
 
 export class Stage {
@@ -526,6 +540,9 @@ export class Stage {
     for (const hz of this.hazards) if (hz.type === 'bombard') hz.shells = []; // (nothing left in the air)
     this.chain = []; this.blazes = this.blazes.filter((b) => b.cart); // (spilt oil out; a cart alight burns on)
     for (const hz of this.hazards) if (hz.type === 'ballista') { hz.bolts = []; hz.aim = null; hz.next = null; hz.bossDone = false; } // (and the scorpion reloads)
+    // (a follow-cart ahead of where the heroes come back: it drops back out of sight and rolls up again)
+    const back = this.sections[this.checkpoint]?.spawn?.x;
+    if (back != null) for (const c of Object.values(this.carts ?? {})) c.x = Math.min(c.x, back - CART_FOLLOW.behind - 520);
     // (a wagon still rolling here goes back to where it started, its people still in it)
     for (const pr of this.props) {
       if (pr.roll?.from == null || pr.section !== this.checkpoint || pr.broken) continue;
@@ -1478,6 +1495,16 @@ export class Stage {
       const dz = SOLID_DEEP[pr.kind] ?? SOLID_DEPTH;
       if (Math.abs(x - pr.x) < pr.w * k + SOLID_EDGE && Math.abs(z - pr.z) < dz + SOLID_EDGE) return { soft: true, prop: pr, x0: pr.x - pr.w * k, x1: pr.x + pr.w * k, z0: pr.z - dz, z1: pr.z + dz };
     }
+    // Vincent's iron cage at the Iron Gates (view/NpcView.js drawGatewright): it stands where
+    // he was held, locked or open, and you go round it. Nick, 2027-01-01: "you can walk
+    // through his cage". Its lock is picked from in front (Story.pickLock reaches over it).
+    for (const n of this.story?.npcs ?? []) {
+      if (n.pose !== 'gatewright' || !['trapped', 'free'].includes(n.state)) continue;
+      const y = n.h ?? 0; const c = VCAGE_FOOT;
+      if (h >= y + c.h - STEP || h + 60 < y) continue;
+      const cz = n.home.z + c.dz;
+      if (Math.abs(x - n.home.x) < c.hw + SOLID_EDGE && Math.abs(z - cz) < c.hd + SOLID_EDGE) return { soft: true, x0: n.home.x - c.hw, x1: n.home.x + c.hw, z0: cz - c.hd, z1: cz + c.hd };
+    }
     for (const d of this.solidDecor) {
       if (h >= d.top - STEP) continue;
       if (Math.abs(x - d.x) < d.hw + SOLID_EDGE && Math.abs(z - d.z) < d.hd + SOLID_EDGE) return { soft: true, x0: d.x - d.hw, x1: d.x + d.hw, z0: d.z - d.hd, z1: d.z + d.hd };
@@ -1718,6 +1745,7 @@ export class Stage {
     if (!hz.when) return true;
     if (hz.when.startsWith('freed:')) return !!this.story?.rescued.has(hz.when.slice(6));
     if (hz.when.startsWith('broken:')) return this.props.some((pr) => pr.tag === hz.when.slice(7) && pr.broken); // (a thing smashed sets it off: the mine's steam main)
+    if (hz.when.startsWith('wave:')) return this.index === hz.section && this.phase === 'fight' && this.waveIndex >= +hz.when.slice(5); // (from that wave of its section's fight on: the Keep's three headsmen)
     if (hz.when.startsWith('rise:')) return this.index === hz.section && (this.keep?.rise.level ?? 0) >= +hz.when.slice(5); // (the Keep's prison wing: the fire has reached this tier)
     const b = this.boss;
     if (!b || !b.alive || this.index < hz.section || this.index > hz.last) return false;
@@ -2050,7 +2078,15 @@ export class Stage {
     hz.carZ ??= hz.z;
     this.flyBolts(hz);
     // manned: the man who works it was saved, and we're in its yard (the view draws him at it)
-    hz.manned = hz.section === this.index && (!(hz.if || hz.unless) || !this.story || this.story.ok(hz));
+    const ok = !(hz.if || hz.unless) || !this.story || this.story.ok(hz);
+    if (hz.follow) {
+      // parked in the section before, once he's made his way to it (gathered)
+      const crew = hz.crew && this.story?.npc?.(hz.crew);
+      hz.parked = this.index === hz.section - 1 && !!hz.park && (!crew || crew.state === 'gathered');
+      hz.manned = ok && (hz.parked || (this.index >= hz.section && this.index <= hz.last));
+      if (hz.manned) this.rollCart(hz);
+      if (hz.parked) { hz.aim = null; return; }
+    } else hz.manned = hz.section === this.index && ok;
     if (!hz.manned || !this.fightOn || this.story?.holding) { hz.aim = null; return; }
     const b = this.boss;
     if (hz.aim) {
@@ -2079,6 +2115,24 @@ export class Stage {
     if (best == null) return;
     hz.aim = { z: best, from: hz.t, fire: hz.t + (hz.warn ?? B.warn), count: most };
     this.world.events.emit('boltAim', { hazard: hz, boss: false });
+  }
+
+  // A follow-cart's roll (CART_FOLLOW): up the road behind the rearmost hero, never back,
+  // never past him; still while Vincent winds and aims, and while a held scene plays.
+  rollCart(hz) {
+    const F = CART_FOLLOW;
+    const cart = (this.carts ??= {})[hz.crew ?? 'crew'] ??= { x: hz.x };
+    if (hz.parked) { cart.x = hz.x; hz.goT = null; return; }
+    hz.goT ??= hz.noIntro ? -Infinity : hz.t; // (a later yard: it's already turned)
+    const heroes = this.players.filter((p) => p.alive);
+    if (heroes.length) {
+      const want = Math.min(...heroes.map((p) => p.x)) - F.behind;
+      // far behind (a checkpoint further on, a hero who ran ahead): brought up, out of sight
+      if (want - cart.x > F.catchUp) cart.x = Math.max(cart.x, Math.min(want - F.catchUp, offscreenX(this.world, heroes, -1) - 260));
+      const d = want - cart.x;
+      if (d > 0 && !hz.aim && !this.story?.holding && hz.t - hz.goT >= F.intro) cart.x += Math.min(d, Math.max(F.creep, Math.min(F.pace, d * F.ease)));
+    }
+    hz.x = cart.x;
   }
 
   looseBolt(hz) {

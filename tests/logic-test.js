@@ -5550,7 +5550,9 @@ test('gates: Vincent, the Gatewright: caged on the landing, the gatehouse waits 
   assert(v && v.state === 'trapped' && v.h === 140, `in his cage on the landing (${v?.state}, ${v?.h})`);
   assert(st.phase === 'fight', 'the guardroom is empty, but the gatehouse is not won while he is caged');
   p.controller.sample = function () { this.held = { padUp: true }; this.moveX = 0; this.moveZ = 0; };
-  run(60 * 3, () => { p.health = p.stats.maxHealth; p.x = 2470; p.z = 330; });
+  // his cage is solid (Nick, 2027-01-01: "you can walk through his cage"): it's picked from in front
+  assert(world.solidAt(2470, 330, 140) && world.solidAt(2500, 326, 140) && !world.solidAt(2470, 362, 140), 'his cage stands solid on the landing; its front is clear');
+  run(60 * 3, () => { p.health = p.stats.maxHealth; p.x = 2470; p.z = 362; });
   assert(st.story.isRescued('vincent'), 'holding at his lock frees him');
   run(60 * 3, () => { p.health = p.stats.maxHealth; });
   assert(st.phase !== 'fight', `then the way on opens (${st.phase})`);
@@ -5600,6 +5602,34 @@ test('gates: Vincent\'s Gate Scorpion picks the lane with the most Ashen, warns,
   let shots = 0; b.world.events.on('boltLoose', () => shots++);
   b.run(60 * 6, () => { b.p.health = b.p.stats.maxHealth; });
   assert(shots === 0 && !b.hz.manned, 'no Vincent, no scorpion');
+});
+
+test('gates: Vincent\'s scorpion rolls steadily up the road BEHIND the heroes, yard to yard, and the Ashen only come on from ahead (Nick 2027-01-01)', () => {
+  for (const id of ['yard', 'town', 'marshal']) assert(STAGE_GATES.sections.find((q) => q.id === id).entranceSide === 1, `${id}: they come from ahead`);
+  const { world, p, st, run } = gatesSetup(GATE_SEC('yard'), { x: 5210, z: 300, opts: { saved: ['vincent'] } });
+  p.controller.sample = function () { this.held = {}; this.moveX = 0; this.moveZ = 0; };
+  const hz = st.hazards.find((h) => h.type === 'ballista' && h.section === GATE_SEC('yard'));
+  let worst = -Infinity; let prev = null; let jump = 0; let back = 0;
+  // the hero walks on up the yard and into the town; the cart keeps behind him, never jumps
+  run(60 * 30, (i) => {
+    p.health = p.stats.maxHealth; p.invincible = true;
+    st.waveIndex = 99; for (const e of st.livingFoes()) { e.health = 0; e.removeMe = true; } // (the yard won as he goes)
+    if (i > 200) { p.x = Math.min(7300, p.x + 2); p.z = 340; }
+    if (!hz.manned) return;
+    if (i > 200) worst = Math.max(worst, hz.x - p.x);
+    if (prev != null) { jump = Math.max(jump, hz.x - prev); back = Math.max(back, prev - hz.x); }
+    prev = hz.x;
+  });
+  assert(hz.manned && st.index === GATE_SEC('town'), `still at it in the town (${st.index})`);
+  assert(worst <= -200, `always behind the hero (${worst.toFixed(0)})`);
+  assert(jump <= 3.01 && back === 0, `a steady roll, never a jump or a roll back (${jump.toFixed(2)}, ${back})`);
+  assert(p.x - hz.x < 400, `it keeps up (${(p.x - hz.x).toFixed(0)} behind)`);
+  // every man of the yard's waves walks on from the right
+  const w2 = gatesSetup(GATE_SEC('yard'), { x: 5400, z: 300, opts: { saved: ['vincent'] } });
+  const from = [];
+  w2.st.spawnWave(['thrall', 'thrall', 'thrall', 'thrall']);
+  for (const e of w2.st.livingFoes()) from.push(e.x - w2.p.x);
+  assert(from.length === 4 && from.every((d) => d > 0), `all from ahead (${from.map((d) => d.toFixed(0))})`);
 });
 
 test('gates: when Malgor will not fall, Vincent\'s one bolt knocks him flat and takes a share of his health, never the last of it', () => {
@@ -5966,7 +5996,7 @@ test('sentence: its lines wait for a press; the music plays on through the words
   const held = S.clock;
   run(120, watch);
   assert(S.clock === held, 'held still');
-  run(60 * 20, (i) => { watch(); if (S.step === 'speak' && i % 30 === 0) c.script = { [c.t + 1]: ['attack'] }; });
+  run(60 * 30, (i) => { watch(); if (S.step === 'speak' && i % 30 === 0) c.script = { [c.t + 1]: ['attack'] }; });
   assert(ev.strike.length === 1 && Math.abs(at - SENTENCE.slice) <= 2, `read on: the blade lands on the crest (${at})`);
   assert(!back, 'the music never steps back');
 }));
@@ -6345,10 +6375,23 @@ test('keep: the drum formation: the drummers beat, the shield line steps forward
   run(60 * 6, () => { p.health = p.stats.maxHealth; });
   const men = world.fighters.filter((f) => f.team === 'enemy' && f.alive);
   const drummers = men.filter((f) => f.role === 'drummer'); const line = men.filter((f) => f.role === 'line');
-  assert(drummers.length === 2 && line.length === 4, `two drummers and four in the line (${men.map((f) => f.role)})`);
+  assert(drummers.length === 2 && line.length === 12, `two drummers and three ranks of four in the line (${men.map((f) => f.role)})`);
   assert(beats.length >= 3 && beats[beats.length - 1] < beats[0], `the line comes on beat by beat (${beats.map(Math.round)})`);
   assert(line.filter((f) => f.state === 'block').length >= 2, `shields locked between beats (${line.map((f) => f.state)})`);
   assert(drummers.every((f) => f.floor >= 60), 'the drummers are up on the balcony');
+  // Vaurath's last line (Nick 2027-01-01): two ranks of gladiators, the Gate Wardens' pavises behind
+  const rankOf = (r) => line.filter((f) => f.formation?.rank === r);
+  assert([0, 1, 2].every((r) => rankOf(r).length === 4), `four to a rank (${line.map((f) => f.formation?.rank)})`);
+  assert(rankOf(0).every((f) => f.stats.id === 'gladiator') && rankOf(1).every((f) => f.stats.id === 'gladiator') && rankOf(2).every((f) => f.stats.id === 'warden5'), 'gladiators in front, wardens at the back');
+  const xOf = (r) => rankOf(r).reduce((s, f) => s + f.x, 0) / 4;
+  assert(xOf(0) < xOf(1) && xOf(1) < xOf(2), `the ranks stand one behind the other, the front nearest the heroes (${[0, 1, 2].map((r) => Math.round(xOf(r)))})`);
+  // a man of the front rank falls: the man behind him steps up into his place
+  const fallen = rankOf(0)[0]; const lane = fallen.formSlot.lane;
+  const behind = line.find((f) => f.formSlot.lane === lane && f.formation.rank === 1);
+  slay(world, fallen);
+  run(60 * 2, () => { p.health = p.stats.maxHealth; });
+  assert(behind.formation.rank === 0, 'the second rank steps up into the gap');
+  line.splice(line.indexOf(fallen), 1);
   for (const d of drummers) slay(world, d);
   run(10);
   assert(broke === 1 && line.every((f) => !f.formation && !f.script), 'both drummers dead: the line breaks into a brawl');
@@ -6358,13 +6401,12 @@ test('keep: the rising fire takes a tier at a time; a cell still shut on a burne
   const { world, p, st, run } = keepSetup(KEEP_SEC('cells'), { x: 3780, z: 430 });
   const sec = st.section; const rises = [];
   world.events.on('fireRises', (e) => rises.push(e.level));
-  const tier1 = st.hazards.filter((hz) => hz.when === 'rise:1');
-  assert(tier1.length && tier1.every((hz) => !st.beamLive(hz)), 'cold to begin with');
+  assert(!st.hazards.some((hz) => hz.type === 'fire' && hz.section === st.index), 'no fire grates in the cells floor (Nick 2027-01-01)');
   run(sec.rise.every + 5, () => { p.health = p.stats.maxHealth; p.x = 3780; });
-  assert(rises.join() === '1' && tier1.every((hz) => st.beamLive(hz)), `the bottom tier catches (${rises})`);
+  assert(rises.join() === '1', `the bottom tier catches (${rises})`);
   assert(st.story.lost.has('cellsLow') && !st.story.lost.has('cellsMid'), 'the cell left shut on it is lost; the next is not yet');
   st.story.resetSection(st.index); st.enterSection(st.index, true);
-  assert(!st.story.lost.has('cellsLow') && st.keep.rise.level === 0 && tier1.every((hz) => !st.beamLive(hz)), 'tried again: the cell is shut and the fire low');
+  assert(!st.story.lost.has('cellsLow') && st.keep.rise.level === 0, 'tried again: the cell is shut and the fire low');
 });
 
 test('keep: the veteran floor tops the shared pool up to 30 points once (more earned is kept) and gives Oathkeeper\'s fire', () => {

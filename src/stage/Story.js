@@ -602,6 +602,7 @@ export class Story {
 
   talkBeat(n) {
     if (!['idle', 'free', 'fleeing', 'gathered', 'escort', 'dying'].includes(n.state)) return null;
+    if (n.showAfter && !n.showNow && !this.beats.find((b) => b.id === n.showAfter)?.fired) return null; // (not in the room yet: view/NpcView.js notYet)
     if(this.stage.section?.id==='gate' && this.stage.data.gateTalk?.[n.id] && n.state==='gathered'){
       if(this.procession)return null;
       const phase=this.npc('hakon')?.state==='dead'?'after':'before';
