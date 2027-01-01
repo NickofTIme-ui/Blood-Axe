@@ -91,7 +91,7 @@ export const STAGE_GATES = {
         "z": 440
       },
       "objective": "Climb the gatehouse. Free the Gatewright",
-      "hint": "Pitch through the murder holes: go round the grates when they glow",
+      "hint": "Climb the gatehouse and free the Gatewright",
       "fightAt": 2500,
       "frees": "vincent",
       "spawns": [
@@ -151,22 +151,6 @@ export const STAGE_GATES = {
       ],
       "hazards": [
         {
-          "type": "fire",
-          "x": 1640,
-          "z": 330,
-          "w": 80,
-          "d": 90,
-          "phase": 0
-        },
-        {
-          "type": "fire",
-          "x": 1640,
-          "z": 460,
-          "w": 80,
-          "d": 90,
-          "phase": 105
-        },
-        {
           "type": "beam",
           "look": "rock",
           "x": 1900,
@@ -197,6 +181,8 @@ export const STAGE_GATES = {
       "hint": "Four killing gates: the ratchet clicks, then it drops. Wait in the gaps, sprint or roll under. One catches half way: trust it at your peril. Lure the Ashen under them",
       "fightAt": 4130,
       "needs": "winch",
+      // (the passage gates winch up and stay up while the twins stand: the whole room to fight in)
+      "gatesUpForBoss": true,
       "waves": [
         [
           "grunt",
@@ -280,18 +266,25 @@ export const STAGE_GATES = {
         "type": "gladiator",
         "look": "twin",
         "name": "Hask of the Gate",
-        "health": 1.8,
-        "damage": 1.1,
+        // (Nick 2027-01-01 "so easy": 1.8 -> 3.0 health each, and a brain of their own:
+        // they press together from both sides, shield up far more, rush often. Fight as the
+        // 'twin' profile, ai/aiProfiles.js)
+        "health": 3.0,
+        "damage": 1.15,
+        "ai": { "attackCooldown": [24, 52], "comboChance": 0.75, "heavyChance": 0.35, "blockChance": 0.7, "blockHold": [30, 60], "threatRange": 170, "specialEvery": 20, "specials": [{ "press": "special1", "min": 140, "max": 300, "chance": 0.7 }] },
         "twin": {
           "type": "gladiator",
           "look": "twin",
           "name": "Hrolf of the Gate",
-          "health": 1.8,
-          "damage": 1.1
+          "health": 3.0,
+          "damage": 1.15,
+          "ai": { "attackCooldown": [24, 52], "comboChance": 0.75, "heavyChance": 0.35, "blockChance": 0.7, "blockHold": [30, 60], "threatRange": 170, "specialEvery": 20, "specials": [{ "press": "special1", "min": 140, "max": 300, "chance": 0.7 }] }
         },
+        // (the one left: harder, faster, and no more waiting between blows)
         "grief": {
           "damage": 1.3,
-          "speed": 1.2
+          "speed": 1.2,
+          "ai": { "attackCooldown": [14, 34], "comboChance": 0.9, "blockChance": 0.5, "specialEvery": 14 }
         },
         "sentence": {
           "crimes": [
@@ -315,6 +308,7 @@ export const STAGE_GATES = {
       "objective": "Hold the gate",
       "hint": "They want the gate back. Light cuts glance off plate: hit the Iron Guard hard",
       "fightAt": 5300,
+      "entranceSide": 1,
       "waves": [
         [
           "thrall",
@@ -378,9 +372,12 @@ export const STAGE_GATES = {
           "type": "ballista",
           "crew": "vincent",
           "if": "saved:vincent",
-          "x": 5300,
+          "x": 4960,
           "z": 400,
-          "first": 170
+          "first": 170,
+          "follow": true,
+          "park": true,
+          "upto": "town"
         },
         {
           "type": "caltrops",
@@ -406,6 +403,7 @@ export const STAGE_GATES = {
       "objective": "Save the townsfolk",
       "hint": "Break the bar on the granary door. Wreck the catapult up the street",
       "fightAt": 6900,
+      "entranceSide": 1,
       "waves": [
         [
           "grunt",
@@ -479,6 +477,7 @@ export const STAGE_GATES = {
       "objective": "Kill Malgor, the Iron Marshal",
       "hint": "When the archers loose, watch the shadows. Jump his Earthbreaker",
       "fightAt": 8260,
+      "entranceSide": 1,
       "waves": [
         [
           "ironclad",
@@ -524,9 +523,9 @@ export const STAGE_GATES = {
           "type": "ballista",
           "crew": "vincent",
           "if": "saved:vincent",
-          "x": 8060,
+          "x": 7700,
           "z": 400,
-          "cartShift": 170,
+          "follow": true,
           "noIntro": true,
           "when": "phase:walls",
           "bossShot": "iron"
@@ -816,6 +815,9 @@ export const STAGE_GATES = {
       "pose": 2
     }
   ],
+  // (at the end, everyone you saved stands as one crowd on the Keep road, all looking at the Keep,
+  // each their own person: Bram, Hilde and Joren on their own sheets, not three of the same
+  // bearded villager; the groups each their own folk. Nick 2027-01-01, "same thing here at end of level")
   "npcs": [
     {
       "id": "vincent",
@@ -863,10 +865,12 @@ export const STAGE_GATES = {
         "z": 330
       },
       "gather": {
-        "x": 10150,
-        "z": 300
+        "x": 9950,
+        "z": 306
       },
-      "weary": true
+      "folk": ["folk-weaver", "folk-miller", "folk-goodwife"],
+      "gatherDir": 1,
+      "gatherPose": ["stand", "thanks", "stand"]
     },
     {
       "id": "granary",
@@ -881,52 +885,60 @@ export const STAGE_GATES = {
         "z": 470
       },
       "gather": {
-        "x": 9950,
-        "z": 330
+        "x": 9930,
+        "z": 420
       },
+      "gatherDir": 1,
       "speaker": "REEVE"
     },
     {
       "id": "minersBack",
       "name": "the miners",
-      "x": 10250,
-      "z": 320,
+      "x": 10300,
+      "z": 380,
       "pose": "group",
       "if": "saved:shelter",
-      "weary": true
+      "folk": ["folk-apprentice", "folk-farmer", "folk-oneeye"],
+      "gatherDir": 1,
+      "gatherPose": ["stand", "stand", "thanks"]
     },
     {
       "id": "bramBack",
       "name": "Bram",
-      "x": 9890,
-      "z": 300,
+      "art": "prisoner-bram",
+      "x": 9878,
+      "z": 352,
       "if": "saved:bram",
-      "weary": true
+      "gatherDir": 1,
+      "gatherPose": ["wave"]
     },
     {
       "id": "hildeBack",
       "name": "Hilde",
-      "x": 9920,
-      "z": 285,
+      "art": "prisoner-hilde",
+      "x": 9840,
+      "z": 330,
       "if": "saved:hilde",
-      "weary": true
+      "gatherDir": 1
     },
     {
       "id": "jorenBack",
       "name": "Joren",
-      "x": 10300,
-      "z": 365,
+      "art": "joren",
+      "x": 9800,
+      "z": 410,
       "if": "saved:joren",
-      "weary": true
+      "gatherDir": 1
     },
     {
       "id": "convoyBack",
       "name": "the convoy's prisoners",
-      "x": 10080,
-      "z": 285,
+      "x": 10230,
+      "z": 312,
       "pose": "group",
       "if": "saved:convoy",
-      "weary": true
+      "folk": ["folk-shepherd", "folk-lass", "folk-greybeard"],
+      "gatherDir": 1
     }
   ],
   "story": [
@@ -962,16 +974,6 @@ export const STAGE_GATES = {
       "on": "clear:field",
       "calm": true,
       "lines": [["VEXA", "He left them out here to die. Let's grant his wish."]]
-    },
-    {
-      "id": "pitch",
-      "at": 1580,
-      "lines": [
-        [
-          "ORYN",
-          "(from inside the wall) Murder holes! When the grates glow, go round."
-        ]
-      ]
     },
     {
       "id": "floor",
@@ -1140,12 +1142,8 @@ export const STAGE_GATES = {
       "if": "rescued:vincent",
       "lines": [
         [
-          "VOICE",
-          "",
-          {
-            "autoAdvance": true,
-            "minFrames": 1
-          }
+          "VINCENT",
+          "Push on, I'll roll her up right behind you. I built her: every bolt flies past you and into them. You have my word."
         ]
       ]
     },

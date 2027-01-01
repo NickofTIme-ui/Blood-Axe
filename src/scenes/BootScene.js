@@ -103,7 +103,7 @@ export class BootScene extends Phaser.Scene {
     // man's back, King Hakon's burning arc, the shock crescent (view/GuardFX.js draws its own only without it)
     for (const [k, f] of [['fx-aim-line', 'aim-line'], ['fx-impale-tip', 'impale-tip'], ['fx-hakon-arc', 'hakon-arc'], ['gfx-ring', 'shock-crescent']]) this.load.image(k, `assets/fx/${f}.png`);
     CRACKS.forEach((k, i) => this.load.image(k, CRACK_FILES[i])); // the floor split under a heavy landing, on any level (effects/floorArt.js)
-    this.load.image('kingswrath-mark', 'assets/fx/kingswrath-mark.png'); // the brand Oathkeeper burns into the floor (effects/WrathFX.js cracks)
+    this.load.image('kingswrath-mark', 'assets/fx/kingswrath-mark.png'); // the brand Oathkeeper burns into the floor (effects/WrathFX.js cracks): ChatGPT 2027-01-01, painted wide and low for the side view, dark char + glowing cracks, no pale slabs
     this.load.image('rurik-oathkeeper-raised','assets/cinematics/rurik-oathkeeper-raised.png');
     this.load.image('hakon-farewell','assets/cinematics/church-hakon-farewell-somber.png');
     this.load.image('hakon-last-breath','assets/cinematics/church-hakon-last-breath-somber.png');
