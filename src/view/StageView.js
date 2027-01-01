@@ -125,10 +125,13 @@ const SIEGE_STONE = { radius: 21 };
 // painting's soft edge runs a little past the ring), and how flat it lies on the ground
 const VOLLEY_MARK = { reach: 1.1, flat: 0.375 };
 // A catapult stone's own landing mark (assets/fx/catapult-mark.png, Nick 2026-11-28: the
-// arrows' circle stretched onto a stone looked wrong): cracked, scorched ground in a heavy
-// ember ring. Its width against the danger circle's, how flat it lies, how bright it stays
+// arrows' circle stretched onto a stone looked wrong; repainted 2027-01-01 by ChatGPT as a thin
+// ring of fire with four inward flame points, glowing (ADD) so the ground shows through). Its width against the danger circle's, how flat it lies, how bright it stays
 // between the first flash and the last third, and how long that flash lasts (fixed ticks).
-const CATAPULT_MARK = { reach: 1.15, flat: 0.4, rest: 0.4, flash: 30 };
+// Nick 2027-01-01 ("at times WAY too big"): the mark is now drawn exactly over the ground the
+// stone really hurts (Stage bombard: radius across, depth up and down the lane), no bigger,
+// and it no longer swells on the first flash. `reach` is the painted ring's edge against that.
+const CATAPULT_MARK = { reach: 1.0, rest: 0.55, flash: 30 };
 // An arrow volley (Stage bombard `look: 'arrows'`): arrows a volley; how far through the
 // warning they're loosed (they fly the rest); the arrow texture's size (drawn at 2x) and its
 // scale on screen, its length there; how long (ms) the spent ones stay standing in the ground
@@ -1833,6 +1836,7 @@ export class StageView {
     for (const q of hz.stoneImgs ?? []) q.used = false;
     for (const q of hz.markImgs ?? []) q.used = false;
     for (const q of hz.catImgs ?? []) q.used = false;
+    for (const q of hz.catShadows ?? []) q.used = false;
     for (const s of shells) {
       s.gy ??= this.stage.terrain ? Math.max(0, this.stage.terrain.groundAt(s.x, s.z)) : 0;
       const k = Math.max(0, Math.min(1, (hz.t - s.from) / Math.max(1, s.land - s.from)));
@@ -1841,9 +1845,12 @@ export class StageView {
       // (a stone that can hurt nobody, out over the Ascent's gorge, warns nobody: its ring and its
       // shadow lay across the sky. The stone and its crash stay)
       const warns = !hz.visualOnly;
-      if (warns) g.fillStyle(0x000000, 0.15 + 0.5 * k).fillEllipse(s.x, gy, R * (0.5 + 1.1 * k), R * 0.38 * (0.5 + 1.1 * k));
       // Enemy catapult targets flash for 30 fixed ticks (half a second).
       const stone = hz.look !== 'arrows' && !hz.friendly;
+      // (a catapult stone's shadow is a feathered pool, drawn with its mark: the hard-edged
+      // ellipse under its ring of fire looked cheap, Nick 2027-01-01)
+      const softStone = stone && !!this.scene.textures?.exists('catapult-mark') && !!this.scene.textures?.exists('soft-shadow');
+      if (warns && !softStone) g.fillStyle(0x000000, 0.15 + 0.5 * k).fillEllipse(s.x, gy, R * (0.5 + 1.1 * k), R * 0.38 * (0.5 + 1.1 * k));
       if (!warns) { /* (no mark) */ }
       else if (stone && this.drawCatapultMark(hz, s, gy, R, k)) { /* (its own painted mark) */ }
       else if ((!stone || hz.t - s.from < CATAPULT_MARK.flash) && !this.drawLandingMark(hz, s, gy, R, k)) g.lineStyle(2, hz.friendly ? 0xd8e8ff : 0xff5a3a, 0.25 + 0.55 * k).strokeEllipse(s.x, gy, R * 2, R * 0.75);
@@ -1873,6 +1880,7 @@ export class StageView {
     for (const im of hz.stoneImgs ?? []) if (!im.used) im.setVisible(false);
     for (const im of hz.markImgs ?? []) if (!im.used) im.setVisible(false);
     for (const im of hz.catImgs ?? []) if (!im.used) im.setVisible(false);
+    for (const im of hz.catShadows ?? []) if (!im.used) im.setVisible(false);
     hz.fire?.setVisible(shells.length > 0);
   }
 
@@ -1896,8 +1904,8 @@ export class StageView {
     return true;
   }
 
-  // Where a catapult stone will land: its own painted mark (assets/fx/catapult-mark.png),
-  // ground cracked and scorched inside a heavy ember ring, not the arrows' rune circle. It
+  // Where a catapult stone will land: its own painted mark (assets/fx/catapult-mark.png), a thin
+  // ring of fire over exactly the ground the stone hurts, not the arrows' rune circle. It
   // slams in bright as the stone is loosed, settles back while it's in the air, then burns
   // up hot and throbs as the stone comes down, closing in a little onto the spot. False
   // when the painting isn't in (the arrows' mark stands in).
@@ -1905,16 +1913,25 @@ export class StageView {
     if (!this.scene.textures.exists('catapult-mark')) return false;
     hz.catImgs ??= [];
     const i = hz.shells.indexOf(s);
-    const im = hz.catImgs[i] ??= this.scene.add.image(0, 0, 'catapult-mark');
+    const im = hz.catImgs[i] ??= this.scene.add.image(0, 0, 'catapult-mark').setBlendMode(Phaser.BlendModes.ADD); // (a ring of fire: it glows on the ground, it doesn't paint over it)
     im.used = true;
     const since = hz.t - s.from;
     const flash = Math.max(0, 1 - since / CATAPULT_MARK.flash);
     const late = Math.max(0, (k - 0.6) / 0.4);
     const throb = 1 + 0.05 * late * Math.sin(hz.t * 1.1);
-    const size = R * 2 * CATAPULT_MARK.reach * (1.12 - 0.12 * k + 0.1 * flash) * throb;
-    const a = Math.min(1, CATAPULT_MARK.rest + flash * 0.6 + late * 0.6 + 0.08 * late * Math.sin(hz.t * 1.1));
-    im.setPosition(s.x, gy).setDisplaySize(size, size * CATAPULT_MARK.flat)
+    const D = hz.depth ?? 46; // (Stage.js BOMBARD.depth: how far up and down the lane it hurts)
+    const size = R * 2 * CATAPULT_MARK.reach * (1.06 - 0.06 * k) * throb;
+    const a = Math.min(1, CATAPULT_MARK.rest + flash * 0.5 + late * 0.55 + 0.08 * late * Math.sin(hz.t * 1.1));
+    im.setPosition(s.x, gy).setDisplaySize(size, D * 2 * CATAPULT_MARK.reach * (1.06 - 0.06 * k) * throb)
       .setAlpha(a).setDepth(s.z - 0.5).setVisible(true);
+    if (this.scene.textures.exists('soft-shadow')) {
+      // the falling stone's shadow: a soft pool growing and darkening inside the ring
+      hz.catShadows ??= [];
+      const sh = hz.catShadows[i] ??= this.scene.add.image(0, 0, 'soft-shadow');
+      const w = R * (0.5 + 1.2 * k);
+      sh.setPosition(s.x, gy).setDisplaySize(w, w * (D / R) * 0.9).setAlpha(0.15 + 0.5 * k).setDepth(s.z - 0.6).setVisible(true);
+      sh.used = true;
+    }
     return true;
   }
 
