@@ -6,6 +6,10 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). NOT YET ON MAIN (waiting for Nick), not on itch.
+  The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
+  aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and
+  a near half), shock crescent (loaded as `gfx-ring`), King Hakon's burning arc (KingView.js fire/drawFire).
 - 31 December 2026 (cloud, thread "Fix the Chain Warden's art"). ON MAIN 31 December (Nick "push all"),
   not on itch. Nick: "the chain warden art is soooo crappy, the black around his edges", "his execution looks bad, and the
   sizing of his body". Look `warden` (level 3 boss) fully repainted by ChatGPT on magenta: all 7 sets, plus his own idle,

@@ -3,6 +3,7 @@
 // round 2: no flat code-drawn shapes). View only.
 
 import { DEPTH } from '../view/depths.js';
+import { FX } from '../view/stripImporter.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 // (the village streets' painted cracks: black, no colour of their own, so they sit on any floor)
@@ -36,7 +37,18 @@ export function groundCrack(scene, x, y, w, { hold = 2400, fade = 1400, depth = 
 
 // Dust driven out flat along the floor from (x, y) to `r` away on every side: painted puffs,
 // low and quick at first, swelling and thinning as they slow.
+// The painted ring (FX_STRIPS.dustring) plays as two halves: the far side behind whoever stands
+// in it, the near side in front of their feet. Without it, single puffs off the guard sheet.
 export function dustRing(scene, x, y, r, { tint = 0xb8a890, n = 10, ms = 420, alpha = 0.6, depth = y + 0.5 } = {}) {
+  const P = FX.dustring;
+  if (P && scene.mageFX) {
+    const h = (r * 2.1 / P.fw) * P.fh; // (its last frame fills the cell: dust out to r)
+    const flip = Math.random() < 0.5;
+    const o = { h, add: false, flip, alpha: Math.min(1, alpha + 0.25), fps: P.count / (ms * 1.15 / 1000) };
+    scene.mageFX.paint('dustring', x, y, { ...o, depth: depth - 1 - r * 0.1 })?.setCrop(0, 0, P.fw, P.fh * 0.5);
+    scene.mageFX.paint('dustring', x, y, { ...o, depth })?.setCrop(0, P.fh * 0.5, P.fw, P.fh * 0.5);
+    return true;
+  }
   const atlas = scene.guardFX?.painted;
   if (!atlas) return false;
   for (let i = 0; i < n; i++) {

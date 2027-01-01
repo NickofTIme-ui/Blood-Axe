@@ -314,6 +314,9 @@ export const FX_STRIPS = {
   // THE JUMP + Y SLAM (Nick 2026-12-27, effects/SlamFX.js; ChatGPT, art/slam-fx/): steel into
   // stone, the floor heaving up, dust and broken stone thrown out both ways (solid), feet on the ground line
   slamquake: { file: 'assets/fx/slam-quake-strip.png', frames: 8, columns: 4, rows: 2, height: 256, fps: 18 },
+  // the ring of dust a heavy blow drives out flat along the floor (solid; effects/floorArt.js
+  // dustRing; ChatGPT 2027-01-01, cut by tools/cut-hit-fx.py), every ring on its cell's middle
+  dustring: { file: 'assets/fx/dust-ring-strip.png', frames: 6, columns: 2, rows: 3, height: 216, fps: 15 },
   // Meteor Drop's eruption of fire and rock on its ring of runes (solid)
   magemeteor: { file: 'assets/fx/mage-meteor-strip.png', frames: 8, height: 160, fps: 16 },
   // the force blast's wave, rolling out to the right from the palm (left-aligned cells)

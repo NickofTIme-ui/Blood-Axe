@@ -570,8 +570,11 @@ export class GuardFX {
     this.sound(GUARD.audio.warnChime, null, f);
     if ((this.scene.world?.fighters ?? []).some((h) => h.team === 'player' && h.alive && Math.abs(h.x - f.x) < 420)) this.rumble('unblockable', { team: 'player' });
     // a crimson ring on the floor under him
-    const ring = this.scene.add.image(f.x, f.z, 'gfx-ring').setDepth(f.z - 0.5).setBlendMode(ADD()).setTint(V.danger).setScale(0.3 * K, 0.1 * K);
-    this.scene.tweens.add({ targets: ring, scaleX: 1.2 * K, scaleY: 0.32 * K, alpha: { from: 0.9, to: 0 }, duration: startupMs, ease: 'Quad.easeIn', onComplete: () => ring.destroy() });
+    // (two crescents back to back close it)
+    for (const back of [false, true]) {
+      const ring = this.scene.add.image(f.x, f.z, 'gfx-ring').setDepth(f.z - 0.5).setBlendMode(ADD()).setTint(V.danger).setFlipX(back).setScale(0.3 * K, 0.1 * K);
+      this.scene.tweens.add({ targets: ring, scaleX: 1.2 * K, scaleY: 0.32 * K, alpha: { from: 0.9, to: 0 }, duration: startupMs, ease: 'Quad.easeIn', onComplete: () => ring.destroy() });
+    }
   }
 
   // ---------------------------------------------------------------- the hero's look

@@ -1,4 +1,7 @@
-# Art still to paint: hits and effects (round 2, "fx")
+# Hits and effects (round 2, "fx"): ALL FIVE PAINTED 2027-01-01
+
+Painted by ChatGPT (raws art/hit-fx/), cut by tools/cut-hit-fx.py, all in the game. The rest of this
+note is the brief they were painted from.
 
 What was swapped already uses painted pictures that were in the game. These are the shapes still
 drawn by code because nothing painted fits. Save each file under the name given: the first two are

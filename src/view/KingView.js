@@ -34,6 +34,10 @@ const ARCS = {
   thrust: [[-8, 8], 120 * R, 66 * R], kick: [[-20, 20], 50 * R, 30 * R],
 };
 
+// the painted fire (assets/fx/hakon-arc.png, tools/cut-hit-fx.py): where the middle of its sweep
+// lies on the picture, how far out it reaches (px), and the angle its bright end stops at
+const FIRE = { ox: 380 / 768, oy: 282 / 360, r: 375, end: 11 };
+
 export class KingView {
   constructor(scene) {
     this.scene = scene;
@@ -41,13 +45,13 @@ export class KingView {
     this.glow = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.img = scene.add.image(0, 0, '__WHITE').setOrigin(0.5, 1).setVisible(false);
     this.fx = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.popups - 2);
-    this.arcs = [];
+    this.arcs = []; // {x, z, dir, A, t, img?}
     this.embers = [];
     const ev = scene.world.events;
     const on = (k, fn) => { ev.on(k, fn); scene.events.once('shutdown', () => ev.off?.(k, fn)); };
     on('kingStrike', ({ king, move }) => this.arc(king, move));
     on('kingRoar', ({ king }) => this.roar(king));
-    scene.events.once('shutdown', () => { for (const o of [this.shadow, this.glow, this.img, this.fx]) o.destroy(); });
+    scene.events.once('shutdown', () => { for (const o of [this.shadow, this.glow, this.img, this.fx]) o.destroy(); this.arcs = []; });
   }
 
   frame(pose) {
@@ -60,8 +64,33 @@ export class KingView {
 
   arc(king, move) {
     const A = ARCS[move];
-    if (A) this.arcs.push({ x: king.x, z: king.z, dir: king.facing, A, t: 0 });
+    if (A) this.arcs.push({ x: king.x, z: king.z, dir: king.facing, A, t: 0, img: this.fire(A) });
     for (let i = 0; i < 14; i++) this.embers.push({ x: king.x + king.facing * (60 + i * 3) * R, y: king.z - (60 + (i % 5) * 8) * R, vx: king.facing * (1 + (i % 4)), vy: -1.5 - (i % 3), t: 0, life: 30 + (i % 6) * 4 });
+  }
+
+  // the painted fire of one blow: the sweep for a swing, the sword's gold streak for a straight
+  // one (thrust, kick). Null without the art: draw() burns three lines instead.
+  fire([[from, to]]) {
+    const straight = to - from < 60, key = straight ? 'smear-gold' : 'fx-hakon-arc';
+    if (!this.scene.textures.exists(key)) return null;
+    const img = this.scene.add.image(0, 0, key).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.popups - 2).setVisible(false);
+    if (!straight) img.setOrigin(FIRE.ox, FIRE.oy);
+    return img;
+  }
+
+  drawFire(a) {
+    const [[from, to], r, hy] = a.A, img = a.img, u = a.t / 16;
+    const cx = a.x + a.dir * 16 * R, cy = a.z - hy;
+    const fade = u < 0.4 ? 1 : 1 - (u - 0.4) / 0.6;
+    img.setVisible(true).setAlpha(fade).setFlipX(a.dir < 0);
+    if (to - from < 60) { // shot out ahead of him, its bright head at full reach
+      const s = r * 1.05 / img.width, out = Math.min(1, a.t / 4);
+      img.setOrigin(a.dir > 0 ? 1 : 0, 0.5).setPosition(cx + a.dir * r * (0.55 + 0.45 * out), cy).setScale(s, s * (0.4 + 0.6 * fade));
+      return;
+    }
+    // it sweeps the last of the way round with the blade, then burns out where it stopped
+    const late = (1 - Math.min(1, a.t / 5)) ** 2 * 55;
+    img.setPosition(cx, cy).setScale(r / FIRE.r).setRotation(a.dir * Phaser.Math.DegToRad(to - FIRE.end - late));
   }
 
   roar(king) {
@@ -95,8 +124,9 @@ export class KingView {
       this.shadow.setPosition(king.x, king.z).setDepth(DEPTH.shadows).setAlpha(king.alpha);
     }
     // Oathkeeper's fire where the blade went: a burning arc, white-hot to gold, fading
-    this.arcs = this.arcs.filter((a) => ++a.t < 16);
+    this.arcs = this.arcs.filter((a) => { if (++a.t < 16) return true; a.img?.destroy(); return false; });
     for (const a of this.arcs) {
+      if (a.img) { this.drawFire(a); continue; }
       const [[from, to], r, hy] = a.A, f = 1 - a.t / 16;
       const cx = a.x + a.dir * 16 * R, cy = a.z - hy;
       for (const [w, col, al] of [[16, 0xff7a1a, 0.35], [9, 0xffc040, 0.6], [4, 0xfff4d0, 0.9]]) {
