@@ -3407,3 +3407,12 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 - Nick: the ground art from Rurik's special "looks stretched and low quality and around ledges it just covers the air and floats".
 - Art: `assets/fx/kingswrath-mark.png` is now a ChatGPT painting made wide and low for the side view (1519x373, dark char + glowing cracks + crown, no pale slabs). WrathFX.cracks lays it unsquashed (a round top-down one would still be squashed 0.36).
 - Ledges: new `floorStamp` / `floorCover` in `effects/floorArt.js` cut a floor mark to the ground it lies on (Terrain.groundAt within 6 px of the impact's floor, inside the lane), soft edge, as a one-off canvas texture released when the mark fades. Test: tests/floor-stamp-test.js. Other floor marks can use it too.
+
+## The Reckoning: Vaurath dragged out before the people, then judged (1 Jan 2027, cloud, branch claude/project-thread-vqhknp)
+
+- Nick: "have rurik drag the king out in front of the NPC all gathered around, HIGH quality, then he tells the crimes and a final powerful execution. Hes made an example of".
+- Logic: `stage/Sentence.js` RECKON (boss data `sentence.reckon` in stageKeep.js). Beaten, the king is taken to a spot before the throne (at least 260 px): Rurik walks behind him, `seize` -> `drag` (pair picture) -> `fling` (down on his knees) -> the usual walk/speak/raise/swing. Vexa or Oryn alone: `march` (the king walks ahead of the blade). The music waits until he kneels at the spot.
+- Crowd: `Story.gatherAudience` on `reckonStart`: every gathered NPC in the throne room comes in from both ends to a ring slot (AUDIENCE.slots, off the colossus's hands), faces the king, and raises arms when the blow lands (+ layered yells, ArenaScene). `n.showNow` is set so a crowd hidden until the end can be shown from here.
+- Light: `Spotlight.crowd(spot)`: the room only goes to 0.6 dark and a wide soft light takes in the ring.
+- Art: `data/reckonArt.js`, baked by `tools/bake-reckon.py` from `art/reckoning/raw/rk-out-*.png` (ChatGPT, 1536x1024 magenta, chat "Create Rurik Dragging Vaurath"). Done: drag-a, drag-b. Still to paint (stand-ins used meanwhile): grab, haul, drag-pass, fling, and the 5 `judge` poses (lift, high, down, hit, lean on the sword). Until `judge` exists Rurik's blow is his heavy move.
+- Check: logic-test "keep: THE RECKONING"; headless shots /mnt/project-files/reckoning/shots/.
