@@ -25,4 +25,5 @@ export const DEPTH = {
 };
 
 // Shared visual size of the three heroes; collision dimensions remain authored.
-export const HERO_VISUAL_SCALE = 1.05;
+// (x1.05 again, Nick 2027-01-01: "the shopkeeper looks big compared to the main characters")
+export const HERO_VISUAL_SCALE = 1.05 * 1.05;
