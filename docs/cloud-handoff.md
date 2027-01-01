@@ -3360,3 +3360,9 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 - Nick: "he turned into another character, and then when he died he became HUGE". The Overseer is `butcher:overseer` (the Butcher's moves, his own `overseer_*` strips).
 - Turning into another man: Rurik's painted throat hold (`data/throatArt.js` PAIR_DRAWN) was picked by `stats.art`, so the Overseer showed the Butcher. Now `pairArtOf` picks it by the sheet the man wears; a look with no painted hold plays the two figures apart. The Overseer has his own hold now (`rurik-ulric(-Oath)-pair-overseer.png`, ChatGPT repaint of the Butcher's with Rurik kept, mapped back cell for cell).
 - HUGE when dead: the 9 newer foes' cower strips open on a deep crouch and were sized as if it were him standing (`ref: 0`), so cowering and the dead pose it ends in were ~1.3x too big (x1.15 lying). `COWER_SHARE` in `data/enemyStrips.js` now has all nine (body area matched to the flee cycle).
+
+## Gallows Wood pine: old pale "arrow" wedge removed (1 Jan 2027, cloud, branch claude/project-thread-twhc3c)
+
+- Nick: "this arrow is old art fix" (shot of a flat beige triangle by the felled pine's roots).
+- It was the code-drawn notch wedge in `WoodTrapsView.drawNotch`, drawn over the painted pine on every axe blow; once the tree fell it rotated with the trunk and lay on the road pointing up.
+- The painted pine (`trap_pine_stump`/`trap_pine_top`) already has its notch and chips painted, so the painted path now draws nothing. Each blow still shakes the tree, throws chips and plays the chop. The code wedge only remains as the fallback when the pine art is missing.

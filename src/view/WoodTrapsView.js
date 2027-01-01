@@ -223,12 +223,10 @@ export class WoodTrapsView {
   // to hit: fresh wood and chips, a mark painted on the bark)
   drawNotch(v, pr) {
     const g = v.notch.clear();
-    if (v.painted) {
-      // painted notch: fresh pale wood showing deeper with each blow
-      const dir = pr.fellDir ?? 1; const d = 1 - pr.hp / 3;
-      if (d > 0) g.fillStyle(0xf0d8a8, 0.35 + 0.4 * d).fillTriangle(dir * 22, -70, dir * 22, -44, dir * (22 - 18 * d), -56);
-      return;
-    }
+    // painted pine: its notch is in the painting itself (fresh wood and chips), so nothing is
+    // drawn over it. The old flat pale wedge here read as a beige arrow, and once the tree fell
+    // it lay on the road pointing up (Nick, 2027-01-01: "this arrow is old art fix")
+    if (v.painted) return;
     const d = (1 - pr.hp / 3) * 0.6 + 0.25; const W = v.W; const y = -46; const dir = pr.fellDir ?? 1;
     const x0 = dir * (W / 2); const deep = dir * W * d;
     g.fillStyle(0xe8c890, 1).fillTriangle(x0, y - 16, x0, y + 12, x0 - deep, y + 2);
