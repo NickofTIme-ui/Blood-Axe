@@ -70,7 +70,13 @@ export const TRAPS = {
   // its reach along and across the lane, how low it must be to strike, what it does, and how
   // long before it's hauled back up and how long the haul takes (cool: once a man, each drop)
   deadfall: { len: 460, held: -1.45, pull: 0.0049, damp: 0.018, warn: 22, wire: 14, lane: 38,
-    reach: 80, low: 120, heroShare: 0.45, bossShare: 0.22, cool: 999, rest: 200, haul: 150 },
+    reach: 80, low: 120, heroShare: 0.45, bossShare: 0.22, cool: 999, rest: 200, haul: 150,
+    // bullet time (Nick, 2027-01-01: "time to slow down dramatically when its going to hit
+    // someone ... to see the guts flying"): `see` ticks before the spikes meet a man the world
+    // drops to `brace` speed for braceMs; on the hit to `hit` speed for hitMs (real ms), long
+    // enough to watch him come apart, then it eases back (ArenaScene.slowmo). Zoom: how far
+    // the camera leans in. Once a swing pass (a second man in the same pass rides the same beat).
+    bullet: { see: 12, brace: 0.3, braceMs: 700, hit: 0.12, hitMs: 1700, zoom: 1.14 } },
   // the convoy's Wagonmaster on the driver's bench: his whip reaches this far, after a wind-up
   // the Houndmaster's kennels: his whistle sends every loose hound in, two pounces each
   kennel: { whistle: [360, 520], tell: 34, lunges: 2, lungeAt: 220, give: 300, net: [260, 380] },
@@ -424,7 +430,7 @@ export class WoodTraps {
     if (t.state === 'haul') {
       // the pulley takes it back up, slowly, out of sight; then the wire is set again
       t.angle += (D.held - t.angle) * Math.min(1, 1 / Math.max(1, D.haul - t.t));
-      if (t.t >= D.haul) { t.state = 'set'; t.angle = D.held; t.spin = 0; t.t = 0; t.cool.clear(); this.world.events.emit('deadfallSet', { trap: t }); }
+      if (t.t >= D.haul) { t.state = 'set'; t.angle = D.held; t.spin = 0; t.t = 0; t.cool.clear(); t.bracePass = 0; this.world.events.emit('deadfallSet', { trap: t }); }
       return;
     }
     // swinging: a heavy pendulum, its swing dying away
@@ -433,17 +439,37 @@ export class WoodTraps {
     if (t.state === 'swing' && Math.abs(t.angle) < 0.05 && Math.abs(t.spin) < 0.003) { t.state = 'hang'; t.t = 0; }
     if (t.state === 'hang' && t.t >= D.rest) { t.state = 'haul'; t.t = 0; return; }
     const at = this.deadfallAt(t);
+    if (t.state === 'swing') this.deadfallBrace(t);
     if (at.h > D.low || Math.abs(t.spin) < 0.008) return; // (up high, or barely moving: it nudges, it doesn't kill)
     const dir = Math.sign(t.spin) || 1;
     for (const f of this.world.fighters) {
       if (!f.alive || t.cool.has(f.id) || Math.abs(f.x - at.x) > D.reach || Math.abs(f.z - t.z) > D.lane || f.h > at.h + 40) continue;
       t.cool.set(f.id, D.cool);
-      t.hz ??= { id: `deadfall${t.id}`, cool: new Map() };
+      t.hz ??= { id: `deadfall${t.id}`, cool: new Map(), fx: 'deadfall' };
       t.hz.cool.delete(f.id);
       if (f.team === 'player') this.stage.hurt(t.hz, f, f.stats.maxHealth * D.heroShare, dir, 'bolt');
       else if (f.stats.boss) this.stage.hurt(t.hz, f, f.stats.maxHealth * D.bossShare, dir, 'bolt');
       else this.stage.hurt(t.hz, f, f.health + 1, dir, 'trample'); // (smashed apart on the spikes)
       this.world.events.emit('deadfallHit', { trap: t, fighter: f, dir });
+    }
+  }
+
+  // Bullet time's cue: run the swing on a few ticks (the same sum as updateDeadfall) and, if
+  // the spikes will meet a man they'd strike, say so once for this pass (view: the world
+  // slows before the blow lands). A new pass (the swing turned back) may cue it again.
+  deadfallBrace(t) {
+    const D = TRAPS.deadfall;
+    const pass = Math.sign(t.spin);
+    if (t.bracePass === pass) return;
+    let a = t.angle; let spin = t.spin;
+    for (let i = 1; i <= D.bullet.see; i++) {
+      spin += -D.pull * Math.sin(a) - D.damp * spin; a += spin;
+      if (Math.abs(spin) < 0.008) return;
+      const x = t.x + Math.sin(a) * D.len; const h = D.len + 50 - Math.cos(a) * D.len;
+      if (h > D.low) continue;
+      const who = this.world.fighters.find((f) => f.alive && !t.cool.has(f.id) && !f.entering && !f.cinematic
+        && Math.abs(f.x - x) <= D.reach && Math.abs(f.z - t.z) <= D.lane && f.h <= h + 40);
+      if (who) { t.bracePass = pass; this.world.events.emit('deadfallBrace', { trap: t, fighter: who, ticks: i }); return; }
     }
   }
 
