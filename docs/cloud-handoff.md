@@ -22,6 +22,10 @@ branch, or ChatGPT's work gets lost.
   for 'idle' people), weary cowering dropped, each group given its own folk picks (no repeats). Vincent not moved.
   ALL LEVELS: freed/standing people now take the level's light like the heroes do (NpcView.peopleLight, half way to
   plain, same as SpriteFighterView.heroLight); they used to stand daylight-bright with glowing rims.
+  Level 6 throne room ("place them better"): the whole road's saved stood in one clump beside the colossus's right arm
+  for the entire fight. Now `showAfter: 'oathKept'` (NpcView.notYet, Story.talkBeat) keeps them out until the last words,
+  then two loose knots along the back wall: the Keep's prisoners at the way in (x ~15950-16150, facing right) and the
+  road's people past the right arm (x ~17150-17370, facing left). Vincent on his own sheet (drawVincent), Joren on his.
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and

@@ -548,30 +548,34 @@ export const STAGE_KEEP = {
     // THE BURNING CELLS: the village's people, taken north in level 1, a cell on each tier
     {
       id: 'cellsLow', name: 'the village\'s people', x: 4120, z: 336, pose: 'cage', group: true, rescue: 'cage', section: 'cells', burns: true,
-      lock: { x: 4120, z: 370 }, flee: null, gather: { x: 17120, z: 296 },
+      lock: { x: 4120, z: 370 }, flee: null, gather: { x: 15975, z: 298 }, showAfter: 'oathKept', gatherDir: 1, gatherPose: ['stand', 'thanks', 'stand'],
     },
     {
       id: 'cellsMid', name: 'the smith\'s apprentices', x: 4560, z: 316, pose: 'cage', group: true, rescue: 'cage', section: 'cells', burns: true,
-      lock: { x: 4560, z: 350 }, flee: null, gather: { x: 17180, z: 312 },
+      lock: { x: 4560, z: 350 }, flee: null, gather: { x: 16110, z: 304 }, showAfter: 'oathKept', gatherDir: 1,
     },
     {
       id: 'ilse', name: 'Ilse', x: 5320, z: 300, pose: 'cage', rescue: 'cage', section: 'cells', burns: true,
-      lock: { x: 5320, z: 334 }, flee: null, gather: { x: 17240, z: 300 },
+      lock: { x: 5320, z: 334 }, flee: null, gather: { x: 16045, z: 334 }, showAfter: 'oathKept', gatherDir: 1, gatherPose: ['thanks'],
     },
     // THE HEADSMAN'S SCAFFOLD: the last of them, kneeling in a line at the block
     {
       id: 'theLine', name: 'the kneeling line', x: 6250, z: 300, pose: 'group', rescue: 'defend', section: 'scaffold', wave: 1,
-      flee: null, gather: { x: 17300, z: 318 },
+      flee: null, gather: { x: 15985, z: 352 }, showAfter: 'oathKept', gatherDir: 1,
     },
     // THE CRUCIBLE LINE: the forge's chained workers, on the far landing
     {
       id: 'forge', name: 'the forge\'s chained', x: 8460, z: 296, pose: 'group', rescue: 'wreckage', tag: 'forge',
-      flee: null, gather: { x: 17340, z: 298 },
+      flee: null, gather: { x: 17190, z: 298 }, showAfter: 'oathKept', gatherDir: -1, gatherPose: ['stand', 'thanks', 'stand'],
     },
-    // at the end: who you saved on the whole road, on the Keep's last ledge
-    { id: 'vincentEnd', name: 'Vincent', x: 17160, z: 340, if: 'saved:vincent' },
-    { id: 'minersEnd', name: 'the miners', x: 17260, z: 350, pose: 'group', if: 'saved:shelter' },
-    { id: 'jorenEnd', name: 'Joren', x: 17330, z: 340, if: 'saved:joren' },
+    // at the end: who you saved on the whole road. They come in once the King is dead (showAfter:
+    // the last words), two loose knots along the back wall either side of the fallen colossus,
+    // facing the heroes in the middle: the Keep's own prisoners by the way in, the road's people
+    // past his right arm (Nick 2027-01-01, "place them better": all of them had stood in one
+    // clump beside his hand for the whole fight, Vincent and Joren as the same bearded villager)
+    { id: 'vincentEnd', name: 'Vincent', art: 'vincent', x: 17250, z: 342, if: 'saved:vincent', showAfter: 'oathKept', gatherDir: -1 },
+    { id: 'minersEnd', name: 'the miners', x: 17325, z: 304, pose: 'group', if: 'saved:shelter', folk: ['folk-apprentice', 'folk-farmer', 'folk-oneeye'], showAfter: 'oathKept', gatherDir: -1 },
+    { id: 'jorenEnd', name: 'Joren', art: 'joren', x: 17165, z: 352, if: 'saved:joren', showAfter: 'oathKept', gatherDir: -1, gatherPose: ['wave'] },
   ],
 
   story: [

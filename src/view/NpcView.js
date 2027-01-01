@@ -295,6 +295,12 @@ export class NpcView {
     return true;
   }
 
+  // Waiting somewhere he's not shown yet (`showAfter`: a beat's id; stageKeep.js, the throne
+  // room's crowd comes in with the last words, not stood there through the fight)
+  notYet(n) {
+    return !!n.showAfter && (n.state === 'gathered' || n.state === 'idle') && !this.story?.beats?.find((b) => b.id === n.showAfter)?.fired;
+  }
+
   // The level's light on its people, as the heroes take it (view/SpriteFighterView.js
   // heroLight): the props' light for the section they stand in, half way back to plain. Without
   // it the freed stood daylight-bright, rims glowing, on the dark roads at the ends of the
@@ -428,7 +434,8 @@ export class NpcView {
     if (n.pose === 'gatewright') { this.drawGatewright(n, v, t); return; }
     // (the horses are drawn in their stable, view/VillageView.js; the group is inside the barn)
     const show = !['safe', 'gone'].includes(n.state) && !(n.pose === 'group' && n.state === 'trapped') && n.pose !== 'horses'
-      && !(n.pose === 'convoy' && (n.state === 'trapped' || n.state === 'lost')); // (inside the wagon, or carried off in it)
+      && !(n.pose === 'convoy' && (n.state === 'trapped' || n.state === 'lost')) // (inside the wagon, or carried off in it)
+      && !this.notYet(n);
     const fadeOut = (n.state === 'free' && !n.flee ? Math.max(0, 1 - n.t / 50) : 1)*(n.processionAlpha??1)*(n.carrier?(n.carrierBlend??1):1);
     g.setVisible(show).setAlpha(fadeOut);
     v.shadow.setVisible(show);
@@ -441,7 +448,7 @@ export class NpcView {
     v.halo.setVisible(needs || talks).setPosition(n.x, n.z - n.h - 58).setDepth(n.z - 0.6).setTint(needs ? 0xdfe8ff : 0xffd890)
       .setScale(needs ? 3 : 1.8, needs ? 4 : 2.4)
       .setAlpha(needs ? 0.25 + 0.2 * Math.sin(t * 0.12) : talks ? 0.1 + 0.05 * Math.sin(t * 0.12) : 0);
-    if (!show) return;
+    if (!show) { v.vimg?.setVisible(false); return; }
     const y = n.z - n.h;
     const k = depthScale(n.z);
     if(n.id==='hakon' && this.scene.textures.exists('hakon-dying')) {
@@ -543,6 +550,8 @@ export class NpcView {
     // (a sprinter's legs keep pace with the ground he covers, one beat per RUN_STEP px)
     const tt = n.sprint && pose === 'run' ? ((n.stride ?? 0) / (RUN_STEP * k)) * 7
       : n.life && pose === 'run' && n.moving ? ((n.stride ?? 0) / (SMITH_STEP * k)) * 7 : t;
+    // (Vincent, standing with the rest at the end: his own painted sheet, data/stageKeep.js vincentEnd)
+    if (n.art === 'vincent' && SPRITES.vincent) { drawVincent(this.scene, v, g, n.x, y, k, pose, t, dir, n.z); v.vimg?.setTint(this.peopleLight(n.x)); return; }
     this.tilt = n.tilt; this.squash = n.squash;
     this.figure(g, n.x, y, k, pose, tt, tun(0), dir, n.actArt ?? n.art);
     this.tilt = this.squash = undefined;
@@ -872,7 +881,7 @@ export class NpcView {
         v.halo.setVisible(false);
         // The painting includes the captives. Each steps from the threshold into
         // the same formation used when they begin to flee.
-        if (!['free', 'fleeing', 'gathered'].includes(n.state)) return;
+        if (!['free', 'fleeing', 'gathered'].includes(n.state) || this.notYet(n)) return;
         const count = n.group ? 3 : 1;
         const emerging = n.state === 'free';
         const dir = n.dir ?? -1;
@@ -902,11 +911,12 @@ export class NpcView {
         for (let i = 0; i < many; i++) this.figure(g, cx - (many - 1) * 12 + i * 24, cy - 26, ck * 0.85, i === many - 1 && SPRITES.captive ? 'grip' : 'cower', t + i * 5, tun(i), -1, SPRITES.captive ? 'captive' : undefined);
       } else if (n.state === 'free') {
         for (let i = 0; i < many; i++) this.figure(g, cx + 52 + i * 38, cy + (i % 2) * 6, ck, 'stand', t + i * 5, tun(i), 1);
-      } else if (n.state === 'fleeing' || n.state === 'gathered') {
+      } else if (n.state === 'fleeing' || (n.state === 'gathered' && !this.notYet(n))) {
         const p = n.state === 'fleeing' ? 'run' : 'stand';
-        const dir = n.state === 'fleeing' ? n.dir ?? -1 : -1;
+        const dir = n.state === 'fleeing' ? n.dir ?? -1 : n.gatherDir ?? -1;
         for (let i = 0; i < many; i++) {
           const H = this.crowdHead(n, i, many, k, t, p, dir, 40);
+          if (n.state === 'gathered' && n.gatherPose) H.pose = n.gatherPose[i % n.gatherPose.length];
           this.tilt = H.tilt;
           this.figure(g, n.x + H.dx, y + H.dz, k * (H.s ?? (many > 1 && i === 1 ? 0.85 : 1)), H.pose, H.tt, tun(i), H.dir, H.who);
           this.tilt = undefined;
@@ -1188,7 +1198,7 @@ export class NpcView {
     const heroes = (this.stage.players ?? []).filter((p) => p.alive);
     let best = null; let bd = Infinity;
     for (const n of this.story?.npcs ?? []) {
-      if (n.act || !this.hasWord(n)) continue;
+      if (n.act || this.notYet(n) || !this.hasWord(n)) continue;
       for (const p of heroes) {
         const d = Math.abs(p.x - n.x) + Math.abs(p.z - n.z) * 0.5;
         if (d < bd) { bd = d; best = n; }
