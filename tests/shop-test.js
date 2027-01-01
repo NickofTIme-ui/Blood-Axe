@@ -55,12 +55,12 @@ test('the purse: coins kept and saved, wares bought, relics worn one at a time',
   const s = store();
   const P = new Progress(s);
   assert(P.coins === 0, 'starts empty');
-  P.addCoins(320);
+  P.addCoins(420);
   assert(P.shopBlocker('ward') === null, 'can buy the ward');
   assert(P.buyGear('ward') && P.coins === 20, `bought: ${P.coins}`);
   assert(P.shopBlocker('ward') === 'owned', 'owned');
   assert(P.shopBlocker('bell') === 'coins', 'too dear');
-  P.addCoins(300); P.buyGear('bell');
+  P.addCoins(600); P.buyGear('bell');
   assert(P.gear.relic === 'bell', 'a new relic goes on');
   assert(P.gearFor('rogue').bell && !P.gearFor('rogue').ward, 'one relic worn');
   P.wearRelic('ward');
@@ -78,8 +78,8 @@ test('armour is one hero\'s; the belt starts with one slot and pouches add more'
   assert(P.slots === 1 && P.buyGear('ironhide'), 'one slot');
   assert(P.shopBlocker('tonic') === 'full', 'belt full');
   const c = P.coins;
-  assert(P.buyGear('pouch') && P.slots === 2 && P.coins === c - 100, 'a pouch');
-  assert(P.priceOf('pouch') === 200, 'dearer next');
+  assert(P.buyGear('pouch') && P.slots === 2 && P.coins === c - 120, 'a pouch');
+  assert(P.priceOf('pouch') === 250, 'dearer next');
   P.buyGear('pouch'); P.buyGear('pouch');
   assert(P.slots === 4 && P.shopBlocker('pouch') === 'max', 'four at most');
   P.buyGear('tonic');
@@ -149,18 +149,18 @@ test('the Bell cheats one death a level; a Phoenix Feather another, full health'
   assert(cheatDeath(t.world, t.p, 50) === 0 && t.p.health === t.p.stats.maxHealth, 'phoenix');
 });
 
-test('coins spill, land, slide to the hero and count twice in the Cursed Purse', () => {
+test('coins spill, land, slide to the hero and count half as much again in the Cursed Purse', () => {
   const t = setup('warrior', { purse: true });
-  const stage = { world: t.world, players: [t.p], terrain: null };
+  const stage = { world: t.world, players: [t.p], terrain: null, data: {}, props: [] };
   const C = new Coins(stage);
   let got = 0;
   t.world.events.on('coins', (e) => { got += e.value; });
-  C.spill('chest', 420, 420, 0);
-  assert(C.list.length === COINS.pieces.chest, `${C.list.length} pieces`);
+  C.spill('chest', 420, 420, 0, 80);
+  assert(C.list.length >= COINS.pieces.chest, `${C.list.length} pieces`);
   for (let i = 0; i < 400; i++) { t.world.frame++; C.update(); }
   // (one that rolled out of reach waits where it lies: he walks over to it)
   while (C.list.length) { const n = C.list.length; t.p.x = C.list[0].x; t.p.z = C.list[0].z; for (let i = 0; i < 60; i++) C.update(); assert(C.list.length < n, `left: ${n}`); }
-  assert(got === COINS.chest * 2, `got ${got}`);
+  assert(got === 120, `got ${got}`);
 });
 
 // ---- on a real level, against real men
@@ -245,7 +245,7 @@ test('a barrel broken on the road pays, and the trader opens only once the fight
   const pr = t.st.props.find((q) => q.kind === 'barrel');
   t.st.breakProp(pr, 1); t.p.x = pr.x; t.p.z = pr.z + 6;
   t.run(120);
-  assert(got === COINS.barrel, `paid ${got}`);
+  assert(got >= 1 && got <= 3, `paid ${got}`);
   for (const f of t.w.fighters) if (f.team === 'enemy') f.removeMe = true;
   t.p.x = t.st.trader.x - 40; t.p.z = t.st.trader.z + 10; t.p.fsm.change('idle'); t.p.health = t.p.stats.maxHealth;
   t.run(1); t.p.x = t.st.trader.x - 40; t.p.z = t.st.trader.z + 10; t.w.fighters.filter((f) => f.team === 'enemy').forEach((f) => { f.removeMe = true; }); t.w.tick();

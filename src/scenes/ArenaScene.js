@@ -516,6 +516,7 @@ export class ArenaScene extends Phaser.Scene {
     if(this.testPreview && this.progress) {
       this.progress=makePreviewProgress(this.progress,this.stageData,this.startSection);
     }
+    this.progress?.rewindCoins(); // (coins picked up since the last checkpoint are lying there again)
     this.progress?.play(this.stageId); // (level 1: Rurik's old sword until Brann gives him Oathkeeper)
     // the travelling shop's potions are the party's (combat/ShopGear.js): none online
     this.world.shop = this.progress && !this.stageData.practice ? { usePotion: (id, at) => this.progress.usePotion(id, at), belt: () => this.progress.belt } : null;
@@ -1265,7 +1266,8 @@ export class ArenaScene extends Phaser.Scene {
       P.addCoins(value);
       if (this.time.now - (this.coinsSavedAt ?? 0) > 4000) { this.coinsSavedAt = this.time.now; P.save(); }
     });
-    ev.on('sectionStart', () => P.save());
+    ev.on('sectionStart', () => P.bankCoins());
+    ev.on('stageWon', () => P.bankCoins());
     // THE TRAVELLING TRADER (data/shop.js): trade, or not with a fight on
     ev.on('shopOpen', ({ fighter }) => this.openShop(fighter));
     ev.on('shopShut', ({ fighter }) => { if (fighter === this.player || !this.session.net) this.callout('NOT WITH STEEL OUT  ·  finish the fight first', '#e0c080', 20); });

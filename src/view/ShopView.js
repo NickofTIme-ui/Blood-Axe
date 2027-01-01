@@ -14,7 +14,7 @@
 //
 // Painted art (ChatGPT, 2026-12-27; loaded in BootScene, group 'shared' in data/levelPacks.js):
 //   shop-trader    his idle strip (TRADER.frames across), facing right
-//   shop-coin      a coin spinning (8 frames across)
+//   shop-coin      the coins spinning (SHOP_ART.coinFrames across; rows: crown, gold piece, silver penny)
 //   shop-icons     the ten wares' icons (5 x 2), also the gear shown on the heroes
 //   shop-raven     a raven flapping (6 frames across)
 // Until a picture is in, that piece falls back to the trader's painting / a plain shape.
@@ -22,10 +22,18 @@
 import { says } from '../core/device.js';
 import { FONT } from './fonts.js';
 import { playSfx, REC } from '../core/Sfx.js';
-import { SHOP_ITEM } from '../data/shop.js';
+import { SHOP_ITEM, SHOP_ART } from '../data/shop.js';
 
 export const TRADER = { frames: 6, fps: 6, height: 172, flip: true }; // (painted facing right: flipped to face the heroes coming in from the left)
-const COIN = { frames: 8, size: 18, silver: 0xc8d0dc };
+// each kind of coin (data/shop.js COINS.kinds): its row in the sheet, how big, how it shines
+const COIN = {
+  frames: SHOP_ART.coinFrames,
+  crown: { row: 0, size: 34, shine: 0.55, sound: 'coinCrown', vol: 0.5 },
+  gold: { row: 1, size: 25, shine: 0.32, sound: 'coinGold', vol: 0.36 },
+  silver: { row: 2, size: 20, shine: 0, sound: 'coinSilver', vol: 0.28 },
+};
+// coins taken one after another climb this scale (cents), and hold at the top
+const CLIMB = [0, 200, 400, 700, 900, 1200, 1400, 1600, 1900];
 const RAVEN = { frames: 6, size: 34 };
 const HERO_H = 120; // about where a hero's shoulders are (world px above his feet)
 
@@ -38,11 +46,12 @@ export class ShopView {
     this.gear = new Map(); // fighter -> his pieces' sprites
     this.trader = null;
     this.prompt = null;
-    this.takenBurst = [];
+    this.tally = null;
     const ev = stage.world.events;
     this.handlers = [
       ['coins', (e) => this.taken(e)],
       ['coinSpill', (e) => this.spilled(e)],
+      ['coinBounce', (e) => this.bounced(e)],
       ['gearSoak', (e) => this.soaked(e)],
       ['gearSave', (e) => this.saved(e)],
       ['gearDrink', (e) => this.drank(e)],
@@ -63,6 +72,7 @@ export class ShopView {
   update() {
     this.drawTrader();
     this.drawCoins();
+    this.drawTally();
     this.drawGear();
   }
 
@@ -117,50 +127,81 @@ export class ShopView {
     const key = this.coinTexture();
     const strip = key === 'shop-coin';
     for (const c of list) {
+      if (c.wait > 0) continue; // (still in the chest)
       let v = this.coinSprites.get(c);
       if (!v) {
-        const img = S.add.image(c.x, c.z, key, 0).setOrigin(0.5, 1);
+        const K = COIN[c.kind];
+        const img = S.add.image(c.x, c.z, key, 0).setOrigin(0.5, 0.94);
         const src = strip ? S.textures.getFrame(key, 0) : S.textures.get(key).getSourceImage();
-        img.setScale(COIN.size * (c.gold ? 1 : 0.85) / (src.height || src.realHeight));
-        if (!c.gold) img.setTint(COIN.silver);
-        const shadow = S.add.ellipse(c.x, c.z, 10, 3, 0x000000, 0.35);
-        v = { img, shadow };
+        img.setScale(K.size / (src.height || src.realHeight));
+        const shadow = S.add.ellipse(c.x, c.z, K.size * 0.55, K.size * 0.16, 0x000000, 0.4);
+        // the gold throws a little warm light round itself
+        const shine = K.shine && this.has('glow') ? S.add.image(c.x, c.z, 'glow').setTint(0xffb040).setBlendMode(Phaser.BlendModes.ADD).setScale(K.size / 26) : null;
+        v = { img, shadow, shine, K };
         this.coinSprites.set(c, v);
       }
       // spinning in the air, a slow glinting turn once it lies there
-      const t = c.still ? S.time.now / 140 + c.spin * 8 : S.time.now / 40 + c.spin * 8;
-      if (strip) v.img.setFrame(Math.floor(t) % COIN.frames);
+      const t = c.still ? S.time.now / 110 + c.spin * 12 : S.time.now / 28 + c.spin * 12;
+      if (strip) v.img.setFrame(v.K.row * COIN.frames + Math.floor(t) % COIN.frames);
       const fade = c.age > 0 && c.age > (60 * 40 - 120) ? 0.5 + 0.5 * Math.sin(c.age * 0.4) : 1;
       v.img.setPosition(c.x, c.z - c.h).setDepth(c.z + 0.5).setAlpha(fade);
+      // (a glint runs over each in turn as it lies there)
+      const wink = Math.max(0, Math.sin(S.time.now / 420 + c.spin * 40)) ** 8;
+      v.shine?.setPosition(c.x, c.z - c.h - v.K.size * 0.45).setDepth(c.z + 0.4).setAlpha(fade * v.K.shine * (0.55 + 0.45 * wink));
       v.shadow.setPosition(c.x, c.z - (c.floor ?? 0)).setDepth(c.z - 0.5).setScale(Math.max(0.3, 1 - (c.h - (c.floor ?? 0)) / 120));
     }
     for (const [c, v] of this.coinSprites) {
       if (live.has(c)) continue;
-      v.img.destroy(); v.shadow.destroy();
+      v.img.destroy(); v.shadow.destroy(); v.shine?.destroy();
       this.coinSprites.delete(c);
     }
   }
 
   spilled({ why, x, z }) {
-    // a chest or a treasure: a gold flash as it bursts
-    if (why === 'chest' || why === 'treasure' || why === 'boss') this.scene.gore?.spark(x, z, 30, 0xffd060, 18);
+    // a chest, a treasure, a boss: a gold flash as it bursts
+    if (why !== 'chest' && why !== 'treasure' && why !== 'boss') return;
+    const S = this.scene;
+    S.gore?.spark(x, z, 30, 0xffd060, 18);
+    if (this.has('glow')) {
+      const g = S.add.image(x, z - 34, 'glow').setTint(0xffc050).setBlendMode(Phaser.BlendModes.ADD).setDepth(z + 2).setScale(0.6).setAlpha(0.9);
+      S.tweens.add({ targets: g, scale: 4, alpha: 0, duration: 520, ease: 'Cubic.easeOut', onComplete: () => g.destroy() });
+    }
   }
 
-  taken({ x, z, h, value, gold }) {
+  // one hits the ground: a small clink, quieter each bounce
+  bounced({ coin: c }) {
+    playSfx(this.scene, REC.coinDrop, { x: c, volume: Math.min(0.3, 0.06 + c.vh / 900), pitch: c.kind === 'silver' ? 200 : c.kind === 'gold' ? -100 : -700, spread: 180, minGapMs: 35 });
+  }
+
+  taken({ x, z, h, value, kind, fighter }) {
     const S = this.scene;
-    playSfx(S, REC.coins ?? 'block', { x: { x }, volume: gold ? 0.45 : 0.3, spread: 140, minGapMs: 70 });
-    playSfx(S, 'block', { x: { x }, volume: 0.12, pitch: 1400 + Math.random() * 500, minGapMs: 30 });
-    // a little gold number, gathered while they keep coming
-    const now = S.time.now;
-    let b = this.takenBurst.find((k) => now - k.at < 500 && Math.abs(k.x - x) < 120);
+    const K = COIN[kind] ?? COIN.silver;
+    // each coin in a row rings a step higher than the last
+    const at = S.time.now;
+    this.climb = at - (this.climbAt ?? -1e9) < 700 ? Math.min(this.climb + 1, CLIMB.length - 1) : 0;
+    this.climbAt = at;
+    playSfx(S, K.sound, { x: { x }, volume: K.vol, pitch: CLIMB[this.climb], spread: 8, minGapMs: 28 });
+    if (kind === 'crown') S.gore?.spark(x, z, h + 20, 0xffd060, 5);
+    // ...and flies up to the purse, which counts it as it lands (scenes/HUDScene.js flyCoin)
+    const cam = S.cameras.main, hud = S.scene.get('HUD');
+    if (hud?.arena === S) hud.flyCoin?.((x - cam.worldView.x) * cam.zoom, (z - h - K.size / 2 - cam.worldView.y) * cam.zoom, { value, size: K.size, row: K.row });
+    // one gold number over the hero who takes them, adding up while they keep coming
+    let b = this.tally;
     if (!b) {
-      const t = S.add.text(x, z - h - 20, '', { fontFamily: FONT.display, fontSize: '15px', color: '#ffd76a' }).setOrigin(0.5).setStroke('#1a0e04', 4).setDepth(z + 200);
-      b = { x, at: now, n: 0, t };
-      this.takenBurst.push(b);
-      S.tweens.add({ targets: t, y: t.y - 34, alpha: { from: 1, to: 0 }, delay: 450, duration: 700, onComplete: () => { t.destroy(); this.takenBurst = this.takenBurst.filter((k) => k !== b); } });
+      const t = S.add.text(x, z, '', { fontFamily: FONT.display, fontSize: '20px', color: '#ffd76a' }).setOrigin(0.5).setStroke('#1a0e04', 4);
+      b = this.tally = { n: 0, t };
     }
-    b.n += value; b.at = now;
+    b.n += value; b.at = at; b.who = fighter;
     b.t.setText(`+${b.n}`);
+  }
+
+  // the number rides with him, swells with each coin, and drifts off once they stop
+  drawTally() {
+    const b = this.tally;
+    if (!b) return;
+    const since = this.scene.time.now - b.at, gone = Math.max(0, (since - 650) / 450);
+    if (gone >= 1) { b.t.destroy(); this.tally = null; return; }
+    b.t.setPosition(b.who.x, b.who.z - b.who.h - HERO_H - 34 - gone * 26).setDepth(b.who.z + 200).setAlpha(1 - gone).setScale(1 + 0.25 * Math.max(0, 1 - since / 140));
   }
 
   // ------------------------------------------------------------ the gear on the heroes

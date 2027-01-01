@@ -11,6 +11,23 @@
 // they lie. Plain logic (no Phaser).
 
 import { COINS, GEAR } from '../data/shop.js';
+import { ENEMIES } from '../data/enemies.js';
+import { PICKUPS } from '../data/stage.js';
+import { LOOT } from '../data/trophies.js';
+
+// A sum as coins: the fewest that make it, then the big ones changed down until there are at
+// least `least` of them (or nothing but pennies). Biggest first.
+export function coinPile(sum, least = 1) {
+  const K = COINS.kinds;
+  const n = K.map((k) => { const c = Math.floor(sum / k.value); sum -= c * k.value; return c; });
+  const count = () => n.reduce((a, b) => a + b, 0);
+  while (count() < least) {
+    const i = n.findIndex((c, j) => c > 0 && j < K.length - 1);
+    if (i < 0) break;
+    n[i]--; n[i + 1] += K[i].value / K[i + 1].value;
+  }
+  return K.flatMap((k, i) => Array.from({ length: n[i] }, () => ({ kind: k.id, value: k.value })));
+}
 
 export class Coins {
   constructor(stage) {
@@ -21,24 +38,61 @@ export class Coins {
     this.total = 0; // taken this level
   }
 
-  // A pile worth `value` bursts out at x, z (up at y) for `why` (barrel, chest, boss...)
-  spill(why, x, z, y = 0, value = COINS[why] ?? 0) {
+  // What this level is worth in all, shared over everything in it (data/shop.js COINS).
+  // Worked out the first time anything pays, once the whole level is set up.
+  get scale() {
+    if (this._scale) return this._scale;
+    const st = this.stage, w = COINS.weight;
+    let sum = 0;
+    for (const p of st.props ?? []) sum += (w[p.kind] ?? 0) + (PICKUPS[p.drop]?.score ? w.treasure : 0);
+    this.men = (st.data.sections ?? []).map((sec) => {
+      const n = { foe: 0, elite: 0, boss: 0 };
+      for (const t of (sec.waves ?? []).flat()) n[(ENEMIES[String(t).split(':')[0]]?.maxHealth ?? 0) >= LOOT.eliteHealth ? 'elite' : 'foe']++;
+      if (sec.boss) n.boss += sec.boss.twin ? 2 : 1;
+      for (const k of Object.keys(n)) sum += n[k] * w[k];
+      return n;
+    });
+    return (this._scale = (COINS.level[st.data.id] ?? COINS.other) / Math.max(1, sum));
+  }
+
+  // What one of these pays here. Whole coins; the fractions ride on to the next one.
+  worth(why) {
+    const v = (COINS.weight[why] ?? 0) * this.scale + (this.carry ?? 0);
+    const out = Math.max(why === 'foe' ? 0 : 1, Math.floor(v)); // (a barrel never breaks empty)
+    this.carry = Math.max(-2, v - out);
+    return out;
+  }
+
+  // A man falls. Each section pays for the men it was written with and no more: those fought
+  // again after a death, or sent on without end, have nothing left on them.
+  fell(why, x, z, y) {
+    void this.scale;
+    const at = this.stage.index ?? 0;
+    const cap = this.men[at]?.[why] ?? 0;
+    const paid = (this.paid ??= {});
+    const key = `${at}:${why}`;
+    if ((paid[key] ?? 0) >= cap) return;
+    paid[key] = (paid[key] ?? 0) + 1;
+    this.spill(why, x, z, y);
+  }
+
+  // A pile bursts out at x, z (up at y) for `why` (barrel, chest, boss...), worth `value`
+  spill(why, x, z, y = 0, value = this.worth(why)) {
     if (!(value > 0) || this.stage.data?.practice) return; // (the practice yard has no trader to pay)
     const W = this.world;
-    const n = Math.max(1, Math.min(COINS.pieces[why] ?? 3, value));
     const b = W.bounds;
     const big = why === 'chest' || why === 'treasure' || why === 'boss';
-    let left = value;
+    const pile = coinPile(value, COINS.pieces[why] ?? 1);
+    const n = pile.length;
     for (let i = 0; i < n; i++) {
-      const v = i === n - 1 ? left : Math.max(1, Math.floor(value / n));
-      left -= v;
+      const { kind, value: v } = pile[i];
       const id = this.next++;
       const a = W.roll(id, 7100) * Math.PI * 2;
       const sp = (big ? 90 : 60) + W.roll(id, 7101) * (big ? 170 : 90);
       this.list.push({
-        id, value: v, gold: v >= COINS.gold || big, x, z: Math.max(b.minZ + 4, Math.min(b.maxZ - 4, z)), h: y + 26, floor: y,
+        id, value: v, kind, x, z: Math.max(b.minZ + 4, Math.min(b.maxZ - 4, z)), h: y + 26, floor: y,
         vx: Math.cos(a) * sp, vz: Math.sin(a) * sp * 0.45, vh: 230 + W.roll(id, 7102) * (big ? 260 : 150),
-        x0: x, z0: z, back: 0, age: 0, spin: W.roll(id, 7103), still: false,
+        x0: x, z0: z, back: 0, wait: big ? i * 2 : 0, age: 0, spin: W.roll(id, 7103), still: false,
       });
     }
     W.events.emit('coinSpill', { why, x, z, value, n });
@@ -50,6 +104,7 @@ export class Coins {
     const dt = 1 / 60;
     const heroes = (this.stage.players ?? []).filter((p) => p.alive);
     for (const c of this.list) {
+      if (c.wait > 0) { c.wait--; continue; } // (a chest pours them out one after another)
       c.age++;
       // fly, fall and bounce
       if (!c.still) {
@@ -90,8 +145,10 @@ export class Coins {
   take(c, by) {
     c.taken = true;
     const mult = by.stats?.gear?.purse ? GEAR.purse.mult : 1; // (the Cursed Purse: data/shop.js)
-    const value = c.value * mult;
+    const full = c.value * mult + (this.extra ?? 0);
+    const value = Math.floor(full);
+    this.extra = full - value; // (the purse's halves add up)
     this.total += value;
-    this.world.events.emit('coins', { value, fighter: by, x: c.x, z: c.z, h: c.h, gold: c.gold });
+    this.world.events.emit('coins', { value, fighter: by, x: c.x, z: c.z, h: c.h, kind: c.kind });
   }
 }

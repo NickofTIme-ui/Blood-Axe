@@ -101,7 +101,7 @@ export const STAGE_MINE = {
       hint: 'Break the counterweight\'s chain to raise the gate',
       fightAt: 3860,
       waves: [['grunt', 'stalker', 'grunt', 'bowman'], ['butcher:overseer', 'ghoul']],
-      props: [
+      props: [ { kind: 'chest', x: 3280, z: 264, drop: null },
         // the counterweight: its chain holds the portcullis down (`opens` the terrain tagged
         // 'portcullis')
         { kind: 'counterweight', tag: 'counterweight', x: 3950, z: 300, opens: 'portcullis', drop: null },
@@ -116,7 +116,7 @@ export const STAGE_MINE = {
       hint: 'Stepping stones: tap jump from stone to stone. Jump the Warden\'s hook',
       fightAt: 5260,
       waves: [['crusher', 'stalker', 'grunt']],
-      props: [{ kind: 'barrel', x: 5700, z: 300, drop: 'health' }],
+      props: [ { kind: 'chest', x: 5480, z: 264, drop: null },{ kind: 'barrel', x: 5700, z: 300, drop: 'health' }],
       hazards: [
         // the Warden's hook on its chain: thrown down the lane, hauls a hero in hand over hand
         // (jump it, or step out of its line; faster in his rage). stage/WardenHook.js
@@ -148,7 +148,7 @@ export const STAGE_MINE = {
       hint: 'Iron does not flinch: hit it between its blows. Burst the steam pipe on them',
       fightAt: 6150,
       waves: [['grunt', 'grunt', 'stalker', 'arbalest'], ['crusher', 'crusher', 'grunt', 'bowman']],
-      props: [
+      props: [ { kind: 'chest', x: 7090, z: 264, drop: null },
         { kind: 'crate', x: 7200, z: 480, drop: 'health' },
         // the furnace's steam main along the back of the hall: burst it and the steam scalds the
         // lane in front of it from then on (lure them in front of it)

@@ -135,7 +135,7 @@ export const STAGE_GATES = {
           "bowman"
         ]
       ],
-      "props": [
+      "props": [ { "kind": "chest", "x": 2020, "z": 264, "drop": null },
         {
           "kind": "crate",
           "x": 3000,
@@ -425,7 +425,7 @@ export const STAGE_GATES = {
           "bowman"
         ]
       ],
-      "props": [
+      "props": [ { "kind": "chest", "x": 7050, "z": 496, "drop": null },
         {
           "kind": "wreckage",
           "tag": "granary",

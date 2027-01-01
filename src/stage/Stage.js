@@ -1550,13 +1550,11 @@ export class Stage {
     this.world.events.emit('lootDrop', { pickup: pk, fighter: f });
   }
 
-  // A big man or a boss drops a purse of coins as he falls (data/shop.js COINS)
+  // A man drops a coin or two as he falls, a big man or a boss a purse (data/shop.js COINS)
   dropPurse(f) {
     if (f.pursed || f.team !== 'enemy' || f.dummy) return;
-    const boss = !!f.stats.boss;
-    if (!boss && f.stats.maxHealth < LOOT.eliteHealth) return;
     f.pursed = true;
-    this.coins.spill(boss ? 'boss' : 'elite', f.x, f.z, this.terrain ? Math.max(0, this.terrain.groundAt(f.x, f.z)) : 0);
+    this.coins.fell(f.stats.boss ? 'boss' : f.stats.maxHealth >= LOOT.eliteHealth ? 'elite' : 'foe', f.x, f.z, this.terrain ? Math.max(0, this.terrain.groundAt(f.x, f.z)) : 0);
   }
 
   // A Phoenix Feather burns up (combat/ShopGear.js): everyone near the hero is set alight

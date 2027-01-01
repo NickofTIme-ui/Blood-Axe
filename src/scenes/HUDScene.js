@@ -19,7 +19,7 @@ import { GUARD, guardLeft } from '../config/guardFeel.js';
 import { SETTINGS } from '../config/settings.js';
 import { HUD_ART } from '../view/hudArt.js';
 import { says } from '../core/device.js';
-import { BELT, SHOP_ITEM } from '../data/shop.js';
+import { BELT, SHOP_ART, SHOP_ITEM } from '../data/shop.js';
 import { FONT, epicFill } from '../view/fonts.js';
 import { DeathScreen } from '../view/DeathScreen.js';
 import { StyleMeter, STYLE_WIDTH } from '../view/StyleMeter.js';
@@ -119,7 +119,7 @@ export class HUDScene extends Phaser.Scene {
     const P = this.arena.progress;
     if (!P || this.arena.stageData?.practice) return [];
     const x = 16, y = PURSE_Y;
-    const icon = this.textures.exists('shop-coin') ? this.add.image(x + 8, y, 'shop-coin', 0).setDisplaySize(17, 17) : this.add.circle(x + 8, y, 7, 0xd8a830).setStrokeStyle(2, 0x6a4a10);
+    const icon = this.textures.exists('shop-coin') ? this.add.image(x + 8, y, 'shop-coin', SHOP_ART.coinFrames).setDisplaySize(22, 22) : this.add.circle(x + 8, y, 7, 0xd8a830).setStrokeStyle(2, 0x6a4a10);
     this.purseText = this.add.text(x + 22, y, `${P.coins}`, { fontFamily: FONT.display, fontSize: '17px', color: '#ffd76a' }).setOrigin(0, 0.5).setStroke('#000000', 4);
     // THE BELT (data/shop.js): a slot for each it has, the potion picked ringed in gold
     this.beltSlots = Array.from({ length: BELT.max }, (_, i) => {
@@ -133,18 +133,40 @@ export class HUDScene extends Phaser.Scene {
     this.purseShown = P.coins;
     this.purseIcon = icon;
     this.purseIconScale = icon.scaleX;
-    const ev = this.arena.world.events;
-    const onCoins = () => { this.purseBump = this.time.now; };
-    ev.on('coins', onCoins);
-    this.events.once('shutdown', () => ev.off('coins', onCoins));
+    this.flying = []; // (coins on their way up to it)
+    this.events.once('shutdown', () => { this.flying = []; });
     return [icon, this.purseText, this.beltKey, ...this.beltSlots.flatMap((b) => [b.box, b.img])];
+  }
+
+  // A coin taken flies from where it lay (px on the real screen) up to the purse; the purse
+  // swallows it with a bump and only then counts it
+  flyCoin(px, py, { value, size, row }) {
+    if (!this.purseText) return;
+    if (this.flying.length >= 30 || !this.textures.exists('shop-coin')) { this.purseBump = this.time.now; return; }
+    const k = SETTINGS.renderScale ?? 1;
+    const from = { x: px / k, y: py / k }, to = this.purseIcon;
+    const img = this.add.image(from.x, from.y, 'shop-coin', row * SHOP_ART.coinFrames).setDisplaySize(size, size).setDepth(50);
+    const c = { value, img }; this.flying.push(c);
+    const s0 = img.scaleX, s1 = 22 / img.frame.width;
+    // (thrown up and over, then sucked in: a curve, faster and faster)
+    const mid = { x: from.x + (Math.random() - 0.5) * 90, y: Math.min(from.y, 260) - 60 - Math.random() * 60 };
+    this.tweens.addCounter({
+      from: 0, to: 1, duration: 420 + Math.random() * 140, ease: 'Quad.easeIn',
+      onUpdate: (tw) => {
+        if (!img.active) return;
+        const t = tw.getValue(), u = 1 - t;
+        img.setPosition(u * u * from.x + 2 * u * t * mid.x + t * t * to.x, u * u * from.y + 2 * u * t * mid.y + t * t * to.y);
+        img.setScale(s0 + (s1 - s0) * t).setFrame(row * SHOP_ART.coinFrames + Math.floor(t * 26) % SHOP_ART.coinFrames);
+      },
+      onComplete: () => { img.destroy(); this.flying = this.flying.filter((q) => q !== c); this.purseBump = this.time.now; },
+    });
   }
 
   updatePurse() {
     const P = this.arena.progress;
     if (!this.purseText || !P) return;
     // (the count runs up to the purse rather than jumping)
-    const to = P.coins;
+    const to = Math.max(0, P.coins - this.flying.reduce((a, c) => a + c.value, 0)); // (what's still in the air isn't in it yet)
     if (this.purseShown !== to) this.purseShown += Math.sign(to - this.purseShown) * Math.max(1, Math.ceil(Math.abs(to - this.purseShown) / 8));
     this.purseText.setText(`${this.purseShown}`);
     const k = Math.max(0, 1 - (this.time.now - (this.purseBump ?? -1e9)) / 260);

@@ -143,7 +143,7 @@ export const STAGE_KEEP = {
         [{ x: 5380, z: 420 }, { x: 5420, z: 380 }],
       ],
       waves: [['grunt', 'grunt'], ['hound', 'hound', 'stalker'], ['butcher', 'grunt', 'bowman'], ['grunt', 'penitent']],
-      props: [
+      props: [ { kind: 'chest', x: 4680, z: 264, drop: null },
         { kind: 'barrel', x: 4500, z: 440, drop: 'health' },
         { kind: 'crate', x: 5250, z: 440, drop: 'mana' },
       ],
@@ -173,7 +173,7 @@ export const STAGE_KEEP = {
       hint: 'His overheads break the scaffold. Ring the bell to stun him',
       fightAt: 5800,
       waves: [['grunt', 'grunt']],
-      props: [
+      props: [ { kind: 'chest', x: 5840, z: 264, drop: null },
         { kind: 'bell', x: 6450, z: 310, drop: null },
         { kind: 'barrel', x: 5640, z: 470, drop: 'health' },
       ],
@@ -267,7 +267,7 @@ export const STAGE_KEEP = {
       // the tomb guards stand among the statues and don't move until you pass
       spawns: [[{ x: 10660, z: 400, inPlace: true }, { x: 10720, z: 450, inPlace: true }, { x: 10780, z: 380, inPlace: true }]],
       waves: [['penitent', 'penitent', 'penitent']],
-      props: [
+      props: [ { kind: 'chest', x: 10680, z: 264, drop: null },
         // a cracked wall in the first crypt: a secret
         { kind: 'urn', x: 10560, z: 300, drop: 'relic', secret: true },
         { kind: 'crate', x: 11600, z: 420, drop: 'health' },

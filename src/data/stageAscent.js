@@ -218,7 +218,7 @@ export const STAGE_ASCENT = {
           "grunt"
         ]
       ],
-      "props": [
+      "props": [ { "kind": "chest", "x": 3960, "z": 496, "drop": null },
         {
           "kind": "barrel",
           "x": 4400,
@@ -604,7 +604,7 @@ export const STAGE_ASCENT = {
           "bowman"
         ]
       ],
-      "props": [
+      "props": [ { "kind": "chest", "x": 8760, "z": 264, "drop": null },
         {
           "kind": "barrel",
           "x": 8200,

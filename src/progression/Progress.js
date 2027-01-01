@@ -205,6 +205,10 @@ export class Progress {
   // Coins picked up (stage/Coins.js through the arena). Saved now and then by the arena,
   // not on every coin (saveSoon), and at once whenever anything is bought.
   addCoins(n) { this.data.coins = Math.max(0, this.data.coins + Math.round(n)); }
+  // Banked at every checkpoint and at a level's end (ArenaScene). Coming into a level starts
+  // from the bank: what was found since is back where it was found, never there twice over.
+  bankCoins() { this.data.banked = this.data.coins; this.save(); }
+  rewindCoins() { this.data.coins = Math.min(this.data.coins, this.data.banked ?? this.data.coins); }
   ownsGear(id) { return !!this.gear.owned[id]; }
   potions(id) { return this.gear.belt.filter((x) => x === id).length; }
   get belt() { return this.gear.belt; }
@@ -228,6 +232,7 @@ export class Progress {
     if (this.shopBlocker(id)) return false;
     const it = SHOP_ITEM[id];
     this.data.coins -= this.priceOf(id);
+    if (this.data.banked > this.data.coins) this.data.banked = this.data.coins;
     if (it.kind === 'pouch') this.gear.slots++;
     else if (it.kind === 'potion') this.gear.belt.push(id);
     else {

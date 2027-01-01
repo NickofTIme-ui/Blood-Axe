@@ -211,6 +211,7 @@ const TAKES = {
   woodBreak: ['wood-break', 3], woodKnock: ['wood-knock', 3], // barrels, crates, stalls, carts breaking / struck
   potBreak: ['pot-break', 3], glassBreak: ['glass-break', 2],  // urns; the lamp's panes
   bellToll: ['bell-toll', 2], bellStrike: ['bell-strike', 3],  // the challenge bell rung / struck
+  coinDrop: ['coin-drop', 2],                                  // a spilled coin bouncing
   coins: ['coins', 2], jar: ['jar', 3],                        // treasure and trophies; health and mana jars
   dig: ['dig', 4],                                             // the miners' picks through the rock (Hollow Mountain)
   grassStep: ['grass-step', 5],                                // a hero's steps in Gallows Wood
@@ -232,6 +233,7 @@ for (const [key, [file, n]] of Object.entries(TAKES)) {
   }
 }
 Object.assign(SFX, {
+  coinSilver: 'assets/audio/sfx/coin-silver.mp3', coinGold: 'assets/audio/sfx/coin-gold.mp3', coinCrown: 'assets/audio/sfx/coin-crown.mp3', // one coin taken (tools/sfx-gen/coins.py)
   heroDeath: 'assets/audio/sfx/hero-death.mp3',
   houndSniff: 'assets/audio/sfx/hound-sniff.mp3',
   horseGallop: 'assets/audio/sfx/horse-gallop.mp3', // the stables' stampede going by

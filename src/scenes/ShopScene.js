@@ -13,7 +13,7 @@
 import { says } from '../core/device.js';
 import { SETTINGS } from '../config/settings.js';
 import { InputManager } from '../core/InputManager.js';
-import { SHOP_ITEMS } from '../data/shop.js';
+import { SHOP_ART, SHOP_ITEMS } from '../data/shop.js';
 import { FONT, epicFill } from '../view/fonts.js';
 import { playSfx, REC } from '../core/Sfx.js';
 
@@ -103,7 +103,7 @@ export class ShopScene extends Phaser.Scene {
   }
 
   coinIcon(x, y, r) {
-    if (this.textures.exists('shop-coin')) return this.add.image(x, y, 'shop-coin', 0).setDisplaySize(r * 2, r * 2);
+    if (this.textures.exists('shop-coin')) return this.add.image(x, y, 'shop-coin', SHOP_ART.coinFrames).setDisplaySize(r * 2, r * 2);
     const c = this.add.circle(x, y, r, 0xd8a830).setStrokeStyle(2, 0x6a4a10);
     return c;
   }
