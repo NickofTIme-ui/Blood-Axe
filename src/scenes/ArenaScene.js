@@ -728,7 +728,7 @@ export class ArenaScene extends Phaser.Scene {
     // (the painted point once it's in, assets/fx/impale-tip.png: docs/art-prompts-round2-fx.md)
     const painted = this.textures.exists('fx-impale-tip');
     const tip = (painted ? this.add.image(0, 0, 'fx-impale-tip').setOrigin(0, 0.5) : this.add.graphics()).setDepth(def.z + 0.6);
-    const len = 30;
+    const len = painted ? 42 : 30;
     const draw = (x, y, a) => {
       if (painted) { tip.setPosition(x, y).setAlpha(a).setScale(dir * len / tip.width, len / tip.width); return; }
       tip.clear().setAlpha(a);

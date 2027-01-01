@@ -80,8 +80,12 @@ export class QuakeFX {
   dust(x, z, n, size = 1) {
     const s = this.scene;
     for (let i = 0; i < n; i++) {
-      const img = s.add.image(x + rand(-20, 20), z - rand(0, 10), 'soft').setTint(DUST).setAlpha(0.5)
+      // (the guard sheet's painted puffs; the plain soft spot read as flat tan dots)
+      const painted = s.guardFX?.painted;
+      const img = s.add.image(x + rand(-20, 20), z - rand(0, 10), painted ? 'guard-fx-atlas' : 'soft', painted ? pick(['dust0', 'dust1']) : undefined)
+        .setTint(painted ? 0xb8a890 : DUST).setAlpha(painted ? 0.65 : 0.5).setFlipX(Math.random() < 0.5)
         .setScale(rand(0.4, 0.8) * size).setDepth(z + 2);
+      if (painted) img.setScale(rand(18, 34) * size / img.width);
       s.tweens.add({
         targets: img, x: img.x + rand(-60, 60), y: img.y - rand(20, 60), scale: img.scale * 2.2, alpha: 0,
         duration: rand(450, 800), ease: 'Quad.easeOut', onComplete: () => img.destroy(),

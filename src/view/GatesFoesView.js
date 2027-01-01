@@ -126,7 +126,7 @@ export class GatesFoesView {
           const y0 = f.z - (f.floor ?? 0) - 64;
           const x0 = f.x + f.facing * 44;
           const a = 0.1 + 0.3 * Math.min(1, (t - 0.45) / 0.55);
-          if (this.beam(x0, y0, f.facing * 420, 9, 0xf0e2c0, a * 1.4, f.z + 0.5)) continue;
+          if (this.beam(x0, y0, f.facing * 420, 15, 0xf0e2c0, a * 1.4, f.z + 0.5)) continue;
           g.lineStyle(2, 0xf0e2c0, a).lineBetween(x0, y0, x0 + f.facing * 420, y0);
           g.setDepth(f.z + 0.5);
         }
@@ -142,8 +142,8 @@ export class GatesFoesView {
       const x0 = f.x + f.facing * 52;
       const x1 = x0 + f.facing * 1100;
       const a = 0.12 + 0.55 * Math.min(1, t) * (0.8 + 0.2 * Math.sin(this.world.frame * 0.6));
-      if (this.beam(x0, y0, f.facing * 1100, 16, 0xff4a30, a * 1.3, f.z + 0.5)) {
-        this.beam(x0, f.z, f.facing * 1100, 9, 0xff2010, a * 0.7, f.z + 0.4);
+      if (this.beam(x0, y0, f.facing * 1100, 24, 0xff4a30, a * 1.3, f.z + 0.5)) {
+        this.beam(x0, f.z, f.facing * 1100, 15, 0xff2010, a * 0.7, f.z + 0.4);
         continue;
       }
       g.lineStyle(10, 0xff2010, a * 0.25).lineBetween(x0, y0, x1, y0);

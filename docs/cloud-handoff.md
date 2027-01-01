@@ -6,6 +6,10 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
+  The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
+  aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and
+  a near half), shock crescent (loaded as `gfx-ring`), King Hakon's burning arc (KingView.js fire/drawFire).
 - 31 December 2026 (cloud, thread "Create the Ironbound enemy"). ON MAIN 31 December (Nick "push"), not on
   itch. New foot soldier THE IRONBOUND (`ironbound`, data/ironboundEnemy.js): iron-masked axemen beside the grunts. Health
   and damage 110%, walk 95%, longer wind-ups, a little more reach; Horizontal Cleave, a backhand, a long-held Overhead Chop;
@@ -1849,7 +1853,7 @@ Nick: Y "a big overhead downstroke and a boom on impact"; jump "a little knee be
 
 ## The travelling shop and coins (27-31 Dec 2026, on main 31 Dec, not on itch)
 - The iron-masked trader (Nick's pick: hooded pack trader + iron war-mask + raven) stands at the start of levels 2-6 (each level's data `trader`). E / D-pad up by him opens scenes/ShopScene.js; shut while a fight is near. Not online.
-- Coins (reworked 31 Dec 2026, Nick: "the coins need to be satisfying", "obtainable but you have to save"). ECONOMY: each level pays a fixed total (data/shop.js COINS.level: 300, 360, 420, 480, 540, 600) shared over whatever is in it by COINS.weight, so adding waves or barrels never breaks the prices; men pay once (not again after a death). The whole shelf costs 3870 against 2700 for a full campaign; tests/shop-economy-test.js holds it. Ten new chests in levels 3-6. Purse is banked at checkpoints and level ends; quitting a level halfway gives up what came after (Progress.bankCoins / rewindCoins). Cursed Purse is x1.5.
+- Coins (reworked 31 Dec 2026, on main 1 Jan 2027, not on itch; Nick: "the coins need to be satisfying", "obtainable but you have to save"). ECONOMY: each level pays a fixed total (data/shop.js COINS.level: 300, 360, 420, 480, 540, 600) shared over whatever is in it by COINS.weight, so adding waves or barrels never breaks the prices; men pay once (not again after a death). The whole shelf costs 3870 against 2700 for a full campaign; tests/shop-economy-test.js holds it. Ten new chests in levels 3-6. Purse is banked at checkpoints and level ends; quitting a level halfway gives up what came after (Progress.bankCoins / rewindCoins). Cursed Purse is x1.5.
 - Coin look and feel: silver penny 1, gold piece 5, great crown 25 (ChatGPT faces, spun by tools/make-coin-spin.py into assets/ui/shop-coin.png, 12 frames x 3 rows); chests pour them out one after another, they clink as they bounce, fly up to the purse (HUDScene.flyCoin) and ring a rising scale (tools/sfx-gen/coins.py).
 - The wares (data/shop.js SHOP_ITEMS): Juggernaut Pauldron (Rurik), Tempest Crown (Oryn), Widow's Hood (Vexa), relics (one worn): Saint's Ward, Bell of the Second Oath, Crown of the Executioner, Raven Familiar, Cursed Purse; potions on THE BELT (starts with 1 slot, Belt Pouches add more to 4; LT / Q uses, right stick / TAB picks the next; LB alone casts now): Blood Tonic, Ironhide Draught, Hellfire Flask, Blackpowder Cask, Phoenix Feather (burns up by itself). Fight rules: combat/ShopGear.js (hooks in CombatSystem.resolve, Stage.hurt, Enemy terror). Looks: view/ShopView.js.
 - Art (ChatGPT): assets/npcs/shop-trader.png (6-frame idle), shop-raven.png, assets/ui/shop-icons.png, shop-coin.png, shop-trader-portrait.png; cut by tools/cut-shop-art.py; raw paintings in /mnt/project-files/shop/game-art/. Cursed Purse's thief imp not built yet.

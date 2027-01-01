@@ -99,8 +99,9 @@ export class BootScene extends Phaser.Scene {
     this.load.image('smear-steel', 'assets/fx/smear/smear-steel.png');
     this.load.image('volley-mark', 'assets/fx/volley-mark.png'); // where an arrow volley will land (view/StageView.js drawBombard)
     this.load.image('catapult-mark', 'assets/fx/catapult-mark.png'); // where a catapult stone will land: cracked, scorched ground (view/StageView.js drawCatapultMark)
-    // (still to be painted, docs/art-prompts-round2-fx.md: they take over from drawn shapes when they're in)
-    for (const [k, f] of [['fx-aim-line', 'aim-line'], ['fx-impale-tip', 'impale-tip']]) this.load.image(k, `assets/fx/${f}.png`);
+    // the painted hit effects (ChatGPT 2027-01-01, tools/cut-hit-fx.py): archers' aim line, the point out of a
+    // man's back, King Hakon's burning arc, the shock crescent (view/GuardFX.js draws its own only without it)
+    for (const [k, f] of [['fx-aim-line', 'aim-line'], ['fx-impale-tip', 'impale-tip'], ['fx-hakon-arc', 'hakon-arc'], ['gfx-ring', 'shock-crescent']]) this.load.image(k, `assets/fx/${f}.png`);
     CRACKS.forEach((k, i) => this.load.image(k, CRACK_FILES[i])); // the floor split under a heavy landing, on any level (effects/floorArt.js)
     this.load.image('kingswrath-mark', 'assets/fx/kingswrath-mark.png'); // the brand Oathkeeper burns into the floor (effects/WrathFX.js cracks)
     this.load.image('rurik-oathkeeper-raised','assets/cinematics/rurik-oathkeeper-raised.png');
