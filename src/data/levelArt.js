@@ -78,6 +78,8 @@ export const LEVEL_ART = {
       'trap_stakes', 'trap_stakes_open', 'pen_gate', 'fern_1', 'fern_2', 'fern_3',
       // round 2 (2026-11-16): the ford's deadfall, the Houndmaster's net (flying, fallen)
       'trap_deadfall', 'net_fly', 'net_down',
+      // the deadfall's ropes: its painting's own twisted rope, repeated (2027-01-01, tools/cut-trap-rope.py)
+      'trap_rope',
       // a grunt caught in a snare, upside down by one ankle (data/snaredArt.js)
       'snared_grunt_1', 'snared_grunt_2', 'snared_grunt_3',
       // ...and (round 3, 2026-11-18) a stalker, a butcher and a hound by a hind leg
