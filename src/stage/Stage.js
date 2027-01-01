@@ -1698,6 +1698,7 @@ export class Stage {
     if (!hz.when) return true;
     if (hz.when.startsWith('freed:')) return !!this.story?.rescued.has(hz.when.slice(6));
     if (hz.when.startsWith('broken:')) return this.props.some((pr) => pr.tag === hz.when.slice(7) && pr.broken); // (a thing smashed sets it off: the mine's steam main)
+    if (hz.when.startsWith('wave:')) return this.index === hz.section && this.phase === 'fight' && this.waveIndex >= +hz.when.slice(5); // (from that wave of its section's fight on: the Keep's three headsmen)
     if (hz.when.startsWith('rise:')) return this.index === hz.section && (this.keep?.rise.level ?? 0) >= +hz.when.slice(5); // (the Keep's prison wing: the fire has reached this tier)
     const b = this.boss;
     if (!b || !b.alive || this.index < hz.section || this.index > hz.last) return false;

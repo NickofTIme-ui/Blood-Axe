@@ -23,10 +23,10 @@
 //                              balcony, chandeliers on their chains. A shrine
 //   III  THE BURNING CELLS     down the prison hall as it burns from the near end: open
 //                              the cells (the village's people)
-//   IV   THE HEADSMAN'S SCAFFOLD  the King's Headsman at his block; then down the stair
+//   IV   THE HEADSMAN'S SCAFFOLD  three of the King's headsmen at the block; then down the stair
 //                              into the forge
 //   V    THE CRUCIBLE LINE     a shrine on the slag; the buckets over the furnace mouth
-//   VI   THE FORGE FLOOR       the Forgemaster among his furnace vents
+//   VI   THE FORGE FLOOR       three forgemasters and their thralls among the furnace vents
 //   VII  THE KINGS' ROOT       quiet: the old kings' tombs; the tomb guards. A shrine
 //   VIII THE BURNING SPIRE     the ore hoist up the burning tower; men from every floor
 //   IX   THE CROWN WALK        the battlements; the Crown Guard
@@ -169,35 +169,21 @@ export const STAGE_KEEP = {
     {
       id: 'scaffold', ground: 'k-scaffold', groundFade: 160, name: 'THE HEADSMAN\'S SCAFFOLD', x0: 5500, x1: 6900,
       spawn: { x: 5580, z: 420 },
-      objective: 'Kill the Headsman',
-      hint: 'His overheads break the scaffold. Ring the bell to stun him',
+      objective: 'Kill the headsmen',
+      hint: 'Three headsmen. Mind where the scaffold gives way',
       fightAt: 5800,
-      waves: [['grunt', 'grunt']],
+      // (three of the King's headsmen come out together as a plain fight: no boss bar, no
+      // slow walk out, no boss music, no sentence. Nick, 2027-01-01)
+      waves: [['grunt', 'grunt'], ['butcher:headsman', 'butcher:headsman', 'butcher:headsman']],
       props: [ { kind: 'chest', x: 5840, z: 264, drop: null },
         { kind: 'bell', x: 6450, z: 310, drop: null },
         { kind: 'barrel', x: 5640, z: 470, drop: 'health' },
       ],
       hazards: [
-        // at half health he rings the bell: the jailers come, and the fire below breaks through
-        { type: 'beam', look: 'rock', when: 'phase:bell', x: 6050, z: 420, w: 90, d: 90, period: 200, warn: 80 },
-        { type: 'beam', look: 'rock', when: 'phase:bell', x: 6350, z: 380, w: 90, d: 90, period: 200, warn: 80, phase: 100 },
+        // once the headsmen are out, the fire below breaks through the scaffold
+        { type: 'beam', look: 'rock', when: 'wave:2', x: 6050, z: 420, w: 90, d: 90, period: 200, warn: 80 },
+        { type: 'beam', look: 'rock', when: 'wave:2', x: 6350, z: 380, w: 90, d: 90, period: 200, warn: 80, phase: 100 },
       ],
-      boss: {
-        type: 'butcher', look: 'headsman', name: 'The King\'s Headsman', health: 3.2, damage: 1.15, size: 1.15,
-        entrance: { from: 160, to: 380, speed: 54, stepEvery: 34, awe: 30 },
-        sentence: {
-          speaker: 'HEADSMAN',
-          crimes: [
-            'You took the heads of men who had done nothing but be taken.',
-            'You were working down the line when we walked in.',
-          ],
-          last: 'Make it one stroke. I always did.',
-        },
-        phases: [
-          { id: 'bell', at: 0.5, adds: ['grunt', 'grunt', 'grunt'], callout: 'THE BELL!' },
-          { id: 'fury', at: 0.33, rage: true, damage: 1.15, speed: 1.15, callout: 'HE STOPS DEFENDING!', ai: { attackCooldown: [20, 45], blockChance: 0 } },
-        ],
-      },
     },
     {
       id: 'crucible', propLight: FIRE_ROOM, ground: 'k-forge', groundFade: 160, name: 'THE CRUCIBLE LINE', x0: 6900, x1: 8600,
@@ -227,12 +213,15 @@ export const STAGE_KEEP = {
     {
       id: 'mill', propLight: FIRE_ROOM, ground: 'k-forge', groundFade: 160, name: 'THE FORGE FLOOR', x0: 8600, x1: 10000,
       spawn: { x: 8680, z: 420 },
-      objective: 'Kill the Forgemaster',
+      objective: 'Kill the forgemasters',
       hint: 'Mind the furnace vents',
       fightAt: 8900,
       // (the Ash Mill's turning floor, its three drive pins and its sweeping spokes are gone:
       // Nick, 2026-12-04, couldn't tell what they were. A plain, hard fight on the forge floor)
-      waves: [['thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall'], ['butcher', 'ghoul', 'ghoul']],
+      // then three forgemasters come out together with their thralls at their backs: a plain
+      // fight, no boss bar, entrance, boss music or sentence (Nick, 2027-01-01)
+      waves: [['thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall'], ['butcher', 'ghoul', 'ghoul'],
+        ['berserker:forgemaster', 'berserker:forgemaster', 'berserker:forgemaster', 'thrall', 'thrall', 'thrall', 'ghoul']],
       props: [
         { kind: 'barrel', x: 9300, z: 470, drop: 'health' },
       ],
@@ -241,22 +230,6 @@ export const STAGE_KEEP = {
         { type: 'fire', x: 9000, z: 330, w: 90, d: 60, y: 30, phase: 0 },
         { type: 'fire', x: 9600, z: 330, w: 90, d: 60, y: 30, phase: 110 },
       ],
-      boss: {
-        type: 'berserker', look: 'forgemaster', name: 'The Forgemaster', health: 3.0, damage: 1.1, size: 1.12,
-        entrance: { from: 160, to: 360, speed: 56, stepEvery: 32, awe: 30 },
-        sentence: {
-          speaker: 'FORGEMASTER',
-          crimes: [
-            'You chained people to your wheel and ground their lungs to ash.',
-            'Every Ashen man who burned our homes came out of your furnace.',
-          ],
-          last: 'The crucible has no memory! The fire never asked who they were. Neither did I.',
-        },
-        phases: [
-          { id: 'reverse', at: 0.66, adds: ['thrall', 'thrall', 'thrall'], callout: 'HE CALLS HIS SLAVES!' },
-          { id: 'overdrive', at: 0.33, rage: true, speed: 1.15, callout: 'HE STOKES HIMSELF RED-HOT!' },
-        ],
-      },
     },
     {
       id: 'root', ground: 'k-crypt', groundFade: 160, name: 'THE KINGS\' ROOT', x0: 10000, x1: 11700,
@@ -590,7 +563,7 @@ export const STAGE_KEEP = {
     { id: 'ilse', on: 'rescued:ilse', lines: [['ILSE', 'Rurik! My father... is he alive?'], ['RURIK', 'Hale\'s alive. He\'s waiting for you.']] },
     { id: 'below', on: 'clear:cells', calm: true, lines: [['ILSE', 'They take people down. Below. Nobody comes back up the same.']] },
     { id: 'bell', at: 5600, lines: [['VOICE', '(a bell, slow, on the roof; then a blade coming down)']] },
-    { id: 'headsman', on: 'boss:scaffold', lines: [['HEADSMAN', 'Kneel in the line. It goes quicker.'], ['RURIK', 'Put it down.']] },
+    { id: 'headsman', on: 'wave:scaffold:2', lines: [['HEADSMAN', 'Kneel in the line. It goes quicker.'], ['RURIK', 'Three of them. Put them down.']] },
     { id: 'theLine', on: 'rescued:theLine', lines: [['VOICE', '(the kneeling line, running for the stair) Go! Go!']] },
     { id: 'fall', on: 'clear:scaffold', calm: true, lines: [['VEXA', 'The whole wing is going!'], ['RURIK', 'Then down the stair. It\'s the one way he didn\'t want us to go.']] },
     {
@@ -598,9 +571,8 @@ export const STAGE_KEEP = {
       lines: [["ORYN", "It goes down further than it goes up."], ["VEXA", "Chained to the furnace... breathing the ash and cinder until their souls burn away. Until there's nothing human left."], ["RURIK", "That's what they raided our homes for. Not the labour, Vexa... for fuel."], ["RURIK", "The monsters that burned our villages were someone's children once. Broken, burned, and reforged into beasts."]],
     },
     { id: 'buckets', at: 7150, lines: [['ORYN', 'The buckets run back to the fire. Keep moving or you go in with the ore!']] },
-    { id: 'chained', on: 'rescued:forge', lines: [['VOICE', '(the forge\'s chained, coughing) The Forgemaster... he works us till we drop. Stop him.']] },
-        { id: 'forgemaster', on: 'boss:mill', lines: [['FORGEMASTER', 'You\'ve put my fire out of breath. I\'ll feed you to it.']] },
-    { id: 'reverse', on: 'phase:mill:reverse', lines: [['ORYN', 'More of them, out of the furnace smoke!']] },
+    { id: 'chained', on: 'rescued:forge', lines: [['VOICE', '(the forge\'s chained, coughing) The forgemasters... they work us till we drop. Stop them.']] },
+    { id: 'forgemaster', on: 'wave:mill:3', lines: [['FORGEMASTER', 'You\'ve put my fire out of breath. I\'ll feed you to it.'], ['ORYN', 'Three of them, and more out of the furnace smoke!']] },
         { id: 'pipes', on: 'clear:mill', calm: true, lines: [['ORYN', 'That fire\'s going somewhere.'], ['VEXA', 'Up. Where he is.']] },
     {
       id: 'kings', at: 10180, calm: true,
