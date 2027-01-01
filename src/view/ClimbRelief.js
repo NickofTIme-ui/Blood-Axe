@@ -87,12 +87,21 @@ function bakeTop(view, b, w, h) {
       c.fillStyle = grad(c, X(0), 0, X(d), 0, [[0, 'rgba(3,3,6,0.6)'], [1, 'rgba(3,3,6,0)']]);
       c.fillRect(side ? cv.width - d : 0, 0, d, cv.height);
       c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
-      const bite = earth ? 20 : 9; // (trodden earth slumps further than rock breaks)
+      const bite = earth ? 12 : 9; // (trodden earth slumps further than rock breaks)
+      const edge = []; for (let y = 0; y <= cv.height + 8; y += 8) edge.push([X((noise2(y / (26 * R), b.x0 + side * 7) * bite + hash2(y, b.x0) * 2) * R), y]);
       c.beginPath(); c.moveTo(X(-4), -4);
-      for (let y = 0; y <= cv.height + 8; y += 8) c.lineTo(X((noise2(y / (26 * R), b.x0 + side * 7) * bite + hash2(y, b.x0) * 2) * R), y);
+      for (const [ex, ey] of edge) c.lineTo(ex, ey);
       c.lineTo(X(-4), cv.height + 8); c.closePath(); c.fill();
-      if (earth) { c.fillStyle = grad(c, X(0), 0, X(30 * R), 0, [[0, 'rgba(0,0,0,0.9)'], [1, 'rgba(0,0,0,0)']]); c.fillRect(side ? cv.width - 30 * R : 0, 0, 30 * R, cv.height); }
       c.globalCompositeOperation = 'source-over';
+      // (the battery: its broken earth edge caught by the light where you step up onto it, not
+      // darkened into the road below: Nick 2027-01-01 "you cant tell this is a step up". The
+      // road beside it takes the step's shadow instead: drawRelief)
+      if (earth) {
+        c.globalCompositeOperation = 'source-atop';
+        const rim = (width, color) => { c.lineWidth = width * R; c.strokeStyle = color; c.beginPath(); edge.forEach(([ex, ey], i) => (i ? c.lineTo(ex, ey) : c.moveTo(ex, ey))); c.stroke(); };
+        rim(20, 'rgba(226,214,190,0.14)'); rim(9, 'rgba(232,222,200,0.24)'); rim(3.5, 'rgba(238,228,206,0.36)');
+        c.globalCompositeOperation = 'source-over';
+      }
       kerb(view, c, b, side, w, h);
     }
   }
@@ -222,9 +231,11 @@ export function drawRelief(view, v, x0, x1, yTop0, yTop1, depthDown, over) {
       .setOrigin(0).setDisplaySize(sw, sh).setFlipX(flip).setDepth(depth));
     for (const side of [0, 1]) { // (on the floor beside it; a lower step beside it has it baked in; not by the battery's earth, whose end melts into the road)
       const x = side ? b.x1 + 6 : b.x0 - 6;
-      if (b.top < 30 || view.theme === 'ascent' || Math.abs(view.terrain.groundAt(x, (b.z0 + b.z1) / 2)) > 1) continue;
+      // (the battery's earth too, now: without it the step up onto it melted into the road, Nick 2027-01-01)
+      if (b.top < 30 || Math.abs(view.terrain.groundAt(x, (b.z0 + b.z1) / 2)) > 1) continue;
       const d = 30 + b.top * 0.5;
       shade(side ? b.x1 - 2 : b.x0 - d + 2, b.z0 - 24, d, b.z1 - b.z0 + 40, true, !!side, DEPTH.floor + 3);
+      if (view.theme === 'ascent') shade(side ? b.x1 - 2 : b.x0 - d * 0.45 + 2, b.z0 - 24, d * 0.45, b.z1 - b.z0 + 40, true, !!side, DEPTH.floor + 3); // (darker right at its foot: the earth is pale as the road)
     }
     if (!over) shade(b.x0 - 14, b.z1 - 1, w + 28, 26, false, false, DEPTH.floor + 3);
   }

@@ -3840,10 +3840,13 @@ test('wood: the deadfall: a man on the wire lets the spiked trunk go; it swings 
   assert(t && T.deadfallAt(t).h > 400, 'held up out of sight');
   const e = woodFoe(world, st, 'grunt', t.x, t.z);
   const hits = []; world.events.on('deadfallHit', (ev) => hits.push(ev.fighter));
+  const braces = []; world.events.on('deadfallBrace', (ev) => braces.push({ f: ev.fighter, at: hits.length }));
   run(3);
   assert(t.state === 'warn', `he trips it (${t.state})`);
   run(60, () => { e.x = t.x - 20; e.z = t.z; e.vx = 0; e.vz = 0; if (e.state !== 'dead' && e.alive) e.fsm.change('idle'); p.x = 4700; p.z = 480; });
   assert(hits.includes(e) && !e.alive, 'smashed on its spikes');
+  // bullet time's cue comes once, for him, before the blow lands (view: the world slows)
+  assert(braces.length === 1 && braces[0].f === e && braces[0].at === 0, `bullet time cued before the hit (${braces.length})`);
   run(1200, () => { p.x = 4700; p.z = 480; });
   assert(t.state === 'set' && T.deadfallAt(t).h > 400, `hauled back up and set (${t.state})`);
   // a hero who trips it takes near half his health
@@ -5418,7 +5421,12 @@ test('the Black Keep scenes: five chapters, one shape (the Keep, the hall, the o
   assert((src.match(/^  '.*',$/gm) ?? []).length >= 5 && src.includes('export const OATH'), 'five lines of the oath');
   assert(src.includes('ROADS[t]') && src.includes('TENSION.guards[t]'), 'the roads count down and the guard thins out');
   assert(src.includes('if (!b) { this.oath(); return; }') && src.includes('if (this.endWait) { this.endWait = false; this.map(); return; }'), 'every scene ends on the oath, then the war map (Nick: after each scene)');
-  assert(src.includes('if (this.mapWait) { this.finish(); return; }') && !src.includes("{ act: 'map' }"), 'the map is its own part, last, and waits for a press');
+  assert(src.includes('if (this.mapWait) return;') && src.includes('[20.6, () => this.finish()]') && !src.includes("{ act: 'map' }"), 'the map is its own part, last, and plays out with its music (a next-line press does not end it)');
+  // only Start (Esc on the keyboard) skips a between-level scene (Nick, 2027-01-01): not B, not View, not Backspace
+  for (const f of ['src/scenes/CutawayScene.js', 'src/scenes/EpilogueScene.js']) {
+    const s = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+    assert(s.includes('button.index === 9) press(') && !s.includes('[1, 8, 9]') && !s.includes("'Backspace'") && s.includes("e.key === 'Escape') press("), `${f}: only Start / Esc skips the scene`);
+  }
   assert(src.includes("playCue(this, 'warmap', 0)") && src.includes('s?.isPlaying ? s.seek'), 'the map has its own music, and keeps time by it');
 });
 
