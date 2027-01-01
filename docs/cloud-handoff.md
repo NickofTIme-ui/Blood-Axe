@@ -6,6 +6,12 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Fix shrine lighting and random props"). On branch claude/project-thread-77nkdb, NOT
+  on main yet. Nick: "the shrine doesnt fit the level lighting, also theres a lot of misplaced random crates and objects in
+  this level" (level 4). Siege Camp shrine now firelit with ember runes (SHRINE_SECTION_LOOK 'shatteredAscent:camp' in
+  view/TerrainView.js); the cliff shrine's stone dimmed to the overcast rock, runes and halo softer. 14 lone crates, barrels
+  and a chest in stageAscent.js moved off the open floor to the back band beside tents, shoring, lamps and tunnels (no
+  stacking). The level-end pass area (x 9000+) left to the thread fixing that scene. Shots: project files level4-shrine-props/.
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and
