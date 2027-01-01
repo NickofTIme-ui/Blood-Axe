@@ -181,6 +181,8 @@ export const STAGE_GATES = {
       "hint": "Five drop gates: watch the chains rattle, wait in the gaps, sprint or roll under. Put the Ashen under them",
       "fightAt": 4130,
       "needs": "winch",
+      // (the passage gates winch up and stay up while the twins stand: the whole room to fight in)
+      "gatesUpForBoss": true,
       "waves": [
         [
           "grunt",
@@ -269,18 +271,25 @@ export const STAGE_GATES = {
         "type": "gladiator",
         "look": "twin",
         "name": "Hask of the Gate",
-        "health": 1.8,
-        "damage": 1.1,
+        // (Nick 2027-01-01 "so easy": 1.8 -> 3.0 health each, and a brain of their own:
+        // they press together from both sides, shield up far more, rush often. Fight as the
+        // 'twin' profile, ai/aiProfiles.js)
+        "health": 3.0,
+        "damage": 1.15,
+        "ai": { "attackCooldown": [24, 52], "comboChance": 0.75, "heavyChance": 0.35, "blockChance": 0.7, "blockHold": [30, 60], "threatRange": 170, "specialEvery": 20, "specials": [{ "press": "special1", "min": 140, "max": 300, "chance": 0.7 }] },
         "twin": {
           "type": "gladiator",
           "look": "twin",
           "name": "Hrolf of the Gate",
-          "health": 1.8,
-          "damage": 1.1
+          "health": 3.0,
+          "damage": 1.15,
+          "ai": { "attackCooldown": [24, 52], "comboChance": 0.75, "heavyChance": 0.35, "blockChance": 0.7, "blockHold": [30, 60], "threatRange": 170, "specialEvery": 20, "specials": [{ "press": "special1", "min": 140, "max": 300, "chance": 0.7 }] }
         },
+        // (the one left: harder, faster, and no more waiting between blows)
         "grief": {
           "damage": 1.3,
-          "speed": 1.2
+          "speed": 1.2,
+          "ai": { "attackCooldown": [14, 34], "comboChance": 0.9, "blockChance": 0.5, "specialEvery": 14 }
         },
         "sentence": {
           "crimes": [
@@ -304,6 +313,7 @@ export const STAGE_GATES = {
       "objective": "Hold the gate",
       "hint": "They want the gate back. Light cuts glance off plate: hit the Iron Guard hard",
       "fightAt": 5300,
+      "entranceSide": 1,
       "waves": [
         [
           "thrall",
@@ -367,9 +377,12 @@ export const STAGE_GATES = {
           "type": "ballista",
           "crew": "vincent",
           "if": "saved:vincent",
-          "x": 5300,
+          "x": 4960,
           "z": 400,
-          "first": 170
+          "first": 170,
+          "follow": true,
+          "park": true,
+          "upto": "town"
         },
         {
           "type": "caltrops",
@@ -395,6 +408,7 @@ export const STAGE_GATES = {
       "objective": "Save the townsfolk",
       "hint": "Break the bar on the granary door. Wreck the catapult up the street",
       "fightAt": 6900,
+      "entranceSide": 1,
       "waves": [
         [
           "grunt",
@@ -468,6 +482,7 @@ export const STAGE_GATES = {
       "objective": "Kill Malgor, the Iron Marshal",
       "hint": "When the archers loose, watch the shadows. Jump his Earthbreaker",
       "fightAt": 8260,
+      "entranceSide": 1,
       "waves": [
         [
           "ironclad",
@@ -513,9 +528,9 @@ export const STAGE_GATES = {
           "type": "ballista",
           "crew": "vincent",
           "if": "saved:vincent",
-          "x": 8060,
+          "x": 7700,
           "z": 400,
-          "cartShift": 170,
+          "follow": true,
           "noIntro": true,
           "when": "phase:walls",
           "bossShot": "iron"
@@ -1119,12 +1134,8 @@ export const STAGE_GATES = {
       "if": "rescued:vincent",
       "lines": [
         [
-          "VOICE",
-          "",
-          {
-            "autoAdvance": true,
-            "minFrames": 1
-          }
+          "VINCENT",
+          "Push on, I'll roll her up right behind you. I built her: every bolt flies past you and into them. You have my word."
         ]
       ]
     },

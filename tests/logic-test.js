@@ -3840,10 +3840,13 @@ test('wood: the deadfall: a man on the wire lets the spiked trunk go; it swings 
   assert(t && T.deadfallAt(t).h > 400, 'held up out of sight');
   const e = woodFoe(world, st, 'grunt', t.x, t.z);
   const hits = []; world.events.on('deadfallHit', (ev) => hits.push(ev.fighter));
+  const braces = []; world.events.on('deadfallBrace', (ev) => braces.push({ f: ev.fighter, at: hits.length }));
   run(3);
   assert(t.state === 'warn', `he trips it (${t.state})`);
   run(60, () => { e.x = t.x - 20; e.z = t.z; e.vx = 0; e.vz = 0; if (e.state !== 'dead' && e.alive) e.fsm.change('idle'); p.x = 4700; p.z = 480; });
   assert(hits.includes(e) && !e.alive, 'smashed on its spikes');
+  // bullet time's cue comes once, for him, before the blow lands (view: the world slows)
+  assert(braces.length === 1 && braces[0].f === e && braces[0].at === 0, `bullet time cued before the hit (${braces.length})`);
   run(1200, () => { p.x = 4700; p.z = 480; });
   assert(t.state === 'set' && T.deadfallAt(t).h > 400, `hauled back up and set (${t.state})`);
   // a hero who trips it takes near half his health
@@ -5418,7 +5421,12 @@ test('the Black Keep scenes: five chapters, one shape (the Keep, the hall, the o
   assert((src.match(/^  '.*',$/gm) ?? []).length >= 5 && src.includes('export const OATH'), 'five lines of the oath');
   assert(src.includes('ROADS[t]') && src.includes('TENSION.guards[t]'), 'the roads count down and the guard thins out');
   assert(src.includes('if (!b) { this.oath(); return; }') && src.includes('if (this.endWait) { this.endWait = false; this.map(); return; }'), 'every scene ends on the oath, then the war map (Nick: after each scene)');
-  assert(src.includes('if (this.mapWait) { this.finish(); return; }') && !src.includes("{ act: 'map' }"), 'the map is its own part, last, and waits for a press');
+  assert(src.includes('if (this.mapWait) return;') && src.includes('[20.6, () => this.finish()]') && !src.includes("{ act: 'map' }"), 'the map is its own part, last, and plays out with its music (a next-line press does not end it)');
+  // only Start (Esc on the keyboard) skips a between-level scene (Nick, 2027-01-01): not B, not View, not Backspace
+  for (const f of ['src/scenes/CutawayScene.js', 'src/scenes/EpilogueScene.js']) {
+    const s = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+    assert(s.includes('button.index === 9) press(') && !s.includes('[1, 8, 9]') && !s.includes("'Backspace'") && s.includes("e.key === 'Escape') press("), `${f}: only Start / Esc skips the scene`);
+  }
   assert(src.includes("playCue(this, 'warmap', 0)") && src.includes('s?.isPlaying ? s.seek'), 'the map has its own music, and keeps time by it');
 });
 
@@ -5468,6 +5476,27 @@ test('gates: the twins: both must die; when one falls the other takes his place 
   assert(!gate.solid && gate.gone, 'both broken: the gate is up');
   run(60 * 6, () => { p.health = p.stats.maxHealth; });
   assert(st.phase !== 'fight' && beats.includes('gateUp'), `the way on opens (${st.phase}, ${beats})`);
+});
+
+test('gates: the twins get the whole room: the passage gates stay up while either stands, and drop again after; they fight as a pair (Nick 2027-01-01)', () => {
+  const { world, p, st, run } = gatesSetup(GATE_SEC('winch'), { x: 4200, z: 440 });
+  st.fightOn = true; st.waveIndex = 99;
+  const gates = st.hazards.filter((hz) => hz.type === 'dropgate');
+  assert(gates.length >= 3, 'the gate run is there');
+  run(60, () => { p.health = p.stats.maxHealth; p.invincible = true; });
+  assert(st.twins?.length === 2, 'the twins are on');
+  const [hask, hrolf] = st.twins;
+  for (const t of [hask, hrolf]) {
+    assert(t.controller.profile?.slotX === 0.8 && t.controller.ai.blockChance === 0.7, 'each fights as the twin profile, shield up more');
+    assert(t.stats.maxHealth >= Math.round(ENEMIES.gladiator.maxHealth * 3), 'tougher than a pit champion');
+  }
+  run(60 * 12, () => { p.health = p.stats.maxHealth; p.invincible = true; });
+  let down = 0;
+  run(60 * 10, () => { p.health = p.stats.maxHealth; p.invincible = true; down += gates.filter((g) => g.gate && g.gate.phase !== 'up').length; });
+  assert(down === 0, `no gate drops while the twins stand (${down} gate-frames down)`);
+  slay(world, hask); run(2); slay(world, hrolf); hrolf.removeMe = true;
+  run(60 * 8, () => { p.health = p.stats.maxHealth; down += gates.filter((g) => g.gate && g.gate.phase !== 'up').length; });
+  assert(down > 0, 'both dead: the gates run again');
 });
 
 test('gates: the rescued come back: the miners\' slings hit only the Ashen, never a boss; nobody saved, nobody throws', () => {
@@ -5521,7 +5550,9 @@ test('gates: Vincent, the Gatewright: caged on the landing, the gatehouse waits 
   assert(v && v.state === 'trapped' && v.h === 140, `in his cage on the landing (${v?.state}, ${v?.h})`);
   assert(st.phase === 'fight', 'the guardroom is empty, but the gatehouse is not won while he is caged');
   p.controller.sample = function () { this.held = { padUp: true }; this.moveX = 0; this.moveZ = 0; };
-  run(60 * 3, () => { p.health = p.stats.maxHealth; p.x = 2470; p.z = 330; });
+  // his cage is solid (Nick, 2027-01-01: "you can walk through his cage"): it's picked from in front
+  assert(world.solidAt(2470, 330, 140) && world.solidAt(2500, 326, 140) && !world.solidAt(2470, 362, 140), 'his cage stands solid on the landing; its front is clear');
+  run(60 * 3, () => { p.health = p.stats.maxHealth; p.x = 2470; p.z = 362; });
   assert(st.story.isRescued('vincent'), 'holding at his lock frees him');
   run(60 * 3, () => { p.health = p.stats.maxHealth; });
   assert(st.phase !== 'fight', `then the way on opens (${st.phase})`);
@@ -5571,6 +5602,34 @@ test('gates: Vincent\'s Gate Scorpion picks the lane with the most Ashen, warns,
   let shots = 0; b.world.events.on('boltLoose', () => shots++);
   b.run(60 * 6, () => { b.p.health = b.p.stats.maxHealth; });
   assert(shots === 0 && !b.hz.manned, 'no Vincent, no scorpion');
+});
+
+test('gates: Vincent\'s scorpion rolls steadily up the road BEHIND the heroes, yard to yard, and the Ashen only come on from ahead (Nick 2027-01-01)', () => {
+  for (const id of ['yard', 'town', 'marshal']) assert(STAGE_GATES.sections.find((q) => q.id === id).entranceSide === 1, `${id}: they come from ahead`);
+  const { world, p, st, run } = gatesSetup(GATE_SEC('yard'), { x: 5210, z: 300, opts: { saved: ['vincent'] } });
+  p.controller.sample = function () { this.held = {}; this.moveX = 0; this.moveZ = 0; };
+  const hz = st.hazards.find((h) => h.type === 'ballista' && h.section === GATE_SEC('yard'));
+  let worst = -Infinity; let prev = null; let jump = 0; let back = 0;
+  // the hero walks on up the yard and into the town; the cart keeps behind him, never jumps
+  run(60 * 30, (i) => {
+    p.health = p.stats.maxHealth; p.invincible = true;
+    st.waveIndex = 99; for (const e of st.livingFoes()) { e.health = 0; e.removeMe = true; } // (the yard won as he goes)
+    if (i > 200) { p.x = Math.min(7300, p.x + 2); p.z = 340; }
+    if (!hz.manned) return;
+    if (i > 200) worst = Math.max(worst, hz.x - p.x);
+    if (prev != null) { jump = Math.max(jump, hz.x - prev); back = Math.max(back, prev - hz.x); }
+    prev = hz.x;
+  });
+  assert(hz.manned && st.index === GATE_SEC('town'), `still at it in the town (${st.index})`);
+  assert(worst <= -200, `always behind the hero (${worst.toFixed(0)})`);
+  assert(jump <= 3.01 && back === 0, `a steady roll, never a jump or a roll back (${jump.toFixed(2)}, ${back})`);
+  assert(p.x - hz.x < 400, `it keeps up (${(p.x - hz.x).toFixed(0)} behind)`);
+  // every man of the yard's waves walks on from the right
+  const w2 = gatesSetup(GATE_SEC('yard'), { x: 5400, z: 300, opts: { saved: ['vincent'] } });
+  const from = [];
+  w2.st.spawnWave(['thrall', 'thrall', 'thrall', 'thrall']);
+  for (const e of w2.st.livingFoes()) from.push(e.x - w2.p.x);
+  assert(from.length === 4 && from.every((d) => d > 0), `all from ahead (${from.map((d) => d.toFixed(0))})`);
 });
 
 test('gates: when Malgor will not fall, Vincent\'s one bolt knocks him flat and takes a share of his health, never the last of it', () => {
@@ -5937,7 +5996,7 @@ test('sentence: its lines wait for a press; the music plays on through the words
   const held = S.clock;
   run(120, watch);
   assert(S.clock === held, 'held still');
-  run(60 * 20, (i) => { watch(); if (S.step === 'speak' && i % 30 === 0) c.script = { [c.t + 1]: ['attack'] }; });
+  run(60 * 30, (i) => { watch(); if (S.step === 'speak' && i % 30 === 0) c.script = { [c.t + 1]: ['attack'] }; });
   assert(ev.strike.length === 1 && Math.abs(at - SENTENCE.slice) <= 2, `read on: the blade lands on the crest (${at})`);
   assert(!back, 'the music never steps back');
 }));

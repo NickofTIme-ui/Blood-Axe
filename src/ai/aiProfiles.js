@@ -78,6 +78,21 @@ export const PROFILES = {
     heavyScale: 1, heavyWindupMs: 0, heavyRecoverMs: 0,
     priority: 0,
   },
+  // the Iron Gates' winch twins (boss look 'twin'; Nick 2027-01-01 "so easy"): a pair that
+  // has fought side by side all their lives. They close in tight, circle to take a hero from
+  // both sides, feint, give almost no breather after a swing and string 2-3 blows a turn.
+  // Wind-ups stay their kind's (the TELEGRAPH rule): what's shorter is the gap between swings.
+  twin: {
+    slotX: 0.8, slotDepth: 16,
+    holdRange: [110, 150], holdDepth: 28,
+    strafeMs: 650, strafeDepth: 24, strafePace: 0.6,
+    feintChance: 0.3, flankChance: 0.75,
+    settleMs: 110, recoverMs: 260, swingsPerToken: [2, 3],
+    separation: { rx: 60, rz: 24, strength: 0.8 },
+    guard: { baseScale: 1, spamHits: 3, spamWindowMs: 1200, spamScale: 1.25 },
+    heavyScale: 1.2, heavyWindupMs: 0, heavyRecoverMs: 0,
+    priority: 120,
+  },
   berserker: {
     slotX: 0.78, slotDepth: 14,
     holdRange: [120, 160], holdDepth: 30,
@@ -143,7 +158,7 @@ export const KIND_PROFILE = {
   bowman: 'ranged', arbalest: 'ranged',
 };
 // A boss in a look of his own fights as that look's archetype (stage/Stage.js makeBoss `look`).
-export const LOOK_PROFILE = { houndmaster: 'houndmaster', orsk: 'berserker', forgemaster: 'berserker' };
+export const LOOK_PROFILE = { twin: 'twin', houndmaster: 'houndmaster', orsk: 'berserker', forgemaster: 'berserker' };
 
 // The tick copies of every *Ms number (what the brains actually count).
 for (const p of Object.values(PROFILES)) {

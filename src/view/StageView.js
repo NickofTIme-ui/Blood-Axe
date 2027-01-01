@@ -114,6 +114,10 @@ const PROP_TALL = { counterweight: 270 };
 const COUNTERWEIGHT = { light: { top: 0xd6c0a4, low: 0x6a5848, rim: 0xffa050 }, exit: [832 / 849, 98 / 911] };
 // where the bits fly from off a prop with a big painting of its own (`art`): all over it
 const artSpan = (pr) => (pr.art ? { x0: pr.art.x - pr.art.w * 0.35, x1: pr.art.x + pr.art.w * 0.35, h0: 10, h1: pr.art.w * 0.7 } : null);
+// The winch painting's gate chain (prop_winch.png halves, 887 px each): its column in the
+// picture, its middle (whole, and the broken half's snapped end), where the snapped end's top
+// link is, one repeat of its links, and how far up it's drawn (world px: past the view's top)
+const WINCH_CHAIN = { x: 336, w: 54, mid: 362, brokenMid: 366, brokenTop: 14, rep: 69, reach: 700 };
 export const PROP_FOOT = { wagon: 0.82, crate: 0.96, barrel: 0.97, wreckage: 0.9, catapult: 0.865, winch: 0.875 }; // (catapult, winch: their wheels and feet end that far down the picture: at 1 they hovered over their own shadows, 2026-12-24) // (wreckage: prop_wreckage.png's rubble ends 0.9 down; at 1 the burning gate bar floated over the mud) // (crate, barrel: the mine's, data/levelArt.js; the only level-painted ones)
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -125,10 +129,13 @@ const SIEGE_STONE = { radius: 21 };
 // painting's soft edge runs a little past the ring), and how flat it lies on the ground
 const VOLLEY_MARK = { reach: 1.1, flat: 0.375 };
 // A catapult stone's own landing mark (assets/fx/catapult-mark.png, Nick 2026-11-28: the
-// arrows' circle stretched onto a stone looked wrong): cracked, scorched ground in a heavy
-// ember ring. Its width against the danger circle's, how flat it lies, how bright it stays
+// arrows' circle stretched onto a stone looked wrong; repainted 2027-01-01 by ChatGPT as a thin
+// ring of fire with four inward flame points, glowing (ADD) so the ground shows through). Its width against the danger circle's, how flat it lies, how bright it stays
 // between the first flash and the last third, and how long that flash lasts (fixed ticks).
-const CATAPULT_MARK = { reach: 1.15, flat: 0.4, rest: 0.4, flash: 30 };
+// Nick 2027-01-01 ("at times WAY too big"): the mark is now drawn exactly over the ground the
+// stone really hurts (Stage bombard: radius across, depth up and down the lane), no bigger,
+// and it no longer swells on the first flash. `reach` is the painted ring's edge against that.
+const CATAPULT_MARK = { reach: 1.0, rest: 0.55, flash: 30 };
 // An arrow volley (Stage bombard `look: 'arrows'`): arrows a volley; how far through the
 // warning they're loosed (they fly the rest); the arrow texture's size (drawn at 2x) and its
 // scale on screen, its length there; how long (ms) the spent ones stay standing in the ground
@@ -150,7 +157,7 @@ const CHAIN = {
 // the lamp-and-cart painting (view/propArt.js lampcart): where in a frame the post's foot
 // stands (shares of the frame), and how big it's drawn (world px per px of a 256-wide frame)
 const PAIR = { postX: 0.195, groundY: 0.895, scale: 0.85 };
-const LIT_PROPS = new Set(['barrel', 'crate', 'urn', 'chest', 'bell', 'fence', 'stall', 'trestle', 'rack', 'handcart']);
+const LIT_PROPS = new Set(['barrel', 'crate', 'urn', 'chest', 'bell', 'fence', 'stall', 'trestle', 'rack', 'handcart', 'winch']); // (winch: the Iron Gates' two, grey and bright on the fire-lit floor, Nick 2027-01-01)
 // the painted kinds of each (view/propArt.js), one picked per prop
 const VARIANTS = {
   barrel: ['barrel-v0', 'barrel-v1', 'barrel-v2', 'barrel-v3', 'barrel-v4', 'barrel-v5', 'barrel-v6', 'barrel-grey', 'barrel-tar'],
@@ -971,13 +978,42 @@ export class StageView {
         lightProp(img, v.light);
         v.rim = rimGlow(this.scene, v.light, pr.x, pr.z - y, img.displayWidth, img.displayHeight, pr.z);
       }
-      v.ground = groundUnder(this.scene, pr.x, pr.z - y, Math.min(img.displayWidth, pr.w * 1.4), pr.z, { seed: pr.id });
+      v.ground = groundUnder(this.scene, pr.x, pr.z - y, Math.min(img.displayWidth, pr.w * 1.4), pr.z, { seed: pr.id, deep: pr.kind === 'winch' ? 1.7 : 1 }); // (winch: a heavy frame on the flags, its pool deeper)
       shadow.setVisible(false);
     }
     this.siege.setup(pr, v, lvl, key);
     v.key = key;
     if (pr.kind === 'counterweight' && lvl) this.counterweightLink(pr, v);
+    if (pr.kind === 'winch' && lvl) this.winchChain(pr, v, false);
     return v;
+  }
+
+  // The Iron Gates' winches (prop_winch.png, a pair): the gate chain runs from the drum straight
+  // up into the dark of the ceiling; broken, its snapped end dangles from up there. Painted, it
+  // stopped at the picture's top edge (the snapped piece just hung in mid-air): Nick 2027-01-01,
+  // "these things need to be better PLANTED in the world". Links tiled from the painting's own
+  // chain (WINCH_CHAIN: its column, one repeat 69 px), drawn up from where the painted one ends.
+  winchChain(pr, v, broken) {
+    const T = this.scene.textures;
+    if (!T.exists('winch-chain') && T.exists('prop-winch')) {
+      const src = T.get('prop-winch').getSourceImage();
+      const C = WINCH_CHAIN;
+      const cv = document.createElement('canvas'); cv.width = C.w; cv.height = C.rep * 3;
+      cv.getContext('2d').drawImage(src, C.x, 0, C.w, cv.height, 0, 0, C.w, cv.height);
+      T.addCanvas('winch-chain', cv);
+    }
+    if (!T.exists('winch-chain')) return;
+    const C = WINCH_CHAIN;
+    const img = v.img; const k = v.s;
+    const top = (broken ? C.brokenTop : 0); // (where the painted chain starts, in the picture)
+    const x = pr.x + ((broken ? C.brokenMid : C.mid) - img.frame.width / 2) * k;
+    // (whole: its links run on in step with the painted ones, the tile's height a whole number
+    // of its repeats; broken: a link's overlap onto the snapped end)
+    const y = pr.z - (pr.y ?? 0) - (img.frame.height * PROP_FOOT.winch - top) * k + (broken ? 3 : 0);
+    const H = Math.ceil(C.reach / k / (C.rep * 3)) * C.rep * 3;
+    v.chain ??= this.scene.add.tileSprite(0, 0, C.w, H, 'winch-chain').setOrigin(0.5, 1);
+    v.chain.setPosition(x, y).setScale(k).setDepth(pr.z - 0.1).setVisible(true);
+    if (v.light) lightProp(v.chain, v.light, 0.92);
   }
 
   // The way out, buried (the mine's last passage): solid fallen rock from the roof to the floor,
@@ -1365,10 +1401,11 @@ export class StageView {
       if (pr.art) v.img.setOrigin(0.5, 1).setPosition(pr.art.x, pr.art.foot).setDepth(DEPTH.decals + 1); // (dug through: low heaps either side of the way, underfoot)
       if (v.light) lightProp(v.img, v.light, 0.9); // (what's left of it, in the same light)
       moveGround(v.ground, pr.x, pr.z - (pr.y ?? 0));
-      v.ground?.slice(0, 2).forEach((g) => g.setAlpha(g.alpha * 0.6)); // (lower now: less shadow)
+      if (pr.kind !== 'winch') v.ground?.slice(0, 2).forEach((g) => g.setAlpha(g.alpha * 0.6)); // (lower now: less shadow; a smashed winch still sits there as big)
       v.rim?.setPosition(pr.x - v.img.displayWidth * 0.32, pr.z - (pr.y ?? 0) - v.img.displayHeight * 0.4).setAlpha(0.25);
       v.img.setScale(v.s * 1.25, v.s * 0.6);
       this.scene.tweens.add({ targets: v.img, scaleX: v.s, scaleY: v.s, duration: 160, ease: 'Back.easeOut' });
+      if (v.chain) this.winchChain(pr, v, true); // (the cut chain hangs on from the ceiling)
       v.shadow?.setAlpha(0.2);
     } else {
       v.img.destroy();
@@ -1833,6 +1870,7 @@ export class StageView {
     for (const q of hz.stoneImgs ?? []) q.used = false;
     for (const q of hz.markImgs ?? []) q.used = false;
     for (const q of hz.catImgs ?? []) q.used = false;
+    for (const q of hz.catShadows ?? []) q.used = false;
     for (const s of shells) {
       s.gy ??= this.stage.terrain ? Math.max(0, this.stage.terrain.groundAt(s.x, s.z)) : 0;
       const k = Math.max(0, Math.min(1, (hz.t - s.from) / Math.max(1, s.land - s.from)));
@@ -1841,9 +1879,12 @@ export class StageView {
       // (a stone that can hurt nobody, out over the Ascent's gorge, warns nobody: its ring and its
       // shadow lay across the sky. The stone and its crash stay)
       const warns = !hz.visualOnly;
-      if (warns) g.fillStyle(0x000000, 0.15 + 0.5 * k).fillEllipse(s.x, gy, R * (0.5 + 1.1 * k), R * 0.38 * (0.5 + 1.1 * k));
       // Enemy catapult targets flash for 30 fixed ticks (half a second).
       const stone = hz.look !== 'arrows' && !hz.friendly;
+      // (a catapult stone's shadow is a feathered pool, drawn with its mark: the hard-edged
+      // ellipse under its ring of fire looked cheap, Nick 2027-01-01)
+      const softStone = stone && !!this.scene.textures?.exists('catapult-mark') && !!this.scene.textures?.exists('soft-shadow');
+      if (warns && !softStone) g.fillStyle(0x000000, 0.15 + 0.5 * k).fillEllipse(s.x, gy, R * (0.5 + 1.1 * k), R * 0.38 * (0.5 + 1.1 * k));
       if (!warns) { /* (no mark) */ }
       else if (stone && this.drawCatapultMark(hz, s, gy, R, k)) { /* (its own painted mark) */ }
       else if ((!stone || hz.t - s.from < CATAPULT_MARK.flash) && !this.drawLandingMark(hz, s, gy, R, k)) g.lineStyle(2, hz.friendly ? 0xd8e8ff : 0xff5a3a, 0.25 + 0.55 * k).strokeEllipse(s.x, gy, R * 2, R * 0.75);
@@ -1873,6 +1914,7 @@ export class StageView {
     for (const im of hz.stoneImgs ?? []) if (!im.used) im.setVisible(false);
     for (const im of hz.markImgs ?? []) if (!im.used) im.setVisible(false);
     for (const im of hz.catImgs ?? []) if (!im.used) im.setVisible(false);
+    for (const im of hz.catShadows ?? []) if (!im.used) im.setVisible(false);
     hz.fire?.setVisible(shells.length > 0);
   }
 
@@ -1896,8 +1938,8 @@ export class StageView {
     return true;
   }
 
-  // Where a catapult stone will land: its own painted mark (assets/fx/catapult-mark.png),
-  // ground cracked and scorched inside a heavy ember ring, not the arrows' rune circle. It
+  // Where a catapult stone will land: its own painted mark (assets/fx/catapult-mark.png), a thin
+  // ring of fire over exactly the ground the stone hurts, not the arrows' rune circle. It
   // slams in bright as the stone is loosed, settles back while it's in the air, then burns
   // up hot and throbs as the stone comes down, closing in a little onto the spot. False
   // when the painting isn't in (the arrows' mark stands in).
@@ -1905,16 +1947,25 @@ export class StageView {
     if (!this.scene.textures.exists('catapult-mark')) return false;
     hz.catImgs ??= [];
     const i = hz.shells.indexOf(s);
-    const im = hz.catImgs[i] ??= this.scene.add.image(0, 0, 'catapult-mark');
+    const im = hz.catImgs[i] ??= this.scene.add.image(0, 0, 'catapult-mark').setBlendMode(Phaser.BlendModes.ADD); // (a ring of fire: it glows on the ground, it doesn't paint over it)
     im.used = true;
     const since = hz.t - s.from;
     const flash = Math.max(0, 1 - since / CATAPULT_MARK.flash);
     const late = Math.max(0, (k - 0.6) / 0.4);
     const throb = 1 + 0.05 * late * Math.sin(hz.t * 1.1);
-    const size = R * 2 * CATAPULT_MARK.reach * (1.12 - 0.12 * k + 0.1 * flash) * throb;
-    const a = Math.min(1, CATAPULT_MARK.rest + flash * 0.6 + late * 0.6 + 0.08 * late * Math.sin(hz.t * 1.1));
-    im.setPosition(s.x, gy).setDisplaySize(size, size * CATAPULT_MARK.flat)
+    const D = hz.depth ?? 46; // (Stage.js BOMBARD.depth: how far up and down the lane it hurts)
+    const size = R * 2 * CATAPULT_MARK.reach * (1.06 - 0.06 * k) * throb;
+    const a = Math.min(1, CATAPULT_MARK.rest + flash * 0.5 + late * 0.55 + 0.08 * late * Math.sin(hz.t * 1.1));
+    im.setPosition(s.x, gy).setDisplaySize(size, D * 2 * CATAPULT_MARK.reach * (1.06 - 0.06 * k) * throb)
       .setAlpha(a).setDepth(s.z - 0.5).setVisible(true);
+    if (this.scene.textures.exists('soft-shadow')) {
+      // the falling stone's shadow: a soft pool growing and darkening inside the ring
+      hz.catShadows ??= [];
+      const sh = hz.catShadows[i] ??= this.scene.add.image(0, 0, 'soft-shadow');
+      const w = R * (0.5 + 1.2 * k);
+      sh.setPosition(s.x, gy).setDisplaySize(w, w * (D / R) * 0.9).setAlpha(0.15 + 0.5 * k).setDepth(s.z - 0.6).setVisible(true);
+      sh.used = true;
+    }
     return true;
   }
 

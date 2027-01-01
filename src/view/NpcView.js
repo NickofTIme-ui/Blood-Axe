@@ -25,7 +25,7 @@ import { createPlayer } from '../entities/Player.js';
 import { FOLK, FOLK_CELLS } from '../data/folk.js';
 import { SPRITES, artKey } from './levelArt.js';
 import { boughPoint } from '../data/hangingTree.js';
-import { PROP_LIGHT, lightProp } from './propGround.js';
+import { PROP_LIGHT, lightProp, groundUnder, moveGround } from './propGround.js';
 import { keyLayer, cutPieces } from './envArt.js';
 import { drawVincent, hideVincent } from './VincentView.js';
 import { StableMasterView } from './StableMasterView.js';
@@ -1100,10 +1100,20 @@ export class NpcView {
       if (s.textures.exists('vcage-shut')) {
         // his own painted iron cage, drawn IN FRONT of him: he's seen through its bars (their
         // gaps are cut clear), so no bars are drawn over it in code
-        v.cage ??= s.add.image(0, 0, 'vcage-shut');
+        // Set on the gatehouse stones in their own firelight, on a dark pool of shadow and
+        // grit: drawn bright and bare it floated (Nick, 2027-01-01: "he just floats there ...
+        // doesn't feel planted in the world")
+        if (!v.cage) {
+          v.cage = s.add.image(0, 0, 'vcage-shut');
+          lightProp(v.cage, PROP_LIGHT.ironGates, 1.12);
+        }
         v.cage.setOrigin(VCAGE_OX, 1).setTexture(open && s.textures.exists('vcage-open') ? 'vcage-open' : 'vcage-shut').setPosition(cx, y + 6)
           .setDepth(caged ? n.z + 0.5 : n.z - 0.3).setVisible(true);
         v.cage.setScale((VCAGE_H * k) / v.cage.frame.height);
+        const cw = 104 * k; // (the painted base's width on screen)
+        v.cageGround ??= groundUnder(s, cx, y + 4, cw * 0.62, n.z - 0.4, { seed: 11, deep: 1.1 });
+        moveGround(v.cageGround, cx, y + 4);
+        for (const im of v.cageGround) im.setVisible(true);
       } else if (paintedCage(s)) {
         v.cage ??= s.add.image(0, 0, 'cage-shut').setOrigin(0.5, 1);
         // (behind him: its back panel is solid; the bars in front of him are drawn below)
@@ -1128,7 +1138,7 @@ export class NpcView {
         }
         if (!open) fg.fillStyle(0xb08a4a, 1).fillRect(cx + 2, y - h * 0.5, 8, 10);
       }
-    } else v.cage?.setVisible(false);
+    } else { v.cage?.setVisible(false); for (const im of v.cageGround ?? []) im.setVisible(false); }
     if (!show) { hideVincent(v); return; }
     // freed: a wave to the heroes, then he stands at ease by his open cage, facing them
     const free = n.state === 'free';
