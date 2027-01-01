@@ -305,6 +305,9 @@ export class Gore {
     const mid = f.h + f.stats.body.h * 0.5;
     // a mine doesn't cut a man in two: there are no halves, only what's left of him
     if (type === 'explode' && e.move?.fx === 'mine') return this.blowApart(view, e, { pieces: 15, power: 1.15 });
+    // the deadfall's spikes: the whole of him, thrown on the way the trunk swings, guts and all,
+    // for bullet time to linger on (not the stampede's lean spill: Nick, 2027-01-01)
+    if (type === 'explode' && e.move?.fx === 'deadfall') return this.blowApart(view, e, { pieces: 14, power: 1.3, push: dir * 380 });
     if (type === 'explode' && e.move?.fx === 'trample') return this.blowApart(view,e,{pieces:10,power:1.15,push:dir*260,lean:true});
     // anything else that blows a man up (a lotus, a rupture, a crushing crit) tears him
     // into fewer, bigger pieces, thrown the way the blow was going
