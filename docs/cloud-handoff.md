@@ -6,6 +6,12 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Make the level-end villagers look cohesive"). On branch claude/project-thread-6v5yla,
+  NOT pushed (waiting for Nick's "push"). Nick: level 3's far side crowd "looks random and not cohesive". The passage
+  miners were dealt bright outlined village folk (data/folk.js) in front of the grimy mine prisoners. Now the passage
+  crowd keeps its own looks (stageMine.js `crowd` + `keepCrowd`, NpcView.folkFor): Bram (Hilde's man, his sheet was
+  painted but unused), a miner and an old miner, all the mine's own style. Gather spots moved into one knot at the
+  way out; Tobin and Hilde wave thanks (`gatherPose`), the three chained miners stand staggered (NpcView MINERS_GATHER).
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and

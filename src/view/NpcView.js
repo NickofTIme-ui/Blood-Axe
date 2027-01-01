@@ -228,6 +228,10 @@ const WOOD_LOOKS = {
   ansel: [{ who: 'elder', tint: 0xe0d2bc, s: 1 }],
   convoy: [{ who: 'villager-burner', s: 1 }, { who: 'villager-woman', s: 0.96 }, { who: 'prisoner-a', s: 1 }, { who: 'prisoner-b', tint: 0xd6ccc4, s: 0.97 }, { who: 'mother', tint: 0xcabcb0, s: 0.95 }],
 };
+// The chained miners once they're out and waiting at the way out (data/stageMine.js gather):
+// where each of the three stands off the crowd's spot (px at depth scale 1) and how, so they
+// read as one knot of men with the rest of the mine's freed, not three in a row
+const MINERS_GATHER = [{ dx: -40, dz: 4, pose: 'stand' }, { dx: 18, dz: 26, pose: 'wave' }, { dx: 60, dz: -6, pose: 'stand' }];
 const IRON = 0x5e5e66;
 const IRON_LIT = 0x9a9aa4;
 
@@ -443,7 +447,7 @@ export class NpcView {
     g.setDepth(n.z);
     const tun = (i) => TUNIC[(v.seed + i) % TUNIC.length];
     // (n.act: a pose the stage plays for a moment, stage/MillRescue.js jumpDown)
-    const pose = n.act ?? ((n.state === 'idle' && n.lifePose) || (n.state === 'fleeing' || n.gatherMoving ? 'run' : n.mourning ? (n.pose==='family'||n.pose==='child'?'cower':'kneel') : n.state === 'threatened' || n.cower || (n.weary && n.state === 'gathered') ? 'cower' : n.state === 'trapped' ? 'wave' : 'stand'));
+    const pose = n.act ?? ((n.state === 'idle' && n.lifePose) || (n.state === 'fleeing' || n.gatherMoving ? 'run' : n.mourning ? (n.pose==='family'||n.pose==='child'?'cower':'kneel') : n.state === 'threatened' || n.cower || (n.weary && n.state === 'gathered') ? 'cower' : n.state === 'trapped' ? 'wave' : n.state === 'gathered' && n.gatherPose ? n.gatherPose[0] : 'stand'));
     if(n.guide && ['dying','dead'].includes(n.state) && this.drawGuideDeath(n,v,y,k))return;
     if (n.state === 'dead' && SPRITES.nicholas && n.art === 'nicholas') { this.figure(g, n.x, y, k, 'lie', t, 0, 1, 'nicholas'); return; }
     if (n.pose === 'captive-kneel' && this.drawKneeling(n, v, g, y, k, t)) return;
@@ -565,6 +569,7 @@ export class NpcView {
   // tanner's boys are boys). Undefined if nobody's painted yet, or a crowd keeps its own.
   folkFor(n, i) {
     if (!(n.pose === 'group' || n.pose === 'convoy' || n.group)) return undefined;
+    if (n.keepCrowd && n.crowd) return undefined; // (a crowd painted as its own people: data/stageMine.js passage)
     const key = `${n.id}:${i}`;
     const deal = (this.folkDeal ??= new Map());
     if (deal.has(key)) return deal.get(key);
@@ -698,7 +703,8 @@ export class NpcView {
     const now = this.scene.time.now;
     const ring = [n.x + POST_RING.dx, n.z - POST_RING.back - POST_RING.up]; // (the post stands where he's listed, a step behind him)
     looks.forEach((L, i) => {
-      const fy = y + (L.dz ?? 0);
+      const G0 = !chained && n.state === 'gathered' && looks.length > 1 ? MINERS_GATHER[i % MINERS_GATHER.length] : null;
+      const fy = y + (G0 ? G0.dz : L.dz ?? 0);
       // (a slow beat of his own: some seconds at one thing, then another)
       const beat = Math.floor((now / 2600) + v.seed * 0.37 + i * 1.3);
       const id = L.art?.replace('prisoner-', '');
@@ -714,10 +720,12 @@ export class NpcView {
         if (!this.paintedChain(v, i, cx, ay, ring[0], ring[1], k, p === 'pull', img.depth + 0.005, g.alpha)) this.chain(fg, cx, ay, ring[0], ring[1], k, p === 'pull');
         return;
       }
-      const fx = (chained ? n.x + 34 : n.x) + i * 46 - (chained ? 0 : (looks.length - 1) * 23);
+      // (gathered at the way out, the three stand as a loose knot, not a row: MINERS_GATHER)
+      const G = !chained && n.state === 'gathered' && looks.length > 1 ? MINERS_GATHER[i % MINERS_GATHER.length] : null;
+      const fx = G ? n.x + G.dx * k : (chained ? n.x + 34 : n.x) + i * 46 - (chained ? 0 : (looks.length - 1) * 23);
       const own = !!SPRITES[L.art];
       const sheet = own ? L.art : SPRITES[L.who] ? L.who : SPRITES.captive ? 'captive' : undefined;
-      const p = chained ? L.poses[beat % L.poses.length] : pose === 'cower' || pose === 'wave' ? 'stand' : pose;
+      const p = chained ? L.poses[beat % L.poses.length] : G?.pose ?? (n.state === 'gathered' && n.gatherPose ? n.gatherPose[i % n.gatherPose.length] : pose === 'cower' || pose === 'wave' ? 'stand' : pose);
       this.tint = own ? undefined : L.tint;
       const drawn = this.figure(g, fx, fy, k * (own ? 1 : L.s), p, t + i * 6, TUNIC[(v.seed + i + 2) % TUNIC.length], chained ? -1 : dir, sheet);
       this.tint = undefined;
