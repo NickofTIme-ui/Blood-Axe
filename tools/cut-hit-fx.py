@@ -3,7 +3,7 @@
 # The light ones were painted on black: their light becomes the see-through. The blade and the
 # dust were painted on magenta: keyed, and un-mixed off it so no pink edge is left.
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 RAW, OUT = 'art/hit-fx/%s-raw.png', 'assets/fx/%s.png'
 load = lambda n: np.asarray(Image.open(RAW % n).convert('RGB')).astype(np.float32)
 
@@ -32,7 +32,10 @@ def save(rgba, name):
 
 # 1. the archers' aim line: 96 rows round its core
 a = load('aimline'); mid = int(round((a[:, 900].max(1) * np.arange(len(a))).sum() / a[:, 900].max(1).sum()))
-save(light(a[mid - 48:mid + 48]), 'aim-line')
+a = light(a[mid - 48:mid + 48])
+ramp = np.clip(np.arange(a.shape[1]) / 90, 0, 1)              # (its glint eased in: painted, it starts in a straight cut)
+a[..., 3] *= ramp * ramp * (3 - 2 * ramp)
+save(a, 'aim-line')
 
 # 2. the point out of a man's back: the blade's middle line at half height, drips and all
 a = keyed(load('blade')); ys = np.where(a[:, 1000, 3] > 128)[0]; mid = (ys[0] + ys[-1]) // 2
@@ -61,7 +64,11 @@ cy, rad = (ys.min() + ys.max()) / 2, (ys.max() - ys.min()) / 2
 cx = xs.max() - rad; h = int(rad * 240 / 198)
 pad = np.pad(a, ((h, h), (h, h), (0, 0)))
 x, y = int(cx), int(cy)
-save(shrink(pad[y:y + 2 * h, x:x + 2 * h], (480, 480)), 'shock-crescent')
+c = shrink(pad[y:y + 2 * h, x:x + 2 * h], (480, 480))
+# (drawn ~60-140 px across and gone in a few frames: its hair-thin strokes need more body)
+fat = np.asarray(Image.fromarray(c[..., 3].round().astype(np.uint8)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(3))).astype(np.float32)
+c[..., 3] = np.clip(c[..., 3] * 1.5 + fat * .9, 0, 255); c[..., :3] = np.maximum(c[..., :3], (245, 240, 230))
+save(c, 'shock-crescent')
 
 # 5. King Hakon's burning arc (its middle and reach: view/KingView.js FIRE)
 save(shrink(light(load('firearc'))[40:760], (768, 360)), 'hakon-arc')
