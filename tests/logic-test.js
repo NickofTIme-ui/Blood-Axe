@@ -6303,13 +6303,12 @@ test('keep: the rising fire takes a tier at a time; a cell still shut on a burne
   const { world, p, st, run } = keepSetup(KEEP_SEC('cells'), { x: 3780, z: 430 });
   const sec = st.section; const rises = [];
   world.events.on('fireRises', (e) => rises.push(e.level));
-  const tier1 = st.hazards.filter((hz) => hz.when === 'rise:1');
-  assert(tier1.length && tier1.every((hz) => !st.beamLive(hz)), 'cold to begin with');
+  assert(!st.hazards.some((hz) => hz.type === 'fire' && hz.section === st.index), 'no fire grates in the cells floor (Nick 2027-01-01)');
   run(sec.rise.every + 5, () => { p.health = p.stats.maxHealth; p.x = 3780; });
-  assert(rises.join() === '1' && tier1.every((hz) => st.beamLive(hz)), `the bottom tier catches (${rises})`);
+  assert(rises.join() === '1', `the bottom tier catches (${rises})`);
   assert(st.story.lost.has('cellsLow') && !st.story.lost.has('cellsMid'), 'the cell left shut on it is lost; the next is not yet');
   st.story.resetSection(st.index); st.enterSection(st.index, true);
-  assert(!st.story.lost.has('cellsLow') && st.keep.rise.level === 0 && tier1.every((hz) => !st.beamLive(hz)), 'tried again: the cell is shut and the fire low');
+  assert(!st.story.lost.has('cellsLow') && st.keep.rise.level === 0, 'tried again: the cell is shut and the fire low');
 });
 
 test('keep: the veteran floor tops the shared pool up to 30 points once (more earned is kept) and gives Oathkeeper\'s fire', () => {

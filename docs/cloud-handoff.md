@@ -6,6 +6,11 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Remove the floor fire pits"). Nick: "all these firepits in ground is stupid, remove
+  them". Every round fire grate in the floor is gone from the campaign: level 1 (4), level 5 gatehouse (2, with its hint and
+  Oryn's "murder holes" line), level 6 Burning Cells (12), Crucible Line (2) and Forge Floor (2). The Burning Cells' rising
+  fire still loses shut cells on its timer (callouts only). Kept: mine steam vents, the colossus's breath, and the old
+  test stages (oath road, gallows slice) that the logic tests use. Don't add floor fire grates back.
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and

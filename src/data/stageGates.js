@@ -91,7 +91,7 @@ export const STAGE_GATES = {
         "z": 440
       },
       "objective": "Climb the gatehouse. Free the Gatewright",
-      "hint": "Pitch through the murder holes: go round the grates when they glow",
+      "hint": "Climb the gatehouse and free the Gatewright",
       "fightAt": 2500,
       "frees": "vincent",
       "spawns": [
@@ -150,22 +150,6 @@ export const STAGE_GATES = {
         }
       ],
       "hazards": [
-        {
-          "type": "fire",
-          "x": 1640,
-          "z": 330,
-          "w": 80,
-          "d": 90,
-          "phase": 0
-        },
-        {
-          "type": "fire",
-          "x": 1640,
-          "z": 460,
-          "w": 80,
-          "d": 90,
-          "phase": 105
-        },
         {
           "type": "beam",
           "look": "rock",
@@ -967,16 +951,6 @@ export const STAGE_GATES = {
       "on": "clear:field",
       "calm": true,
       "lines": [["VEXA", "He left them out here to die. Let's grant his wish."]]
-    },
-    {
-      "id": "pitch",
-      "at": 1580,
-      "lines": [
-        [
-          "ORYN",
-          "(from inside the wall) Murder holes! When the grates glow, go round."
-        ]
-      ]
     },
     {
       "id": "floor",
