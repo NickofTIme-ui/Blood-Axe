@@ -17,6 +17,11 @@ branch, or ChatGPT's work gets lost.
   (folk picks apprentice/farmer/one-eye) and Bram gather as one group all facing the Iron Gates (`gatherDir: 1`), one
   or two raising a hand at them; the Ascent lantern posts lit by the storm sky (lanternPosts.js top 0xc6c4ce, was
   near white); scree and snow floor decals tinted 30% darker (StageView.groundDecals) so they sit on the dark road.
+  Level 5's end ("same thing here"): Bram, Hilde and Joren were three copies of the bearded villager (no `art`); now on
+  their own sheets. Everyone saved stands as one crowd on the Keep road, all facing the Keep (`gatherDir` now also works
+  for 'idle' people), weary cowering dropped, each group given its own folk picks (no repeats). Vincent not moved.
+  ALL LEVELS: freed/standing people now take the level's light like the heroes do (NpcView.peopleLight, half way to
+  plain, same as SpriteFighterView.heroLight); they used to stand daylight-bright with glowing rims.
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and

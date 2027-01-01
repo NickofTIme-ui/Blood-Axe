@@ -25,7 +25,7 @@ import { createPlayer } from '../entities/Player.js';
 import { FOLK, FOLK_CELLS } from '../data/folk.js';
 import { SPRITES, artKey } from './levelArt.js';
 import { boughPoint } from '../data/hangingTree.js';
-import { PROP_LIGHT, lightProp } from './propGround.js';
+import { PROP_LIGHT, lightProp, propLight } from './propGround.js';
 import { keyLayer, cutPieces } from './envArt.js';
 import { drawVincent, hideVincent } from './VincentView.js';
 import { StableMasterView } from './StableMasterView.js';
@@ -232,6 +232,9 @@ const WOOD_LOOKS = {
 // where each of the three stands off the crowd's spot (px at depth scale 1) and how, so they
 // read as one knot of men with the rest of the mine's freed, not three in a row
 const MINERS_GATHER = [{ dx: -40, dz: 4, pose: 'stand' }, { dx: 18, dz: 26, pose: 'wave' }, { dx: 60, dz: -6, pose: 'stand' }];
+const PEOPLE_LIGHT_PLAIN = 0.5; // (the heroes' HERO_LIGHT_PLAIN)
+const mixLight = (a, b, t) => [16, 8, 0].reduce((c, sh) => c | (Math.round(((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t) << sh), 0);
+const mulHex = (a, b) => [16, 8, 0].reduce((c, sh) => c | (Math.round(((a >> sh) & 255) * ((b >> sh) & 255) / 255) << sh), 0);
 const IRON = 0x5e5e66;
 const IRON_LIT = 0x9a9aa4;
 
@@ -288,8 +291,25 @@ export class NpcView {
     const kk = Array.isArray(CELLS[who].run) && CELLS[who].run.includes(i) && i !== CELLS[who].stand ? k * (RUN_GROW[who] ?? 1) : k;
     img.setTexture(S.key, `f${Math.min(i, S.count - 1)}`).setPosition(x, y).setScale(kk * 0.5 * (1 - 0.008 * br) * (1 + sq * 0.5), kk * 0.5 * (1 + 0.018 * br) * (1 - sq))
       .setAngle(dir < 0 ? -lean : lean)
-      .setFlipX(dir < 0).setDepth(g.depth + 0.01 * this.curN).setAlpha(g.alpha).setTint(this.tint ?? 0xffffff).setVisible(true);
+      .setFlipX(dir < 0).setDepth(g.depth + 0.01 * this.curN).setAlpha(g.alpha).setTint(mulHex(this.tint ?? 0xffffff, this.peopleLight(x))).setVisible(true);
     return true;
+  }
+
+  // The level's light on its people, as the heroes take it (view/SpriteFighterView.js
+  // heroLight): the props' light for the section they stand in, half way back to plain. Without
+  // it the freed stood daylight-bright, rims glowing, on the dark roads at the ends of the
+  // levels (Nick 2027-01-01, "the npcs ... look random", "the objects arent lit right").
+  peopleLight(x) {
+    const d = this.stage?.data;
+    if (!d?.id) return 0xffffff;
+    const sec = d.sections?.find((q) => x >= q.x0 && x < q.x1) ?? null;
+    const key = sec ?? d;
+    const memo = (this.lightMemo ??= new Map());
+    if (memo.has(key)) return memo.get(key);
+    const lit = !PROP_LIGHT[d.id] && !sec?.propLight && sec?.light == null ? 0xffffff
+      : mixLight(propLight(d.id, sec?.light, sec?.propLight).top, 0xffffff, PEOPLE_LIGHT_PLAIN);
+    memo.set(key, lit);
+    return lit;
   }
 
   // one peasant: w/h body size, pose 'stand' | 'cower' | 'sit' | 'wave' | 'run'
@@ -444,12 +464,12 @@ export class NpcView {
     }
     // (gathered at the end of a level, all looking the same way, at what the heroes are looking at:
     // Nick 2027-01-01, "the npcs just staring around at nothing")
-    const dir = n.state === 'gathered' && n.gatherDir ? n.gatherDir : n.dir ?? -1;
+    const dir = (n.state === 'gathered' || n.state === 'idle') && n.gatherDir ? n.gatherDir : n.dir ?? -1;
     v.shadow.setPosition(n.x, n.z - (n.shadowH ?? n.h)).setDepth(n.h > 0 ? n.z - 0.4 : DEPTH.shadows);
     g.setDepth(n.z);
     const tun = (i) => TUNIC[(v.seed + i) % TUNIC.length];
     // (n.act: a pose the stage plays for a moment, stage/MillRescue.js jumpDown)
-    const pose = n.act ?? ((n.state === 'idle' && n.lifePose) || (n.state === 'fleeing' || n.gatherMoving ? 'run' : n.mourning ? (n.pose==='family'||n.pose==='child'?'cower':'kneel') : n.state === 'threatened' || n.cower || (n.weary && n.state === 'gathered') ? 'cower' : n.state === 'trapped' ? 'wave' : n.state === 'gathered' && n.gatherPose ? n.gatherPose[0] : 'stand'));
+    const pose = n.act ?? ((n.state === 'idle' && n.lifePose) || (n.state === 'fleeing' || n.gatherMoving ? 'run' : n.mourning ? (n.pose==='family'||n.pose==='child'?'cower':'kneel') : n.state === 'threatened' || n.cower || (n.weary && n.state === 'gathered') ? 'cower' : n.state === 'trapped' ? 'wave' : (n.state === 'gathered' || n.state === 'idle') && n.gatherPose ? n.gatherPose[0] : 'stand'));
     if(n.guide && ['dying','dead'].includes(n.state) && this.drawGuideDeath(n,v,y,k))return;
     if (n.state === 'dead' && SPRITES.nicholas && n.art === 'nicholas') { this.figure(g, n.x, y, k, 'lie', t, 0, 1, 'nicholas'); return; }
     if (n.pose === 'captive-kneel' && this.drawKneeling(n, v, g, y, k, t)) return;
@@ -513,7 +533,7 @@ export class NpcView {
         if (H.hide) continue; // (still inside the wreck)
         const who = H.who ?? n.crowd?.[i] ?? (i === 0 && n.id === 'barn' ? 'irvolino' : undefined);
         this.tilt = H.tilt;
-        if (n.state === 'gathered' && n.gatherPose) H.pose = n.gatherPose[i % n.gatherPose.length];
+        if ((n.state === 'gathered' || n.state === 'idle') && n.gatherPose) H.pose = n.gatherPose[i % n.gatherPose.length];
         this.figure(g, n.x + H.dx, y + H.dz - (H.up ?? 0), k * (H.s ?? (n.crowd || i !== 1 ? 1 : 0.75)), H.pose, H.tt, tun(i + 4), H.dir, who);
         this.tilt = undefined;
         if(i===0&&n.carrier)for(const img of v.imgs.slice(first,this.curN))img.setAlpha(g.alpha*(n.carrierBlend??0));
