@@ -6,6 +6,11 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Build Vaurath's last line of defense"). ON MAIN 1 January (Nick "push all"), not on itch.
+  Nick: "two layers of them and then after a layer of the iron guys with shields". Level 6 Muster Hall drum formation is
+  three ranks of four: two of gladiators, then Gate Wardens (`warden5`, iron pavise; the Iron Guard carries a maul).
+  `formation.rankGap` 74 (stage/KeepSetPieces.js): each man keeps his lane; when one falls the men behind step up a rank.
+  VOICE "THE KING'S LAST LINE! HOLD!" on fight:muster. Test: logic-test "the drum formation".
 - 1 January 2027 (cloud, thread "Remove the floor fire pits"). Nick: "all these firepits in ground is stupid, remove
   them". ON MAIN 1 January (Nick "push all"), not on itch. Every round fire grate in the floor is gone from the campaign: level 1 (4), level 5 gatehouse (2, with its hint and
   Oryn's "murder holes" line), level 6 Burning Cells (12), Crucible Line (2) and Forge Floor (2). The Burning Cells' rising
