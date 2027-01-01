@@ -23,13 +23,13 @@
 //                              balcony, chandeliers on their chains. A shrine
 //   III  THE BURNING CELLS     down the prison hall as it burns from the near end: open
 //                              the cells (the village's people)
-//   IV   THE HEADSMAN'S SCAFFOLD  the King's Headsman at his block; then down the stair
+//   IV   THE HEADSMAN'S SCAFFOLD  three of the King's headsmen at the block; then down the stair
 //                              into the forge
 //   V    THE CRUCIBLE LINE     a shrine on the slag; the buckets over the furnace mouth
-//   VI   THE FORGE FLOOR       the Forgemaster among his furnace vents
+//   VI   THE FORGE FLOOR       three forgemasters and their thralls among the furnace vents
 //   VII  THE KINGS' ROOT       quiet: the old kings' tombs; the tomb guards. A shrine
 //   VIII THE BURNING SPIRE     the ore hoist up the burning tower; men from every floor
-//   IX   THE CROWN WALK        the battlements; the Crown Guard
+//   IX   THE CROWN WALK        the battlements; the Crown Guard (out here and all through the Keep)
 //   X    THE FALLING SPAN      the bridge to the Crown, coming down behind you. A shrine
 //   XI   THE ASHEN THRONE      KING VAURATH: the duel; the Keep obeys; the Ashen Colossus;
 //                              the last ground. Then his sentence
@@ -77,7 +77,7 @@ export const STAGE_KEEP = {
       fightAt: 760,
       // a line of shields across the causeway, men behind it; then the men let out of the
       // gibbets and two coming up over the edge from the piers
-      waves: [['gladiator', 'gladiator', 'gladiator', 'grunt', 'grunt'], ['thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall'], ['stalker', 'stalker', 'butcher', 'bowman']],
+      waves: [['gladiator', 'gladiator', 'gladiator', 'grunt', 'grunt'], ['thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall'], ['stalker', 'stalker', 'butcher', 'bowman', 'gladiator:crownguard']],
       props: [
         { kind: 'barrel', x: 520, z: 300, drop: null },
         { kind: 'crate', x: 1260, z: 310, drop: 'health' },
@@ -90,19 +90,28 @@ export const STAGE_KEEP = {
       id: 'muster', ground: 'k-muster', groundFade: 160, name: 'THE MUSTER HALL', x0: 1900, x1: 3700,
       spawn: { x: 1980, z: 440 },
       objective: 'Break the muster',
-      hint: 'Kill the drummers on the balcony and the shield line breaks. A heavy blow breaks a shield',
+      hint: 'Kill the drummers on the balcony and the shield wall breaks. A heavy blow breaks a shield',
       fightAt: 2300,
       // THE DRUM FORMATION (stage/KeepSetPieces.js): two drummers on the balcony beat the
       // time, and on every beat the shield line steps forward as one, shields locked, and
       // strikes at whoever is in front of it. A heavy breaks a shield; round the end works
-      // too. Kill both drummers and the line breaks into a brawl
-      formation: { beat: 78, step: 32, hold: 90, lanes: [362, 408, 454, 498], slant: 58 }, // (slant 58: at 26 the four read as one man stacked four times, inconsistency sweep 2026-12-18)
+      // too. Kill both drummers and the line breaks into a brawl.
+      // VAURATH'S LAST LINE (Nick 2027-01-01 "two layers of them and then after a layer of the
+      // iron guys with shields"): three ranks deep, two of gladiators and the Gate Wardens'
+      // iron pavises behind them. A man in the front rank falls and the one behind him steps
+      // up into his place, so it's cut through rank by rank
+      formation: { beat: 78, step: 32, hold: 90, lanes: [362, 408, 454, 498], slant: 58, rankGap: 74 }, // (slant 58: at 26 the four read as one man stacked four times, inconsistency sweep 2026-12-18)
       spawns: [[
         { x: 2760, z: 304, inPlace: true }, { x: 3160, z: 304, inPlace: true },
-        { x: 2834, z: 362, inPlace: true }, { x: 2776, z: 408, inPlace: true }, { x: 2718, z: 454, inPlace: true }, { x: 2660, z: 498, inPlace: true }, // (on the formation's slant from the start)
+        // (on the formation's slant from the start: front rank, second rank, the wardens)
+        { x: 2834, z: 362, inPlace: true }, { x: 2776, z: 408, inPlace: true }, { x: 2718, z: 454, inPlace: true }, { x: 2660, z: 498, inPlace: true },
+        { x: 2908, z: 362, inPlace: true }, { x: 2850, z: 408, inPlace: true }, { x: 2792, z: 454, inPlace: true }, { x: 2734, z: 498, inPlace: true },
+        { x: 2982, z: 362, inPlace: true }, { x: 2924, z: 408, inPlace: true }, { x: 2866, z: 454, inPlace: true }, { x: 2808, z: 498, inPlace: true },
       ]],
       waves: [
-        ['grunt:drummer', 'grunt:drummer', 'gladiator:line', 'gladiator:line', 'gladiator:line', 'gladiator:line'],
+        ['grunt:drummer', 'grunt:drummer', 'gladiator:line', 'gladiator:line', 'gladiator:line', 'gladiator:line',
+          'gladiator:line', 'gladiator:line', 'gladiator:line', 'gladiator:line',
+          'warden5:line', 'warden5:line', 'warden5:line', 'warden5:line'],
         ['gladiator', 'gladiator', 'penitent', 'penitent'],
         ['berserker', 'berserker', 'grunt', 'stalker', 'arbalest'],
       ],
@@ -142,62 +151,36 @@ export const STAGE_KEEP = {
         [{ x: 5000, z: 400 }, { x: 5060, z: 360 }],
         [{ x: 5380, z: 420 }, { x: 5420, z: 380 }],
       ],
-      waves: [['grunt', 'grunt'], ['hound', 'hound', 'stalker'], ['butcher', 'grunt', 'bowman'], ['grunt', 'penitent']],
+      waves: [['grunt', 'grunt'], ['hound', 'hound', 'stalker'], ['butcher', 'grunt', 'bowman', 'gladiator:crownguard'], ['grunt', 'penitent']],
       props: [ { kind: 'chest', x: 4680, z: 264, drop: null },
         { kind: 'barrel', x: 4500, z: 440, drop: 'health' },
         { kind: 'crate', x: 5250, z: 440, drop: 'mana' },
       ],
       hazards: [
-        // the near end of the hall burning, the next stretch catching
-        { type: 'fire', x: 3830, z: 360, w: 110, d: 100, phase: 0 },
-        { type: 'fire', x: 3830, z: 470, w: 110, d: 100, phase: 100 },
-        { type: 'fire', x: 4020, z: 470, w: 90, d: 80, phase: 50 },
-        { type: 'fire', x: 4380, z: 440, w: 80, d: 80, phase: 150 },
+        // (no fire grates in the floor: Nick 2027-01-01 "firepits in ground is stupid". The
+        // rising fire still takes the cells on its timer: stage/KeepSetPieces.js)
         // a crossbow up on the gallery over the hall
         { type: 'bombard', look: 'arrows', period: 230, warn: 70, shots: 1, damage: 9 },
-        // the fire taking each stretch of the hall in turn (`rise:<n>`: once it has reached it)
-        { type: 'fire', when: 'rise:1', x: 3990, z: 380, w: 120, d: 100, phase: 0 },
-        { type: 'fire', when: 'rise:1', x: 4180, z: 450, w: 110, d: 90, phase: 90 },
-        { type: 'fire', when: 'rise:2', x: 4320, z: 400, w: 100, d: 100, phase: 30 },
-        { type: 'fire', when: 'rise:2', x: 4570, z: 430, w: 110, d: 90, phase: 120 },
-        { type: 'fire', when: 'rise:3', x: 4720, z: 390, w: 110, d: 100, phase: 60 },
-        { type: 'fire', when: 'rise:3', x: 4910, z: 440, w: 110, d: 90, phase: 150 },
-        { type: 'fire', when: 'rise:4', x: 5080, z: 430, w: 110, d: 90, phase: 20 },
-        { type: 'fire', when: 'rise:4', x: 5230, z: 380, w: 100, d: 90, phase: 110 },
       ],
     },
     {
       id: 'scaffold', ground: 'k-scaffold', groundFade: 160, name: 'THE HEADSMAN\'S SCAFFOLD', x0: 5500, x1: 6900,
       spawn: { x: 5580, z: 420 },
-      objective: 'Kill the Headsman',
-      hint: 'His overheads break the scaffold. Ring the bell to stun him',
+      objective: 'Kill the headsmen',
+      hint: 'Three headsmen. Mind where the scaffold gives way',
       fightAt: 5800,
-      waves: [['grunt', 'grunt']],
+      // (three of the King's headsmen come out together as a plain fight: no boss bar, no
+      // slow walk out, no boss music, no sentence. Nick, 2027-01-01)
+      waves: [['grunt', 'grunt'], ['butcher:headsman', 'butcher:headsman', 'butcher:headsman']],
       props: [ { kind: 'chest', x: 5840, z: 264, drop: null },
         { kind: 'bell', x: 6450, z: 310, drop: null },
         { kind: 'barrel', x: 5640, z: 470, drop: 'health' },
       ],
       hazards: [
-        // at half health he rings the bell: the jailers come, and the fire below breaks through
-        { type: 'beam', look: 'rock', when: 'phase:bell', x: 6050, z: 420, w: 90, d: 90, period: 200, warn: 80 },
-        { type: 'beam', look: 'rock', when: 'phase:bell', x: 6350, z: 380, w: 90, d: 90, period: 200, warn: 80, phase: 100 },
+        // once the headsmen are out, the fire below breaks through the scaffold
+        { type: 'beam', look: 'rock', when: 'wave:2', x: 6050, z: 420, w: 90, d: 90, period: 200, warn: 80 },
+        { type: 'beam', look: 'rock', when: 'wave:2', x: 6350, z: 380, w: 90, d: 90, period: 200, warn: 80, phase: 100 },
       ],
-      boss: {
-        type: 'butcher', look: 'headsman', name: 'The King\'s Headsman', health: 3.2, damage: 1.15, size: 1.15,
-        entrance: { from: 160, to: 380, speed: 54, stepEvery: 34, awe: 30 },
-        sentence: {
-          speaker: 'HEADSMAN',
-          crimes: [
-            'You took the heads of men who had done nothing but be taken.',
-            'You were working down the line when we walked in.',
-          ],
-          last: 'Make it one stroke. I always did.',
-        },
-        phases: [
-          { id: 'bell', at: 0.5, adds: ['grunt', 'grunt', 'grunt'], callout: 'THE BELL!' },
-          { id: 'fury', at: 0.33, rage: true, damage: 1.15, speed: 1.15, callout: 'HE STOPS DEFENDING!', ai: { attackCooldown: [20, 45], blockChance: 0 } },
-        ],
-      },
     },
     {
       id: 'crucible', propLight: FIRE_ROOM, ground: 'k-forge', groundFade: 160, name: 'THE CRUCIBLE LINE', x0: 6900, x1: 8600,
@@ -209,16 +192,13 @@ export const STAGE_KEEP = {
         [{ x: 7760, z: 420 }, { x: 7840, z: 380 }, { x: 7880, z: 460 }],
         [{ x: 8480, z: 420 }, { x: 8520, z: 380 }, { x: 8540, z: 460 }],
       ],
-      waves: [['grunt', 'stalker', 'grunt', 'arbalest'], ['butcher', 'grunt', 'ghoul']],
+      waves: [['grunt', 'stalker', 'grunt', 'arbalest'], ['butcher', 'grunt', 'ghoul', 'gladiator:crownguard']],
       props: [
         { kind: 'crate', x: 7020, z: 320, drop: 'health' },
         { kind: 'shackle', tag: 'forge', x: 8460, z: 300, drop: null },
         { kind: 'barrel', x: 8560, z: 480, drop: 'health' },
       ],
       hazards: [
-        // the furnace belches: flame up out of the mouth over the front of the buckets (ride at the back)
-        { type: 'fire', x: 7430, z: 465, w: 90, d: 60, y: 30, phase: 30 },
-        { type: 'fire', x: 8210, z: 465, w: 90, d: 60, y: 30, phase: 140 },
         // crossbows on the gantry across the cavern
         { type: 'bombard', look: 'arrows', period: 260, warn: 70, shots: 1, damage: 9 },
       ],
@@ -227,36 +207,20 @@ export const STAGE_KEEP = {
     {
       id: 'mill', propLight: FIRE_ROOM, ground: 'k-forge', groundFade: 160, name: 'THE FORGE FLOOR', x0: 8600, x1: 10000,
       spawn: { x: 8680, z: 420 },
-      objective: 'Kill the Forgemaster',
-      hint: 'Mind the furnace vents',
+      objective: 'Kill the forgemasters',
+      hint: 'Kill the forgemasters',
       fightAt: 8900,
       // (the Ash Mill's turning floor, its three drive pins and its sweeping spokes are gone:
       // Nick, 2026-12-04, couldn't tell what they were. A plain, hard fight on the forge floor)
-      waves: [['thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall'], ['butcher', 'ghoul', 'ghoul']],
+      // then three forgemasters come out together with their thralls at their backs: a plain
+      // fight, no boss bar, entrance, boss music or sentence (Nick, 2027-01-01)
+      waves: [['thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall'], ['butcher', 'ghoul', 'ghoul'],
+        ['berserker:forgemaster', 'berserker:forgemaster', 'berserker:forgemaster', 'thrall', 'thrall', 'thrall', 'ghoul']],
       props: [
         { kind: 'barrel', x: 9300, z: 470, drop: 'health' },
       ],
       hazards: [
-        // the furnace vents along the back of the floor: flame up, then quiet
-        { type: 'fire', x: 9000, z: 330, w: 90, d: 60, y: 30, phase: 0 },
-        { type: 'fire', x: 9600, z: 330, w: 90, d: 60, y: 30, phase: 110 },
       ],
-      boss: {
-        type: 'berserker', look: 'forgemaster', name: 'The Forgemaster', health: 3.0, damage: 1.1, size: 1.12,
-        entrance: { from: 160, to: 360, speed: 56, stepEvery: 32, awe: 30 },
-        sentence: {
-          speaker: 'FORGEMASTER',
-          crimes: [
-            'You chained people to your wheel and ground their lungs to ash.',
-            'Every Ashen man who burned our homes came out of your furnace.',
-          ],
-          last: 'The crucible has no memory! The fire never asked who they were. Neither did I.',
-        },
-        phases: [
-          { id: 'reverse', at: 0.66, adds: ['thrall', 'thrall', 'thrall'], callout: 'HE CALLS HIS SLAVES!' },
-          { id: 'overdrive', at: 0.33, rage: true, speed: 1.15, callout: 'HE STOKES HIMSELF RED-HOT!' },
-        ],
-      },
     },
     {
       id: 'root', ground: 'k-crypt', groundFade: 160, name: 'THE KINGS\' ROOT', x0: 10000, x1: 11700,
@@ -296,7 +260,7 @@ export const STAGE_KEEP = {
         [{ x: 12500, z: 420, drop: 440 }],
       ],
       waves: [
-        ['gladiator', 'gladiator', 'grunt'],
+        ['gladiator', 'gladiator:crownguard', 'grunt'],
         ['grunt', 'grunt', 'bowman'],
         ['butcher', 'grunt', 'stalker', 'grunt'],
         ['hound', 'hound'],
@@ -315,10 +279,12 @@ export const STAGE_KEEP = {
     {
       id: 'crown', ground: 'k-causeway', groundFade: 160, name: 'THE CROWN WALK', x0: 13200, x1: 14700,
       spawn: { x: 13280, z: 420 },
-      objective: 'Cross the battlements. Kill the Crown Guard',
-      hint: 'Two of them: when one falls, the other fights harder',
+      objective: 'Cross the battlements',
+      hint: 'The Crown Guard hold the walk',
       fightAt: 13800,
-      waves: [['grunt', 'stalker', 'grunt', 'arbalest']],
+      // (the Crown Guard are no longer bosses: they come out like any man, here and scattered
+      // through the Keep. Nick, 2027-01-01)
+      waves: [['grunt', 'stalker', 'grunt', 'arbalest'], ['gladiator:crownguard', 'gladiator:crownguard', 'grunt']],
       props: [
         { kind: 'crate', x: 13400, z: 320, drop: 'health' },
         { kind: 'barrel', x: 14600, z: 330, drop: 'health' },
@@ -327,21 +293,6 @@ export const STAGE_KEEP = {
         // archers on the far tower, across the gap
         { type: 'bombard', look: 'arrows', until: 'clear', period: 220, warn: 70, shots: 2, damage: 9 },
       ],
-      // the King's last guard: three in the plan, two here (the twins' rule: when one falls the
-      // other fights harder)
-      boss: {
-        type: 'gladiator', look: 'crownguard', name: 'Ser Aldous of the Crown', health: 1.9, damage: 1.1,
-        twin: { type: 'gladiator', look: 'crownguard', name: 'Ser Berric of the Crown', health: 1.9, damage: 1.1 },
-        grief: { damage: 1.25, speed: 1.15 },
-        sentence: {
-          crimes: [
-            'You guarded the door of the man who burned our village.',
-            'You stood on his wall and watched it burn.',
-          ],
-          last: 'We swore to him. You understand oaths.',
-        },
-        phases: [],
-      },
     },
     {
       id: 'span', name: 'THE FALLING SPAN', x0: 14700, x1: 15900,
@@ -587,14 +538,14 @@ export const STAGE_KEEP = {
     { id: 'shields', on: 'fight:causeway', lines: [['VOICE', '(drums, shields slamming together) HOLD THE CAUSEWAY!']] },
     { id: 'doors', on: 'clear:causeway', calm: true, lines: [['VEXA', 'No more running behind carts.'], ['ORYN', 'Then we go in the front.']] },
     { id: 'muster', at: 2050, lines: [] },
-    { id: 'bows', on: 'fight:muster', lines: [['VEXA', 'Crossbows on the balcony! Wreck them!']] },
+    { id: 'bows', on: 'fight:muster', lines: [['VOICE', "(drums, three ranks of shields slam down) THE KING'S LAST LINE! HOLD!"], ['VEXA', 'Crossbows on the balcony! Wreck them!']] },
     { id: 'smoke', on: 'clear:muster', calm: true, lines: [["ORYN", "That's the last of his men."], ["RURIK", "There's still work to be done."]] },
     { id: 'cells', at: 3760, lines: [['RURIK', 'He\'s burning them in their cells. Get them out!']] },
     { id: 'cellOpen', on: 'rescued:cellsLow', lines: [['VOICE', '(from the cell) Oathkeepers? You came all this way?'], ['RURIK', 'We said we would. Get down the far stair.']] },
     { id: 'ilse', on: 'rescued:ilse', lines: [['ILSE', 'Rurik! My father... is he alive?'], ['RURIK', 'Hale\'s alive. He\'s waiting for you.']] },
     { id: 'below', on: 'clear:cells', calm: true, lines: [['ILSE', 'They take people down. Below. Nobody comes back up the same.']] },
     { id: 'bell', at: 5600, lines: [['VOICE', '(a bell, slow, on the roof; then a blade coming down)']] },
-    { id: 'headsman', on: 'boss:scaffold', lines: [['HEADSMAN', 'Kneel in the line. It goes quicker.'], ['RURIK', 'Put it down.']] },
+    { id: 'headsman', on: 'wave:scaffold:2', lines: [['HEADSMAN', 'Kneel in the line. It goes quicker.'], ['RURIK', 'Three of them. Put them down.']] },
     { id: 'theLine', on: 'rescued:theLine', lines: [['VOICE', '(the kneeling line, running for the stair) Go! Go!']] },
     { id: 'fall', on: 'clear:scaffold', calm: true, lines: [['VEXA', 'The whole wing is going!'], ['RURIK', 'Then down the stair. It\'s the one way he didn\'t want us to go.']] },
     {
@@ -602,9 +553,8 @@ export const STAGE_KEEP = {
       lines: [["ORYN", "It goes down further than it goes up."], ["VEXA", "Chained to the furnace... breathing the ash and cinder until their souls burn away. Until there's nothing human left."], ["RURIK", "That's what they raided our homes for. Not the labour, Vexa... for fuel."], ["RURIK", "The monsters that burned our villages were someone's children once. Broken, burned, and reforged into beasts."]],
     },
     { id: 'buckets', at: 7150, lines: [['ORYN', 'The buckets run back to the fire. Keep moving or you go in with the ore!']] },
-    { id: 'chained', on: 'rescued:forge', lines: [['VOICE', '(the forge\'s chained, coughing) The Forgemaster... he works us till we drop. Stop him.']] },
-        { id: 'forgemaster', on: 'boss:mill', lines: [['FORGEMASTER', 'You\'ve put my fire out of breath. I\'ll feed you to it.']] },
-    { id: 'reverse', on: 'phase:mill:reverse', lines: [['ORYN', 'More of them, out of the furnace smoke!']] },
+    { id: 'chained', on: 'rescued:forge', lines: [['VOICE', '(the forge\'s chained, coughing) The forgemasters... they work us till we drop. Stop them.']] },
+    { id: 'forgemaster', on: 'wave:mill:3', lines: [['FORGEMASTER', 'You\'ve put my fire out of breath. I\'ll feed you to it.'], ['ORYN', 'Three of them, and more out of the furnace smoke!']] },
         { id: 'pipes', on: 'clear:mill', calm: true, lines: [['ORYN', 'That fire\'s going somewhere.'], ['VEXA', 'Up. Where he is.']] },
     {
       id: 'kings', at: 10180, calm: true,
@@ -620,8 +570,7 @@ export const STAGE_KEEP = {
     { id: 'banner', at: 12600, lines: [["RURIK", "Look. The banners of every village he burned... And there. That one's ours."]] },
     { id: 'voice', on: 'clear:spire', calm: true, lines: [] },
     { id: 'top', on: 'clear:spire', calm: true, lines: [] },
-    { id: 'guard', on: 'boss:crown', lines: [['VOICE', '(two knights in black and gold, drawing together) For the Crown.']] },
-    { id: 'guardGrief', on: 'twin:crown', lines: [['VOICE', '(the last knight, alone) I\'ll hold this door alone, then.']] },
+    { id: 'guard', on: 'wave:crown:2', lines: [['VOICE', '(two knights in black and gold, drawing together) For the Crown.']] },
     { id: 'run', on: 'enter:span', lines: [["RURIK", "TO THE THRONE ROOM! RUN, NOW!"]] },
     {
       id: 'doorsThrone', at: 15780, calm: true, hold: true,

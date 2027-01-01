@@ -22,7 +22,7 @@ export class KeepSetPieces {
   sectionStart(index) {
     // (come back to a section, after a death or from a checkpoint: it starts again)
     if (this.rise.section === index) Object.assign(this.rise, { level: 0, t: 0 });
-    if (this.drum.section === index) Object.assign(this.drum, { t: 0, beat: 0, broken: false });
+    if (this.drum.section === index) Object.assign(this.drum, { t: 0, beat: 0, broken: false, x: undefined, next: 0 });
   }
 
   update() {
@@ -46,6 +46,7 @@ export class KeepSetPieces {
     if (D.broken) return;
     if (!drummers.length) {
       D.broken = true;
+      D.next = 0;
       for (const f of line) { f.script = null; f.formation = null; }
       this.world.events.emit('formationBroken', { section: sec });
       return;
@@ -54,7 +55,8 @@ export class KeepSetPieces {
     const heroes = this.world.livingPlayers();
     if (!heroes.length) return;
     // the line's front: it starts where its men stand, and comes on a step each beat
-    D.x ??= line.length ? line.reduce((s, f) => s + f.x, 0) / line.length : sec.x0;
+    // (the front rank's: the first of the line the wave names, one to a lane)
+    if (D.x === undefined) { const front = line.slice(0, F.lanes.length); D.x = front.length ? front.reduce((s, f) => s + f.x, 0) / front.length : sec.x0; }
     const dir = Math.sign(heroes.reduce((s, h) => s + h.x, 0) / heroes.length - D.x) || -1;
     let beat = false;
     if (D.t % F.beat === 0) {
@@ -67,13 +69,20 @@ export class KeepSetPieces {
     }
     // (dressed on a slant across the hall, the nearest lane a stride ahead of the one behind
     // it, so the line reads as a wall of shields and not men stood on each other's heads)
+    // Ranks (`rankGap`): each man gets his lane and rank the first time he's seen (in the
+    // order the wave names them: the front rank first); a man falls and the ones behind him
+    // in his lane each step up a rank, so the wall closes and has to be cut through rank by rank
     const n = F.lanes.length;
-    line.forEach((f, k) => {
-      const lane = k % n;
-      f.formation = { x: D.x - dir * (n - 1 - lane) * (F.slant ?? 26), z: F.lanes[lane], dir };
-      if (!f.script) f.script = (brain, target) => this.liner(f, brain, target);
-      f.formationBeat = beat;
-    });
+    D.next ??= 0;
+    for (const f of line) if (!f.formSlot) { f.formSlot = { lane: D.next % n, rank: Math.floor(D.next / n) }; D.next++; }
+    for (let lane = 0; lane < n; lane++) {
+      const file = line.filter((f) => f.formSlot.lane === lane).sort((a, b) => a.formSlot.rank - b.formSlot.rank);
+      file.forEach((f, rank) => {
+        f.formation = { x: D.x - dir * (n - 1 - lane) * (F.slant ?? 26) - dir * rank * (F.rankGap ?? 0), z: F.lanes[lane], dir, rank };
+        if (!f.script) f.script = (brain, target) => this.liner(f, brain, target);
+        f.formationBeat = beat;
+      });
+    }
   }
 
   // a drummer at his drum: he beats it and watches; a hero right on him and he fights
