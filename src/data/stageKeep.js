@@ -29,7 +29,7 @@
 //   VI   THE FORGE FLOOR       three forgemasters and their thralls among the furnace vents
 //   VII  THE KINGS' ROOT       quiet: the old kings' tombs; the tomb guards. A shrine
 //   VIII THE BURNING SPIRE     the ore hoist up the burning tower; men from every floor
-//   IX   THE CROWN WALK        the battlements; the Crown Guard
+//   IX   THE CROWN WALK        the battlements; the Crown Guard (out here and all through the Keep)
 //   X    THE FALLING SPAN      the bridge to the Crown, coming down behind you. A shrine
 //   XI   THE ASHEN THRONE      KING VAURATH: the duel; the Keep obeys; the Ashen Colossus;
 //                              the last ground. Then his sentence
@@ -77,7 +77,7 @@ export const STAGE_KEEP = {
       fightAt: 760,
       // a line of shields across the causeway, men behind it; then the men let out of the
       // gibbets and two coming up over the edge from the piers
-      waves: [['gladiator', 'gladiator', 'gladiator', 'grunt', 'grunt'], ['thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall'], ['stalker', 'stalker', 'butcher', 'bowman']],
+      waves: [['gladiator', 'gladiator', 'gladiator', 'grunt', 'grunt'], ['thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall', 'thrall'], ['stalker', 'stalker', 'butcher', 'bowman', 'gladiator:crownguard']],
       props: [
         { kind: 'barrel', x: 520, z: 300, drop: null },
         { kind: 'crate', x: 1260, z: 310, drop: 'health' },
@@ -142,7 +142,7 @@ export const STAGE_KEEP = {
         [{ x: 5000, z: 400 }, { x: 5060, z: 360 }],
         [{ x: 5380, z: 420 }, { x: 5420, z: 380 }],
       ],
-      waves: [['grunt', 'grunt'], ['hound', 'hound', 'stalker'], ['butcher', 'grunt', 'bowman'], ['grunt', 'penitent']],
+      waves: [['grunt', 'grunt'], ['hound', 'hound', 'stalker'], ['butcher', 'grunt', 'bowman', 'gladiator:crownguard'], ['grunt', 'penitent']],
       props: [ { kind: 'chest', x: 4680, z: 264, drop: null },
         { kind: 'barrel', x: 4500, z: 440, drop: 'health' },
         { kind: 'crate', x: 5250, z: 440, drop: 'mana' },
@@ -195,7 +195,7 @@ export const STAGE_KEEP = {
         [{ x: 7760, z: 420 }, { x: 7840, z: 380 }, { x: 7880, z: 460 }],
         [{ x: 8480, z: 420 }, { x: 8520, z: 380 }, { x: 8540, z: 460 }],
       ],
-      waves: [['grunt', 'stalker', 'grunt', 'arbalest'], ['butcher', 'grunt', 'ghoul']],
+      waves: [['grunt', 'stalker', 'grunt', 'arbalest'], ['butcher', 'grunt', 'ghoul', 'gladiator:crownguard']],
       props: [
         { kind: 'crate', x: 7020, z: 320, drop: 'health' },
         { kind: 'shackle', tag: 'forge', x: 8460, z: 300, drop: null },
@@ -269,7 +269,7 @@ export const STAGE_KEEP = {
         [{ x: 12500, z: 420, drop: 440 }],
       ],
       waves: [
-        ['gladiator', 'gladiator', 'grunt'],
+        ['gladiator', 'gladiator:crownguard', 'grunt'],
         ['grunt', 'grunt', 'bowman'],
         ['butcher', 'grunt', 'stalker', 'grunt'],
         ['hound', 'hound'],
@@ -288,10 +288,12 @@ export const STAGE_KEEP = {
     {
       id: 'crown', ground: 'k-causeway', groundFade: 160, name: 'THE CROWN WALK', x0: 13200, x1: 14700,
       spawn: { x: 13280, z: 420 },
-      objective: 'Cross the battlements. Kill the Crown Guard',
-      hint: 'Two of them: when one falls, the other fights harder',
+      objective: 'Cross the battlements',
+      hint: 'The Crown Guard hold the walk',
       fightAt: 13800,
-      waves: [['grunt', 'stalker', 'grunt', 'arbalest']],
+      // (the Crown Guard are no longer bosses: they come out like any man, here and scattered
+      // through the Keep. Nick, 2027-01-01)
+      waves: [['grunt', 'stalker', 'grunt', 'arbalest'], ['gladiator:crownguard', 'gladiator:crownguard', 'grunt']],
       props: [
         { kind: 'crate', x: 13400, z: 320, drop: 'health' },
         { kind: 'barrel', x: 14600, z: 330, drop: 'health' },
@@ -300,21 +302,6 @@ export const STAGE_KEEP = {
         // archers on the far tower, across the gap
         { type: 'bombard', look: 'arrows', until: 'clear', period: 220, warn: 70, shots: 2, damage: 9 },
       ],
-      // the King's last guard: three in the plan, two here (the twins' rule: when one falls the
-      // other fights harder)
-      boss: {
-        type: 'gladiator', look: 'crownguard', name: 'Ser Aldous of the Crown', health: 1.9, damage: 1.1,
-        twin: { type: 'gladiator', look: 'crownguard', name: 'Ser Berric of the Crown', health: 1.9, damage: 1.1 },
-        grief: { damage: 1.25, speed: 1.15 },
-        sentence: {
-          crimes: [
-            'You guarded the door of the man who burned our village.',
-            'You stood on his wall and watched it burn.',
-          ],
-          last: 'We swore to him. You understand oaths.',
-        },
-        phases: [],
-      },
     },
     {
       id: 'span', name: 'THE FALLING SPAN', x0: 14700, x1: 15900,
@@ -588,8 +575,7 @@ export const STAGE_KEEP = {
     { id: 'banner', at: 12600, lines: [["RURIK", "Look. The banners of every village he burned... And there. That one's ours."]] },
     { id: 'voice', on: 'clear:spire', calm: true, lines: [] },
     { id: 'top', on: 'clear:spire', calm: true, lines: [] },
-    { id: 'guard', on: 'boss:crown', lines: [['VOICE', '(two knights in black and gold, drawing together) For the Crown.']] },
-    { id: 'guardGrief', on: 'twin:crown', lines: [['VOICE', '(the last knight, alone) I\'ll hold this door alone, then.']] },
+    { id: 'guard', on: 'wave:crown:2', lines: [['VOICE', '(two knights in black and gold, drawing together) For the Crown.']] },
     { id: 'run', on: 'enter:span', lines: [["RURIK", "TO THE THRONE ROOM! RUN, NOW!"]] },
     {
       id: 'doorsThrone', at: 15780, calm: true, hold: true,

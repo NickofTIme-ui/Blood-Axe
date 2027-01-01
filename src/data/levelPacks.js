@@ -37,7 +37,7 @@ import { CHARACTERS } from './characters.js';
 import { GROUNDS } from '../view/envArt.js';
 
 // a foe in one of these roles wears a look of his own (scenes/ArenaScene.js makeView)
-export const ROLE_LOOKS = { driver: 'wagonmaster', overseer: 'overseer', horn: 'hornblower', net: 'woodsman', headsman: 'headsman', forgemaster: 'forgemaster' };
+export const ROLE_LOOKS = { driver: 'wagonmaster', overseer: 'overseer', horn: 'hornblower', net: 'woodsman', headsman: 'headsman', forgemaster: 'forgemaster', crownguard: 'crownguard' };
 
 // Foes the game's code brings on, beside the ones a level's data names (stage/VillageOpening.js
 // commanders, stage/KingHakon.js PACK, stage/Tutorial.js, stage/WoodTraps.js's hounds). A plain

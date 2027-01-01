@@ -11,6 +11,8 @@ branch, or ChatGPT's work gets lost.
   The scaffold's 2nd wave is three `butcher:headsman`; the forge floor's 3rd wave is three `berserker:forgemaster` with
   thralls and a ghoul. Role looks (levelPacks ROLE_LOOKS) + Enemy.js ROLE_TUNE (health 1.6x, damage 1.1x, a little bigger,
   named foe bar). Scaffold rock falls now start with the headsmen (hazard `when: 'wave:N'`).
+  The Crown Guard (Ser Aldous/Berric twins) are no longer bosses either: 'gladiator:crownguard' (health 1.5x) two in the
+  Crown Walk's 2nd wave and one each in the causeway, cells, crucible and spire waves (none added to the Muster Hall).
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and

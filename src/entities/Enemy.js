@@ -500,13 +500,14 @@ export function createEnemy(world, typeId, x, z, opts = {}) {
   return f;
 }
 
-// The King's own hard men, sent out three at a time in the Black Keep as a plain fight (no
+// The King's own hard men, sent out as plain foes in the Black Keep (no
 // boss bar, entrance, boss music or sentence: Nick, 2027-01-01): 'butcher:headsman',
-// 'berserker:forgemaster'. They wear their own painted strips (data/levelPacks.js
+// 'berserker:forgemaster', 'gladiator:crownguard' (sprinkled through the level). They wear their own painted strips (data/levelPacks.js
 // ROLE_LOOKS) and are a cut above their kind: tougher, harder hitting, a little bigger.
 export const ROLE_TUNE = {
   headsman: { name: 'Headsman', health: 1.6, damage: 1.1, size: 1.12 },
   forgemaster: { name: 'Forgemaster', health: 1.6, damage: 1.1, size: 1.1 },
+  crownguard: { name: 'Crown Guard', health: 1.5, damage: 1.1, size: 1 },
 };
 function tuneRole(f, T) {
   const s = f.stats;
