@@ -6,6 +6,13 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Make the swinging log trap satisfying"). On branch claude/project-thread-eyocn4,
+  NOT on main yet (waiting for Nick's "push"), not on itch. Gallows Wood deadfall (swinging spiked log): its ropes are now
+  the trap painting's own twisted rope (assets/env/wood/trap_rope.png, cut by tools/cut-trap-rope.py from trap_deadfall.png,
+  repeated along each line as a tileSprite) instead of flat code-drawn lines. BULLET TIME, trap only (blade kills keep no
+  slow-mo): stage/WoodTraps.js deadfallBrace looks 12 ticks ahead and emits `deadfallBrace`; WoodTrapsView slows the world
+  to 0.3x and leans the camera in, then 0.12x for 1.7 s on the hit so the guts are seen flying (TRAPS.deadfall.bullet).
+  Kills by it now blow the whole man apart (move.fx 'deadfall' -> Gore.blowApart 14 pieces, full guts, thrown with the swing).
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and

@@ -2189,7 +2189,7 @@ export class Stage {
     }
     const e = {
       attacker: null, defender: f, dir, kind: 'hazard', hazard: kind,
-      move: { cut: crushed ? 'crush' : kind === 'fire' ? 'fire' : kind === 'bolt' || kind === 'arrow' ? 'pierce' : kind === 'siegeBlast' || kind === 'crate' || kind === 'beam' || kind === 'trample' || kind === 'log' || kind === 'steam' ? 'blunt' : 'slash', damage: dmg, hitstop: 6, fx: crushed?'trample':undefined },
+      move: { cut: crushed ? 'crush' : kind === 'fire' ? 'fire' : kind === 'bolt' || kind === 'arrow' ? 'pierce' : kind === 'siegeBlast' || kind === 'crate' || kind === 'beam' || kind === 'trample' || kind === 'log' || kind === 'steam' ? 'blunt' : 'slash', damage: dmg, hitstop: 6, fx: crushed?(hz.fx ?? 'trample'):undefined },
       x: f.x, z: f.z, h: f.h + f.stats.body.h * 0.5, damage: dmg, fatality: crushed?'explode':'none',
     };
     this.world.events.emit('hazardHit', { hazard: hz, fighter: f, kind });

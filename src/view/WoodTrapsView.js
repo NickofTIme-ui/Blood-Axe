@@ -24,7 +24,7 @@ const woodLit = (img, k = 1) => { if (img) lightProp(img, WOOD_LIGHT, k); return
 const BARK = artKey('wood', 'surf-log');
 // the painted traps (ChatGPT, 2026-11-14; tools/cut-wood-art.py): each falls back to code
 const ART = Object.fromEntries(['trap_pine', 'trap_pine_stump', 'trap_pine_top', 'trap_logpile', 'trap_logpile_loose', 'trap_log', 'trap_snare',
-  'trap_snare_sprung', 'trap_stakes', 'trap_stakes_open', 'pen_gate', 'trap_deadfall', 'net_fly', 'net_down',
+  'trap_snare_sprung', 'trap_stakes', 'trap_stakes_open', 'pen_gate', 'trap_deadfall', 'trap_rope', 'net_fly', 'net_down',
   'war_horn', 'war_horn_blow'].map((n) => [n, artKey('wood', n)]));
 // the war horn (war_horn / war_horn_blow): its mouthpiece in each picture, its length in the
 // world on a man 120 tall
@@ -76,6 +76,10 @@ export class WoodTrapsView {
         if (k) v.ram = woodLit(scene.add.image(0, 0, k).setOrigin(0.5, k === ART.trap_deadfall ? 0.54 : 0.5), 1.1); // (the painting: its trunk's middle)
         v.own = k === ART.trap_deadfall;
         v.front = scene.add.graphics();
+        // its ropes: the painting's own twisted rope (trap_rope, cut from trap_deadfall's lashing
+        // by tools/cut-trap-rope.py), repeated along each line, in place of the flat brown
+        // lines drawn in code (Nick, 2027-01-01: "the string holding it is old art")
+        if (scene.textures.exists(ART.trap_rope)) v.ropes = [0, 1, 2].map(() => woodLit(scene.add.tileSprite(0, 0, 32, 64, ART.trap_rope).setOrigin(0.5, 0).setVisible(false), 1.1));
       }
       this.traps.set(t.id, v);
     }
@@ -555,15 +559,29 @@ export class WoodTrapsView {
     // as it swings down out of the dark, and out again as it's hauled back up)
     const out = Math.abs(at.a - D.held);
     const show = t.state === 'set' || t.state === 'warn' ? 0 : Math.max(0, Math.min(1, (out - 0.12) / 0.3));
-    if (show <= 0) { v.ram?.setVisible(false); return; }
+    if (show <= 0) { v.ram?.setVisible(false); v.ropes?.forEach((o) => o.setVisible(false)); return; }
     // the rope, from out of sight up in the boughs, forked to the two lashings
     const rot = at.a * 0.35;
     const c = Math.cos(rot); const sn = Math.sin(rot);
     const P = (lx, ly) => ({ x: at.x + lx * c - ly * sn, y: y + lx * sn + ly * c });
     // (the painting's own ropes run up out of its top edge: the fork meets them there)
     const l = v.own ? P(-52, -46) : P(-44, -16); const r = v.own ? P(51, -46) : P(44, -16); const fork = { x: at.x + (px - at.x) * 0.12, y: y + (py - y) * 0.12 };
-    g.lineStyle(4, 0x5a4a30, show).lineBetween(px, py, fork.x, fork.y);
-    g.lineStyle(3, 0x6a5a40, show).lineBetween(fork.x, fork.y, l.x, l.y).lineBetween(fork.x, fork.y, r.x, r.y);
+    if (v.ropes) {
+      // each rope a strip of the painted rope, from a to b, as thick as the painting's own
+      // (the main line a touch heavier: it takes the whole trunk's weight)
+      const rope = (img, a, b, k) => {
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        img.setVisible(true).setAlpha(show).setScale(k).setPosition(a.x, a.y).setSize(32, Math.max(1, len / k))
+          .setRotation(Math.atan2(b.y - a.y, b.x - a.x) - Math.PI / 2).setDepth(t.z + 1.4);
+      };
+      const k = v.own ? (220 / (v.ram?.frame.width ?? 920)) : 0.24;
+      rope(v.ropes[0], { x: px, y: py }, fork, k * 1.25);
+      rope(v.ropes[1], fork, l, k);
+      rope(v.ropes[2], fork, r, k);
+    } else {
+      g.lineStyle(4, 0x5a4a30, show).lineBetween(px, py, fork.x, fork.y);
+      g.lineStyle(3, 0x6a5a40, show).lineBetween(fork.x, fork.y, l.x, l.y).lineBetween(fork.x, fork.y, r.x, r.y);
+    }
     fr.setAlpha(show);
     if (v.ram) {
       v.ram.setVisible(true).setAlpha(show).setPosition(at.x, y).setRotation(rot).setDepth(t.z + 1.5);
@@ -1095,7 +1113,28 @@ export class WoodTrapsView {
     // the deadfall: the wire goes, the rope screams through the pulley, the trunk comes in
     ev.on('deadfallTrip', ({ fighter }) => { playSfx(s, 'woodSnare', { x: fighter, volume: 0.9, minGapMs: 0 }); playSfx(s, 'woodCreak', { x: fighter, volume: 1, pitch: -300, minGapMs: 0 }); });
     ev.on('deadfallSwing', ({ trap }) => { playSfx(s, 'heavySwing', { x: trap, volume: 0.9, pitch: -1100, minGapMs: 0 }); this.crowBurst(trap.x - 200, top() + 20, 6, true); });
+    // bullet time: the world drops to a crawl as the spikes come in, and all but stops on the
+    // blow, so he's seen coming apart (Nick, 2027-01-01); stage/WoodTraps.js deadfallBrace
+    const B = TRAPS.deadfall.bullet;
+    const cam = s.cameras.main;
+    const lean = (k, ms) => { if (!s.execCam && !s.sentenceCam && !s.birthrightCam && s.baseZoom) cam.zoomTo(s.baseZoom * k, ms, 'Quad.easeOut', true); };
+    const settle = (ms) => {
+      this.bulletBack?.remove(false);
+      this.bulletBack = s.time.delayedCall(ms, () => { if (s.sys.isActive() && !s.execCam && !s.sentenceCam && !s.birthrightCam && s.baseZoom) cam.zoomTo(s.baseZoom, 700, 'Quad.easeInOut', true); });
+    };
+    ev.on('deadfallBrace', ({ fighter }) => {
+      s.slowmo?.(B.brace, B.braceMs);
+      lean(1 + (B.zoom - 1) * 0.6, 320);
+      playSfx(s, 'dkWhooshLong1', { x: fighter, volume: 0.9, pitch: -900, minGapMs: 0 });
+      settle(B.braceMs + 400);
+    });
     ev.on('deadfallHit', ({ fighter, dir }) => {
+      s.slowmo?.(B.hit, B.hitMs);
+      lean(B.zoom, 140);
+      settle(B.hitMs);
+      playSfx(s, 'bladeHit7', { x: fighter, volume: 1, pitch: -700, minGapMs: 0 });
+      playSfx(s, 'bloodSplatter', { x: fighter, volume: 0.9, pitch: -400, minGapMs: 0 });
+      s.rumble?.(1, 0.9, 500);
       s.fx?.shake(fighter.team === 'player' ? 8 : 6, 18);
       playSfx(s, 'woodLogs', { x: fighter, volume: 0.8, minGapMs: 80 });
       for (let i = 0; i < 14; i++) s.gore?.spawn({ x: fighter.x, z: fighter.z + rand(-6, 6), h: rand(30, 90), vx: dir * rand(80, 320), vz: 0, vh: rand(80, 260), tint: 0x7a0808, scale: rand(0.4, 1), decal: i % 3 === 0, life: rand(30, 60) });
