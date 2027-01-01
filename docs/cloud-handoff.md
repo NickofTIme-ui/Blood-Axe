@@ -6,8 +6,8 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 1 January 2027 (cloud, thread "Shrink and repaint catapult markers"). Branch claude/project-thread-b6wftk, NOT on main
-  or itch yet. Nick: "the catapult markers at times are WAY too big and in general look low quality". assets/fx/catapult-mark.png
+- 1 January 2027 (cloud, thread "Shrink and repaint catapult markers"). ON MAIN 1 January (Nick "push all"), NOT on
+  itch. Nick: "the catapult markers at times are WAY too big and in general look low quality". assets/fx/catapult-mark.png
   repainted by ChatGPT (chat "Create catapult impact sprite") as a thin ring of fire with four inward flame points on black,
   keyed to alpha and drawn ADD (raw: project files catapult-marker-jan01/). StageView.drawCatapultMark now sizes it to the
   exact ground the stone hurts (radius across, depth up/down the lane) with no swell on the first flash, and the stone's
