@@ -81,6 +81,7 @@ import { HitRumble, PadShaker } from '../core/HitRumble.js';
 import { playSfx, fleshBite, FLESH_CUT, PARRY, DK, REC } from '../core/Sfx.js';
 import { voicePain, voiceDeath, voiceAttack } from '../core/Voices.js';
 import { BattlefieldAudio } from '../core/BattlefieldAudio.js';
+import { IronboundAudio } from '../core/IronboundAudio.js';
 import {MillRescueView} from '../view/MillRescueView.js';
 import {WellRescueView} from '../view/WellRescueView.js';
 import {WoodTrapsView} from '../view/WoodTrapsView.js';
@@ -219,6 +220,7 @@ export class ArenaScene extends Phaser.Scene {
     // Views follow the world: one view per fighter.
     const ev = this.world.events;
     this.battlefieldAudio = new BattlefieldAudio(this);
+    this.ironboundAudio = new IronboundAudio(this);
     this.musicFlow = new MusicFlow(this); // the track opens up in a fight and settles after (core/MusicFlow.js)
     this.shaker = new PadShaker();
     this.hitRumble = new HitRumble(this, this.shaker); // the pad's tick, thump and knock on every blow (core/HitRumble.js)
@@ -2025,6 +2027,7 @@ export class ArenaScene extends Phaser.Scene {
   update(_time, delta) {
     if (this.toLoading) return;
     this.battlefieldAudio?.update();
+    this.ironboundAudio?.update();
     this.fireAmbience?.update(delta); // (fades out while leaving)
     this.levelAmbience?.update(delta);
     if (this.leaving) return; // (fading out to the next level: goNextLevel)

@@ -10,6 +10,17 @@ branch, or ChatGPT's work gets lost.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and
   a near half), shock crescent (loaded as `gfx-ring`), King Hakon's burning arc (KingView.js fire/drawFire).
+- 31 December 2026 (cloud, thread "Create the Ironbound enemy"). ON MAIN 31 December (Nick "push"), not on
+  itch. New foot soldier THE IRONBOUND (`ironbound`, data/ironboundEnemy.js): iron-masked axemen beside the grunts. Health
+  and damage 110%, walk 95%, longer wind-ups, a little more reach; Horizontal Cleave, a backhand, a long-held Overhead Chop;
+  his own AI profile (plants his feet a beat before a blow, never feints). No taunt, no shouts: core/IronboundAudio.js (boots,
+  chain, breath; only the nearest two heard) + iron-* sounds (tools/sfx-gen/ironbound.sh, all CC0). data/ironboundMix.js puts
+  him in place of some grunts (and some of each thrall horde) in the waves of all six levels, 14% rising to 48%; no wave
+  grows, men with jobs / bosses' escorts / called men untouched. Art: ChatGPT chat "Create Ironbound Walk Cycle", sheets
+  in project files ironbound/raw. ALL PAINTED (31 December), cut by tools/cut-ironbound.py (which pose is which: tools/ironbound_sheets.py). Rurik's painted
+  throat hold has him in it too (rurik-*-pair-ironbound.png, tools/cut-ironbound-pair.py).
+  SECRET until the last level: who they are. Nothing in names, titles or lines may hint at it, and his mask never comes off.
+  Test: tests/ironbound-test.js.
 - 31 December 2026 (cloud, thread "Fix the Chain Warden's art"). ON MAIN 31 December (Nick "push all"),
   not on itch. Nick: "the chain warden art is soooo crappy, the black around his edges", "his execution looks bad, and the
   sizing of his body". Look `warden` (level 3 boss) fully repainted by ChatGPT on magenta: all 7 sets, plus his own idle,

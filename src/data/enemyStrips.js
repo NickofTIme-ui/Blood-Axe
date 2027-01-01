@@ -579,3 +579,43 @@ for (const [id, F] of Object.entries(FLAILS)) {
 // ...and the strips ChatGPT has repainted without it have nothing left to cut: where his fist and
 // the ball were is written down (data/flailNotes.js)
 for (const [name, N] of Object.entries(FLAIL_NOTES)) if (ENEMY_STRIPS.penitent?.[name]) ENEMY_STRIPS.penitent[name].flail = { ...N };
+
+// THE IRONBOUND (data/ironboundEnemy.js; Nick, 2026-12-31): painted by ChatGPT on magenta after
+// the picture he approved, chat "Create Ironbound Walk Cycle"; every strip laid out, sized and
+// keyed to soft alpha by tools/cut-ironbound.py (sheets in the project files, ironbound/raw), so his hips stand
+// on the middle of every cell and his feet on one line. The whole list the grunt has, but no
+// taunt: he makes no show of anything.
+const IRON_FRAMES = {
+  walk: 8, walkU: 8, walkD: 8, react: 6, atk1: 5, atk2: 5, heavy: 6, swing1: 8, swing2: 8, smash: 9,
+  idle: 5, hurt: 4, knock: 6, recoil: 6, doom: 4, jump: 4, drop: 3, kneel: 3, fly: 5, scruff: 6, fleeF: 8, cowerF: 6,
+  fleeB: 8, cowerB: 6, fleeN: 8, cowerN: 6, impaled: 4, throat: 6,
+};
+const IRON_SIZE = {
+  jump: [1, 1.153], drop: [1, 1.153], kneel: [1, 0.779], impaled: [0, 0.971], throat: [0, 1.079],
+  cowerF: [0, 0.908], cowerB: [0, 0.916], cowerN: [0, 0.916],
+};
+ENEMY_STRIPS.ironbound = Object.fromEntries(Object.entries(IRON_FRAMES).map(([n, frames]) => {
+  const { align, ...std } = set('ironbound')[n] ?? {};
+  return [n, {
+    ref: 0, ...std, file: `${DIR}/ironbound_${n}.png`, frames, ground: 'drawn', wide: 36, softEdge: true,
+    centers: Array.from({ length: frames }, (_, k) => (k + 0.5) / frames),
+    ...(['walk', 'react', 'atk1', 'atk2', 'heavy'].includes(n) ? {} : { optional: true }),
+    ...(['impaled', 'throat'].includes(n) ? { wounds: true } : {}), // (his stumps are markers there too)
+  }];
+}));
+// (the ones with no standing man in them: how tall a pose is beside him standing, read off the
+// cut strips: python3 tools/cut-ironbound.py --heights)
+for (const [n, refFrac] of Object.entries(IRON_SIZE)) {
+  const { ref, ...rest } = ENEMY_STRIPS.ironbound[n];
+  ENEMY_STRIPS.ironbound[n] = { ...rest, refFrac };
+}
+ENEMY_ANIMS.ironbound = {
+  ...COMMON,
+  light1: full('swing1', quick('atk1')), light2: full('swing2', quick('atk2')), heavy: full('smash', big('heavy')),
+  // he hardly moves: long still holds, one slow breath behind the iron
+  idle: { needs: ['idle'], frames: seq('idle', [1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 4, 4, 4, 1, 1, 3, 3, 3, 3]), fps: 4, loop: true, breathe: true, else: COMMON.idle },
+  hurt: { needs: ['hurt'], frames: seq('hurt', [1, 2, 3]) },
+  knockAir: { needs: ['knock'], frames: seq('knock', [1]) },
+  knockLie: { needs: ['knock'], frames: seq('knock', [2]) },
+  knockUp: { needs: ['knock'], frames: seq('knock', [2, 3, 4, 5]) },
+};

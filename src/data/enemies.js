@@ -2,6 +2,7 @@ import { installProfiles } from '../ai/aiProfiles.js';
 import {installAscentEnemies} from './ascentEnemies.js';
 import {installGatesEnemies} from './gatesEnemies.js';
 import { installBowman } from './bowmanEnemy.js';
+import { installIronbound } from './ironboundEnemy.js';
 // enemies.js â€” Enemy stats, moves and AI tuning. Same stat format as characters.js
 // (see the guide at the top of that file), plus:
 //
@@ -922,4 +923,5 @@ ENEMIES.executioner={...ENEMIES.butcher,id:'executioner',name:'The Hangman',titl
 installAscentEnemies(ENEMIES);
 installGatesEnemies(ENEMIES); // (the Iron Gates garrison: data/gatesEnemies.js)
 installBowman(ENEMIES); // (the Ashen Bowman, in every level: data/bowmanEnemy.js)
+installIronbound(ENEMIES); // (the iron-masked axemen beside the grunts: data/ironboundEnemy.js)
 installProfiles(ENEMIES); // (a berserker's longer heavy wind-up and recovery: ai/aiProfiles.js)

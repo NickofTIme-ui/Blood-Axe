@@ -32,6 +32,8 @@ export const PAIR_DRAWN = {
   // the mine's Overseer (the Butcher's moves, his own look): ChatGPT 2026-12-27, the Butcher's
   // hold repainted with him in it, Rurik's pixels kept (Nick: "he turned into another character")
   overseer: { ulric: 0.5, ulricOath: 0.5, release: 45, neck: 22 },
+  // the Ironbound: ChatGPT 2026-12-31, cut by tools/cut-ironbound-pair.py
+  ironbound: { ulric: 0.5, ulricOath: 0.5, release: 45, neck: 22 },
 };
 // THE THROAT in the hold: where Rurik's blade crosses the front of the man's neck, in the
 // picture's own pixels (one 696x480 cell; the same spot with either sword). The cut's
@@ -39,6 +41,7 @@ export const PAIR_DRAWN = {
 export const PAIR_THROAT = {
   grunt: [409, 270], stalker: [407, 272], butcher: [395, 272], ghoul: [395, 267],
   penitent: [403, 257], berserker: [395, 267], gladiator: [392, 268], overseer: [395, 272],
+  ironbound: [392, 270],
 };
 
 // Grunts come in dyes (view/dye.js) and the picture has him undyed: their strips carry a
