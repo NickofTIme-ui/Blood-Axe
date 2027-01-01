@@ -32,6 +32,10 @@
 //                       twins): both must die; when one falls the other takes his place on
 //                       the HUD and fights harder (`boss.grief`: { damage, speed } x).
 //                       Emits twinFall { fallen, left }; story beats 'twin:<section>'
+//   boss.ai / boss.grief.ai       his brain's numbers over his kind's (data/enemies.js ai), and
+//                       how the twin left standing changes them
+//   section.gatesUpForBoss        its drop gates finish the drop they're in and stay up while
+//                       its boss (either twin) stands: the whole room to fight in
 //   prop.opens + prop.tag         with a tag, the way opens only once every prop with that
 //                       tag is broken (the Iron Gates' two winch chains)
 //   hazard.if / hazard.unless     a hazard only runs if the story's condition holds
@@ -103,6 +107,8 @@
 //                       that phase, one bolt for HIM: it knocks him flat and takes `share` of
 //                       his health (never the last of it: the kill is yours). Emits boltAim,
 //                       boltLoose { hazard, bolt }, boltHit { hazard, bolt, fighter }
+//                       follow: true   the cart rolls up the road behind the heroes (CART_FOLLOW)
+//                       park: true     ...parked at x while they're still in the section before
 //
 // new Stage(world, data, opts): opts.rescued / opts.lost (villagers already saved / lost in
 // this level: a saved checkpoint), opts.saved (every level's saved, from the campaign save),
@@ -198,6 +204,15 @@ const ARROW_SLOW = 1.4;
 // high he can be), the damage; the cart's roll across the yard (px a frame); the boss shot's
 // warning and its share of his health
 const BALLISTA = { period: 240, warn: 70, speed: 30, range: 1700, depth: 30, high: 110, damage: 80, roll: 4, bossWarn: 90, share: 0.15, first: 90 };
+// `follow: true` (Nick 2027-01-01: "he steadily rolls forward behind you, not jumping around
+// and spawning in front of you"): the cart rolls up the road BEHIND the heroes instead of
+// standing at hz.x. One cart for its crew, shared by every follow-hazard of that crew, so
+// it carries on from yard to yard. behind: px its centre stays behind the rearmost hero;
+// pace: its fastest roll (px a frame; it eases in as it closes up); catchUp: further
+// behind than this it's brought up (only ever out of sight); intro: frames of the view's
+// turn (VincentView CART.turn) before it first rolls. `park: true`: while the heroes are still in the
+// section before, it stands parked at hz.x (the cart turned the Ashen's way, Vincent by it)
+const CART_FOLLOW = { behind: 240, pace: 3, ease: 0.03, creep: 0.8, catchUp: 700, intro: 70 };
 // The Black Keep's wind and moving floors (hazard 'drift'): a gust's warning and push
 // (frames), by default; how fast a squeezed room closes in (px a frame)
 const DRIFT = { warn: 90, for: 120, margin: 75 }; // (margin: a hero is never pushed within this many frames' push of a drop)
@@ -238,6 +253,9 @@ const DECOR_FOOT = { signpost: { w: 0.18, d: 6, h: 140 }, lantern: { w: 0.18, d:
 // (front: the side the notch faces, the way it falls), each side of its foot line, and the
 // stump's height once the trunk's down
 const PINE_STUMP = { front: 53, back: 40, d: 14, h: 118 };
+// Vincent's cage footprint (its painted base, ~105 px wide at VCAGE_H): px either side of its
+// middle, its foot line's offset and half depth, and too tall to jump
+const VCAGE_FOOT = { hw: 46, dz: -4, hd: 12, h: 180 };
 const SOLID_EDGE = 6; // how close a man gets to one (px)
 
 export class Stage {
@@ -522,6 +540,9 @@ export class Stage {
     for (const hz of this.hazards) if (hz.type === 'bombard') hz.shells = []; // (nothing left in the air)
     this.chain = []; this.blazes = this.blazes.filter((b) => b.cart); // (spilt oil out; a cart alight burns on)
     for (const hz of this.hazards) if (hz.type === 'ballista') { hz.bolts = []; hz.aim = null; hz.next = null; hz.bossDone = false; } // (and the scorpion reloads)
+    // (a follow-cart ahead of where the heroes come back: it drops back out of sight and rolls up again)
+    const back = this.sections[this.checkpoint]?.spawn?.x;
+    if (back != null) for (const c of Object.values(this.carts ?? {})) c.x = Math.min(c.x, back - CART_FOLLOW.behind - 520);
     // (a wagon still rolling here goes back to where it started, its people still in it)
     for (const pr of this.props) {
       if (pr.roll?.from == null || pr.section !== this.checkpoint || pr.broken) continue;
@@ -846,6 +867,9 @@ export class Stage {
       meleeMult: (base.meleeMult ?? 1) * def.damage,
       knockdownFrames: Math.round((base.knockdownFrames ?? 40) * 0.6),
     };
+    // boss.ai: his brain's numbers, over his kind's (the winch twins: they press, guard and
+    // rush far more than a pit champion in a wave; wind-ups untouched, the TELEGRAPH rule)
+    if (def.ai && boss.controller) boss.controller.ai = { ...boss.controller.ai, ...def.ai };
     if (def.grow) grow(boss, def.grow); // (grown: drawn bigger AND hit and hurt over more ground)
     boss.health = boss.stats.maxHealth;
     boss.dye = null; // (his own colours: no grunt's dye)
@@ -864,6 +888,7 @@ export class Stage {
     const G = { ...GRIEF, ...(this.section?.boss?.grief ?? {}) };
     left.stats.meleeMult *= G.damage;
     left.stats.walkSpeed *= G.speed; left.stats.depthSpeed *= G.speed;
+    if (G.ai && left.controller) left.controller.ai = { ...left.controller.ai, ...G.ai }; // (grief.ai: how his brain changes)
     left.raged = true;
     left.phase = Infinity;
     this.boss = left;
@@ -1470,6 +1495,16 @@ export class Stage {
       const dz = SOLID_DEEP[pr.kind] ?? SOLID_DEPTH;
       if (Math.abs(x - pr.x) < pr.w * k + SOLID_EDGE && Math.abs(z - pr.z) < dz + SOLID_EDGE) return { soft: true, prop: pr, x0: pr.x - pr.w * k, x1: pr.x + pr.w * k, z0: pr.z - dz, z1: pr.z + dz };
     }
+    // Vincent's iron cage at the Iron Gates (view/NpcView.js drawGatewright): it stands where
+    // he was held, locked or open, and you go round it. Nick, 2027-01-01: "you can walk
+    // through his cage". Its lock is picked from in front (Story.pickLock reaches over it).
+    for (const n of this.story?.npcs ?? []) {
+      if (n.pose !== 'gatewright' || !['trapped', 'free'].includes(n.state)) continue;
+      const y = n.h ?? 0; const c = VCAGE_FOOT;
+      if (h >= y + c.h - STEP || h + 60 < y) continue;
+      const cz = n.home.z + c.dz;
+      if (Math.abs(x - n.home.x) < c.hw + SOLID_EDGE && Math.abs(z - cz) < c.hd + SOLID_EDGE) return { soft: true, x0: n.home.x - c.hw, x1: n.home.x + c.hw, z0: cz - c.hd, z1: cz + c.hd };
+    }
     for (const d of this.solidDecor) {
       if (h >= d.top - STEP) continue;
       if (Math.abs(x - d.x) < d.hw + SOLID_EDGE && Math.abs(z - d.z) < d.hd + SOLID_EDGE) return { soft: true, x0: d.x - d.hw, x1: d.x + d.hw, z0: d.z - d.hd, z1: d.z + d.hd };
@@ -1660,10 +1695,22 @@ export class Stage {
       else if (hz.type === 'ballista') this.updateBallista(hz);
       else if (hz.type === 'drift') this.updateDrift(hz);
       else if (hz.type === 'hook') updateWardenHook(this, hz);
-      else if (hz.type === 'dropgate') updateDropGate(this, hz); // (the Iron Gates: stage/GatesTraps.js)
+      else if (hz.type === 'dropgate') {
+        // (section.gatesUpForBoss: once its boss is on, each gate finishes the drop it's in
+        // and then stays up until he's dead, so the fight has the whole room. The winch
+        // twins, Nick 2027-01-01: "you dont have much space to fight them in")
+        if (hz.gate?.phase === 'up' && this.gatesHeldUp(hz)) { hz.t--; continue; }
+        updateDropGate(this, hz); // (the Iron Gates: stage/GatesTraps.js)
+      }
       else if (hz.type === 'caltrops') updateCaltrops(this, hz);
       else this.updateBlade(hz);
     }
+  }
+
+  // a drop gate held up while its section's boss (or either twin) still stands
+  gatesHeldUp(hz) {
+    const sec = this.sections[hz.section];
+    return !!sec?.gatesUpForBoss && this.index === hz.section && this.bossSpawned && !!this.boss?.alive;
   }
 
   // phase of a fire grate: 'idle' | 'warn' | 'burst'
@@ -2031,7 +2078,15 @@ export class Stage {
     hz.carZ ??= hz.z;
     this.flyBolts(hz);
     // manned: the man who works it was saved, and we're in its yard (the view draws him at it)
-    hz.manned = hz.section === this.index && (!(hz.if || hz.unless) || !this.story || this.story.ok(hz));
+    const ok = !(hz.if || hz.unless) || !this.story || this.story.ok(hz);
+    if (hz.follow) {
+      // parked in the section before, once he's made his way to it (gathered)
+      const crew = hz.crew && this.story?.npc?.(hz.crew);
+      hz.parked = this.index === hz.section - 1 && !!hz.park && (!crew || crew.state === 'gathered');
+      hz.manned = ok && (hz.parked || (this.index >= hz.section && this.index <= hz.last));
+      if (hz.manned) this.rollCart(hz);
+      if (hz.parked) { hz.aim = null; return; }
+    } else hz.manned = hz.section === this.index && ok;
     if (!hz.manned || !this.fightOn || this.story?.holding) { hz.aim = null; return; }
     const b = this.boss;
     if (hz.aim) {
@@ -2060,6 +2115,24 @@ export class Stage {
     if (best == null) return;
     hz.aim = { z: best, from: hz.t, fire: hz.t + (hz.warn ?? B.warn), count: most };
     this.world.events.emit('boltAim', { hazard: hz, boss: false });
+  }
+
+  // A follow-cart's roll (CART_FOLLOW): up the road behind the rearmost hero, never back,
+  // never past him; still while Vincent winds and aims, and while a held scene plays.
+  rollCart(hz) {
+    const F = CART_FOLLOW;
+    const cart = (this.carts ??= {})[hz.crew ?? 'crew'] ??= { x: hz.x };
+    if (hz.parked) { cart.x = hz.x; hz.goT = null; return; }
+    hz.goT ??= hz.noIntro ? -Infinity : hz.t; // (a later yard: it's already turned)
+    const heroes = this.players.filter((p) => p.alive);
+    if (heroes.length) {
+      const want = Math.min(...heroes.map((p) => p.x)) - F.behind;
+      // far behind (a checkpoint further on, a hero who ran ahead): brought up, out of sight
+      if (want - cart.x > F.catchUp) cart.x = Math.max(cart.x, Math.min(want - F.catchUp, offscreenX(this.world, heroes, -1) - 260));
+      const d = want - cart.x;
+      if (d > 0 && !hz.aim && !this.story?.holding && hz.t - hz.goT >= F.intro) cart.x += Math.min(d, Math.max(F.creep, Math.min(F.pace, d * F.ease)));
+    }
+    hz.x = cart.x;
   }
 
   looseBolt(hz) {
@@ -2190,7 +2263,7 @@ export class Stage {
     }
     const e = {
       attacker: null, defender: f, dir, kind: 'hazard', hazard: kind,
-      move: { cut: crushed ? 'crush' : kind === 'fire' ? 'fire' : kind === 'bolt' || kind === 'arrow' ? 'pierce' : kind === 'siegeBlast' || kind === 'crate' || kind === 'beam' || kind === 'trample' || kind === 'log' || kind === 'steam' ? 'blunt' : 'slash', damage: dmg, hitstop: 6, fx: crushed?'trample':undefined },
+      move: { cut: crushed ? 'crush' : kind === 'fire' ? 'fire' : kind === 'bolt' || kind === 'arrow' ? 'pierce' : kind === 'siegeBlast' || kind === 'crate' || kind === 'beam' || kind === 'trample' || kind === 'log' || kind === 'steam' ? 'blunt' : 'slash', damage: dmg, hitstop: 6, fx: crushed?(hz.fx ?? 'trample'):undefined },
       x: f.x, z: f.z, h: f.h + f.stats.body.h * 0.5, damage: dmg, fatality: crushed?'explode':'none',
     };
     this.world.events.emit('hazardHit', { hazard: hz, fighter: f, kind });

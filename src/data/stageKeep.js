@@ -90,19 +90,28 @@ export const STAGE_KEEP = {
       id: 'muster', ground: 'k-muster', groundFade: 160, name: 'THE MUSTER HALL', x0: 1900, x1: 3700,
       spawn: { x: 1980, z: 440 },
       objective: 'Break the muster',
-      hint: 'Kill the drummers on the balcony and the shield line breaks. A heavy blow breaks a shield',
+      hint: 'Kill the drummers on the balcony and the shield wall breaks. A heavy blow breaks a shield',
       fightAt: 2300,
       // THE DRUM FORMATION (stage/KeepSetPieces.js): two drummers on the balcony beat the
       // time, and on every beat the shield line steps forward as one, shields locked, and
       // strikes at whoever is in front of it. A heavy breaks a shield; round the end works
-      // too. Kill both drummers and the line breaks into a brawl
-      formation: { beat: 78, step: 32, hold: 90, lanes: [362, 408, 454, 498], slant: 58 }, // (slant 58: at 26 the four read as one man stacked four times, inconsistency sweep 2026-12-18)
+      // too. Kill both drummers and the line breaks into a brawl.
+      // VAURATH'S LAST LINE (Nick 2027-01-01 "two layers of them and then after a layer of the
+      // iron guys with shields"): three ranks deep, two of gladiators and the Gate Wardens'
+      // iron pavises behind them. A man in the front rank falls and the one behind him steps
+      // up into his place, so it's cut through rank by rank
+      formation: { beat: 78, step: 32, hold: 90, lanes: [362, 408, 454, 498], slant: 58, rankGap: 74 }, // (slant 58: at 26 the four read as one man stacked four times, inconsistency sweep 2026-12-18)
       spawns: [[
         { x: 2760, z: 304, inPlace: true }, { x: 3160, z: 304, inPlace: true },
-        { x: 2834, z: 362, inPlace: true }, { x: 2776, z: 408, inPlace: true }, { x: 2718, z: 454, inPlace: true }, { x: 2660, z: 498, inPlace: true }, // (on the formation's slant from the start)
+        // (on the formation's slant from the start: front rank, second rank, the wardens)
+        { x: 2834, z: 362, inPlace: true }, { x: 2776, z: 408, inPlace: true }, { x: 2718, z: 454, inPlace: true }, { x: 2660, z: 498, inPlace: true },
+        { x: 2908, z: 362, inPlace: true }, { x: 2850, z: 408, inPlace: true }, { x: 2792, z: 454, inPlace: true }, { x: 2734, z: 498, inPlace: true },
+        { x: 2982, z: 362, inPlace: true }, { x: 2924, z: 408, inPlace: true }, { x: 2866, z: 454, inPlace: true }, { x: 2808, z: 498, inPlace: true },
       ]],
       waves: [
-        ['grunt:drummer', 'grunt:drummer', 'gladiator:line', 'gladiator:line', 'gladiator:line', 'gladiator:line'],
+        ['grunt:drummer', 'grunt:drummer', 'gladiator:line', 'gladiator:line', 'gladiator:line', 'gladiator:line',
+          'gladiator:line', 'gladiator:line', 'gladiator:line', 'gladiator:line',
+          'warden5:line', 'warden5:line', 'warden5:line', 'warden5:line'],
         ['gladiator', 'gladiator', 'penitent', 'penitent'],
         ['berserker', 'berserker', 'grunt', 'stalker', 'arbalest'],
       ],
@@ -148,22 +157,10 @@ export const STAGE_KEEP = {
         { kind: 'crate', x: 5250, z: 440, drop: 'mana' },
       ],
       hazards: [
-        // the near end of the hall burning, the next stretch catching
-        { type: 'fire', x: 3830, z: 360, w: 110, d: 100, phase: 0 },
-        { type: 'fire', x: 3830, z: 470, w: 110, d: 100, phase: 100 },
-        { type: 'fire', x: 4020, z: 470, w: 90, d: 80, phase: 50 },
-        { type: 'fire', x: 4380, z: 440, w: 80, d: 80, phase: 150 },
+        // (no fire grates in the floor: Nick 2027-01-01 "firepits in ground is stupid". The
+        // rising fire still takes the cells on its timer: stage/KeepSetPieces.js)
         // a crossbow up on the gallery over the hall
         { type: 'bombard', look: 'arrows', period: 230, warn: 70, shots: 1, damage: 9 },
-        // the fire taking each stretch of the hall in turn (`rise:<n>`: once it has reached it)
-        { type: 'fire', when: 'rise:1', x: 3990, z: 380, w: 120, d: 100, phase: 0 },
-        { type: 'fire', when: 'rise:1', x: 4180, z: 450, w: 110, d: 90, phase: 90 },
-        { type: 'fire', when: 'rise:2', x: 4320, z: 400, w: 100, d: 100, phase: 30 },
-        { type: 'fire', when: 'rise:2', x: 4570, z: 430, w: 110, d: 90, phase: 120 },
-        { type: 'fire', when: 'rise:3', x: 4720, z: 390, w: 110, d: 100, phase: 60 },
-        { type: 'fire', when: 'rise:3', x: 4910, z: 440, w: 110, d: 90, phase: 150 },
-        { type: 'fire', when: 'rise:4', x: 5080, z: 430, w: 110, d: 90, phase: 20 },
-        { type: 'fire', when: 'rise:4', x: 5230, z: 380, w: 100, d: 90, phase: 110 },
       ],
     },
     {
@@ -202,9 +199,6 @@ export const STAGE_KEEP = {
         { kind: 'barrel', x: 8560, z: 480, drop: 'health' },
       ],
       hazards: [
-        // the furnace belches: flame up out of the mouth over the front of the buckets (ride at the back)
-        { type: 'fire', x: 7430, z: 465, w: 90, d: 60, y: 30, phase: 30 },
-        { type: 'fire', x: 8210, z: 465, w: 90, d: 60, y: 30, phase: 140 },
         // crossbows on the gantry across the cavern
         { type: 'bombard', look: 'arrows', period: 260, warn: 70, shots: 1, damage: 9 },
       ],
@@ -214,7 +208,7 @@ export const STAGE_KEEP = {
       id: 'mill', propLight: FIRE_ROOM, ground: 'k-forge', groundFade: 160, name: 'THE FORGE FLOOR', x0: 8600, x1: 10000,
       spawn: { x: 8680, z: 420 },
       objective: 'Kill the forgemasters',
-      hint: 'Mind the furnace vents',
+      hint: 'Kill the forgemasters',
       fightAt: 8900,
       // (the Ash Mill's turning floor, its three drive pins and its sweeping spokes are gone:
       // Nick, 2026-12-04, couldn't tell what they were. A plain, hard fight on the forge floor)
@@ -226,9 +220,6 @@ export const STAGE_KEEP = {
         { kind: 'barrel', x: 9300, z: 470, drop: 'health' },
       ],
       hazards: [
-        // the furnace vents along the back of the floor: flame up, then quiet
-        { type: 'fire', x: 9000, z: 330, w: 90, d: 60, y: 30, phase: 0 },
-        { type: 'fire', x: 9600, z: 330, w: 90, d: 60, y: 30, phase: 110 },
       ],
     },
     {
@@ -543,7 +534,7 @@ export const STAGE_KEEP = {
     { id: 'shields', on: 'fight:causeway', lines: [['VOICE', '(drums, shields slamming together) HOLD THE CAUSEWAY!']] },
     { id: 'doors', on: 'clear:causeway', calm: true, lines: [['VEXA', 'No more running behind carts.'], ['ORYN', 'Then we go in the front.']] },
     { id: 'muster', at: 2050, lines: [] },
-    { id: 'bows', on: 'fight:muster', lines: [['VEXA', 'Crossbows on the balcony! Wreck them!']] },
+    { id: 'bows', on: 'fight:muster', lines: [['VOICE', "(drums, three ranks of shields slam down) THE KING'S LAST LINE! HOLD!"], ['VEXA', 'Crossbows on the balcony! Wreck them!']] },
     { id: 'smoke', on: 'clear:muster', calm: true, lines: [["ORYN", "That's the last of his men."], ["RURIK", "There's still work to be done."]] },
     { id: 'cells', at: 3760, lines: [['RURIK', 'He\'s burning them in their cells. Get them out!']] },
     { id: 'cellOpen', on: 'rescued:cellsLow', lines: [['VOICE', '(from the cell) Oathkeepers? You came all this way?'], ['RURIK', 'We said we would. Get down the far stair.']] },

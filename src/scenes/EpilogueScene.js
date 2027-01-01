@@ -10,7 +10,7 @@
 // at a time: CutawayScene OATH), THE OATH IS KEPT, and the thanks.
 // How many were brought home is read from the campaign save (progress.rescuedIds()).
 // View only (nothing in the simulation waits on it): a press or a click moves it on,
-// ESC skips to the end. Online, each machine plays its own and the tally waits for both.
+// START (ESC) skips to the end, and nothing else does (Nick, 2027-01-01). Online, each machine plays its own and the tally waits for both.
 
 import { says } from '../core/device.js';
 import { SETTINGS, SKIP_LOCK_MS } from '../config/settings.js';
@@ -83,12 +83,12 @@ export class EpilogueScene extends Phaser.Scene {
     const press = (fn) => { if (!this.openLocked) fn(); };
     const k = this.input.keyboard;
     k?.on('keydown', (e) => {
-      if (['Escape', 'Backspace'].includes(e.key)) press(() => this.skip());
+      if (e.key === 'Escape') press(() => this.skip()); // (the skip: Start / Esc only)
       else if ([' ', 'Enter', 'j', 'J', 'x', 'X', 'n', 'N'].includes(e.key)) press(() => this.next());
     });
     this.input.gamepad?.on('down', (pad, button) => {
       if (button.index === 0 || button.index === 14) press(() => this.next()); // (A, or D-pad left: the story button in levels too)
-      else if ([1, 8, 9].includes(button.index)) press(() => this.skip());
+      else if (button.index === 9) press(() => this.skip()); // (Start: the only skip)
     });
     this.input.on('pointerdown', () => press(() => this.next()));
     playMusic(this, 'warmap', { fadeIn: 2400 }); // ("14 Ending")
@@ -119,7 +119,7 @@ export class EpilogueScene extends Phaser.Scene {
 
   say(who, text) {
     this.tweens.killTweensOf(this.box.root);
-    this.box.show(who, text, 'full', `${says('SPACE', 'A')}  next      ${says('ESC', 'VIEW')}  skip`).setAlpha(0);
+    this.box.show(who, text, 'full', `${says('SPACE', 'A')}  next      ${says('ESC', 'START')}  skip`).setAlpha(0);
     this.tweens.add({ targets: this.box.root, alpha: 1, duration: 250 });
   }
 
