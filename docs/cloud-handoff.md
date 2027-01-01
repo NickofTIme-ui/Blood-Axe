@@ -6,6 +6,10 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Make the step up easy to see"). On branch claude/project-thread-u1svbg, NOT on
+  main yet (waiting on Nick's "push"). Nick: "you cant tell this is a step up" (level 4 battery terrace). The
+  battery's earth ends (view/ClimbRelief.js, theme ascent) were darkened into the road with no shadow beside them;
+  now the broken edge gets a lit lip and the road beside the step takes the step's shadow. Code only.
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and
