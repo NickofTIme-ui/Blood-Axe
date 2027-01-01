@@ -6,7 +6,7 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 31 December 2026 (cloud, thread "Create the Ironbound enemy"). Branch claude/project-thread-p0ysvc, not on main, not on
+- 31 December 2026 (cloud, thread "Create the Ironbound enemy"). ON MAIN 31 December (Nick "push"), not on
   itch. New foot soldier THE IRONBOUND (`ironbound`, data/ironboundEnemy.js): iron-masked axemen beside the grunts. Health
   and damage 110%, walk 95%, longer wind-ups, a little more reach; Horizontal Cleave, a backhand, a long-held Overhead Chop;
   his own AI profile (plants his feet a beat before a blow, never feints). No taunt, no shouts: core/IronboundAudio.js (boots,
