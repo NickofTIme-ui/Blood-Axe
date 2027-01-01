@@ -108,8 +108,8 @@ const seq = (strip, ids) => ids.map((i) => `${strip}:${i}`);
 // Skipped: the finishers that are lined up with, or painted with, the victim. They were never
 // grown, so they already sit close to this size. Still sharp: the sheets are 2x.
 export const RURIK_SIZE = 0.82;
-// his walk's stride in world px: 290 sheet px of painted step (measured on the planted boots) at 2x sheets and his size (HERO_VISUAL_SCALE 1.05)
-const WALK_STRIDE = Math.round(290 / 2 * 1.05 * RURIK_SIZE);
+// his walk's stride in world px: 290 sheet px of painted step (measured on the planted boots) at 2x sheets and his size (HERO_VISUAL_SCALE 1.05 x 1.05)
+const WALK_STRIDE = Math.round(290 / 2 * 1.05 * 1.05 * RURIK_SIZE);
 export const RURIK_SIZE_SKIP = (strip) => strip.startsWith('pair_') || ['finCut', 'finThroat', 'finImpale'].includes(strip);
 const OLD_SCALE = 1.30;
 const V2_SCALE = 1.15;
