@@ -6,6 +6,10 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Resize the heroes and shopkeeper"). ON MAIN 1 January (Nick "push all"), not on itch.
+  Nick: "the shopkeeper looks big compared to the main characters. make the mains like 5 percent bigger, and shrink the
+  shopkeeper 5 percent". view/depths.js HERO_VISUAL_SCALE 1.05 -> 1.05 x 1.05 (all three heroes; Rurik's walk stride in
+  data/spriteStrips.js follows), view/ShopView.js TRADER.height 172 -> 163. No art touched.
 - 1 January 2027 (cloud, thread "Fix the skipping level 2 cinematic"). ON MAIN 1 January (Nick "push all"), not on itch.
   Nick: "the second cinematic after the second level always skips by ... make the start button the only button you can use
   to skip these scenes". The war map after each Black Keep scene ended on ANY next-line press (A, D-pad left, Space, a click)
