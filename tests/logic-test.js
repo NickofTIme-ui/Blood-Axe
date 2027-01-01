@@ -3840,10 +3840,13 @@ test('wood: the deadfall: a man on the wire lets the spiked trunk go; it swings 
   assert(t && T.deadfallAt(t).h > 400, 'held up out of sight');
   const e = woodFoe(world, st, 'grunt', t.x, t.z);
   const hits = []; world.events.on('deadfallHit', (ev) => hits.push(ev.fighter));
+  const braces = []; world.events.on('deadfallBrace', (ev) => braces.push({ f: ev.fighter, at: hits.length }));
   run(3);
   assert(t.state === 'warn', `he trips it (${t.state})`);
   run(60, () => { e.x = t.x - 20; e.z = t.z; e.vx = 0; e.vz = 0; if (e.state !== 'dead' && e.alive) e.fsm.change('idle'); p.x = 4700; p.z = 480; });
   assert(hits.includes(e) && !e.alive, 'smashed on its spikes');
+  // bullet time's cue comes once, for him, before the blow lands (view: the world slows)
+  assert(braces.length === 1 && braces[0].f === e && braces[0].at === 0, `bullet time cued before the hit (${braces.length})`);
   run(1200, () => { p.x = 4700; p.z = 480; });
   assert(t.state === 'set' && T.deadfallAt(t).h > 400, `hauled back up and set (${t.state})`);
   // a hero who trips it takes near half his health

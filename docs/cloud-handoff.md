@@ -6,12 +6,22 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 1 January 2027 (cloud, thread "Fix the skipping level 2 cinematic"). NOT PUSHED YET (waits for Nick's "push"), not on itch.
+- 1 January 2027 (cloud, thread "Fix the skipping level 2 cinematic"). ON MAIN 1 January (Nick "push all"), not on itch.
   Nick: "the second cinematic after the second level always skips by ... make the start button the only button you can use
   to skip these scenes". The war map after each Black Keep scene ended on ANY next-line press (A, D-pad left, Space, a click)
   once its 5 s lock ran out, so tapping through the king's lines skipped it. Now in CutawayScene.js and EpilogueScene.js
   only Start (pad button 9) / Esc skips; B, View and Backspace no longer do; the map plays out with its music unless
   Start is pressed. Hints read "ESC/START skip". Test in tests/logic-test.js.
+- 1 January 2027 (cloud, thread "Have Nicholas standing when met"). ON MAIN 1 January (Nick "push all"), not on itch.
+  Nick: "it doesnt really make sense nicholas is sitting when met. have him standing at the end". Level 2's
+  blocked-road Nicholas (npc `pilgrim`, data/stageWood.js) lost `pose: 'wounded'` (drawn sitting), so he stands.
+- 1 January 2027 (cloud, thread "Make the swinging log trap satisfying"). On branch claude/project-thread-eyocn4,
+  NOT on main yet (waiting for Nick's "push"), not on itch. Gallows Wood deadfall (swinging spiked log): its ropes are now
+  the trap painting's own twisted rope (assets/env/wood/trap_rope.png, cut by tools/cut-trap-rope.py from trap_deadfall.png,
+  repeated along each line as a tileSprite) instead of flat code-drawn lines. BULLET TIME, trap only (blade kills keep no
+  slow-mo): stage/WoodTraps.js deadfallBrace looks 12 ticks ahead and emits `deadfallBrace`; WoodTrapsView slows the world
+  to 0.3x and leans the camera in, then 0.12x for 1.7 s on the hit so the guts are seen flying (TRAPS.deadfall.bullet).
+  Kills by it now blow the whole man apart (move.fx 'deadfall' -> Gore.blowApart 14 pieces, full guts, thrown with the swing).
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and
@@ -3366,3 +3376,9 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 - Nick: "he turned into another character, and then when he died he became HUGE". The Overseer is `butcher:overseer` (the Butcher's moves, his own `overseer_*` strips).
 - Turning into another man: Rurik's painted throat hold (`data/throatArt.js` PAIR_DRAWN) was picked by `stats.art`, so the Overseer showed the Butcher. Now `pairArtOf` picks it by the sheet the man wears; a look with no painted hold plays the two figures apart. The Overseer has his own hold now (`rurik-ulric(-Oath)-pair-overseer.png`, ChatGPT repaint of the Butcher's with Rurik kept, mapped back cell for cell).
 - HUGE when dead: the 9 newer foes' cower strips open on a deep crouch and were sized as if it were him standing (`ref: 0`), so cowering and the dead pose it ends in were ~1.3x too big (x1.15 lying). `COWER_SHARE` in `data/enemyStrips.js` now has all nine (body area matched to the flee cycle).
+
+## Gallows Wood pine: old pale "arrow" wedge removed (1 Jan 2027, cloud, branch claude/project-thread-twhc3c)
+
+- Nick: "this arrow is old art fix" (shot of a flat beige triangle by the felled pine's roots).
+- It was the code-drawn notch wedge in `WoodTrapsView.drawNotch`, drawn over the painted pine on every axe blow; once the tree fell it rotated with the trunk and lay on the road pointing up.
+- The painted pine (`trap_pine_stump`/`trap_pine_top`) already has its notch and chips painted, so the painted path now draws nothing. Each blow still shakes the tree, throws chips and plays the chop. The code wedge only remains as the fallback when the pine art is missing.
