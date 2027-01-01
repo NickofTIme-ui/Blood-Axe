@@ -6,6 +6,11 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Send out three headsmen at once"). Branch claude/project-thread-ua80qr, not on main yet.
+  Level 6: the Headsman and the Forgemaster are no longer bosses (Nick: no boss music, no slow walk out, no execution).
+  The scaffold's 2nd wave is three `butcher:headsman`; the forge floor's 3rd wave is three `berserker:forgemaster` with
+  thralls and a ghoul. Role looks (levelPacks ROLE_LOOKS) + Enemy.js ROLE_TUNE (health 1.6x, damage 1.1x, a little bigger,
+  named foe bar). Scaffold rock falls now start with the headsmen (hazard `when: 'wave:N'`).
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and
