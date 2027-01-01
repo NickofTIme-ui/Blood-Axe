@@ -238,6 +238,9 @@ const DECOR_FOOT = { signpost: { w: 0.18, d: 6, h: 140 }, lantern: { w: 0.18, d:
 // (front: the side the notch faces, the way it falls), each side of its foot line, and the
 // stump's height once the trunk's down
 const PINE_STUMP = { front: 53, back: 40, d: 14, h: 118 };
+// Vincent's cage footprint (its painted base, ~105 px wide at VCAGE_H): px either side of its
+// middle, its foot line's offset and half depth, and too tall to jump
+const VCAGE_FOOT = { hw: 46, dz: -4, hd: 12, h: 180 };
 const SOLID_EDGE = 6; // how close a man gets to one (px)
 
 export class Stage {
@@ -1469,6 +1472,16 @@ export class Stage {
       if (h >= y + pr.h - STEP || h + 60 < y) continue; // (over it, or on the ground under its ledge)
       const dz = SOLID_DEEP[pr.kind] ?? SOLID_DEPTH;
       if (Math.abs(x - pr.x) < pr.w * k + SOLID_EDGE && Math.abs(z - pr.z) < dz + SOLID_EDGE) return { soft: true, prop: pr, x0: pr.x - pr.w * k, x1: pr.x + pr.w * k, z0: pr.z - dz, z1: pr.z + dz };
+    }
+    // Vincent's iron cage at the Iron Gates (view/NpcView.js drawGatewright): it stands where
+    // he was held, locked or open, and you go round it. Nick, 2027-01-01: "you can walk
+    // through his cage". Its lock is picked from in front (Story.pickLock reaches over it).
+    for (const n of this.story?.npcs ?? []) {
+      if (n.pose !== 'gatewright' || !['trapped', 'free'].includes(n.state)) continue;
+      const y = n.h ?? 0; const c = VCAGE_FOOT;
+      if (h >= y + c.h - STEP || h + 60 < y) continue;
+      const cz = n.home.z + c.dz;
+      if (Math.abs(x - n.home.x) < c.hw + SOLID_EDGE && Math.abs(z - cz) < c.hd + SOLID_EDGE) return { soft: true, x0: n.home.x - c.hw, x1: n.home.x + c.hw, z0: cz - c.hd, z1: cz + c.hd };
     }
     for (const d of this.solidDecor) {
       if (h >= d.top - STEP) continue;

@@ -114,6 +114,10 @@ const PROP_TALL = { counterweight: 270 };
 const COUNTERWEIGHT = { light: { top: 0xd6c0a4, low: 0x6a5848, rim: 0xffa050 }, exit: [832 / 849, 98 / 911] };
 // where the bits fly from off a prop with a big painting of its own (`art`): all over it
 const artSpan = (pr) => (pr.art ? { x0: pr.art.x - pr.art.w * 0.35, x1: pr.art.x + pr.art.w * 0.35, h0: 10, h1: pr.art.w * 0.7 } : null);
+// The winch painting's gate chain (prop_winch.png halves, 887 px each): its column in the
+// picture, its middle (whole, and the broken half's snapped end), where the snapped end's top
+// link is, one repeat of its links, and how far up it's drawn (world px: past the view's top)
+const WINCH_CHAIN = { x: 336, w: 54, mid: 362, brokenMid: 366, brokenTop: 14, rep: 69, reach: 700 };
 export const PROP_FOOT = { wagon: 0.82, crate: 0.96, barrel: 0.97, wreckage: 0.9, catapult: 0.865, winch: 0.875 }; // (catapult, winch: their wheels and feet end that far down the picture: at 1 they hovered over their own shadows, 2026-12-24) // (wreckage: prop_wreckage.png's rubble ends 0.9 down; at 1 the burning gate bar floated over the mud) // (crate, barrel: the mine's, data/levelArt.js; the only level-painted ones)
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -150,7 +154,7 @@ const CHAIN = {
 // the lamp-and-cart painting (view/propArt.js lampcart): where in a frame the post's foot
 // stands (shares of the frame), and how big it's drawn (world px per px of a 256-wide frame)
 const PAIR = { postX: 0.195, groundY: 0.895, scale: 0.85 };
-const LIT_PROPS = new Set(['barrel', 'crate', 'urn', 'chest', 'bell', 'fence', 'stall', 'trestle', 'rack', 'handcart']);
+const LIT_PROPS = new Set(['barrel', 'crate', 'urn', 'chest', 'bell', 'fence', 'stall', 'trestle', 'rack', 'handcart', 'winch']); // (winch: the Iron Gates' two, grey and bright on the fire-lit floor, Nick 2027-01-01)
 // the painted kinds of each (view/propArt.js), one picked per prop
 const VARIANTS = {
   barrel: ['barrel-v0', 'barrel-v1', 'barrel-v2', 'barrel-v3', 'barrel-v4', 'barrel-v5', 'barrel-v6', 'barrel-grey', 'barrel-tar'],
@@ -971,13 +975,42 @@ export class StageView {
         lightProp(img, v.light);
         v.rim = rimGlow(this.scene, v.light, pr.x, pr.z - y, img.displayWidth, img.displayHeight, pr.z);
       }
-      v.ground = groundUnder(this.scene, pr.x, pr.z - y, Math.min(img.displayWidth, pr.w * 1.4), pr.z, { seed: pr.id });
+      v.ground = groundUnder(this.scene, pr.x, pr.z - y, Math.min(img.displayWidth, pr.w * 1.4), pr.z, { seed: pr.id, deep: pr.kind === 'winch' ? 1.7 : 1 }); // (winch: a heavy frame on the flags, its pool deeper)
       shadow.setVisible(false);
     }
     this.siege.setup(pr, v, lvl, key);
     v.key = key;
     if (pr.kind === 'counterweight' && lvl) this.counterweightLink(pr, v);
+    if (pr.kind === 'winch' && lvl) this.winchChain(pr, v, false);
     return v;
+  }
+
+  // The Iron Gates' winches (prop_winch.png, a pair): the gate chain runs from the drum straight
+  // up into the dark of the ceiling; broken, its snapped end dangles from up there. Painted, it
+  // stopped at the picture's top edge (the snapped piece just hung in mid-air): Nick 2027-01-01,
+  // "these things need to be better PLANTED in the world". Links tiled from the painting's own
+  // chain (WINCH_CHAIN: its column, one repeat 69 px), drawn up from where the painted one ends.
+  winchChain(pr, v, broken) {
+    const T = this.scene.textures;
+    if (!T.exists('winch-chain') && T.exists('prop-winch')) {
+      const src = T.get('prop-winch').getSourceImage();
+      const C = WINCH_CHAIN;
+      const cv = document.createElement('canvas'); cv.width = C.w; cv.height = C.rep * 3;
+      cv.getContext('2d').drawImage(src, C.x, 0, C.w, cv.height, 0, 0, C.w, cv.height);
+      T.addCanvas('winch-chain', cv);
+    }
+    if (!T.exists('winch-chain')) return;
+    const C = WINCH_CHAIN;
+    const img = v.img; const k = v.s;
+    const top = (broken ? C.brokenTop : 0); // (where the painted chain starts, in the picture)
+    const x = pr.x + ((broken ? C.brokenMid : C.mid) - img.frame.width / 2) * k;
+    // (whole: its links run on in step with the painted ones, the tile's height a whole number
+    // of its repeats; broken: a link's overlap onto the snapped end)
+    const y = pr.z - (pr.y ?? 0) - (img.frame.height * PROP_FOOT.winch - top) * k + (broken ? 3 : 0);
+    const H = Math.ceil(C.reach / k / (C.rep * 3)) * C.rep * 3;
+    v.chain ??= this.scene.add.tileSprite(0, 0, C.w, H, 'winch-chain').setOrigin(0.5, 1);
+    v.chain.setPosition(x, y).setScale(k).setDepth(pr.z - 0.1).setVisible(true);
+    if (v.light) lightProp(v.chain, v.light, 0.92);
   }
 
   // The way out, buried (the mine's last passage): solid fallen rock from the roof to the floor,
@@ -1365,10 +1398,11 @@ export class StageView {
       if (pr.art) v.img.setOrigin(0.5, 1).setPosition(pr.art.x, pr.art.foot).setDepth(DEPTH.decals + 1); // (dug through: low heaps either side of the way, underfoot)
       if (v.light) lightProp(v.img, v.light, 0.9); // (what's left of it, in the same light)
       moveGround(v.ground, pr.x, pr.z - (pr.y ?? 0));
-      v.ground?.slice(0, 2).forEach((g) => g.setAlpha(g.alpha * 0.6)); // (lower now: less shadow)
+      if (pr.kind !== 'winch') v.ground?.slice(0, 2).forEach((g) => g.setAlpha(g.alpha * 0.6)); // (lower now: less shadow; a smashed winch still sits there as big)
       v.rim?.setPosition(pr.x - v.img.displayWidth * 0.32, pr.z - (pr.y ?? 0) - v.img.displayHeight * 0.4).setAlpha(0.25);
       v.img.setScale(v.s * 1.25, v.s * 0.6);
       this.scene.tweens.add({ targets: v.img, scaleX: v.s, scaleY: v.s, duration: 160, ease: 'Back.easeOut' });
+      if (v.chain) this.winchChain(pr, v, true); // (the cut chain hangs on from the ceiling)
       v.shadow?.setAlpha(0.2);
     } else {
       v.img.destroy();

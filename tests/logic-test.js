@@ -5521,7 +5521,9 @@ test('gates: Vincent, the Gatewright: caged on the landing, the gatehouse waits 
   assert(v && v.state === 'trapped' && v.h === 140, `in his cage on the landing (${v?.state}, ${v?.h})`);
   assert(st.phase === 'fight', 'the guardroom is empty, but the gatehouse is not won while he is caged');
   p.controller.sample = function () { this.held = { padUp: true }; this.moveX = 0; this.moveZ = 0; };
-  run(60 * 3, () => { p.health = p.stats.maxHealth; p.x = 2470; p.z = 330; });
+  // his cage is solid (Nick, 2027-01-01: "you can walk through his cage"): it's picked from in front
+  assert(world.solidAt(2470, 330, 140) && world.solidAt(2500, 326, 140) && !world.solidAt(2470, 362, 140), 'his cage stands solid on the landing; its front is clear');
+  run(60 * 3, () => { p.health = p.stats.maxHealth; p.x = 2470; p.z = 362; });
   assert(st.story.isRescued('vincent'), 'holding at his lock frees him');
   run(60 * 3, () => { p.health = p.stats.maxHealth; });
   assert(st.phase !== 'fight', `then the way on opens (${st.phase})`);

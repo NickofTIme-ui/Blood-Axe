@@ -3360,3 +3360,9 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 - Nick: "he turned into another character, and then when he died he became HUGE". The Overseer is `butcher:overseer` (the Butcher's moves, his own `overseer_*` strips).
 - Turning into another man: Rurik's painted throat hold (`data/throatArt.js` PAIR_DRAWN) was picked by `stats.art`, so the Overseer showed the Butcher. Now `pairArtOf` picks it by the sheet the man wears; a look with no painted hold plays the two figures apart. The Overseer has his own hold now (`rurik-ulric(-Oath)-pair-overseer.png`, ChatGPT repaint of the Butcher's with Rurik kept, mapped back cell for cell).
 - HUGE when dead: the 9 newer foes' cower strips open on a deep crouch and were sized as if it were him standing (`ref: 0`), so cowering and the dead pose it ends in were ~1.3x too big (x1.15 lying). `COWER_SHARE` in `data/enemyStrips.js` now has all nine (body area matched to the flee cycle).
+
+## Vincent's cage and the winches planted (1 Jan 2027, cloud)
+
+- Nick: Vincent "just floats there, you can walk through his cage"; then the winch room's winches "need to be better PLANTED".
+- Cage: solid now (`Stage.solidAt`, `VCAGE_FOOT`: 46 px either side, 12 deep, too tall to jump) while it's shown (Vincent trapped or just freed). The lock is picked from in front of it (the gates test stands there now). Drawn in the Iron Gates' prop light (`lightProp` ironGates 1.12) on a `groundUnder` pool and grit (`NpcView.drawGatewright`, `v.cageGround`).
+- Winches: in the level's prop light (`LIT_PROPS`), deeper ground pool that stays full when smashed, and the gate chain runs on up from the painted one to past the view's top (`StageView.winchChain`, links tiled from the painting's own chain, `WINCH_CHAIN`). Smashed, the painting's snapped end now hangs from that chain instead of floating.
