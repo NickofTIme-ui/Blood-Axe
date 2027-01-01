@@ -24,7 +24,7 @@ import { FONT } from './fonts.js';
 import { playSfx, REC } from '../core/Sfx.js';
 import { SHOP_ITEM, SHOP_ART } from '../data/shop.js';
 
-export const TRADER = { frames: 6, fps: 6, height: 172, flip: true }; // (painted facing right: flipped to face the heroes coming in from the left)
+export const TRADER = { frames: 6, fps: 6, height: 163, flip: true }; // (163 = 172 less 5%, Nick 2027-01-01; painted facing right: flipped to face the heroes coming in from the left)
 // each kind of coin (data/shop.js COINS.kinds): its row in the sheet, how big, how it shines
 const COIN = {
   frames: SHOP_ART.coinFrames,
