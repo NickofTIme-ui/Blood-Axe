@@ -6,6 +6,16 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Make the falling gates feel deadly"). Branch claude/project-thread-tpbql1, NOT on main
+  until Nick says push. Nick: the winch room gates' "art looks bad, it doesnt feel dangerous, the falling cages must feel
+  impactful and take strategy to get by". New ChatGPT sheet (art/deadly-gates/, chat "Sprite Strip Clarification") cut by
+  tools/bake-dropgate.py into dropgate_grille/slot/chain.png (levelArt.js gates props dropgrille/dropslot/dropchain,
+  alpha). The gate hangs on two chains with its bloody spikes just over the heroes' heads, lands in an iron slot; the
+  old diagonal lintels and grey shadow strips are gone (GatesFoesView.drawGate/slam). Logic (GatesTraps.js): ratchet
+  clicks + the gate slipping a notch each click before it drops; a hero caught loses 45% of his health; `stutter` gates
+  catch half way and then slam or go back up (rolled per drop). Run is now FOUR gates (3330 teacher, 3550+3770 an
+  alternating pair, 3990 fast liar). Also fixed levelArt.js: a non-pair `alpha` prop never became a texture.
+  Tests: gates-foes-test.js "killing gates".
 - 1 January 2027 (cloud, thread "Find ways to reach AAA visuals"). ON MAIN 1 January (Nick tapped "Push it"), not on itch.
   The last five code-drawn hit effects painted by ChatGPT (raws art/hit-fx/, cut by tools/cut-hit-fx.py): archers'
   aim line, blade point out of a man's back, dust ring (FX_STRIPS.dustring, floorArt.js dustRing, drawn as a far and

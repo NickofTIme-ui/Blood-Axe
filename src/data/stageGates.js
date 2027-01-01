@@ -194,7 +194,7 @@ export const STAGE_GATES = {
         "z": 440
       },
       "objective": "Kill the twins. Break the winch",
-      "hint": "Five drop gates: watch the chains rattle, wait in the gaps, sprint or roll under. Put the Ashen under them",
+      "hint": "Four killing gates: the ratchet clicks, then it drops. Wait in the gaps, sprint or roll under. One catches half way: trust it at your peril. Lure the Ashen under them",
       "fightAt": 4130,
       "needs": "winch",
       "waves": [
@@ -237,48 +237,43 @@ export const STAGE_GATES = {
         {
           "type": "dropgate",
           "x": 3330,
-          "period": 200,
-          "warn": 50,
+          "period": 240,
+          "warn": 80,
+          "down": 60,
+          "rise": 40,
+          "first": 150,
+          "note": "the first: slow, loud, long tell"
+        },
+        {
+          "type": "dropgate",
+          "x": 3550,
+          "period": 160,
+          "warn": 42,
           "down": 50,
-          "rise": 36,
-          "first": 120
+          "rise": 26,
+          "first": 100,
+          "note": "the pair: one up while the other is down"
         },
         {
           "type": "dropgate",
-          "x": 3490,
-          "period": 120,
-          "warn": 30,
-          "fall": 6,
-          "down": 26,
-          "rise": 22,
-          "first": 100
-        },
-        {
-          "type": "dropgate",
-          "x": 3650,
-          "period": 170,
-          "warn": 40,
+          "x": 3770,
+          "period": 160,
+          "warn": 42,
           "down": 50,
-          "rise": 30,
-          "first": 140
-        },
-        {
-          "type": "dropgate",
-          "x": 3810,
-          "period": 170,
-          "warn": 40,
-          "down": 50,
-          "rise": 30,
-          "first": 225
-        },
-        {
-          "type": "dropgate",
-          "x": 3970,
-          "period": 230,
-          "warn": 44,
-          "down": 120,
-          "rise": 30,
+          "rise": 26,
           "first": 180
+        },
+        {
+          "type": "dropgate",
+          "x": 3990,
+          "period": 200,
+          "warn": 40,
+          "fall": 4,
+          "down": 64,
+          "rise": 22,
+          "stutter": 0.5,
+          "first": 130,
+          "note": "the liar: fast, and it catches half way, then slams or goes back up"
         }
       ],
       "boss": {
@@ -1400,7 +1395,7 @@ export const STAGE_GATES = {
       "lines": [
         [
           "ORYN",
-          "(from the stair) Five drop gates, each on its own count. Watch the chains. Wait between them, then go: run, or roll under."
+          "(from the stair) Killing gates. Hear the ratchet click? Then it drops. Wait between them, then go: run, or roll. The last one lies. And drag the Ashen under them."
         ]
       ]
     },
