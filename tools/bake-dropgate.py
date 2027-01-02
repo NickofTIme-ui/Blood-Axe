@@ -1,3 +1,4 @@
+# (2027-01-02: only its chain is still in the game; the cages are tools/bake-dropcage.py)
 # bake-dropgate.py: the Iron Gates' killing gates (Nick 2027-01-01 "the art looks bad, it doesnt feel
 # dangerous, the falling cages must feel impactful"). Cuts ChatGPT's sheet
 # (art/deadly-gates/gate-sheet-raw.png, on magenta, one oblique view: a spiked portcullis, a stone

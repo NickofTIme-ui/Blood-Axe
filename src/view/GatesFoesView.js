@@ -23,8 +23,8 @@ import { REC } from '../core/Sfx.js';
 import { FX } from './stripImporter.js';
 
 // the falling cages, game px: `w` x `h` the cage with its spikes, `foot` how far in front of its row's
-// middle its front edge stands, `raise` how high it hangs, `mark` its landing spot on the floor
-const CAGE = { w: 128, h: 150, foot: 34, raise: 285, mark: [156, 88], chain: 20, tint: [0x9496a2, 0xc4c5cc, 0xffffff] }; // (the further back, the dimmer: three in a line read as three)
+// middle its front edge stands, `raise` how high each row's hangs (the further back the higher, so they don't hang piled up over one another), `mark` its landing spot on the floor
+const CAGE = { w: 136, h: 145, foot: 34, raise: [480, 385, 285], mark: [176, 84], chain: 20, tint: [0x9496a2, 0xc4c5cc, 0xffffff] }; // (the further back, the dimmer: three in a line read as three)
 
 const PLATES = ['gates-plate-0', 'gates-plate-1', 'gates-plate-2', 'gates-plate-3'];
 
@@ -224,8 +224,8 @@ GatesFoesView.prototype.drawGate = function (hz) {
     if (!T.exists('prop-dropcage')) return;
     v = { jolt: 0, shadow: add.graphics().setDepth(DEPTH.shadows), cages: ROWS.map((z, i) => ({
       z,
-      mark: T.exists('prop-dropmark') ? add.image(hz.x, z, 'prop-dropmark').setDisplaySize(...CAGE.mark).setDepth(DEPTH.decals + 2) : null,
-      chain: T.exists('prop-dropchain') ? add.tileSprite(hz.x, 0, CAGE.chain, 64, 'prop-dropchain').setOrigin(0.5, 1).setDepth(z + 0.2) : null,
+      mark: T.exists('prop-dropmark') ? add.image(hz.x, z, 'prop-dropmark').setDisplaySize(...CAGE.mark).setFlipX((hz.x / 10 + i) % 2 < 1).setFlipY((hz.x / 10 + i) % 3 < 1).setDepth(DEPTH.decals + 2) : null,
+      chain: T.exists('prop-dropchain') ? add.tileSprite(hz.x, 0, CAGE.chain, 64, 'prop-dropchain').setOrigin(0.5, 1).setDepth(z + 0.2).setTint(0x8c8c96) : null,
       img: add.image(hz.x, 0, 'prop-dropcage').setOrigin(0.5, 1).setDisplaySize(CAGE.w, CAGE.h).setDepth(z + 0.3).setTint(CAGE.tint[i]),
     })) };
     this.gates.set(hz.id, v);
@@ -243,7 +243,7 @@ GatesFoesView.prototype.drawGate = function (hz) {
   v.cages.forEach((c, i) => {
     const on = gt.phase !== 'up' && rows.includes(i); // (the ones left out of this drop hang still)
     const drop = on ? gt.drop : 0;
-    const lift = CAGE.raise * (1 - drop) - (on ? j : 0);
+    const lift = CAGE.raise[i] * (1 - drop) - (on ? j : 0);
     const x = hz.x + (on ? shake : 0);
     const y = c.z + CAGE.foot - lift;
     c.img.setPosition(x, y);
@@ -256,9 +256,8 @@ GatesFoesView.prototype.drawGate = function (hz) {
     // last click: the ones that darken are the ones that fall
     const a = !on ? 0.1 : gt.phase === 'warn' ? 0.15 + 0.5 * warnT : gt.phase === 'rise' ? 0.1 + 0.4 * drop : 0.6;
     const grow = 1.12 - 0.12 * drop;
-    for (const [k, share] of [[1, 0.3], [0.9, 0.35], [0.78, 0.45]]) {
-      const w = CAGE.w * grow * k; const d = CAGE.foot * 2 * grow * k;
-      v.shadow.fillStyle(0x000000, a * share * 1.3).fillRoundedRect(hz.x - w / 2, c.z - d / 2, w, d, 12);
+    for (const [k, share] of [[1.3, 0.22], [1.15, 0.3], [1, 0.38], [0.82, 0.42]]) {
+      v.shadow.fillStyle(0x000000, Math.min(1, a * share * 1.25)).fillEllipse(hz.x, c.z + 4, CAGE.w * grow * k, CAGE.foot * 2 * grow * k, 40);
     }
     // grit shaken off the ones about to go
     if (on && gt.phase === 'warn' && gt.t % Math.max(3, 9 - Math.floor(warnT * 5)) === 0) {
