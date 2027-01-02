@@ -11,7 +11,7 @@ import { ENEMIES } from '../src/data/enemies.js';
 import { Stage } from '../src/stage/Stage.js';
 import { STAGE_GATES } from '../src/data/stageGates.js';
 import { LINE } from '../src/stage/Story.js';
-import { DROPGATE, gateX, gateBars } from '../src/stage/GatesTraps.js';
+import { DROPGATE, ROWS, gateBars, underGate } from '../src/stage/GatesTraps.js';
 
 SETTINGS.feel.critChance = 0;
 LINE.wait = false;
@@ -155,24 +155,24 @@ test('drop gate: a foe under it when it lands is crushed; a hero is hurt and flu
   st.story.lines = []; // (quiet)
   const hz = st.hazards.find((h) => h.type === 'dropgate');
   assert(hz, 'the winch room has its drop gate');
-  const foe = createEnemy(world, 'grunt', gateX(hz, 400), 400);
+  const foe = createEnemy(world, 'grunt', hz.x, 400);
   foe.controller.sample = function () { this.held = {}; this.moveX = 0; this.moveZ = 0; };
-  p.z = 470; p.x = gateX(hz, p.z) + 4; p.controller = new Still();
+  p.z = 470; p.x = hz.x + 4; p.controller = new Still();
   let crushed = false;
   world.events.on('dropgateCrush', () => { crushed = true; });
   const h0 = p.health;
   for (let i = 0; i < DROPGATE.period + 60 && !crushed; i++) {
-    if (hz.gate?.phase !== 'down') { foe.x = gateX(hz, foe.z); p.x = gateX(hz, p.z) + 4; p.health = Math.max(p.health, 1); }
+    if (hz.gate?.phase !== 'down') { foe.x = hz.x; p.x = hz.x + 4; p.health = Math.max(p.health, 1); }
     world.tick(); st.update();
   }
   assert(crushed && !foe.alive, 'the Ashen man under it died');
-  assert(p.health < h0 && Math.abs(p.x - gateX(hz, p.z)) > DROPGATE.half, `the hero was hurt and thrown clear (${p.health}/${h0}, x ${p.x - gateX(hz, p.z)})`);
+  assert(p.health < h0 && Math.abs(p.x - hz.x) > DROPGATE.half, `the hero was hurt and thrown clear (${p.health}/${h0}, x ${p.x - hz.x})`);
   // while it's down: walking into it, he stops at it
   p.health = p.stats.maxHealth; p.fsm.change('idle');
   const pad = new Pad(); p.controller = pad;
-  p.x = gateX(hz, p.z) - 80; pad.hold = { right: true };
+  p.x = hz.x - 110; pad.hold = { right: true };
   for (let i = 0; i < 40; i++) { world.tick(); st.update(); }
-  if (hz.gate.phase === 'down') assert(p.x < gateX(hz, p.z) - DROPGATE.half, `the gate stopped him (${p.x - gateX(hz, p.z)})`);
+  if (hz.gate.phase === 'down') assert(p.x < hz.x - DROPGATE.half, `the gate stopped him (${p.x - hz.x})`);
 });
 
 test('the gate run: four gates on their own beats; each up long enough to cross; a safe spot between each pair; a roll under one slips through', () => {
@@ -190,7 +190,7 @@ test('the gate run: four gates on their own beats; each up long enough to cross;
   const h0 = p.health;
   for (let k = 0; k + 1 < gates.length; k++) {
     for (let i = 0; i < 260; i++) {
-      p.x = (gateX(gates[k], p.z) + gateX(gates[k + 1], p.z)) / 2;
+      p.x = (gates[k].x + gates[k + 1].x) / 2;
       world.tick(); st.update();
     }
   }
@@ -207,11 +207,11 @@ test('the gate run: four gates on their own beats; each up long enough to cross;
     world.tick(); st.update();
     if (g.gate.phase === 'fall' || (g.gate.phase === 'warn' && g.gate.t >= (g.warn ?? DROPGATE.warn) - 1)) break;
   }
-  p.fsm.change('dodge'); p.facing = 1; p.vx = 600; p.x = gateX(g, p.z) - 6;
+  p.fsm.change('dodge'); p.facing = 1; p.vx = 600; p.x = g.x - 6;
   const h1 = p.health;
-  for (let i = 0; i < 12 && g.gate.phase !== 'down'; i++) { if (p.state === 'dodge') p.x = Math.min(p.x, gateX(g, p.z) - 2); world.tick(); st.update(); }
+  for (let i = 0; i < 12 && g.gate.phase !== 'down'; i++) { if (p.state === 'dodge') p.x = Math.min(p.x, g.x - 2); world.tick(); st.update(); }
   assert(g.gate.phase === 'down', 'the gate came down');
-  assert(p.health === h1 && p.x > gateX(g, p.z), `rolled through unhurt (${p.health}/${h1}, x ${p.x - gateX(g, p.z)})`);
+  assert(p.health === h1 && p.x > g.x, `rolled through unhurt (${p.health}/${h1}, x ${p.x - g.x})`);
 });
 
 test('the guides wait for a drop gate to go up before they step under it', () => {
@@ -224,11 +224,11 @@ test('the guides wait for a drop gate to go up before they step under it', () =>
   // gateBars itself: under a shut gate, barred; already under it, free to walk out
   const g = gates[0];
   g.gate = { phase: 'down', t: 0, drop: 1 };
-  const gx = gateX(g, 440);
-  assert(gateBars(st, gx - 60, 440, gx, 440), 'a step under a shut gate is barred');
+  const gx = g.x;
+  assert(gateBars(st, gx - 90, 440, gx, 440), 'a step under a shut gate is barred');
   assert(!gateBars(st, gx, 440, gx + 4, 440), 'from under it he can walk out');
   g.gate = { phase: 'up', t: 0, drop: 0 };
-  assert(!gateBars(st, gx - 60, 440, gx, 440), 'hung up, he walks under');
+  assert(!gateBars(st, gx - 90, 440, gx, 440), 'hung up, he walks under');
 });
 
 test('killing gates (Nick 2027-01-01): the ratchet clicks before the drop; a hero under it loses a huge bite; the liar catches half way and then slams or goes back up', () => {
@@ -249,7 +249,7 @@ test('killing gates (Nick 2027-01-01): the ratchet clicks before the drop; a her
   // a hero standing under it as it lands
   for (let i = 0; i < 400 && g0.gate.phase !== 'up'; i++) { world.tick(); st.update(); }
   p.z = 440; p.fsm.change('idle'); p.health = p.stats.maxHealth;
-  for (let i = 0; i < 400 && g0.gate.phase !== 'down'; i++) { p.x = gateX(g0, p.z); world.tick(); st.update(); }
+  for (let i = 0; i < 400 && g0.gate.phase !== 'down'; i++) { p.x = g0.x; world.tick(); st.update(); }
   assert(p.stats.maxHealth - p.health >= p.stats.maxHealth * 0.4, `crushed, he lost at least 40% (${p.health}/${p.stats.maxHealth})`);
   // the liar: over a run of drops it both slams after a catch and goes back up after one
   const liar = gates.find((g) => g.stutter);
@@ -261,6 +261,29 @@ test('killing gates (Nick 2027-01-01): the ratchet clicks before the drop; a her
   p.x = 3000;
   for (let i = 0; i < 6000 && out.size < 2; i++) { p.health = p.stats.maxHealth; world.tick(); st.update(); }
   assert(out.size === 2, `after a catch it sometimes slams, sometimes goes back up (${[...out]})`);
+});
+
+test('falling cages (Nick 2027-01-02): a drop that leaves a cage hanging leaves its lane open, the open lane moves, and the shut ones are solid', () => {
+  const world = new World({ seed: 9 });
+  const p = world.addFighter(new Fighter({ stats: CHARACTERS.warrior, team: 'player', x: 200, z: 440, controller: new Still() }));
+  const sec = STAGE_GATES.sections.findIndex((q) => q.id === 'winch');
+  const st = new Stage(world, STAGE_GATES, {});
+  st.start(p, { section: sec });
+  st.story.lines = [];
+  const g = st.hazards.find((h) => h.type === 'dropgate' && h.rows);
+  const open = new Set(); const h0 = p.health;
+  for (let i = 0; i < 1400; i++) {
+    // stand under the hanging one through every drop: never touched, never pushed
+    const free = [0, 1, 2].find((r) => !(g.gate?.rows ?? g.rows[0]).includes(r));
+    p.x = g.x; p.z = ROWS[free];
+    world.tick(); st.update();
+    if (g.gate?.phase === 'down') { open.add(free); assert(Math.abs(p.x - g.x) < 1 && !underGate(g, p.x, p.z), 'the open lane is clear'); }
+  }
+  assert(p.health === h0, 'the lane under the hanging cage is safe');
+  assert(open.size === 3, `the open lane moves (${[...open]})`);
+  while (g.gate.phase !== 'down') { p.x = 3000; world.tick(); st.update(); }
+  p.x = g.x - 20; p.z = ROWS[g.gate.rows[0]]; world.tick(); st.update();
+  assert(!underGate(g, p.x, p.z), 'a fallen cage is solid');
 });
 
 test('caltrops: a man walking onto them is hurt and hops; jumping, he passes over', () => {

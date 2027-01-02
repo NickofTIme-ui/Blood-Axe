@@ -6,26 +6,25 @@
 //     knocked aside, the shield swings wide (his react strip) with a crash and "SHIELD DOWN!"
 //   the Iron Guard's plate: light blows glance (white sparks, a clink); a heavy one knocks a
 //     painted plate off him that clatters to the floor and lies there
-//   the traps (stage/GatesTraps.js): the KILLING GATES (Nick 2027-01-01 "the art looks bad, it
-//     doesnt feel dangerous"): a spiked oak-and-iron portcullis (ChatGPT, tools/bake-dropgate.py)
-//     hung on two chains right over the heroes' heads, its bloody spikes in plain view, over an
-//     iron-lined slot in the floor. The tell you can hear and see: the ratchet clicks and it
-//     slips a notch each time, grit pours off it, its shadow sharpens; then it FALLS, and lands
-//     with a slam you feel (dust wall, stone chips, shake, a beat of slow motion, a rumble).
-//     Caught half way it shudders and shrieks on its chain. The caltrops: painted clusters.
+//   the traps (stage/GatesTraps.js): the FALLING CAGES (Nick 2027-01-02, of the slanted gates:
+//     "sideways looking gate not even even with the ground"): heavy spiked iron cages (ChatGPT,
+//     tools/bake-dropcage.py), square on, each straight up and down on its chain over its own third
+//     of the lane, the way Streets of Rage's factory presses and Castlevania's spiked blocks hang.
+//     Each has its landing spot on the floor: cracked flags, and a level shadow that darkens as
+//     the ratchet clicks and the cage slips. Then it FALLS and lands flat (dust, stone chips, shake,
+//     a beat of slow motion). Caught half way it shudders on its chain. The caltrops: painted clusters.
 // Made by StageView (one per arena), drawn every frame by its update.
 
 import { playSfx, DK } from '../core/Sfx.js';
 import { PHYSICS } from '../effects/Physics.js';
 import { DEPTH } from './depths.js';
-import { SETTINGS } from '../config/settings.js';
-import { DROPGATE } from '../stage/GatesTraps.js';
+import { DROPGATE, ROWS, gateRows } from '../stage/GatesTraps.js';
 import { REC } from '../core/Sfx.js';
 import { FX } from './stripImporter.js';
 
-// where the baked gate pieces sit relative to the gate's back foot (x - lean/2, lane back), game
-// px: printed by tools/bake-dropgate.py (re-bake: paste its line here)
-const GATE_FIT = {"lean": 230, "depth": 286, "gate": [165, 250], "grille": {"x": -1.7, "y": -164.0, "w": 234, "h": 426}, "slot": {"x": -32.5, "y": -6.0, "w": 287, "h": 298}, "chain": {"x": 0, "y": 0, "w": 20, "h": 32}};
+// the falling cages, game px: `w` x `h` the cage with its spikes, `foot` how far in front of its row's
+// middle its front edge stands, `raise` how high it hangs, `mark` its landing spot on the floor
+const CAGE = { w: 128, h: 150, foot: 34, raise: 285, mark: [156, 88], chain: 20, tint: [0x9496a2, 0xc4c5cc, 0xffffff] }; // (the further back, the dimmer: three in a line read as three)
 
 const PLATES = ['gates-plate-0', 'gates-plate-1', 'gates-plate-2', 'gates-plate-3'];
 
@@ -95,7 +94,7 @@ export class GatesFoesView {
       playSfx(scene, REC.crusherCreak ?? 'gateOpen', { x: hz, far: 1, volume: k, pitch: 300, minGapMs: 0 });
       playSfx(scene, 'guardClank', { x: hz, far: 1, volume: k, pitch: -300, minGapMs: 0 });
       if (k > 0.5) scene.fx?.shake(4 * k, 8);
-      const W = SETTINGS.world; for (let i = 0; i < 6; i++) scene.gore?.spark(this.footX(hz, i / 5), W.floorTop - 32 + (i / 5) * (W.floorBottom + 38 - W.floorTop), 150, 0xffc070, 6);
+for (const r of gateRows(hz)) for (let i = 0; i < 3; i++) scene.gore?.spark(hz.x + (i - 1) * 30, ROWS[r], 190, 0xffc070, 6);
     });
     ev.on('dropgate:down', ({ hazard: hz }) => this.slam(hz));
     ev.on('dropgate:rise', ({ hazard: hz }) => playSfx(scene, REC.crusherRaise ?? 'gateOpen', { x: hz, far: 1, volume: 0.6 * near(hz), pitch: -200, minGapMs: 120 }));
@@ -185,19 +184,13 @@ export class GatesFoesView {
   }
 }
 
-// where the gate's foot line crosses the lane, `u` of the way from the back (0) to the front (1)
-GatesFoesView.prototype.footX = function (hz, u) {
-  const lean = hz.lean ?? DROPGATE.lean;
-  return hz.x - lean / 2 + u * lean;
-};
-
 // a ratchet click: the gate jolts down its notch (it bounces on the chain a few frames)
 GatesFoesView.prototype.jolt = function (hz) {
   const v = this.gates.get(hz.id);
   if (v) v.jolt = 6;
 };
 
-// THE SLAM: the spikes bite the stone all along the slot
+// THE SLAM: every cage in the drop lands at once
 GatesFoesView.prototype.slam = function (hz) {
   const scene = this.scene;
   const near = Math.min(...this.world.fighters.filter((f) => f.alive && f.team === 'player').map((f) => Math.abs(f.x - hz.x)), 9999);
@@ -208,86 +201,70 @@ GatesFoesView.prototype.slam = function (hz) {
   playSfx(scene, REC.crusherSlam ?? 'dkSlam', { x: hz, far: 1, volume: k, pitch: -200, minGapMs: 60 });
   playSfx(scene, 'dkSlam', { x: hz, far: 1, volume: k, pitch: -400, minGapMs: 60 });
   playSfx(scene, 'gateClose', { x: hz, far: 1, volume: 0.8 * k, pitch: -600, minGapMs: 60 });
-  const W = SETTINGS.world; const back = W.floorTop - 32; const front = W.floorBottom + 6;
-  // the wall of dust and broken stone where it bit, at three points down the slot
-  for (const u of [0.12, 0.5, 0.88]) {
-    const z = back + u * (front - back);
-    scene.mageFX?.paint?.('slamquake', this.footX(hz, u), z + 4, { h: 120, oy: 1, depth: z + 1.2, add: false, flip: Math.random() < 0.5 });
+  for (const r of gateRows(hz)) {
+    const z = ROWS[r] + CAGE.foot;
+    // dust and broken stone thrown out from under each, no two alike
+    scene.mageFX?.paint?.('slamquake', hz.x + (Math.random() - 0.5) * 16, z + 6, { h: 95 + Math.random() * 35, oy: 1, depth: z + 1.2, add: false, flip: Math.random() < 0.5, sx: 1.35 });
+    if (FX.rockbits) for (let i = 0; i < 6; i++) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      scene.gore?.spawn({ x: hz.x + side * CAGE.w * 0.45, z, h: 6, vx: side * (60 + Math.random() * 220), vz: (Math.random() - 0.5) * 40, vh: 140 + Math.random() * 220,
+        tint: 0xffffff, texture: FX.rockbits.key, frame: `f${Math.floor(Math.random() * FX.rockbits.count)}`, scale: 0.35 + Math.random() * 0.4, decal: false, life: 80, spin: (Math.random() - 0.5) * 0.6 });
+    }
+    for (const dx of [-0.4, 0, 0.4]) scene.gore?.spark(hz.x + dx * CAGE.w, z, 4, 0xffd8a0, 7);
   }
-  if (FX.rockbits) for (let i = 0; i < 14; i++) {
-    const u = Math.random(); const z = back + u * (front - back);
-    scene.gore?.spawn({ x: this.footX(hz, u), z, h: 6, vx: (Math.random() < 0.5 ? -1 : 1) * (60 + Math.random() * 200), vz: (Math.random() - 0.5) * 40, vh: 160 + Math.random() * 220,
-      tint: 0xffffff, texture: FX.rockbits.key, frame: `f${Math.floor(Math.random() * FX.rockbits.count)}`, scale: 0.35 + Math.random() * 0.4, decal: false, life: 80, spin: (Math.random() - 0.5) * 0.6 });
-  }
-  for (let i = 0; i < 8; i++) { const u = i / 7; scene.gore?.spark(this.footX(hz, u), back + u * (front - back), 4, 0xffd8a0, 7); }
-  const v = this.gates.get(hz.id); if (v) v.jolt = -8; // (it bounces in the slot)
+  const v = this.gates.get(hz.id); if (v) v.jolt = -8; // (it bounces on the stone)
 };
 
 GatesFoesView.prototype.drawGate = function (hz) {
   const T = this.scene.textures;
-  const W = SETTINGS.world;
-  const back = W.floorTop - 32;  // the lane's back edge (Stage LANE_TOP is about here)
-  const front = W.floorBottom + 6;
-  const lean = hz.lean ?? DROPGATE.lean;
-  const G = GATE_FIT;
-  const RAISE = 150;             // hung up, its spike tips hang this far over the floor: just over the heroes' heads
-  const bx = hz.x - lean / 2;    // its back foot
+  const add = this.scene.add;
   let v = this.gates.get(hz.id);
-  // (built once its pictures are in: a level's pack can still be arriving on the first frames)
-  if (v && !v.slices.length && T.exists('prop-dropgrille')) { v.shadow.destroy(); v = null; }
   if (!v) {
-    v = { slices: [], chains: [], jolt: 0 };
-    if (T.exists('prop-dropgrille')) {
-      // the slot it lands in, cut into the floor
-      if (T.exists('prop-dropslot')) this.scene.add.image(bx + G.slot.x, back + G.slot.y, 'prop-dropslot').setOrigin(0, 0).setDepth(DEPTH.decals + 2);
-      // the chains it hangs by, at its far and near ends (behind it)
-      if (T.exists('prop-dropchain')) for (const u of [0.05, 0.95]) {
-        const c = this.scene.add.tileSprite(0, 0, G.chain.w, 64, 'prop-dropchain').setOrigin(0.5, 1);
-        v.chains.push({ img: c, u });
-      }
-      // the portcullis, cut into columns so each sorts with the fighters at its own depth
-      const N = 10; const cw = Math.ceil(G.grille.w / N);
-      for (let i = 0; i < N; i++) {
-        const img = this.scene.add.image(0, 0, 'prop-dropgrille').setOrigin(0, 0).setCrop(i * cw, 0, cw, G.grille.h);
-        const u = Math.max(0, Math.min(1, (G.grille.x + (i + 0.5) * cw) / lean));
-        v.slices.push({ img, u });
-      }
-    }
-    v.shadow = this.scene.add.graphics().setDepth(DEPTH.shadows);
+    // (built once its pictures are in: a level's pack can still be arriving on the first frames)
+    if (!T.exists('prop-dropcage')) return;
+    v = { jolt: 0, shadow: add.graphics().setDepth(DEPTH.shadows), cages: ROWS.map((z, i) => ({
+      z,
+      mark: T.exists('prop-dropmark') ? add.image(hz.x, z, 'prop-dropmark').setDisplaySize(...CAGE.mark).setDepth(DEPTH.decals + 2) : null,
+      chain: T.exists('prop-dropchain') ? add.tileSprite(hz.x, 0, CAGE.chain, 64, 'prop-dropchain').setOrigin(0.5, 1).setDepth(z + 0.2) : null,
+      img: add.image(hz.x, 0, 'prop-dropcage').setOrigin(0.5, 1).setDisplaySize(CAGE.w, CAGE.h).setDepth(z + 0.3).setTint(CAGE.tint[i]),
+    })) };
     this.gates.set(hz.id, v);
   }
   const gt = hz.gate ?? { phase: 'up', drop: 0, t: 0 };
   const P = { ...DROPGATE, ...hz };
-  // its jolts: a click drops it a notch with a little bounce; the slam bounces it in the slot
+  const rows = gateRows(hz);
+  // its jolts: a click drops it a notch with a little bounce; the slam bounces it on the stone
   let j = 0;
   if (v.jolt > 0) { j = Math.sin((6 - v.jolt) / 6 * Math.PI) * 5; v.jolt--; }
-  else if (v.jolt < 0) { j = -Math.sin((8 + v.jolt) / 8 * Math.PI) * 4; v.jolt++; }
+  else if (v.jolt < 0) { j = -Math.sin((8 + v.jolt) / 8 * Math.PI) * 5; v.jolt++; }
   const shake = gt.phase === 'warn' ? Math.sin(gt.t * 2.1) * (0.6 + 1.6 * gt.t / P.warn) : gt.phase === 'catch' ? Math.sin(gt.t * 2.9) * 3 : 0;
-  const lift = RAISE * (1 - gt.drop) - j;
-  const gy = back + G.grille.y - lift;
-  for (const s of v.slices) {
-    const z = back + s.u * (front - back);
-    s.img.setPosition(bx + G.grille.x + shake, gy).setDepth(z + 0.3);
-  }
-  // the chains: from off the top of the screen down to its top bar, links running as it moves
-  for (const c of v.chains) {
-    const z = back + c.u * (front - back);
-    const topY = back - (G.gate[0] + c.u * (G.gate[1] - G.gate[0] - (front - back))) - lift + 10; // (its top bar at u)
-    const len = Math.max(32, topY + 700);
-    c.img.setPosition(bx + c.u * lean + shake, topY).setSize(G.chain.w, len).setDepth(z + 0.2);
-    c.img.tilePositionY = lift;
-  }
-  // its shadow on the slot: faint hung up, darkening and sharpening as it comes down on you
   const warnT = gt.phase === 'warn' ? Math.min(1, gt.t / P.warn) : 0;
-  const a = gt.phase === 'warn' ? 0.12 + 0.38 * warnT : gt.phase === 'fall' || gt.phase === 'catch' ? 0.5 : gt.phase === 'down' ? 0.35 : gt.phase === 'rise' ? 0.35 * gt.drop : 0.1;
-  const half = P.half + (1 - gt.drop) * 18;
-  v.shadow.clear().fillStyle(0x000000, a);
-  v.shadow.fillPoints([{ x: bx - half, y: back }, { x: bx + half, y: back }, { x: bx + lean + half, y: front }, { x: bx + lean - half, y: front }], true);
-  // grit shaken off it while it's about to go
-  if (gt.phase === 'warn' && gt.t % Math.max(2, 6 - Math.floor(warnT * 4)) === 0) {
-    const u = Math.random();
-    this.scene.gore?.spawn({ x: bx + u * lean, z: back + u * (front - back), h: RAISE + 20, vx: 0, vz: 0, vh: -40, tint: 0x8a7a60, scale: 0.3, decal: false, life: 60 });
-  }
+  v.shadow.clear();
+  v.cages.forEach((c, i) => {
+    const on = gt.phase !== 'up' && rows.includes(i); // (the ones left out of this drop hang still)
+    const drop = on ? gt.drop : 0;
+    const lift = CAGE.raise * (1 - drop) - (on ? j : 0);
+    const x = hz.x + (on ? shake : 0);
+    const y = c.z + CAGE.foot - lift;
+    c.img.setPosition(x, y);
+    if (c.chain) {
+      const top = y - CAGE.h + 8;
+      c.chain.setPosition(x, top).setSize(CAGE.chain, Math.max(32, top + 700));
+      c.chain.tilePositionY = lift;
+    }
+    // its shadow on the landing spot, flat on the floor: barely there while it hangs, black by the
+    // last click: the ones that darken are the ones that fall
+    const a = !on ? 0.1 : gt.phase === 'warn' ? 0.15 + 0.5 * warnT : gt.phase === 'rise' ? 0.1 + 0.4 * drop : 0.6;
+    const grow = 1.12 - 0.12 * drop;
+    for (const [k, share] of [[1, 0.3], [0.9, 0.35], [0.78, 0.45]]) {
+      const w = CAGE.w * grow * k; const d = CAGE.foot * 2 * grow * k;
+      v.shadow.fillStyle(0x000000, a * share * 1.3).fillRoundedRect(hz.x - w / 2, c.z - d / 2, w, d, 12);
+    }
+    // grit shaken off the ones about to go
+    if (on && gt.phase === 'warn' && gt.t % Math.max(3, 9 - Math.floor(warnT * 5)) === 0) {
+      this.scene.gore?.spawn({ x: hz.x + (Math.random() - 0.5) * CAGE.w, z: c.z + CAGE.foot, h: lift, vx: 0, vz: 0, vh: -40, tint: 0x8a7a60, scale: 0.3, decal: false, life: 60 });
+    }
+  });
 };
 
 GatesFoesView.prototype.drawCaltrops = function (hz) {

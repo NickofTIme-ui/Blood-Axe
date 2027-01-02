@@ -125,7 +125,7 @@ import { BladeLock } from './BladeLock.js';
 import { seatKing, updateThroneKing } from './ThroneKing.js';
 import { updateWardenHook } from './WardenHook.js';
 import { setupKickCarts, updateKickCarts } from './KickCart.js';
-import { updateDropGate, updateCaltrops, gateX, DROPGATE } from './GatesTraps.js';
+import { updateDropGate, updateCaltrops, underGate } from './GatesTraps.js';
 import { Tutorial } from './Tutorial.js';
 import { STAGE, PICKUPS, PROPS, PROP_LOOKS, PROP_VARIANTS } from '../data/stage.js';
 import { ENEMIES, HORDE_SIZE } from '../data/enemies.js';
@@ -1490,7 +1490,7 @@ export class Stage {
       if (hz.type === 'fire' || hz.type === 'beam') { if (inBox(hz)) return true; }
       else if (hz.type === 'blade') { if (Math.abs(x - hz.x) <= (hz.swing ?? 0) + 30 && Math.abs(z - hz.z) <= 20) return true; }
       else if (hz.type === 'caltrops') { if (Math.abs(x - hz.x) <= hz.w / 2 && z >= hz.z0 && z <= hz.z1 && h <= 4) return true; }
-      else if (hz.type === 'dropgate') { if (hz.gate && hz.gate.phase !== 'up' && Math.abs(x - gateX(hz, z)) < (hz.half ?? DROPGATE.half) + 14) return true; }
+      else if (hz.type === 'dropgate') { if (hz.gate && hz.gate.phase !== 'up' && underGate(hz, x, z, 14)) return true; }
       else if (hz.type === 'stampede') { if (hz.live && x >= hz.x0 && x <= hz.x1 && Math.abs(z - hz.z) <= hz.d / 2) return true; }
       else if (hz.type === 'bombard') { if (hz.shells?.some((s) => Math.abs(x - s.x) <= (hz.radius ?? 40) && Math.abs(z - s.z) <= (hz.depth ?? 30))) return true; }
     }

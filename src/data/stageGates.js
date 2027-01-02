@@ -178,7 +178,7 @@ export const STAGE_GATES = {
         "z": 440
       },
       "objective": "Kill the twins. Break the winch",
-      "hint": "Four killing gates: the ratchet clicks, then it drops. Wait in the gaps, sprint or roll under. One catches half way: trust it at your peril. Lure the Ashen under them",
+      "hint": "Falling cages: the ratchet clicks, the shadows darken, they drop. Take the open lane, or wait in the gaps and sprint. The last ones catch half way: trust them at your peril. Lure the Ashen under them",
       "fightAt": 4130,
       "needs": "winch",
       // (the passage gates winch up and stay up while the twins stand: the whole room to fight in)
@@ -222,36 +222,38 @@ export const STAGE_GATES = {
       "hazards": [
         {
           "type": "dropgate",
-          "x": 3330,
+          "x": 3320,
           "period": 240,
           "warn": 80,
           "down": 60,
           "rise": 40,
           "first": 150,
-          "note": "the first: slow, loud, long tell"
+          "note": "the first: all three cages, slow, loud, long tell: wait, then go"
         },
         {
           "type": "dropgate",
-          "x": 3550,
+          "x": 3560,
           "period": 160,
           "warn": 42,
           "down": 50,
           "rise": 26,
           "first": 100,
-          "note": "the pair: one up while the other is down"
+          "rows": [[0, 1], [1, 2], [0, 2]],
+          "note": "the pair, on opposite beats: two cages of three drop, and the lane left open moves each time"
         },
         {
           "type": "dropgate",
-          "x": 3770,
+          "x": 3790,
           "period": 160,
           "warn": 42,
           "down": 50,
           "rise": 26,
-          "first": 180
+          "first": 180,
+          "rows": [[1, 2], [0, 2], [0, 1]]
         },
         {
           "type": "dropgate",
-          "x": 3990,
+          "x": 4020,
           "period": 200,
           "warn": 40,
           "fall": 4,
@@ -259,7 +261,7 @@ export const STAGE_GATES = {
           "rise": 22,
           "stutter": 0.5,
           "first": 130,
-          "note": "the liar: fast, and it catches half way, then slams or goes back up"
+          "note": "the liar: all three, fast, and it catches half way, then slams or goes back up"
         }
       ],
       "boss": {
@@ -1393,7 +1395,7 @@ export const STAGE_GATES = {
       "lines": [
         [
           "ORYN",
-          "(from the stair) Killing gates. Hear the ratchet click? Then it drops. Wait between them, then go: run, or roll. The last one lies. And drag the Ashen under them."
+          "(from the stair) Killing cages. Hear the ratchet click? Look at the floor: the shadows show where they land. Take the open lane, or wait and run. The last ones lie. And drag the Ashen under them."
         ]
       ]
     },
