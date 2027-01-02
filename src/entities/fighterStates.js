@@ -8,6 +8,7 @@
 // To add a new move: add its frame data to data/characters.js, then register a
 // state here with makeAttackState('yourMoveKey').
 
+import { throneTick } from '../stage/ThroneKing.js';
 import { SETTINGS } from '../config/settings.js';
 import { GUARD } from '../config/guardFeel.js';
 import { MOVE_FEEL } from '../config/moveFeel.js';
@@ -1073,6 +1074,7 @@ export const FIGHTER_STATES = {
     enter(f, p) {
       f.entrance = p;
       f.unbounded = true;
+      if (p.throne) return; // (King Vaurath on his throne: stage/ThroneKing.js)
       f.facing = Math.sign(p.toX - f.x) || -1;
       // (walking on to a raised floor, the Headsman onto his roof: he comes at its height the
       // whole way, from off-screen, instead of walking into the wall below it and standing
@@ -1083,6 +1085,7 @@ export const FIGHTER_STATES = {
     },
     update(f, frame) {
       const E = f.entrance;
+      if (E.throne) { throneTick(f); return; }
       f.invincible = true;
       f.vz = 0;
       if (E.level != null) { const g = f.world.terrain.groundAt(f.x, f.z); f.floor = Math.max(g, E.level); f.h = f.floor; f.vh = 0; }
@@ -1098,7 +1101,7 @@ export const FIGHTER_STATES = {
         f.fsm.change('idle');
       }
     },
-    exit(f) { f.unbounded = false; },
+    exit(f) { f.unbounded = false; if (f.entrance?.throne) f.stripPose = null; },
   },
 
   hitstun: makeStunState(),

@@ -6,6 +6,30 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Put Vaurath on his throne"). ON MAIN 2 January (Nick "go go go"), not on itch.
+  Nick: "he should be sitting on his throne when you find him, have an epic exchange then he steps down to kill you".
+  King Vaurath now sits on the painted Ashen Throne (boss `throne` in stageKeep.js, stage/ThroneKing.js), seated as
+  soon as the Falling Span is cleared. At fightAt the held 'king' exchange plays (12 lines, all three heroes); he
+  points while he speaks, rises on "Then let them watch." (riseAt), walks down the dais, and the duel starts after the
+  last line. New ChatGPT strip king_throne.png (4 poses: seated, pointing, rising, standing; chat "Create Vaurath
+  Sprite Strip"). The colossus plinth ('chest' block) is hidden until the Keep phase so the throne shows.
+  His old walk-in entrance is gone. Test: logic-test "King Vaurath waits on his throne".
+- 1 January 2027 (cloud, thread "Make the falling gates feel deadly"). ON MAIN 2 January (Nick "go go go"),
+  not on itch. Nick: the winch room gates' "art looks bad, it doesnt feel dangerous, the falling cages must feel
+  impactful and take strategy to get by". New ChatGPT sheet (art/deadly-gates/, chat "Sprite Strip Clarification") cut by
+  tools/bake-dropgate.py into dropgate_grille/slot/chain.png (levelArt.js gates props dropgrille/dropslot/dropchain,
+  alpha). The gate hangs on two chains with its bloody spikes just over the heroes' heads, lands in an iron slot; the
+  old diagonal lintels and grey shadow strips are gone (GatesFoesView.drawGate/slam). Logic (GatesTraps.js): ratchet
+  clicks + the gate slipping a notch each click before it drops; a hero caught loses 45% of his health; `stutter` gates
+  catch half way and then slam or go back up (rolled per drop). Run is now FOUR gates (3330 teacher, 3550+3770 an
+  alternating pair, 3990 fast liar). Also fixed levelArt.js: a non-pair `alpha` prop never became a texture.
+  Tests: gates-foes-test.js "killing gates".
+- 1 January 2027 (cloud, thread "Fix shrine lighting and random props"). ON MAIN 2 January (Nick "go go go"), not
+  on itch. Nick: "the shrine doesnt fit the level lighting, also theres a lot of misplaced random crates and objects in
+  this level" (level 4). Siege Camp shrine now firelit with ember runes (SHRINE_SECTION_LOOK 'shatteredAscent:camp' in
+  view/TerrainView.js); the cliff shrine's stone dimmed to the overcast rock, runes and halo softer. 13 lone crates and barrels
+  and a chest in stageAscent.js moved off the open floor to the back band beside tents, shoring, lamps and tunnels (no
+  stacking). The level-end pass area (x 9000+) left to the thread fixing that scene. Shots: project files level4-shrine-props/.
 - 1 January 2027 (cloud, thread "Shrink the game for itch"). Branch claude/project-thread-a6zwdc, NOT on main, not on itch.
   ITCH BUILD FITS: python tools/build-release.py on main 6f6e720a gives 634 files / 472 MB (was 1099 / 597; limits
   1000 / 500). What changed in the build only (the repo keeps every original): the 170 pictures and sounds the game
@@ -21,8 +45,8 @@ branch, or ChatGPT's work gets lost.
   tools/release-media/sources.json: remake the copy and update its hash whenever the original changes.
   Build now uses every core (~8 min). Checked: levels 1 and 2 play from release/stage in headless Chromium, every pack
   read, all 133 hero sheets in, no errors. AVIF needs Safari 16.4+ (March 2023).
-- 2 January 2027 (cloud, thread "Stop the heartbeat at full health"). On branch claude/project-thread-cx5lv6, awaiting
-  Nick's push. Nick: the lighting changed and the heart beat at full health. Cause: level 6's two allies (entities/Ally.js)
+- 2 January 2027 (cloud, thread "Stop the heartbeat at full health"). ON MAIN 2 January (Nick "push"), not on itch.
+  Nick: the lighting changed and the heart beat at full health. Cause: level 6's two allies (entities/Ally.js)
   are on the heroes' team, so one of them beaten low set off the low-health screen. view/VitalityFX.js now drives the
   heartbeat, red edges, colour drain and muffle from played heroes only; a hurt ally still looks hurt himself.
 - 1 January 2027 (cloud, thread "Send out three headsmen at once"). ON MAIN 1 January (Nick "push all"), not on itch.
@@ -3476,3 +3500,12 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 - Nick: Vincent "just floats there, you can walk through his cage"; then the winch room's winches "need to be better PLANTED".
 - Cage: solid now (`Stage.solidAt`, `VCAGE_FOOT`: 46 px either side, 12 deep, too tall to jump) while it's shown (Vincent trapped or just freed). The lock is picked from in front of it (the gates test stands there now). Drawn in the Iron Gates' prop light (`lightProp` ironGates 1.12) on a `groundUnder` pool and grit (`NpcView.drawGatewright`, `v.cageGround`).
 - Winches: in the level's prop light (`LIT_PROPS`), deeper ground pool that stays full when smashed, and the gate chain runs on up from the painted one to past the view's top (`StageView.winchChain`, links tiled from the painting's own chain, `WINCH_CHAIN`). Smashed, the painting's snapped end now hangs from that chain instead of floating.
+## The Reckoning: Vaurath dragged out before the people, then judged (1-2 Jan 2027, cloud; on main 2 Jan, not on itch)
+
+- Nick: "have rurik drag the king out in front of the NPC all gathered around, HIGH quality, then he tells the crimes and a final powerful execution. Hes made an example of".
+- Logic: `stage/Sentence.js` RECKON (boss data `sentence.reckon` in stageKeep.js). Beaten, the king is taken to a spot before the throne (at least 260 px): Rurik takes him by the collar, `seize` -> `drag` (backwards, on his knees) -> `fling` (let go with a shove) -> the usual walk/speak/raise/swing. Vexa or Oryn alone: `march` (the king walks ahead of the blade). The music waits until he kneels at the spot.
+- Crowd: `Story.gatherAudience` on `reckonStart`: every gathered NPC in the throne room comes in from both ends to a ring slot (AUDIENCE.slots, off the colossus's hands), faces the king, and raises arms when the blow lands (+ layered yells, ArenaScene). `n.showNow` is set so a crowd hidden until the end can be shown from here.
+- No coins fly off the King when he dies (Nick 2 Jan): `purse: false` on his boss block, read by stage/Coins.js. His share goes to the level's other coins.
+- Light: `Spotlight.crowd(spot)`: the room only goes to 0.6 dark and a wide soft light takes in the ring.
+- Art (2 Jan): NO new paintings. Nick rejected the ChatGPT pair pictures ("characters look different and they have weird poses"), so they are gone from the repo. The scene plays shipped poses only: Rurik's neck grip (`neck` strip) stepping backwards with the king's own painted kneel in his fist, then the X X X chop from `swingV5` (SpriteFighterView.reckonFrame). `tools/neck-graveoath.py` put Graveoath in the neck strip in place of the old gold sword, so his normal neck grab shows it too.
+- Check: logic-test "keep: THE RECKONING"; headless shots /mnt/project-files/reckoning/shots/.

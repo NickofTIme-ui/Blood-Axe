@@ -175,7 +175,7 @@ test('drop gate: a foe under it when it lands is crushed; a hero is hurt and flu
   if (hz.gate.phase === 'down') assert(p.x < gateX(hz, p.z) - DROPGATE.half, `the gate stopped him (${p.x - gateX(hz, p.z)})`);
 });
 
-test('the gate run: five gates on their own beats; each up long enough to cross; a safe spot between each pair; a roll under one slips through', () => {
+test('the gate run: four gates on their own beats; each up long enough to cross; a safe spot between each pair; a roll under one slips through', () => {
   const world = new World({ seed: 5 });
   const p = world.addFighter(new Fighter({ stats: CHARACTERS.warrior, team: 'player', x: 200, z: 440, controller: new Still() }));
   const sec = STAGE_GATES.sections.findIndex((q) => q.id === 'winch');
@@ -183,7 +183,7 @@ test('the gate run: five gates on their own beats; each up long enough to cross;
   st.start(p, { section: sec });
   st.story.lines = [];
   const gates = st.hazards.filter((h) => h.type === 'dropgate').sort((a, b) => a.x - b.x);
-  assert(gates.length >= 5, `a run of gates (${gates.length})`);
+  assert(gates.length >= 4, `a run of gates (${gates.length})`);
   assert(new Set(gates.map((g) => g.period)).size >= 3, 'not all on one beat');
   assert(STAGE_GATES.sections[sec].fightAt > gates.at(-1).x + 100, 'the run is cleared before the fight starts');
   // waiting in each gap in turn: never hit
@@ -229,6 +229,38 @@ test('the guides wait for a drop gate to go up before they step under it', () =>
   assert(!gateBars(st, gx, 440, gx + 4, 440), 'from under it he can walk out');
   g.gate = { phase: 'up', t: 0, drop: 0 };
   assert(!gateBars(st, gx - 60, 440, gx, 440), 'hung up, he walks under');
+});
+
+test('killing gates (Nick 2027-01-01): the ratchet clicks before the drop; a hero under it loses a huge bite; the liar catches half way and then slams or goes back up', () => {
+  const world = new World({ seed: 8 });
+  const p = world.addFighter(new Fighter({ stats: CHARACTERS.warrior, team: 'player', x: 200, z: 440, controller: new Still() }));
+  const sec = STAGE_GATES.sections.findIndex((q) => q.id === 'winch');
+  const st = new Stage(world, STAGE_GATES, {});
+  st.start(p, { section: sec });
+  st.story.lines = [];
+  const gates = st.hazards.filter((h) => h.type === 'dropgate').sort((a, b) => a.x - b.x);
+  // clicks come during the warning, then the fall
+  const g0 = gates[0]; const seen = [];
+  world.events.on('dropgate:click', ({ hazard }) => { if (hazard === g0) seen.push('click'); });
+  world.events.on('dropgate:fall', ({ hazard }) => { if (hazard === g0) seen.push('fall'); });
+  p.x = 3000;
+  for (let i = 0; i < 400 && !seen.includes('fall'); i++) { world.tick(); st.update(); }
+  assert(seen.indexOf('fall') >= (g0.clicks ?? DROPGATE.clicks), `the ratchet clicks before it drops (${seen.join(',')})`);
+  // a hero standing under it as it lands
+  for (let i = 0; i < 400 && g0.gate.phase !== 'up'; i++) { world.tick(); st.update(); }
+  p.z = 440; p.fsm.change('idle'); p.health = p.stats.maxHealth;
+  for (let i = 0; i < 400 && g0.gate.phase !== 'down'; i++) { p.x = gateX(g0, p.z); world.tick(); st.update(); }
+  assert(p.stats.maxHealth - p.health >= p.stats.maxHealth * 0.4, `crushed, he lost at least 40% (${p.health}/${p.stats.maxHealth})`);
+  // the liar: over a run of drops it both slams after a catch and goes back up after one
+  const liar = gates.find((g) => g.stutter);
+  assert(liar, 'one gate catches half way');
+  const out = new Set(); let caught = false;
+  world.events.on('dropgate:catch', ({ hazard }) => { if (hazard === liar) caught = true; });
+  world.events.on('dropgate:down', ({ hazard }) => { if (hazard === liar && caught) { out.add('slam'); caught = false; } });
+  world.events.on('dropgate:up', ({ hazard }) => { if (hazard === liar && caught) { out.add('back up'); caught = false; } });
+  p.x = 3000;
+  for (let i = 0; i < 6000 && out.size < 2; i++) { p.health = p.stats.maxHealth; world.tick(); st.update(); }
+  assert(out.size === 2, `after a catch it sometimes slams, sometimes goes back up (${[...out]})`);
 });
 
 test('caltrops: a man walking onto them is hurt and hops; jumping, he passes over', () => {

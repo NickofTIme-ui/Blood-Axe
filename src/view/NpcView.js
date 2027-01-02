@@ -298,7 +298,7 @@ export class NpcView {
   // Waiting somewhere he's not shown yet (`showAfter`: a beat's id; stageKeep.js, the throne
   // room's crowd comes in with the last words, not stood there through the fight)
   notYet(n) {
-    return !!n.showAfter && (n.state === 'gathered' || n.state === 'idle') && !this.story?.beats?.find((b) => b.id === n.showAfter)?.fired;
+    return !!n.showAfter && !n.showNow && (n.state === 'gathered' || n.state === 'idle') && !this.story?.beats?.find((b) => b.id === n.showAfter)?.fired;
   }
 
   // The level's light on its people, as the heroes take it (view/SpriteFighterView.js

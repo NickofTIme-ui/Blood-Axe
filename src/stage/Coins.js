@@ -48,7 +48,7 @@ export class Coins {
     this.men = (st.data.sections ?? []).map((sec) => {
       const n = { foe: 0, elite: 0, boss: 0 };
       for (const t of (sec.waves ?? []).flat()) n[(ENEMIES[String(t).split(':')[0]]?.maxHealth ?? 0) >= LOOT.eliteHealth ? 'elite' : 'foe']++;
-      if (sec.boss) n.boss += sec.boss.twin ? 2 : 1;
+      if (sec.boss && sec.boss.purse !== false) n.boss += sec.boss.twin ? 2 : 1;
       for (const k of Object.keys(n)) sum += n[k] * w[k];
       return n;
     });

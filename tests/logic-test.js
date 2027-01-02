@@ -5233,6 +5233,33 @@ test('keep: the blade lock: parry the King\'s glide and the blades lock; mash to
   }
 });
 
+test('keep: King Vaurath waits on his throne (Nick 2027-01-01), speaks with the heroes held, rises on his line and walks down the dais to fight', () => {
+  const { world, p, st, run } = keepSetup(KEEP_SEC('throne'), { x: 16000, z: 420 });
+  const T = STAGE_KEEP.sections[KEEP_SEC('throne')].boss.throne;
+  const beat = st.story.beats.find((b) => b.id === T.talk);
+  beat.fired = false;
+  run(30, () => {});
+  const k = st.throned;
+  assert(k && k.state === 'bossEntrance' && k.stripPose === 'throne:0' && Math.abs(k.h - T.h) < 0.5 && k.x === T.x, `seated on the throne (${k?.state}, ${k?.stripPose}, h ${k?.h})`);
+  assert(k.invincible && !st.livingFoes().includes(k) && !st.bossSpawned, 'untouchable, and not yet one of the room\'s foes');
+  p.x = 16300; st.placeOnGround(p);
+  run(60, () => {});
+  assert(st.bossSpawned && st.boss === k && world.hold && st.story.current?.beat.id === T.talk, 'at the fight line: the held exchange');
+  const c = st.story.current;
+  c.index = T.riseAt - 1; c.age = 0;
+  run(10, () => {});
+  assert(k.entrance.step === 'sit', 'still seated before his line');
+  c.index = T.riseAt; c.age = 0;
+  run(10, () => {});
+  assert(k.entrance.step === 'rise' && k.stripPose === 'throne:2', `he rises on "${beat.lines[T.riseAt][1]}"`);
+  for (let i = 0; i < 700 && k.entrance.step !== 'wait'; i++) run(1, () => {});
+  assert(k.entrance.step === 'wait' && Math.abs(k.x - T.toX) < 1 && Math.abs(k.z - T.toZ) < 1 && k.h < 1, `down the dais (${k.entrance.step}, ${Math.round(k.x)}, ${Math.round(k.z)}, h ${Math.round(k.h)})`);
+  if (st.story.current?.beat.id === T.talk) assert(world.hold && k.state === 'bossEntrance', 'and waits there for the last word');
+  st.story.cutShort('none');
+  run(120, () => {});
+  assert(!world.hold && k.state !== 'bossEntrance' && !k.invincible && !k.stripPose && st.livingFoes().includes(k), `then the duel (${k.state})`);
+});
+
 test('keep: the King\'s last swing: in his last phase, near the end, he puts everything into one thrust, once', () => {
   const { world, p, st, run } = keepSetup(KEEP_SEC('throne'), { x: 16400, z: 420 });
   st.fightOn = true; st.waveIndex = 99;
@@ -6051,6 +6078,34 @@ test('keep: Rurik\'s judgment: the King\'s sentence is Rurik\'s to pass, in his 
   S.stage = { players: [{ alive: true, stats: { id: 'rogue' }, x: 0 }, { alive: true, stats: { id: 'warrior' }, x: 900 }], section: { boss: { sentence: def } } };
   const b = { x: 10, lastAttacker: S.stage.players[0] };
   assert(S.pickHero(b) === S.stage.players[1], 'Rurik passes it, though Vexa struck last');
+});
+
+test('keep: THE RECKONING: beaten, the King is dragged by Rurik (marched by anyone else) out in front of the people, who ring the floor; then the words and the blow, and they cheer', () => {
+  for (const hero of ['warrior', 'rogue']) {
+    const { world, p, st, ev, run } = sentenceSetup(hero, STAGE_KEEP, 'throne', 16250);
+    const b = st.boss;
+    assert(b?.stats.id === 'king', `the King (${b?.stats.id})`);
+    // the people the heroes saved, waiting in the hall
+    const folk = st.story.npcs.filter((n) => n.gather && n.gather.x > 16000);
+    for (const n of folk) { n.state = 'gathered'; n.x = n.gather.x; n.z = n.gather.z; }
+    assert(folk.length >= 3, `people to watch (${folk.length})`);
+    const steps = new Set(); const spots = []; let coins = 0;
+    world.events.on('reckonStart', (e) => spots.push(e));
+    world.events.on('coinSpill', (e) => { if (e.why === 'boss') coins++; });
+    b.health = 1; b.x = 16700; st.placeOnGround(b); b.phase = 9;
+    blowOf(world, p, b);
+    run(60 * 70, () => steps.add(st.sentence.step));
+    const want = hero === 'warrior' ? ['seize', 'drag', 'fling', 'speak', 'swing', 'after'] : ['march', 'speak', 'swing', 'after'];
+    for (const s of want) assert(steps.has(s), `${hero}: ${s} (${[...steps]})`);
+    assert(spots.length === 1 && Math.abs(spots[0].spot.x - 16700) >= 259, `${hero}: taken at least 260 out (${spots[0]?.spot.x})`);
+    assert(ev.kill.length === 1 && ev.kill[0].defender === b && !b.alive, `${hero}: the blow takes him`);
+    assert(coins === 0, `${hero}: no coins fly off the King`);
+    assert(Math.abs(ev.kill[0].x - spots[0].spot.x) < 8, `${hero}: where the people can see (${Math.round(ev.kill[0].x)} / ${spots[0].spot.x})`);
+    const A = st.story.audience;
+    assert(A && A.who.length === folk.length && A.who.every((n) => Math.hypot(n.x - n.audience.x, n.z - n.audience.z) < 3), `${hero}: they ring the floor`);
+    assert(A.who.every((n) => Math.abs(n.x - A.spot.x) > 80 && n.dir === (Math.sign(A.spot.x - n.x) || 1)), `${hero}: around him, facing him`);
+    assert(!world.hold && !p.scripted && !p.reckon, `${hero}: the hero is his own again`);
+  }
 });
 
 test('sentence: no two go alike: the head and the fall are rolled from the lists, never the same as the last man\'s, and the same on both online machines', () => {

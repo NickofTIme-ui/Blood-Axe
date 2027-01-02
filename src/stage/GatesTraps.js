@@ -25,7 +25,15 @@
 
 import { SETTINGS } from '../config/settings.js';
 
-export const DROPGATE = { period: 330, warn: 72, fall: 8, down: 70, rise: 50, half: 26, damage: 30, first: 150, lean: 200 };
+// DEADLY GATES (Nick 2027-01-01 "it doesnt feel dangerous, the falling cages must feel impactful
+// and take strategy to get by"): a hero under a landing gate loses `heroCut` of his whole health
+// (never less than `damage`) and is flung out, broken; the tell is now three beats you can read:
+// the ratchet CLICKS (dropgate:click, quickening), the gate SLIPS a notch on each click (drop
+// creeps to `slip`), then it goes. And gates with a `stutter` chance sometimes CATCH half way
+// (phase 'catch', `catchAt`, `catchFor` frames, the chain shrieking): then it either slams or
+// winches back up, rolled per drop, so you can't learn it by count, you have to watch it. While
+// caught it is not a wall: you can dive under it, if you trust it.
+export const DROPGATE = { period: 330, warn: 72, fall: 6, down: 70, rise: 50, half: 26, damage: 30, heroCut: 0.45, slip: 0.06, clicks: 5, stutter: 0, catchAt: 0.42, catchFor: 38, first: 150, lean: 160 };
 const BACK = SETTINGS.world.floorTop - 32; const FRONT = SETTINGS.world.floorBottom + 6;
 
 // where the gate's foot crosses the lane at depth z
@@ -36,23 +44,53 @@ export function gateX(hz, z) {
 }
 export const CALTROPS = { damage: 4, stun: 16, cool: 45 };
 
+// the ratchet's clicks through the warning: `clicks` of them, quickening (the last ones close
+// together), at these fractions of the warning
+const clickAt = (n) => Array.from({ length: n }, (_, i) => 1 - Math.pow(1 - (i + 0.2) / n, 0.6));
+
 export function updateDropGate(stage, hz) {
   const P = { ...DROPGATE, ...hz };
-  hz.gate ??= { phase: 'up', t: 0, drop: 0 };
+  hz.gate ??= { phase: 'up', t: 0, drop: 0, beat: 0 };
   const g = hz.gate;
   g.t++;
   const cycle = (hz.t + P.period - P.first) % P.period; // (the first fall comes `first` frames in)
   const warnAt = P.period - P.warn - P.fall;
-  if (g.phase === 'up' && cycle >= warnAt && cycle < warnAt + 2) set(stage, hz, g, 'warn');
-  else if (g.phase === 'warn' && g.t >= P.warn) set(stage, hz, g, 'fall');
-  else if (g.phase === 'fall') {
-    g.drop = Math.min(1, g.t / P.fall);
-    if (g.t >= P.fall) { crush(stage, hz, P); set(stage, hz, g, 'down'); g.drop = 1; }
+  if (g.phase === 'up' && cycle >= warnAt && cycle < warnAt + 2) { g.beat = (g.beat ?? 0) + 1; g.clicked = 0; set(stage, hz, g, 'warn'); }
+  else if (g.phase === 'warn') {
+    const marks = clickAt(P.clicks);
+    while (g.clicked < marks.length && g.t >= marks[g.clicked] * P.warn) {
+      g.clicked++;
+      g.drop = P.slip * (g.clicked / marks.length);
+      stage.world.events.emit('dropgate:click', { hazard: hz, n: g.clicked, of: marks.length });
+    }
+    if (g.t >= P.warn) {
+      // will this one catch half way? (rolled per drop: watch it, don't count it)
+      g.willCatch = P.stutter > 0 && stage.world.roll(hz.id, g.beat) < P.stutter;
+      g.from = g.drop;
+      set(stage, hz, g, 'fall');
+    }
+  } else if (g.phase === 'fall') {
+    const to = g.willCatch ? P.catchAt : 1;
+    g.drop = Math.min(to, (g.from ?? 0) + (1 - (g.from ?? 0)) * Math.pow(g.t / P.fall, 1.6)); // (accelerating: it FALLS)
+    if (g.willCatch && g.drop >= to) {
+      g.drop = to; g.willCatch = false;
+      g.slams = stage.world.roll(hz.id, g.beat + 7919) < 0.55; // (after the catch: slam, or back up)
+      set(stage, hz, g, 'catch');
+    } else if (!g.willCatch && (g.t >= P.fall || g.drop >= 1)) {
+      g.drop = 1; crush(stage, hz, P); set(stage, hz, g, 'down');
+    }
+  } else if (g.phase === 'catch') {
+    g.drop = P.catchAt + Math.sin(g.t * 1.3) * 0.008; // (shuddering on the chain)
+    if (g.t >= P.catchFor) {
+      if (g.slams) { g.from = P.catchAt; set(stage, hz, g, 'fall'); }
+      else { g.riseFrom = g.drop; set(stage, hz, g, 'rise'); }
+    }
   } else if (g.phase === 'down') {
     hold(stage, hz, P);
-    if (g.t >= P.down) set(stage, hz, g, 'rise');
+    if (g.t >= P.down) { g.riseFrom = 1; set(stage, hz, g, 'rise'); }
   } else if (g.phase === 'rise') {
-    g.drop = Math.max(0, 1 - g.t / P.rise);
+    const from = g.riseFrom ?? 1;
+    g.drop = Math.max(0, from * (1 - g.t / P.rise));
     if (g.drop > 0.6) hold(stage, hz, P);
     if (g.t >= P.rise) { set(stage, hz, g, 'up'); g.drop = 0; }
   }
@@ -80,8 +118,11 @@ function crush(stage, hz, P) {
       f.x = gx + way * (P.half + f.stats.body.w * 0.6);
       stage.world.events.emit('dropgateSlip', { hazard: hz, fighter: f });
     } else if (!f.stats.boss) {
-      stage.hurt(hz, f, P.damage, dir, 'beam');
+      // a hero: the spikes take a huge bite out of him and the gate hurls him out
+      const h0 = f.health;
+      stage.hurt(hz, f, Math.max(P.damage, Math.round(f.stats.maxHealth * P.heroCut)), dir, 'siege');
       f.x = gx + dir * (P.half + f.stats.body.w * 0.6);
+      if (f.health < h0) stage.world.events.emit('dropgateHeroCrush', { hazard: hz, fighter: f, dir });
     }
   }
 }

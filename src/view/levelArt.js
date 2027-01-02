@@ -86,7 +86,7 @@ export function buildLevelArt(scene) {
       for (const [k, p] of Object.entries(A.props ?? {})) {
         if (!have(`prop-${k}`)) continue;
         const sourceKey = src(theme, `prop-${k}`);
-        const c = p.alpha ? T.get(sourceKey).getSourceImage() : keyed(sourceKey, 'magenta');
+        const c = p.alpha ? (() => { const im = T.get(sourceKey).getSourceImage(); return part(im, 0, im.width); })() : keyed(sourceKey, 'magenta'); // (cut out already: onto a canvas as it is)
         const tex = p.texture ?? `prop-${k}`;
         if (p.pair) { add(tex, part(c, 0, Math.floor(c.width / 2))); add(`${tex}-broken`, part(c, Math.floor(c.width / 2), Math.floor(c.width / 2))); } else add(tex, c);
       }

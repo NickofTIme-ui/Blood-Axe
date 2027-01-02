@@ -1606,6 +1606,15 @@ export class ArenaScene extends Phaser.Scene {
       playSfx(this, 'swingAlt', { x: b, volume: 0.5, pitch: -1100, spread: 30, minGapMs: 0 });
       this.popup(b.x, b.z - b.h - b.stats.body.h * (b.stats.size ?? 1) - 40, 'BEATEN', '#d8c8b0', 22);
     });
+    // THE RECKONING: the people come in; the light takes them in too
+    ev.on('reckonStart', ({ spot }) => this.spotlight.crowd(spot));
+    ev.on('reckonFling', ({ boss: b }) => {
+      // thrown down on his knees before them
+      playSfx(this, 'kick', { x: b, volume: 1, pitch: -1700, minGapMs: 0 });
+      this.fx.shake(4, 10);
+      this.rumble(0.6, 0.5, 200);
+      for (const s of [-1, 1]) this.gore.spark(b.x + s * 18, b.z, 4, 0x8a7a60, 10);
+    });
     ev.on('sentenceKneel', ({ boss: b }) => {
       // the knees hit the ground
       this.time.delayedCall(260, () => {
@@ -1649,6 +1658,13 @@ export class ArenaScene extends Phaser.Scene {
         });
       }
       this.callout('RETRIBUTION', '#ff2a1a', 46);
+      // THE RECKONING: the people he burned out roar as his head goes (their voices layered)
+      const A = this.stage.story?.audience;
+      if (A?.who.length) for (let i = 0; i < 7; i++) this.time.delayedCall(420 + i * 110 + Math.random() * 80, () => {
+        if (!this.sys.isActive()) return;
+        const n = A.who[i % A.who.length];
+        playSfx(this, 'manYell', { x: n, volume: 0.55, pitch: -300 + Math.random() * 500, spread: 60, minGapMs: 0 });
+      });
     });
     ev.on('sentenceDone', ({ routed }) => {
       if (this.sentenceCam) { cam.zoomTo(this.baseZoom, 900, 'Quad.easeInOut', true); this.sentenceCam = false; }

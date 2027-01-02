@@ -76,6 +76,33 @@ export const SENTENCE = {
   minLine: 60,     // but no line shorter than this
 };
 
+// THE RECKONING (Nick 2027-01-01, the king): "have rurik drag the king out in front of the NPC
+// all gathered around ... then he tells the crimes and a final powerful execution. Hes made an
+// example of". Boss data `sentence.reckon`: { spot: { x, z }, min, room: { x0, x1 } }.
+// Beaten, he is not judged where he fell: the people the heroes saved come in and ring the
+// floor (stage/Story.js audience), and he is taken out in front of them.
+//   Rurik (his painted pair, view/SpriteFighterView.js reckonFrame): walks up behind him,
+//   seizes him by the scruff (seize), drags him backwards on his knees to the spot (drag),
+//   hurls him down on his knees facing him (fling). Then the words and the overhead blow
+//   (his own painted `judge` poses).
+//   Anyone else (Vexa or Oryn, alone): the king is marched there at blade point, walking
+//   ahead of them (march), and drops to his knees at the spot.
+// STEPS with a reckoning: watch -> fall -> kneel -> walk (behind him) -> seize -> drag ->
+//   fling -> kneel -> walk (to his side) -> speak -> raise -> swing -> after
+//                        kneel -> march -> kneel -> walk (to his side) -> ...
+export const RECKON = {
+  gap: 96,        // Rurik's feet to the king's: his fist at the king's collar (the neck grip's reach)
+  seize: 26,      // frames: bending to grab the scruff
+  haul: 22,       // frames: hauling him round
+  speed: 0.42,    // the drag's pace (of his walk speed): slow, heavy
+  fling: 34,      // frames: hurling him down at the spot
+  march: 0.36,    // the king's pace, marched (of his walk speed)
+  behind: 118,    // the hero walks this far behind the marched king
+  min: 260,       // he's always taken at least this far
+  stride: 64,     // world px per drag cycle (the view's step)
+  walkMax: 900,   // (the drag and the march give up and put him there after this long)
+};
+
 // How the head comes off, and how the body goes down (see HOW HE GOES above).
 export const HEADS = ['fly', 'roll', 'pop', 'drop', 'skid'];
 export const BODIES = ['slump', 'linger', 'back', 'blown', 'shudder'];
@@ -173,7 +200,8 @@ export class Sentence {
       if (!this.begin(b)) return false;
     }
     this.t++;
-    this.clock++;
+    // (the reckoning plays in silence: the music waits until he's on his knees at the spot)
+    if (!this.rk || this.rk.done) this.clock++;
     const b = this.boss;
     const h = this.hero;
     if (!h.alive) { this.abandon(); return false; }
@@ -186,9 +214,11 @@ export class Sentence {
     } else if (this.step === 'kneel') {
       const ready = ['idle', 'walk'].includes(h.state) && h.grounded;
       if (this.t >= SENTENCE.drop && (ready || this.t >= SENTENCE.drop + 120)) {
-        this.spot = this.place(b, h);
-        this.go('walk');
+        if (this.rk && !this.rk.done) this.startReckon(b, h);
+        else { this.spot = this.place(b, h); this.go('walk'); }
       }
+    } else if (['seize', 'drag', 'fling', 'march'].includes(this.step)) {
+      this.updateReckon(b, h);
     } else if (this.step === 'walk') {
       const s = this.spot;
       const near = Math.abs(h.x - s.x) <= 4 && Math.abs(h.z - s.z) <= 4;
@@ -197,6 +227,7 @@ export class Sentence {
         h.vx = h.vz = 0;
         if (h.state === 'walk') h.fsm.change('idle');
         h.facing = Math.sign(b.x - h.x) || h.facing;
+        if (s.seize) { this.go('seize'); this.steer(); return this.running; }
         b.facing = -h.facing; // (he looks up at the man who will do it)
         this.go('speak');
       }
@@ -238,6 +269,7 @@ export class Sentence {
     } else if (this.step === 'after') {
       if (this.t >= (this.afterFor??SENTENCE.after)) this.finish();
     }
+    if (this.rk && h && this.running) h.reckon = { ...(h.reckon ?? {}), step: this.step, t: this.t, d: this.rk.d ?? h.facing, pair: this.rk.pair };
     this.steer();
     return this.running;
   }
@@ -265,6 +297,7 @@ export class Sentence {
     // the words: built now, played as a held story beat when he stands at his side
     const def = { ...(this.stage.section?.boss?.sentence ?? {}), ...(b.sentence ?? {}) }; // (b.sentence: words changed in the fight, the Houndmaster broken)
     this.speaker = def.speaker ?? speakerOf(b.stats.name);
+    this.rk = def.reckon ? { def: def.reckon, done: false, pair: h.stats.id === (def.reckon.pair ?? def.by) } : null;
     this.beatId = `sentence:${this.stage.section?.id ?? 'boss'}:${this.count}`;
     const lines = sentenceLines(b, h, def, this.speaker);
     this.stage.story?.beats.push({ id: this.beatId, hold: true, delay: 0, lines });
@@ -278,11 +311,109 @@ export class Sentence {
     const need = Math.round(this.natural.reduce((a, n) => a + n, 0) * SENTENCE.pace);
     const budget = this.speechEnd - SENTENCE.arrive - SENTENCE.stand;
     this.clock = -Math.min(SENTENCE.late, Math.max(0, need - budget));
+    if (this.rk) this.clock = Math.min(this.clock, -60);
     this.off = null;
     this.sb = null;
     this.go('fall');
     W.events.emit('sentenceStart', { boss: b, hero: h });
     return true;
+  }
+
+  // THE RECKONING: where he's taken, and how.
+  startReckon(b, h) {
+    const rk = this.rk;
+    const R = rk.def;
+    const room = R.room ?? { x0: this.world.bounds.minX, x1: this.world.bounds.maxX };
+    // (the room closed in on the last ground: open it again, he's taken out into the hall)
+    const B = this.world.bounds;
+    B.minX = Math.min(B.minX, room.x0); B.maxX = Math.max(B.maxX, room.x1);
+    const lo = room.x0 + 220; const hi = room.x1 - 220;
+    const min = R.min ?? RECKON.min;
+    let x = Math.max(lo, Math.min(hi, R.spot?.x ?? b.x));
+    let d = Math.sign(x - b.x) || (b.x < (lo + hi) / 2 ? 1 : -1);
+    if (Math.abs(x - b.x) < min) {
+      x = b.x + d * min;
+      if (x < lo || x > hi) { d = -d; x = b.x + d * min; }
+      x = Math.max(lo, Math.min(hi, x));
+    }
+    d = Math.sign(x - b.x) || d;
+    rk.d = d;
+    rk.spot = { x, z: R.spot?.z ?? b.z };
+    this.world.events.emit('reckonStart', { boss: b, hero: h, spot: rk.spot, d, pair: rk.pair });
+    if (rk.pair) {
+      // Rurik comes round to the crowd's side of him, face to face
+      b.facing = d;
+      this.spot = { x: b.x + d * RECKON.gap, z: b.z, seize: true };
+      this.go('walk');
+    } else {
+      // marched: up off his knees, walking ahead of the blade
+      b.facing = d;
+      b.fsm.change('idle');
+      b.scripted = { moveX: 0, moveZ: 0, mute: true };
+      b.reckon = { marched: true };
+      this.go('march');
+    }
+  }
+
+  updateReckon(b, h) {
+    const rk = this.rk;
+    const d = rk.d;
+    const W = this.world;
+    if (this.step === 'seize') {
+      b.reckon = { held: true, by: h };
+      h.facing = -d; // (face to face: he takes him by the collar)
+      if (this.t === RECKON.seize) W.events.emit('reckonSeize', { boss: b, hero: h });
+      if (this.t >= RECKON.seize + RECKON.haul) { rk.go = true; this.go('drag'); }
+    } else if (this.step === 'drag') {
+      h.facing = -d; // (stepping backwards, hauling)
+      // he comes along after him, on his knees
+      b.x = h.x - d * RECKON.gap; b.z = h.z; this.stage.placeOnGround(b);
+      b.facing = d;
+      b.reckon = { held: true, by: h };
+      const there = d * (h.x - (rk.spot.x + d * RECKON.gap)) >= 0;
+      if (there || this.t >= RECKON.walkMax) {
+        rk.go = false;
+        if (h.state === 'walk') h.fsm.change('idle');
+        h.vx = h.vz = 0;
+        h.facing = -d;
+        this.go('fling');
+      }
+    } else if (this.step === 'fling') {
+      h.facing = -d;
+      if (this.t === Math.round(RECKON.fling * 0.45)) {
+        // down on his knees at the spot, facing the man who will do it
+        b.x = rk.spot.x; b.z = h.z; this.stage.placeOnGround(b);
+        b.facing = d;
+        b.reckon = null;
+        if (b.state !== 'kneel') b.fsm.change('kneel'); // (on them already: he doesn't drop twice)
+        W.events.emit('reckonFling', { boss: b, hero: h, spot: rk.spot });
+      }
+      if (this.t >= RECKON.fling) this.reckonDone(b, h);
+    } else if (this.step === 'march') {
+      const sc = b.scripted;
+      const dx = rk.spot.x - b.x;
+      const dz = rk.spot.z - b.z;
+      sc.moveX = Math.abs(dx) > 4 ? Math.sign(dx) * RECKON.march : 0;
+      sc.moveZ = Math.abs(dz) > 3 ? Math.sign(dz) * Math.min(1, 0.3 + Math.abs(dz) / 40) : 0;
+      if ((Math.abs(dx) <= 4 && Math.abs(dz) <= 3) || this.t >= RECKON.walkMax) {
+        if (Math.abs(dx) > 4) { b.x = rk.spot.x; b.z = rk.spot.z; this.stage.placeOnGround(b); }
+        b.scripted = null; b.reckon = null; b.vx = b.vz = 0;
+        b.facing = -d; // (turned to face the blade)
+        b.fsm.change('kneel');
+        W.events.emit('reckonFling', { boss: b, hero: h, spot: rk.spot });
+        this.reckonDone(b, h);
+      }
+    }
+  }
+
+  // At the spot, on his knees: the executioner takes his place at his side; then the words.
+  reckonDone(b, h) {
+    this.rk.done = true;
+    this.clock = Math.min(this.clock, -30); // (a breath, then the music)
+    if (h.state === 'walk') h.fsm.change('idle');
+    h.vx = h.vz = 0;
+    this.spot = this.place(b, h);
+    this.go('walk');
   }
 
   // Where the executioner stands: at his side, the reach of his killing blow away (he
@@ -307,6 +438,15 @@ export class Sentence {
     const sc = h?.scripted;
     if (!sc) return;
     sc.moveX = 0; sc.moveZ = 0;
+    if (this.step === 'drag' && this.rk?.go) sc.moveX = this.rk.d * RECKON.speed;
+    if (this.step === 'march' && this.rk) {
+      // (the hero keeps his distance behind the king, at the king's pace)
+      const want = this.boss.x - this.rk.d * RECKON.behind;
+      const dx = want - h.x;
+      if (Math.abs(dx) > 4) sc.moveX = Math.sign(dx) * Math.min(1, 0.2 + Math.abs(dx) / 90);
+      const dz = this.boss.z - h.z;
+      if (Math.abs(dz) > 3) sc.moveZ = Math.sign(dz) * Math.min(1, 0.3 + Math.abs(dz) / 40);
+    }
     if (this.step === 'walk') {
       const dx = this.spot.x - h.x;
       const dz = this.spot.z - h.z;
@@ -363,7 +503,8 @@ export class Sentence {
     const b = this.boss;
     const h = this.hero;
     W.release();
-    if (h) h.scripted = null;
+    if (h) { h.scripted = null; h.reckon = null; }
+    if (b) b.reckon = null;
     for (const p of this.stage.players) for (const a in p.controller.pressAge) p.controller.pressAge[a] = Infinity;
     const routed = [];
     for (const f of W.fighters) {
@@ -391,7 +532,8 @@ export class Sentence {
   abandon() {
     const b = this.boss;
     if (b?.alive) { b.spare = false; b.invincible = false; b.sentenced = false; }
-    if (this.hero) this.hero.scripted = null;
+    if (this.hero) { this.hero.scripted = null; this.hero.reckon = null; }
+    if (b) { b.reckon = null; b.scripted = null; }
     this.world.release();
     this.passed = b;
     this.boss = null;

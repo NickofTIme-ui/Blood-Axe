@@ -1,3 +1,4 @@
+import { RECKON } from '../stage/Sentence.js';
 import {HERO_VISUAL_SCALE} from './depths.js';
 // SpriteFighterView.js — Draws a fighter with a real sprite sheet.
 //
@@ -120,11 +121,41 @@ export class SpriteFighterView {
     return null;
   }
 
+  // THE RECKONING (stage/Sentence.js RECKON): all of it his own in-game poses (Nick 2027-01-02:
+  // new paintings of him and the king looked like other men; don't). The king is hauled by the
+  // scruff with his neck grip (anims.neck: 0 ready, 1 the clamp, 2-5 the steps, 6 wound up, 7
+  // the shove), stepping backwards; the judgment is the chop of his X X X (swingV5: 2 the lift,
+  // 3 held high, 4 and 5 coming down, 6 landed, 7 the recovery). null: not his part.
+  reckonFrame() {
+    const f = this.f;
+    const r = f.reckon;
+    if (!r?.pair) return null;
+    const t = r.t ?? 0;
+    const N = this.meta.anims.neck?.poses;
+    if (N) {
+      if (r.step === 'seize') return t < RECKON.seize * 0.5 ? N[0] : t < RECKON.seize + RECKON.haul * 0.5 ? N[1] : N[6];
+      if (r.step === 'drag') {
+        // (the steps go with the ground he covers, backwards)
+        this.rkWalk = (this.rkWalk ?? 0) + Math.abs(f.vx) / 60;
+        return N[5 - (Math.floor(this.rkWalk / (RECKON.stride / 4)) % 4)];
+      }
+      if (r.step === 'fling') return t < RECKON.fling * 0.35 ? N[6] : t < RECKON.fling * 0.8 ? N[7] : N[0];
+    }
+    if (this.scene.textures.exists(`${this.key}-swingV5`)) {
+      if (r.step === 'raise') return `swingV5:${t < 16 ? 2 : 3}`;
+      if (r.step === 'swing') return `swingV5:${f.move && f.fsm.frame < f.move.startup * 0.7 ? 3 : 4}`;
+      if (r.step === 'after') return `swingV5:${t < 2 ? 5 : t < 70 ? 6 : 7}`;
+    }
+    return null;
+  }
+
   frameFor() {
     const f = this.f;
     const a = this.meta.anims;
     const st = f.state;
     const fr = f.fsm.frame;
+    const rk = this.reckonFrame();
+    if (rk) return rk;
     const loop = (anim) => anim.frames[Math.floor((fr * anim.fps) / 60) % anim.frames.length];
 
     // Coming out of a back / front / three-quarter walk into a stance or a swing: turn

@@ -20,6 +20,9 @@ const LOOK = {
   open: 1.4,      // how much wider it opens on the blow
   shaft: 0.22,    // the shaft's strength
   tint: 0x050208, // the dark (a little warm-black, never grey)
+  // THE RECKONING (stage/Sentence.js RECKON): the king is judged before the people, so the
+  // room stays dimmer, not black, and a wide soft light takes in the ring of them
+  crowdDark: 0.6, ringX: 560, ringY: 210, ringLift: 90, ringLight: 0.62,
 };
 
 export class Spotlight {
@@ -91,6 +94,13 @@ export class Spotlight {
     this.fade(1, LOOK.in, 'Sine.easeInOut');
   }
 
+  // The people ring the floor round this spot (the reckoning): they're lit too.
+  crowd(spot) {
+    if (!this.pair) return;
+    this.ring = spot;
+    this.scene.tweens.add({ targets: this, dark: LOOK.crowdDark, duration: 900, ease: 'Sine.easeInOut' });
+  }
+
   // The blow: the pool opens out so the head is seen to go, and the room lifts a little.
   strike() {
     if (!this.pair) return;
@@ -100,7 +110,7 @@ export class Spotlight {
   // The lights come back up.
   stop() {
     if (!this.pair) return;
-    this.fade(0, LOOK.out, 'Sine.easeInOut', () => { this.pair = null; });
+    this.fade(0, LOOK.out, 'Sine.easeInOut', () => { this.pair = null; this.ring = null; });
   }
 
   fade(to, ms, ease, done) {
@@ -135,6 +145,13 @@ export class Spotlight {
     // (a hole erased from a sheet of this alpha leaves the middle clear)
     this.brush.setPosition(x - cx + this.w / 2, y - cy + this.h / 2).setScale((rx * 2) / 256, (ry * 2) / 256);
     this.rt.erase(this.brush);
+    if (this.ring) {
+      // (the people round the floor, in a softer light)
+      this.brush.setPosition(this.ring.x - cx + this.w / 2, this.ring.z - LOOK.ringLift - cy + this.h / 2)
+        .setScale((LOOK.ringX * 2) / 256, (LOOK.ringY * 2) / 256).setAlpha(LOOK.ringLight);
+      this.rt.erase(this.brush);
+      this.brush.setAlpha(1);
+    }
     // the shaft from above, its foot at their feet
     const sw = rx * 2.1;
     this.shaft.setPosition(x, feet + 16).setScale(sw / 256, (feet + 16 - (cam.worldView.y - 60)) / 512).setAlpha(LOOK.shaft * this.k);

@@ -60,7 +60,10 @@ export const SHRINE_LOOK = {
   // the Hollow Mountain: a dark cave lit by amber mine lamps and the furnace
   hollowMountain: { runes: [1, 0.72, 0.34], k: 0.66, glow: 0xffb050, glowA: 0.3, rim: 0xffa040, rimBase: 0.12 },
   // the Shattered Ascent: snow and grey-blue mountain light; cold runes kept
-  shatteredAscent: { light: { top: 0xc8c2ba, low: 0x6e665c }, runes: null, k: 1.0, runeA: 0.5, glow: 0xb8d4ff, glowA: 0.2, rim: 0xffa060, rimBase: 0, frost: true },
+  // (Nick 2027-01-01 "the shrine doesnt fit the level lighting": the stone was lit a step
+  // brighter and cleaner than the grey, overcast rock about it, its runes too bright: now in
+  // the cliffs' own dim light, the runes and halo low)
+  shatteredAscent: { light: { top: 0xa8a49c, low: 0x4e4a44 }, runes: [0.7, 0.86, 1], k: 1.0, runeA: 0.5, glow: 0x9ab8e0, glowA: 0.15, rim: 0xffa060, rimBase: 0, frost: true },
   // the Iron Gates: a town under siege, fire on every side
   ironGates: { runes: EMBER, k: 1.0, glow: 0xff7a34, glowA: 0.38, rim: 0xff7030, rimBase: 0.3 },
   // the Black Keep: violet braziers in a cold black stone keep
@@ -72,6 +75,9 @@ const SHRINE_SECTION_LOOK = {
   'blackKeep:crucible': { runes: EMBER, k: 0.9, glow: 0xff8a40, glowA: 0.36, rim: 0xff7a30, rimBase: 0.5 },
   // the Falling Span: red firelight up from the fires under the bridge
   'blackKeep:span': { rim: 0xff6a34, rimBase: 0.28 },
+  // the Siege Camp: red tents, braziers and torches all about (Nick 2027-01-01): the stone in
+  // warm firelight, embers in the runes, no cold blue halo in the middle of the camp
+  'shatteredAscent:camp': { light: { top: 0xa4866c, low: 0x43342a }, runes: EMBER, runeA: 0.42, glow: 0xff8a40, glowA: 0.2, rim: 0xff8a3a, rimBase: 0.32 },
 };
 
 // Re-light the cut-out painting for one look. Returns a new canvas:
@@ -1936,6 +1942,9 @@ export class TerrainView {
     v.arts ??= [s.add.image(0, 0, tex).setOrigin(0.5, 1), s.add.image(0, 0, tex).setOrigin(0.5, 1)];
     v.arts.forEach((img, i) => img.setPosition((x0 + x1) / 2, yB).setDisplaySize(x1 - x0 + over, yB - yA)
       .setCrop(0, i ? cut : 0, W, i ? H - cut : cut).setFlipX(flip).setDepth(i ? b.z1 + 0.4 : b.z0 - 0.5).setVisible(true));
+    // (the King's plinth stands hidden while he sits on his painted throne behind it; it
+    // rises with the Keep when the hall falls: view/KeepView.js plinth)
+    if (b.look === 'chest' && this.backdrop?.plinth) this.backdrop.plinth(v.arts);
     v.grounds ??= [];
     v.grounds[0] ??= groundUnder(s, (x0 + x1) / 2, b.z1 - 2, (x1 - x0) * 1.1, b.z1 + 0.4, { seed: b.id * 7, deep: 1.2 });
     moveGround(v.grounds[0], (x0 + x1) / 2, b.z1 - 2);

@@ -385,6 +385,10 @@ ENEMY_STRIPS.king = Object.fromEntries(Object.entries({
   ...(({ jump, drop, ...rest }) => rest)(bossSet('king')), // (the throne room has no ledges)
   chop: { file: `${DIR}/king_chop.png`, frames: 5, ref: 0, ground: 'drawn' },
   cast: { file: `${DIR}/king_cast.png`, frames: 6, ref: 0, ground: 'drawn', optional: true },
+  // on his throne when the heroes find him (stage/ThroneKing.js; ChatGPT 2027-01-01, chat
+  // "Create Vaurath Sprite Strip"): 0 seated at ease, chin on his fist, 1 seated, leaning in,
+  // pointing, 2 rising, 3 standing before the throne (sized off this one)
+  throne: { file: `${DIR}/king_throne.png`, frames: 4, ref: 3, ground: 'drawn', optional: true },
 }).map(([n, s]) => [n, { ...s, bg: 'magenta' }]));
 ENEMY_ANIMS.king = {
   ...COMMON,

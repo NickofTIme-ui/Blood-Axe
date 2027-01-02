@@ -353,6 +353,15 @@ export class KeepBackdrop {
     g.lineStyle(10, COL.ironLit, 1).lineBetween(-360, -240, -560, -500).lineBetween(360, -240, 560, -500); // the manacle chains to the walls
   }
 
+  // the King's plinth (the colossus's 'chest' block, view/TerrainView.js drawKeepPiece): hidden
+  // while the hall stands, so the painted Ashen Throne he sits on shows (Nick 2027-01-01)
+  plinth(arts) {
+    if (this.plinthArts === arts) return;
+    this.plinthArts = arts;
+    const up = this.stage.section?.id === 'throne' && (this.stage.boss?.phase ?? 0) > 0;
+    arts.forEach((img) => img.setAlpha(up ? 1 : 0));
+  }
+
   // the stage's events: the gale, the throne's phases
   listen() {
     const ev = this.stage.world.events;
@@ -362,6 +371,7 @@ export class KeepBackdrop {
     ev.on('bossPhase', ({ phase }) => {
       if (this.stage.section?.id !== 'throne') return;
       if (phase.id === 'keep') {
+        if (this.plinthArts) tw.add({ targets: this.plinthArts, alpha: 1, duration: 1600, delay: 800 }); // (the plinth rises out of the fallen hall)
         tw.add({ targets: this.throneWalls, alpha: 0, y: 160, duration: 1600, ease: 'Quad.in' }); // the walls fall outward
         if (this.throneHall) tw.add({ targets: this.throneHall, alpha: 0, y: this.throneHall.y0 + 160, duration: 1600, ease: 'Quad.in' });
       }
@@ -374,6 +384,7 @@ export class KeepBackdrop {
       if (section.id !== 'throne') return;
       this.throneWalls.setAlpha(1).setY(0);
       this.throneHall?.setAlpha(1).setY(this.throneHall.y0);
+      this.plinthArts?.forEach((img) => img.setAlpha(0));
       this.colossus.setAlpha(0).setY(this.top);
       this.heartGlow.setScale(5, 4).setAlpha(0.5);
     });
