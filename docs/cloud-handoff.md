@@ -6,6 +6,14 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Put Vaurath on his throne"). ON MAIN 2 January (Nick "go go go"), not on itch.
+  Nick: "he should be sitting on his throne when you find him, have an epic exchange then he steps down to kill you".
+  King Vaurath now sits on the painted Ashen Throne (boss `throne` in stageKeep.js, stage/ThroneKing.js), seated as
+  soon as the Falling Span is cleared. At fightAt the held 'king' exchange plays (12 lines, all three heroes); he
+  points while he speaks, rises on "Then let them watch." (riseAt), walks down the dais, and the duel starts after the
+  last line. New ChatGPT strip king_throne.png (4 poses: seated, pointing, rising, standing; chat "Create Vaurath
+  Sprite Strip"). The colossus plinth ('chest' block) is hidden until the Keep phase so the throne shows.
+  His old walk-in entrance is gone. Test: logic-test "King Vaurath waits on his throne".
 - 1 January 2027 (cloud, thread "Make the falling gates feel deadly"). ON MAIN 2 January (Nick "go go go"),
   not on itch. Nick: the winch room gates' "art looks bad, it doesnt feel dangerous, the falling cages must feel
   impactful and take strategy to get by". New ChatGPT sheet (art/deadly-gates/, chat "Sprite Strip Clarification") cut by

@@ -348,7 +348,12 @@ export const STAGE_KEEP = {
       ],
       boss: {
         type: 'king', name: 'King Vaurath, the Ashen Crown', music: 'showdown', health: 4.2, damage: 1.1, size: 1.15,
-        entrance: { from: 160, to: 420, speed: 46, stepEvery: 36, awe: 50 },
+        // (Nick 2027-01-01: "he should be sitting on his throne when you find him, have an epic
+        // exchange then he steps down to kill you") He waits seated on the Ashen Throne from
+        // the moment the room opens (stage/ThroneKing.js; poses king_throne.png, ChatGPT); at
+        // fightAt the 'king' exchange is held, he rises on its `riseAt` line and walks down the
+        // dais to (toX, toZ); the fight starts once he's down and the last word is said
+        throne: { x: 16650, z: 286, h: 124, toX: 16520, toZ: 400, riseAt: 9, talk: 'king', speed: 46, stepEvery: 36 },
         // I, THE DUEL: little gets through his guard until his composure breaks (three parries
         // of his blows, or guards broken); then he staggers wide open
         duel: { composure: 3, ward: 0.3, open: 160, counter: { damage: 14, reach: 130 } },
@@ -587,10 +592,22 @@ export const STAGE_KEEP = {
       ],
     },
     {
-      id: 'king', on: 'boss:throne',
+      // (held: he's on his throne for all of it, rises on 'Then let them watch' (throne.riseAt)
+      // and comes down the dais through the last two lines)
+      id: 'king', on: 'boss:throne', hold: true,
       lines: [
-        ['VAURATH', 'Three villagers. Do you know how many villages I have burned?'],
+        ['VAURATH', 'So. Three villagers, in my throne room.'],
+        ['VAURATH', 'My Headsman. My forge. My Crown Guard. All of it spent, on you.'],
+        ['VAURATH', 'Do you know how many villages I have burned? I stopped counting long ago.'],
         ['RURIK', 'Ours was the last.'],
+        ['VAURATH', 'Hakon\'s boy. Your father swore oaths at me too. He died in the ash all the same.'],
+        ['RURIK', 'He died on his feet. And he put his sword in my hands.'],
+        ['VEXA', 'Get off that chair. It was never yours.'],
+        ['VAURATH', 'I took it. From a king who thought his walls would keep him. Everything in this Keep is mine by the sword.'],
+        ['ORYN', 'Then by the sword you lose it. Every soul you chained is watching.'],
+        ['VAURATH', 'Then let them watch.'],
+        ['VAURATH', 'Kneel, and I will make it quick.'],
+        ['RURIK', 'We kneel to no one. Not anymore.'],
       ],
     },
     { id: 'parry', on: 'counter', lines: [['ORYN', 'He reads every swing. Wait for his, and parry!']] },

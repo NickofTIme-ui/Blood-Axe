@@ -122,6 +122,7 @@ import { BOWMAN } from '../data/bowmanEnemy.js';
 import { lanternPostFeet } from '../data/lanternPosts.js';
 import { KeepSetPieces } from './KeepSetPieces.js';
 import { BladeLock } from './BladeLock.js';
+import { seatKing, updateThroneKing } from './ThroneKing.js';
 import { updateWardenHook } from './WardenHook.js';
 import { setupKickCarts, updateKickCarts } from './KickCart.js';
 import { updateDropGate, updateCaltrops, gateX, DROPGATE } from './GatesTraps.js';
@@ -442,6 +443,11 @@ export class Stage {
     if (KD && !this.king && this.sections[i + 1]?.id === KD.section && !this.story?.done.has('kingParting')) this.king = new KingHakon(this, KD);
     if (this.fightOn) this.wakeWaiting();
     this.world.events.emit('sectionStart', { index: i, section: sec });
+    // KING VAURATH on his throne from before his room comes into view (stage/ThroneKing.js):
+    // seated when the stretch before it is cleared (clearSection), or here at a checkpoint
+    const gone = (f) => !f || !f.alive || f.removeMe;
+    if (sec.boss?.throne && this.story) { if (teleport && gone(this.throned)) this.throned = seatKing(this, sec); }
+    else if (this.throned && !this.sections[i + 1]?.boss?.throne) { this.throned.removeMe = true; this.throned = null; }
     if(i===0 && teleport && this.data.openingFormation) this.opening = new VillageOpening(this);
     // (Gallows Wood: the walk in to the tree line, stage/WoodOpening.js)
     else if (i === 0 && teleport && this.data.openingScene === 'treeLine' && this.story) this.opening = new WoodOpening(this);
@@ -470,6 +476,8 @@ export class Stage {
     const next = this.sections[this.index + 1];
     this.lockBounds(this.section.x0, next.x1);
     this.placeWaiting(this.index + 1); // (the next fight's men, already at their posts)
+    // (and the King already on his throne up ahead, long before it's in sight)
+    if (next.boss?.throne && this.story && (!this.throned?.alive || this.throned.removeMe)) this.throned = seatKing(this, next);
   }
 
   // The first wave of section i, when its spots say the men are already standing there
@@ -730,7 +738,7 @@ export class Stage {
 
   // (men waiting at their posts for a fight not yet started don't count: placeWaiting)
   livingFoes() {
-    return this.world.fighters.filter((f) => f.team === 'enemy' && f.alive && f.lurking == null);
+    return this.world.fighters.filter((f) => f.team === 'enemy' && f.alive && f.lurking == null && !f.throneWait);
   }
 
   spawnWave(roster) {
@@ -816,6 +824,15 @@ export class Stage {
     // with an entrance he starts off the right edge of the room and walks in (the
     // 'bossEntrance' state); otherwise he still never pops into view: he comes on from
     // off-screen like any man of a wave (his twin a step behind him)
+    // (King Vaurath, already on his throne: his name, his music and the held exchange; the
+    // field stands still till he has come down to you: stage/ThroneKing.js)
+    if (this.throned?.alive && def.throne) {
+      const boss = this.throned;
+      this.boss = boss; this.bossSpawned = true; this.twins = null; boss.throneWait = false;
+      this.world.holdStill(1e6, [boss]);
+      this.world.events.emit('bossSpawn', { boss, entrance: true });
+      return;
+    }
     const heroes = this.players.filter((p) => p.alive);
     const side = this.sealedSide(1, heroes) ? -1 : 1;
     // (an entrance starts just off the heroes' screen, never further: past the end of a room
@@ -959,6 +976,7 @@ export class Stage {
     this.updateDowned();
     if (!this.world.hold) this.updateLatecomers(); // (standing still while a boss walks in is not being stuck)
     this.story?.update();
+    if (this.throned) updateThroneKing(this);
     if(this.story?.holding && !this.sentence.running && !this.sequence?.running)return;
     // a scripted ending running: it has the stage until it's done
     if (this.sequence?.update()) return;
@@ -979,6 +997,7 @@ export class Stage {
         this.waveDelay = Math.min(this.waveDelay, 10);
         this.world.events.emit('fightStart', { index: this.index, section: sec });
       }
+      if (sec.boss?.throne && this.throned?.alive && !this.bossSpawned) { this.spawnBoss(); return; } // (the King, seated: the room is his already)
       if (this.livingFoes().length) return;
       if (this.waveDelay > 0) { this.waveDelay--; return; }
       if (this.waveIndex < sec.waves.length) {
