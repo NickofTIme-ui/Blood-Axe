@@ -91,7 +91,7 @@ export const SENTENCE = {
 //   fling -> kneel -> walk (to his side) -> speak -> raise -> swing -> after
 //                        kneel -> march -> kneel -> walk (to his side) -> ...
 export const RECKON = {
-  gap: 134,       // Rurik's feet to the king's, in the painted pair (data/reckonArt.js): where he seizes him, how far behind he drags him
+  gap: 96,        // Rurik's feet to the king's: his fist at the king's collar (the neck grip's reach)
   seize: 26,      // frames: bending to grab the scruff
   haul: 22,       // frames: hauling him round
   speed: 0.42,    // the drag's pace (of his walk speed): slow, heavy
@@ -341,8 +341,8 @@ export class Sentence {
     rk.spot = { x, z: R.spot?.z ?? b.z };
     this.world.events.emit('reckonStart', { boss: b, hero: h, spot: rk.spot, d, pair: rk.pair });
     if (rk.pair) {
-      // he turns his back to the crowd's floor; Rurik comes round behind him
-      b.facing = -d;
+      // Rurik comes round to the crowd's side of him, face to face
+      b.facing = d;
       this.spot = { x: b.x + d * RECKON.gap, z: b.z, seize: true };
       this.go('walk');
     } else {
@@ -361,14 +361,14 @@ export class Sentence {
     const W = this.world;
     if (this.step === 'seize') {
       b.reckon = { held: true, by: h };
-      h.facing = d; // (the pair picture has its own sides: he reaches back for the scruff)
+      h.facing = -d; // (face to face: he takes him by the collar)
       if (this.t === RECKON.seize) W.events.emit('reckonSeize', { boss: b, hero: h });
       if (this.t >= RECKON.seize + RECKON.haul) { rk.go = true; this.go('drag'); }
     } else if (this.step === 'drag') {
-      h.facing = d;
-      // he comes along behind, on his knees
+      h.facing = -d; // (stepping backwards, hauling)
+      // he comes along after him, on his knees
       b.x = h.x - d * RECKON.gap; b.z = h.z; this.stage.placeOnGround(b);
-      b.facing = -d;
+      b.facing = d;
       b.reckon = { held: true, by: h };
       const there = d * (h.x - (rk.spot.x + d * RECKON.gap)) >= 0;
       if (there || this.t >= RECKON.walkMax) {
@@ -385,7 +385,7 @@ export class Sentence {
         b.x = rk.spot.x; b.z = h.z; this.stage.placeOnGround(b);
         b.facing = d;
         b.reckon = null;
-        b.fsm.change('kneel');
+        if (b.state !== 'kneel') b.fsm.change('kneel'); // (on them already: he doesn't drop twice)
         W.events.emit('reckonFling', { boss: b, hero: h, spot: rk.spot });
       }
       if (this.t >= RECKON.fling) this.reckonDone(b, h);

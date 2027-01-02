@@ -764,8 +764,6 @@ export class SpriteEnemyView {
     // held in the painted hold (Rurik's pair_<art> strip has him in it): his own sprite waits
     const holder = f.execBy;
     if (holder?.state === 'execute' && holder.exec?.kind === 'throat' && this.scene.views?.get(holder.id)?.pairActive) alpha = 0;
-    // (hauled out by Rurik, stage/Sentence.js RECKON: he's in Rurik's painted pair)
-    if (f.reckon?.held && f.reckon.by && this.scene.views?.get(f.reckon.by.id)?.reckonPair) alpha = 0;
     s.setAlpha(alpha);
     // lightning through his plate (view/ShockArmour.js): a man in metal, just struck by a shock blow
     const shockAge = f.shockedAt != null ? tick - f.shockedAt : -1;
