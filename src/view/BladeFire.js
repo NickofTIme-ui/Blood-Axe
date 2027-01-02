@@ -84,6 +84,12 @@ export class BladeFire {
   }
 
   // view: the SpriteFighterView (its lastFrameRef), s: his sprite, f: the fighter
+  // His picture was touched up after update() (the boot settle: view/FootContact.js): the
+  // knotwork's light stays exactly on the blade.
+  follow(s) {
+    if (this.glow?.visible) this.glow.setPosition(s.x, s.y).setScale(s.scaleX, s.scaleY).setAngle(s.angle);
+  }
+
   update(view, s, f, alpha) {
     if (!this.ok) return;
     const now = this.scene.time.now;

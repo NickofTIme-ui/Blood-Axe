@@ -2141,11 +2141,15 @@ export class ArenaScene extends Phaser.Scene {
     this.vitalityFX.afterViews(this.views, this.paused); // (a hero low on health looks it: view/VitalityFX.js)
     this.castFire?.update();
     this.spellLight?.update(this.paused);
-    this.fireLight?.update();
     this.liftShadows();
     this.terrainView?.update();
     this.npcView?.update();
     this.footContact?.update(); // (before the shadows: it can move a pose onto the ground line)
+    // The fire's light on a man is a copy of his picture laid over him, so it's taken only once
+    // his picture is final: taken before the boot settle above, it stood a few px taller than him
+    // on every footfall and Rurik's head blinked as he walked (Nick, 2027-01-02).
+    this.fireLight?.update();
+    for (const v of this.views.values()) v.bladeFire?.follow(v.sprite);
     this.groundCopies?.update();
     this.impactLayers.update();
     this.afterimages.update();

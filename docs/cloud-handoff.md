@@ -6,6 +6,13 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 2 January 2027 (cloud, thread "Fix Rurik's blinking head"). On branch claude/project-thread-mf4ktx, awaiting Nick's OK.
+  Nick: "just started new game and ruriks head is blinking". His walk12 poses each had their own face, with see-through
+  holes eaten round the eye and cheek, so the face flickered step by step. tools/rurik-poses/walk12-one-face.py lays one
+  clean head over all 12 poses of both swords and closes the holes; `--solid` closed the same specks in 15 other Rurik
+  sheets. RUN IT LAST whenever walk12 is rebuilt. Also: his size per sheet now changes on the frame the sheet does (it was
+  eased, so he ballooned a third bigger when he stopped running), and the firelight copy is taken after the boot settle
+  (ArenaScene.updateViews), so it no longer slips off his head at each footfall. Test: foot-contact-test.js.
 - 2 January 2027 (cloud, thread "Put Vaurath on his throne"). ON MAIN 2 January (Nick "push"), not on itch. Nick: "horrible art ... hes
   sitting on a damn staircase" (he sat on the painted dais; the throne was cut off by the top of the screen). Now a whole
   Ashen Throne stands at the back of the floor (x 16650), painted by ChatGPT (chat "Throne Sprite Creation") empty and with

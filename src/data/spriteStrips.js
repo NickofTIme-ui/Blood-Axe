@@ -95,7 +95,7 @@ const seq = (strip, ids) => ids.map((i) => `${strip}:${i}`);
 // older sheet (one compile scale, tools/compile-hero-hd.mjs) x1.30, the V2 painted swings and
 // the grab/neck grip painted at their size x1.15. The sprint is folded forward and reads
 // smaller beside his stance, so it gets 3% more. Grown from the feet (view/SpriteFighterView.js,
-// eased across pose changes); the HD sheets are 2x, so even x1.34 draws at 0.67 of the
+// on the frame the sheet changes); the HD sheets are 2x, so even x1.34 draws at 0.67 of the
 // texture: no blur. Left at 1: V3, idleHD, the throat cut and the hold painted with the man in
 // it, the impale (lined up with the man). A sheet not listed (a new one) is drawn as it is:
 // lay it over swingSweepV3 pose 0 before adding it.

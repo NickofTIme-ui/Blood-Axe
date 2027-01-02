@@ -713,11 +713,11 @@ export class SpriteFighterView {
 
     // idle breathing: slow eased rise and fall from the feet up, weight shifting a touch
     // Rurik's older sheets are drawn a touch small next to his painted swings: grown from
-    // the feet, by sheet (RURIK_SHEET_GROW; eased over a few frames, so changing sheet
-    // doesn't pop)
-    const growTo = this.sheetGrow();
-    this.grow = (this.grow ?? growTo) + (growTo - (this.grow ?? growTo)) * 0.3;
-    sx *= this.grow; sy *= this.grow;
+    // the feet, by sheet (RURIK_SHEET_GROW), on the very frame the sheet changes. (It was eased
+    // over several frames: a new pose wore the last sheet's size, so stopping from the run he
+    // ballooned a third bigger and shrank back, 2027-01-02.)
+    const grow = this.sheetGrow();
+    sx *= grow; sy *= grow;
     if (st === 'idle' && this.meta.anims.idle?.breathe) {
       const t = f.world?.frame ?? 0;
       const b = Math.sin(t * 0.05);

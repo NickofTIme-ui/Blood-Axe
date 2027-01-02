@@ -28,4 +28,9 @@ const walk = [[[35, 90], [65, 90]], [[40, 90], [60, 84]], [[45, 90], [52, 80]], 
 const st = strideOf(walk);
 assert.ok(st && Math.abs(st.stride - 60) < 2, `stride ${st?.stride}`);
 assert.equal(strideOf([feetIn(figure(W, H, [[50, 90]]), W, H)]), null, 'no pose with both boots down: no stride');
+// The firelight on a man is a copy of his picture: taken after the boot settle, or it slips off
+// his head at every footfall (Nick 2027-01-02: "ruriks head is blinking").
+const arena = (await import('node:fs')).readFileSync(new URL('../src/scenes/ArenaScene.js', import.meta.url), 'utf8');
+const views = arena.slice(arena.indexOf('  updateViews() {'));
+assert.ok(views.indexOf('this.fireLight?.update()') > views.indexOf('this.footContact?.update()'), 'the firelight copy is taken after the boot settle');
 console.log('foot contact checks passed');
