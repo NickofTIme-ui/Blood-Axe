@@ -589,6 +589,7 @@ export class ArenaScene extends Phaser.Scene {
     this.levelAir = new LevelAir(this, this.stage, this.gradePass);
     // the light the Firebolt and Oryn's lightning throw on everything round them
     this.spellLight = new SpellLight(this, this.gradePass);
+    this.fireAir = null;
     this.castFire = new CastFire(this); // (the Firebolt gathering in Rurik's hand: view/CastFire.js)
     this.speakerMarker = this.stage.story ? new SpeakerMarker(this) : null; // over whoever is talking
     this.cutawayOn = false;
@@ -2125,6 +2126,7 @@ export class ArenaScene extends Phaser.Scene {
     this.vitalityFX.afterViews(this.views, this.paused); // (a hero low on health looks it: view/VitalityFX.js)
     this.castFire?.update();
     this.spellLight?.update(this.paused);
+    this.fireAir?.update(this.paused); // (the Firebolt's loose flames and smoke: view/FireBolt.js)
     this.fireLight?.update();
     this.liftShadows();
     this.terrainView?.update();

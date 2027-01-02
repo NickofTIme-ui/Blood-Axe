@@ -10,6 +10,7 @@
 import { DEPTH } from './depths.js';
 import { FX } from './stripImporter.js';
 import { playSfx, startLoop } from '../core/Sfx.js';
+import { FireBolt } from './FireBolt.js';
 import { FIRE_LIGHT, HEARTH_LIGHT } from './SpellLight.js';
 
 // the bolt's length on screen (world px; the old dark box was 64 long): a quarrel is short and thick
@@ -49,7 +50,9 @@ export class ProjectileView {
       // cartoonish"): the ball and its tail painted as one burning mass (FX.firecomet, ChatGPT),
       // drawn as paint with only a faint light copy, so the turbulent flame and the dark smoke
       // keep their detail instead of washing out into a neon blob
-      this.comet = d.cut === 'fire' && !this.hearth && FX.firecomet ? FX.firecomet : null;
+      this.living = d.cut === 'fire' && !this.hearth && FireBolt.ready() ? new FireBolt(scene, projectile) : null;
+      if (this.living) { this.core.setVisible(false); this.glow.setVisible(false); }
+      this.comet = !this.living && d.cut === 'fire' && !this.hearth && FX.firecomet ? FX.firecomet : null;
       if (this.comet) {
         this.core.setVisible(false);
         this.glow.setVisible(false);
@@ -59,7 +62,7 @@ export class ProjectileView {
           return im;
         });
       }
-      if (d.cut === 'fire' && FX.firetrail && !this.comet) {
+      if (d.cut === 'fire' && FX.firetrail && !this.comet && !this.living) {
         // the painted comet tail (FX.firetrail): drawn as it is (the smoke darkens what's behind
         // it) with a copy laid on as light, so the flame glows. It grows out of the ball as it
         // leaves the sword. (Replaces the old round ember dots.)
@@ -153,6 +156,7 @@ export class ProjectileView {
         .setAlpha(0.34 + Math.random() * 0.14)
         .setScale(this.glowSize.x * big * (1 + Math.sin(this.age * 0.5) * 0.06), this.glowSize.y * big * (1 + Math.sin(this.age * 0.5) * 0.06));
       this.heart?.setPosition(p.x + p.dir * d.w * 0.25, y).setDepth(p.z + 0.3).setAlpha(0.6 + Math.random() * 0.35);
+      this.living?.update();
       if (this.cometImgs) {
         const C = this.comet;
         const grow = Math.min(1, this.age / 8);                 // the tail unrolls off the blade
@@ -304,6 +308,7 @@ export class ProjectileView {
     // the tail doesn't vanish with the ball: it trails off as smoke
     for (const im of [...(this.trail ?? []), ...(this.cometImgs ?? [])]) this.scene.tweens.add({ targets: im, alpha: 0, scaleY: im.scaleY * 1.4, duration: 260, ease: 'Quad.easeOut', onComplete: () => im.destroy() });
     this.trail = null; this.cometImgs = null;
+    this.living?.destroy(); // (the flames it shed burn out on their own)
     this.loop?.stop(300); // fire roar dies out as the bolt lands
     this.light?.release(160);
     // it burst on the last body it met, or on the ground or a wall (not just burnt out in the air)

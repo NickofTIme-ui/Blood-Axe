@@ -243,6 +243,12 @@ export const FX_STRIPS = {
   // the Firebolt and its tail as ONE burning mass (ChatGPT 2026-12-27, Nick: "still dont like the look of the
   // tail and fireball it looks cartoonish"): a churning knot of flame, no dome, greasy smoke behind; flying right
   firecomet: { file: 'assets/fx/firebolt-comet-strip.png', frames: 4, height: 120, fps: 12 },
+  // the Firebolt as living fire (view/FireBolt.js, 2027-01-02): its churning head, the flames it sheds
+  // (flame tearing off, then smoke) and single tongues of fire, kept close to their painted size
+  firehead: { file: 'assets/fx/firebolt-head-strip.png', frames: 4, height: 290 },
+  firepuff: { file: 'assets/fx/firebolt-puff-strip.png', frames: 7, height: 300 },
+  firerock: { file: 'assets/fx/rockfall-bits-strip.png', frames: 12, height: 120 },
+  firetongue: { file: 'assets/fx/firebolt-tongue-strip.png', frames: 8, height: 240 },
   firehit: { file: 'assets/fx/firebolt-hit-strip.png', frames: 8, height: 170, fps: 16 },
   // a tongue of fire burning up off the man it hit, for a second (ChatGPT 2026-12-27; base at the bottom)
   firecling: { file: 'assets/fx/firebolt-cling-strip.png', frames: 8, height: 90, fps: 18 },

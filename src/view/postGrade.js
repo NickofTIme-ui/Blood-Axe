@@ -96,11 +96,11 @@ void main() {
     g += bright(uv + d * uPx * 5.0) * 0.6;
     g += bright(uv + d.yx * vec2(1.0, -1.0) * uPx * 14.0) * 0.4;
   }
-  c += uBloom * g / 12.0;
   // spell light: what's painted round a fireball or a bolt shows lit in its colour (the
   // picture brightened by it, so wall and floor keep their own detail), a breath of it added
   // so even black stone takes a little
   vec3 lit = vec3(0.0);
+  float fire = 0.0; // how near a warm spell light this is
   vec2 lp = vec2(outTexCoord.x, 1.0 - outTexCoord.y);
   for (int i = 0; i < 4; i++) {
     vec4 L = uLit[i];
@@ -108,7 +108,11 @@ void main() {
     vec2 d = (lp - L.xy) * vec2(uAspect.x, 1.25);
     float f = 1.0 - smoothstep(0.0, L.z, length(d));
     lit += uLitC[i] * L.w * f * f;
+    if (uLitC[i].r > uLitC[i].b) fire = max(fire, smoothstep(0.35, 0.8, f) * min(1.0, L.w * 2.0));
   }
+  // (the glow is held back there: laid over painted fire it filled the darks in and left flat
+  // red and yellow where the painting has a hundred tongues of flame, Nick 2027-01-02)
+  c += uBloom * (1.0 - 0.85 * fire) * g / 12.0;
   // (not on the fire itself: lit by its own light the painted flame blew out to flat
   // neon yellow and lost its detail, Nick 2026-12-27 "it looks cartoonish")
   lit *= 1.0 - 0.85 * smoothstep(0.42, 0.85, max(c.r, max(c.g, c.b)));
