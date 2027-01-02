@@ -6,7 +6,7 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 2 January 2027 (cloud, thread "Put Vaurath on his throne"). NOT on main yet, not on itch. Nick: "horrible art ... hes
+- 2 January 2027 (cloud, thread "Put Vaurath on his throne"). ON MAIN 2 January (Nick "push"), not on itch. Nick: "horrible art ... hes
   sitting on a damn staircase" (he sat on the painted dais; the throne was cut off by the top of the screen). Now a whole
   Ashen Throne stands at the back of the floor (x 16650), painted by ChatGPT (chat "Throne Sprite Creation") empty and with
   the King in it (brooding, pointing, rising): assets/env/keep/throne_{empty,sit,point,rise}.png, cut and lined up by
