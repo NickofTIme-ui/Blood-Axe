@@ -3496,7 +3496,7 @@ Nick picked 1-7, 9, 10, 12, 13, 15, 16, 18 from the round 2 list ("swarm them").
 - Nick: Vincent "just floats there, you can walk through his cage"; then the winch room's winches "need to be better PLANTED".
 - Cage: solid now (`Stage.solidAt`, `VCAGE_FOOT`: 46 px either side, 12 deep, too tall to jump) while it's shown (Vincent trapped or just freed). The lock is picked from in front of it (the gates test stands there now). Drawn in the Iron Gates' prop light (`lightProp` ironGates 1.12) on a `groundUnder` pool and grit (`NpcView.drawGatewright`, `v.cageGround`).
 - Winches: in the level's prop light (`LIT_PROPS`), deeper ground pool that stays full when smashed, and the gate chain runs on up from the painted one to past the view's top (`StageView.winchChain`, links tiled from the painting's own chain, `WINCH_CHAIN`). Smashed, the painting's snapped end now hangs from that chain instead of floating.
-## The Reckoning: Vaurath dragged out before the people, then judged (1 Jan 2027, cloud, branch claude/project-thread-vqhknp)
+## The Reckoning: Vaurath dragged out before the people, then judged (1-2 Jan 2027, cloud; on main 2 Jan, not on itch)
 
 - Nick: "have rurik drag the king out in front of the NPC all gathered around, HIGH quality, then he tells the crimes and a final powerful execution. Hes made an example of".
 - Logic: `stage/Sentence.js` RECKON (boss data `sentence.reckon` in stageKeep.js). Beaten, the king is taken to a spot before the throne (at least 260 px): Rurik takes him by the collar, `seize` -> `drag` (backwards, on his knees) -> `fling` (let go with a shove) -> the usual walk/speak/raise/swing. Vexa or Oryn alone: `march` (the king walks ahead of the blade). The music waits until he kneels at the spot.
