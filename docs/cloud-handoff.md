@@ -6,10 +6,10 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
-- 1 January 2027 (cloud, thread "Fix shrine lighting and random props"). On branch claude/project-thread-77nkdb, NOT
-  on main yet. Nick: "the shrine doesnt fit the level lighting, also theres a lot of misplaced random crates and objects in
+- 1 January 2027 (cloud, thread "Fix shrine lighting and random props"). ON MAIN 2 January (Nick "go go go"), not
+  on itch. Nick: "the shrine doesnt fit the level lighting, also theres a lot of misplaced random crates and objects in
   this level" (level 4). Siege Camp shrine now firelit with ember runes (SHRINE_SECTION_LOOK 'shatteredAscent:camp' in
-  view/TerrainView.js); the cliff shrine's stone dimmed to the overcast rock, runes and halo softer. 14 lone crates, barrels
+  view/TerrainView.js); the cliff shrine's stone dimmed to the overcast rock, runes and halo softer. 13 lone crates and barrels
   and a chest in stageAscent.js moved off the open floor to the back band beside tents, shoring, lamps and tunnels (no
   stacking). The level-end pass area (x 9000+) left to the thread fixing that scene. Shots: project files level4-shrine-props/.
 - 1 January 2027 (cloud, thread "Shrink the game for itch"). Branch claude/project-thread-a6zwdc, NOT on main, not on itch.
