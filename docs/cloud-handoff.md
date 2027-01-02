@@ -14,7 +14,7 @@ branch, or ChatGPT's work gets lost.
   last line. New ChatGPT strip king_throne.png (4 poses: seated, pointing, rising, standing; chat "Create Vaurath
   Sprite Strip"). The colossus plinth ('chest' block) is hidden until the Keep phase so the throne shows.
   His old walk-in entrance is gone. Test: logic-test "King Vaurath waits on his throne".
-- 2 January 2027 (cloud, thread "Make the falling gates feel deadly"). ON BRANCH claude/project-thread-tpbql1, not on main:
+- 2 January 2027 (cloud, thread "Make the falling gates feel deadly"). ON MAIN 2 January (Nick "push"), not on itch:
   the slanted gates below are replaced (Nick: "looks like shit", "sideways looking gate not even even with the ground").
   Level 5's winch room now drops FALLING CAGES: square on, straight up and down on a chain, landing flat, three per spot,
   one over each third of the lane (stage/GatesTraps.js ROWS, underGate). A hazard's `rows` says which fall on each beat: the two
