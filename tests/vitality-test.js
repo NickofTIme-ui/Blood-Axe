@@ -9,6 +9,7 @@ import { Fighter } from '../src/entities/Fighter.js';
 import { CHARACTERS } from '../src/data/characters.js';
 import { ENEMIES } from '../src/data/enemies.js';
 import { DAMAGE_FEEL } from '../src/config/damageFeel.js';
+import { VitalityFX } from '../src/view/VitalityFX.js';
 import { heroHitScale, heroHitstun, lastStand, breakawayCost } from '../src/combat/Vitality.js';
 
 SETTINGS.feel.critChance = 0;
@@ -161,6 +162,27 @@ test('the practice yard stays forgiving', () => {
   const d = world.addFighter(new Fighter({ stats: ENEMIES.grunt, team: 'enemy', x: 460, z: 420, controller: new Pad() }));
   world.combat.resolve(d, p, { damage: 5, hitstun: 10, knockback: { x: 0, y: 0 } }, { dir: -1, fromX: d.x, kind: 'melee', contact: { x: p.x, h: 60 } });
   assert(p.health > p.stats.maxHealth * 0.9, `practice ${p.health}`);
+});
+
+test('the heartbeat, red edges and colour drain follow the played hero, not a beaten ally', () => {
+  const { world, p } = setup();
+  const ally = world.addFighter(new Fighter({ stats: CHARACTERS.rogue, team: 'player', x: 300, z: 420, controller: new Pad() }));
+  ally.ally = true;
+  const image = { alpha: 0 };
+  for (const k of ['setScrollFactor', 'setOrigin', 'setDepth', 'setPosition', 'setDisplaySize']) image[k] = () => image;
+  image.setAlpha = (a) => { image.alpha = a; return image; };
+  const scene = { world, time: { now: 0 }, add: { image: () => image }, sound: {}, gradePass: { drain: 0 }, cameras: { main: { zoom: 1, width: 960, height: 540 } } };
+  const fx = new VitalityFX(scene, null);
+  let beats = 0;
+  fx.heartbeat = () => { beats++; };
+  const run = () => { beats = 0; for (let i = 0; i < 180; i++) { scene.time.now += 16; fx.update(16, false); } };
+  ally.health = 1;
+  world.events.emit('heroHurt', { fighter: ally, share: 0.33 });
+  run();
+  assert(beats === 0 && image.alpha === 0 && scene.gradePass.drain === 0, `ally down: ${beats} beats, edges ${image.alpha}, drain ${scene.gradePass.drain}`);
+  p.health = 1;
+  run();
+  assert(beats > 2 && image.alpha > 0.1 && scene.gradePass.drain > 0.2, `hero down: ${beats} beats, edges ${image.alpha}, drain ${scene.gradePass.drain}`);
 });
 
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
