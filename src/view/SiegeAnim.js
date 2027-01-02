@@ -41,13 +41,14 @@ const TOWER = {
 // it); the arm's own pivot and its cup's middle; how much bigger than painted the arm is drawn;
 // its angles (degrees, 0 = level, pointing away from the heroes): cocked, and on the stop
 const ENGINE = {
-  tall: 207, foot: [426, 648], socket: [381, 457], arm: { pivot: [48, 39], cup: [570, 16], scale: 1.12 },
-  cocked: -27, stop: -87, wreck: { scale: 0.21, back: 190, sink: 8 },
+  tall: 170, foot: [426, 648], socket: [381, 457], arm: { pivot: [48, 39], cup: [570, 16], scale: 1.04 },
+  cocked: -27, stop: -87, wreck: { scale: 0.175, back: 155, sink: 8 },
   strain: 26, whip: 5, settle: 30, wind: 70, // ticks
-  stone: 19, // the stone's radius in the cup
+  stone: 16, // the stone's radius in the cup
 };
 // a bowman's turn (ticks from his loosing): drawing, full draw, loose, lowering, a new arrow
 const DRAW = { pull: -14, full: -7, loose: 7, lower: 18, reach: 34 };
+const TIMBER = 0x86644a; // (the shared broken planks are pale new pine: these are dark, old, tarred)
 const BLAST_MS = [40, 60, 110, 130, 150, 150]; // the stone's blast, frame by frame
 
 export class SiegeAnim {
@@ -305,12 +306,12 @@ export class SiegeAnim {
     this.toss(S, dir > 0 ? up[up.length - 1] : up[0], dir || 1, 1);
   }
 
-  toss(S, m, dir, hard) {
+  toss(S, m, dir, hard, up = rand(200, 300)) {
     m.up = false;
     const { pr } = S; const z = pr.z + 10 + m.i * 7;
     m.img.setTexture('enemy-bowman-react', 'f3').setOrigin(0.5, 0.6).setDepth(z + 0.5).setFlipX(dir > 0);
     const k = m.img.y - 45;
-    this.tumbling.push({ img: m.img, x: m.img.x, z, h: z - k, floor: pr.y ?? 0, vx: dir * rand(120, 220) * hard, vh: rand(200, 300), spin: dir * rand(2, 4), t: 0, oy: m.oy, ox: m.ox });
+    this.tumbling.push({ img: m.img, x: m.img.x, z, h: z - k, floor: pr.y ?? 0, vx: dir * rand(120, 220) * hard, vh: up, spin: dir * rand(2, 4), t: 0, oy: m.oy, ox: m.ox });
     playSfx(this.scene, Math.random() < 0.6 ? REC.manYell : REC.manDeath, { x: pr, volume: 0.9, spread: 150, minGapMs: 0 });
   }
 
@@ -374,7 +375,7 @@ export class SiegeAnim {
     const { at, dir } = S.gone; const { pr } = S;
     const u = clamp((this.view.stage.propTick - at) / SIEGE.fall.ticks);
     S.v.img.setAngle(dir * 84 * u ** 2.3);
-    if (u > 0.3) for (const m of S.men) if (m.up) this.toss(S, m, dir, 1 + m.i * 0.3);
+    if (u > 0.45) for (const m of S.men) if (m.up) this.toss(S, m, dir, 1.5 + (dir > 0 ? m.i : 2 - m.i) * 0.25, 60); // (flung out ahead of it)
     this.settle(S);
     if (u < 1) return;
     S.done = true;
@@ -447,7 +448,7 @@ export class SiegeAnim {
     g.fx('fx-smoke', x, z - y - size * 0.4, z + 2.5, { size: size * 1.1, dur: 1500, grow: 1.9, alpha: 0.7, drift: 70, tint: 0x3a3430 });
   }
 
-  splinters(pr, x, h, size) { this.scene.gore.fxAnim('splinter', x, pr.z - (pr.y ?? 0) - h, pr.z + 31, { size, ms: 40, flip: Math.random() < 0.5 }); }
+  splinters(pr, x, h, size) { this.scene.gore.fxAnim('splinter', x, pr.z - (pr.y ?? 0) - h, pr.z + 31, { size, ms: 40, tint: 0xb08a68, flip: Math.random() < 0.5 }); }
 
   dust(x, z, y, size, alpha = 0.85) {
     if (this.scene.gore.fxAnim('dust', x, z - y - size * 0.14, z + 1, { size, ms: 75, flip: Math.random() < 0.5, alpha, tint: 0xcfc4b4 })) return;
@@ -456,9 +457,9 @@ export class SiegeAnim {
 
   // painted broken timber thrown out of it, from between h0 and h1 up
   planks(pr, dir, n, h0, h1) {
-    const keys = ['chk-plank', 'chk-post', 'chk-plank', 'chk-trestle-leg', 'chk-nails'].filter((k) => this.tex(k));
+    const keys = ['chk-plank', 'chk-post', 'chk-plank', 'deb-splinter-1', 'deb-splinter-2'].filter((k) => this.tex(k));
     for (let i = 0; keys.length && i < n; i++) {
-      this.piece(pr, keys[Math.floor(Math.random() * keys.length)], rand(0.34, 0.5), { x: pr.x + rand(-pr.w / 2, pr.w / 2), h: rand(h0, h1), vx: dir * rand(20, 190) + rand(-90, 90), vh: rand(120, 340), spin: rand(-12, 12), lie: 5000 });
+      this.piece(pr, keys[Math.floor(Math.random() * keys.length)], rand(0.24, 0.4), { tint: TIMBER, x: pr.x + rand(-pr.w / 2, pr.w / 2), h: rand(h0, h1), vx: dir * rand(20, 190) + rand(-90, 90), vh: rand(120, 340), spin: rand(-12, 12), lie: 3500 });
     }
   }
 
