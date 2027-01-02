@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { CheatCode, HeldPadCode } from '../src/core/CheatCode.js';
-import { DEV, DEV_CODE, TEST, toggleTestMode, setDevModes } from '../src/config/testMode.js';
+import { DEV, TEST_OPEN, DEV_CODE, TEST, toggleTestMode, setDevModes } from '../src/config/testMode.js';
 
 assert.deepEqual(DEV_CODE, ['A', 'B', 'A', 'X', 'A', 'B', 'B']);
 const run = (code, buttons, gap = 200) => buttons.map((b, i) => code.push(b, i * gap));
@@ -36,9 +36,10 @@ assert.equal(run(new CheatCode(DEV_CODE), DEV_CODE, 2000).at(-1), false);
   assert.equal(enter(h, ['LB'], DEV_CODE).at(-1).done, true);
 }
 
-// players: no developer modes, and test mode can't be switched on
+// players: no developer modes; test mode only while TEST_OPEN
 assert.equal(DEV.on, false);
-assert.equal(toggleTestMode(), false);
+assert.equal(toggleTestMode(), TEST_OPEN); // (open to everyone for now: config/testMode.js)
+if (TEST.on) toggleTestMode();
 assert.equal(TEST.on, false);
 // unlocked: test mode works; hiding the modes again turns test mode off
 setDevModes(true);

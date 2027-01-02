@@ -20,7 +20,7 @@ import { TitleBackdrop, titleLogo, LOGO_X } from '../view/TitleBackdrop.js';
 import { hostRoom, joinRoom, newCode } from '../net/Link.js';
 import { simVersion } from '../net/Version.js';
 import { STAGES } from '../data/stages.js';
-import { TEST, DEV, DEV_CODE, setDevModes, toggleTestMode, showTestTag } from '../config/testMode.js';
+import { TEST, DEV, TEST_OPEN, DEV_CODE, setDevModes, toggleTestMode, showTestTag } from '../config/testMode.js';
 import { sharedProgress } from '../progression/Progress.js';
 
 export class TitleScene extends Phaser.Scene {
@@ -142,13 +142,14 @@ export class TitleScene extends Phaser.Scene {
       rest.forEach(([label, act], i) => entries.push([x, at0 + i * gap, label, bw, act, opts]));
     } else {
       // one dark board over the whole screen (the painting shows faintly through), a gold
-      // frame, and the buttons. Players: PRACTICE and RESET HERO LEVEL. With the developer
+      // frame, and the buttons. Players: PRACTICE, TEST MODE (TEST_OPEN)
+      // and RESET HERO LEVEL. With the developer
       // code in (DEV.on): test mode and the Director's Cut builds too, on a two-column grid.
       const H = SETTINGS.height;
       const cx = W / 2;
       const o = { h: 38, size: 17 };
       const dev = DEV.on;
-      const boardH = dev ? 470 : 300;
+      const boardH = dev ? 470 : TEST_OPEN ? 350 : 300;
       const top = H / 2 - boardH / 2;
       const parts = [
         this.add.rectangle(0, 0, W, H, 0x050000, 0.86).setOrigin(0),
@@ -180,8 +181,10 @@ export class TitleScene extends Phaser.Scene {
         entries.push([cx, 446, 'BACK', 200, () => this.closeCut(), o]);
       } else {
         entries.push([cx, top + 115, 'TRAINING', 380, practice, o]);
-        entries.push([cx, top + 165, this.resetText(), 380, () => this.resetLevel(), o, 'reset']);
-        entries.push([cx, top + 245, 'BACK', 200, () => this.closeCut(), o]);
+        let y1 = top + 165;
+        if (TEST_OPEN) { entries.push([cx, y1, this.testText(), 380, () => this.toggleTest(), o, 'test']); y1 += 50; }
+        entries.push([cx, y1, this.resetText(), 380, () => this.resetLevel(), o, 'reset']);
+        entries.push([cx, y1 + 80, 'BACK', 200, () => this.closeCut(), o]);
       }
     }
     this.resetBtn = null;

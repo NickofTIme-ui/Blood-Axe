@@ -3,7 +3,7 @@
 
 import { groupOf, groupsOfTexture, levelPack, CASTLE_GUARD } from '../data/levelPacks.js';
 import { sharedProgress } from '../progression/Progress.js';
-import { DEV } from '../config/testMode.js';
+import { DEV, TEST } from '../config/testMode.js';
 
 const loaded = new Set();
 export const isLoaded = (group) => loaded.has(group);
@@ -27,7 +27,7 @@ export function packFor(scene, data) {
     heroes: data.players ?? [data.characterId ?? 'warrior'],
     // (a campaign not yet past Hakon's gift, or one jumped about in: Rurik has his old sword)
     oldSword: !net && !sharedProgress(scene.registry).hasFlag('oathkeeper'),
-    dev: !net && DEV.on,
+    dev: !net && (DEV.on || TEST.on),
   });
 }
 

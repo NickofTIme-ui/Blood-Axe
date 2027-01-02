@@ -92,7 +92,7 @@ import { WoodWeather } from '../view/WoodWeather.js';
 import { runTickJobs } from '../core/TickJobs.js';
 import { styleMult } from '../combat/Style.js';
 import { TROPHIES, RARITY, LOOT, pickTrophy } from '../data/trophies.js';
-import { TEST, DEV, toggleTestMode, applyTestMode, levelAfter, showTestTag } from '../config/testMode.js';
+import { TEST, DEV, TEST_OPEN, toggleTestMode, applyTestMode, levelAfter, showTestTag } from '../config/testMode.js';
 import { KingView } from '../view/KingView.js';
 import { BirthrightArt } from '../view/BirthrightArt.js';
 import { ShopView } from '../view/ShopView.js';
@@ -975,6 +975,12 @@ export class ArenaScene extends Phaser.Scene {
   // stops dead behind it (no hits, no level sounds) and its music comes back after
   playKeepScene(kind) {
     if (this.cutawayOn) return;
+    if (!this.testArt) { // (test mode was off when this level loaded: load the hall's art first)
+      if (!TEST.on) toggleTestMode();
+      this.setPaused(false);
+      this.scene.restart({ ...this.restartData(), section: this.stage.index, testMoment: `keep:${kind}`, testPreview: true });
+      return;
+    }
     const track = currentMusic();
     this.cutawayOn = true;
     this.sound.pauseAll(); // (before the scene starts its own music, so that keeps playing)
@@ -1043,7 +1049,7 @@ export class ArenaScene extends Phaser.Scene {
       this.events.once('shutdown', () => this.input.keyboard.off(`keydown-${name}`, h));
     };
     key('F9', (e) => {
-      if (!e.shiftKey || !DEV.on) return; // (players: hidden behind the title's developer code)
+      if (!e.shiftKey || !(DEV.on || TEST_OPEN)) return; // (players: hidden behind the title's developer code)
       const on = toggleTestMode();
       if (!on) applyTestMode(this.players);
       this.callout(on ? 'TEST MODE ON' : 'TEST MODE OFF', '#ffd27a', 24);
@@ -1053,7 +1059,8 @@ export class ArenaScene extends Phaser.Scene {
       this.setPaused(false);
       this.scene.restart({ ...this.restartData(), stage, section });
     };
-    if(!this.session.net && DEV.on) { // (the TEST SCENES button: developers only)
+    this.testArt=DEV.on||TEST.on; // (the selector's Black Keep scenes' art came with this level)
+    if(!this.session.net && (DEV.on||TEST_OPEN)) { // (the scene selector)
       this.testNavigator=new TestNavigator(this,(stage,section,testMoment)=>{
         if(!TEST.on)toggleTestMode();
         this.setPaused(false);
@@ -1070,6 +1077,8 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   prepareTestMoment(){
+    const keep=/^keep:(.+)$/.exec(this.testMoment??'');
+    if(keep){this.testMoment=null;this.time.delayedCall(50,()=>this.playKeepScene(keep[1]));return;}
     if(!this.testPreview||this.stageId!=='village')return;
     const st=this.stage,kind=this.testMoment;
     if(['mill-rescue','mill-failure'].includes(kind)){

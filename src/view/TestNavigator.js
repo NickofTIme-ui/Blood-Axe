@@ -1,5 +1,5 @@
 import { STAGES } from '../data/stages.js';
-import { campaignLevels } from '../config/testMode.js';
+import { campaignLevels, DEV, TEST } from '../config/testMode.js';
 import { Progress } from '../progression/Progress.js';
 
 export function makePreviewProgress(source,stage,section){
@@ -42,6 +42,7 @@ export class TestNavigator {
     this.button=document.createElement('button');this.button.textContent='TEST SCENES · F8';
     this.button.style.cssText='position:fixed;right:12px;bottom:12px;z-index:30;background:#201713;color:#edcf9a;border:1px solid #9b713c;padding:9px 14px;font:14px Georgia;cursor:pointer';
     this.button.onclick=()=>this.toggle();document.body.appendChild(this.button);
+    this.button.hidden=!(DEV.on||TEST.on); // (test mode off: only the key)
     arena.events.once('shutdown',()=>this.destroy());
   }
   toggle(){if(this.panel){this.close();return;}

@@ -18,6 +18,11 @@
 
 import { STAGES } from '../data/stages.js';
 
+// FOR NOW (Nick 2027-01-02, "just put test mode in the settings and if i press f8"): TEST MODE
+// is on the SETTINGS board and F8 opens the scene selector for everyone, no code needed. false
+// hides both behind the developer code again (do that before real players get the build).
+export const TEST_OPEN = true;
+
 const fromUrl = () => {
   try { return /^(1|true|on|)$/i.test(new URLSearchParams(location.search).get('test') ?? 'x'); } catch { return false; }
 };
@@ -32,7 +37,7 @@ const DEV_KEY = 'oathkeepers.devModes';
 const devStored = () => { try { return localStorage.getItem(DEV_KEY) === '1'; } catch { return false; } };
 export const DEV = { on: typeof location !== 'undefined' && (fromUrl() || devStored()) };
 
-export const TEST = { on: DEV.on && (fromUrl() || stored()) };
+export const TEST = { on: (DEV.on || TEST_OPEN) && (fromUrl() || stored()) };
 
 // Show or hide the developer modes (hiding them turns test mode off too).
 export function setDevModes(on) {
@@ -43,7 +48,7 @@ export function setDevModes(on) {
 }
 
 export function toggleTestMode() {
-  if (!DEV.on && !TEST.on) return false; // (players can't reach it)
+  if (!DEV.on && !TEST_OPEN && !TEST.on) return false; // (players can't reach it)
   TEST.on = !TEST.on;
   try { localStorage.setItem(KEY, TEST.on ? '1' : '0'); } catch { /* (private window: this session only) */ }
   showTestTag();

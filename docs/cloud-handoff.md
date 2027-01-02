@@ -10,7 +10,11 @@ branch, or ChatGPT's work gets lost.
   Nick: "i cant enter password because when i press a it starts the game". The developer code is now entered with LB or
   RB HELD: hold it and press A B A X A B B on the title's MAIN menu, at any pace. While a bumper is down the menu ignores
   A / B / X, so nothing starts; without it A chooses at once (the old 0.26 s wait is gone). HeldPadCode in
-  core/CheatCode.js. Then SETTINGS > TEST MODE. ?test=1 still unlocks. Test: tests/dev-code-test.js.
+  core/CheatCode.js. Then SETTINGS > TEST MODE. ?test=1 still unlocks.
+  Then Nick: "for now just put test mode in the settings and if i press f8 ... gets me the scene selector". TEST_OPEN in
+  config/testMode.js (true for now): TEST MODE is on everyone's SETTINGS board and F8 in a level opens the scene selector,
+  no code. The corner TEST SCENES button shows only with test mode on. The Director's Cut and F2 still need the code.
+  Set TEST_OPEN to false before a build for real players. Test: tests/dev-code-test.js.
 - 1 January 2027 (cloud, thread "Put Vaurath on his throne"). ON MAIN 2 January (Nick "go go go"), not on itch.
   Nick: "he should be sitting on his throne when you find him, have an epic exchange then he steps down to kill you".
   King Vaurath now sits on the painted Ashen Throne (boss `throne` in stageKeep.js, stage/ThroneKing.js), seated as
