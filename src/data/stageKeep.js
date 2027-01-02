@@ -361,6 +361,7 @@ export const STAGE_KEEP = {
         lock: true,
         // IV, at the very end: everything he has left in one last thrust, the world slowed round it
         lastSwing: { at: 0.12, move: 'heavy' },
+        purse: false, // (no coins fly off him: Nick 2027-01-02, "he shouldnt drop coins"; stage/Coins.js)
         // RURIK'S JUDGMENT: his to pass, whoever struck the last blow (anyone else, if he's down)
         sentence: {
           speaker: 'VAURATH',

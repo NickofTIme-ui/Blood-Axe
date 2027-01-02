@@ -6089,8 +6089,9 @@ test('keep: THE RECKONING: beaten, the King is dragged by Rurik (marched by anyo
     const folk = st.story.npcs.filter((n) => n.gather && n.gather.x > 16000);
     for (const n of folk) { n.state = 'gathered'; n.x = n.gather.x; n.z = n.gather.z; }
     assert(folk.length >= 3, `people to watch (${folk.length})`);
-    const steps = new Set(); const spots = [];
+    const steps = new Set(); const spots = []; let coins = 0;
     world.events.on('reckonStart', (e) => spots.push(e));
+    world.events.on('coinSpill', (e) => { if (e.why === 'boss') coins++; });
     b.health = 1; b.x = 16700; st.placeOnGround(b); b.phase = 9;
     blowOf(world, p, b);
     run(60 * 70, () => steps.add(st.sentence.step));
@@ -6098,6 +6099,7 @@ test('keep: THE RECKONING: beaten, the King is dragged by Rurik (marched by anyo
     for (const s of want) assert(steps.has(s), `${hero}: ${s} (${[...steps]})`);
     assert(spots.length === 1 && Math.abs(spots[0].spot.x - 16700) >= 259, `${hero}: taken at least 260 out (${spots[0]?.spot.x})`);
     assert(ev.kill.length === 1 && ev.kill[0].defender === b && !b.alive, `${hero}: the blow takes him`);
+    assert(coins === 0, `${hero}: no coins fly off the King`);
     assert(Math.abs(ev.kill[0].x - spots[0].spot.x) < 8, `${hero}: where the people can see (${Math.round(ev.kill[0].x)} / ${spots[0].spot.x})`);
     const A = st.story.audience;
     assert(A && A.who.length === folk.length && A.who.every((n) => Math.hypot(n.x - n.audience.x, n.z - n.audience.z) < 3), `${hero}: they ring the floor`);
