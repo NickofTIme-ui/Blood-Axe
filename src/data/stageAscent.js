@@ -875,9 +875,11 @@ export const STAGE_ASCENT = {
       "pose": "child",
       "rescue": "reach",
       "flee": null,
+      "gatherDir": 1,
+      "gatherPose": ["wave"],
       "gather": {
-        "x": 9300,
-        "z": 330
+        "x": 9290,
+        "z": 352
       }
     },
     {
@@ -891,9 +893,12 @@ export const STAGE_ASCENT = {
         "x": 3200,
         "z": 330
       },
+      "folk": ["folk-apprentice", "folk-farmer", "folk-oneeye"],
+      "gatherDir": 1,
+      "gatherPose": ["stand", "thanks", "stand"],
       "gather": {
-        "x": 9220,
-        "z": 480
+        "x": 9190,
+        "z": 404
       }
     },
     {
@@ -908,9 +913,11 @@ export const STAGE_ASCENT = {
         "x": 6300,
         "z": 480
       },
+      "gatherDir": 1,
+      "gatherPose": ["wave"],
       "gather": {
-        "x": 9380,
-        "z": 420
+        "x": 9400,
+        "z": 384
       }
     }
   ],

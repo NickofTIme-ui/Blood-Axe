@@ -21,7 +21,7 @@ import { playSfx } from '../core/Sfx.js';
 import { kingsfireOf } from '../combat/Skills.js';
 import { SETTINGS } from '../config/settings.js';
 import { FX } from '../view/stripImporter.js';
-import { dustRing } from './floorArt.js';
+import { dustRing, floorStamp } from './floorArt.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -138,20 +138,25 @@ export class WrathFX {
     const s = this.scene;
     if (s.textures.exists('kingswrath-mark')) {
       const src = s.textures.get('kingswrath-mark').getSourceImage();
-      const sx = (wrath ? 520 : 330) / src.width, sy = sx * 0.36;
+      // (painted seen from the side, wide and low, it lies as it is; the old round one seen
+      // from above was squashed flat)
+      const flat = src.width / src.height > 1.6 ? 1 : 0.36;
+      const w = wrath ? 520 : 330, h = w * (src.height / src.width) * flat;
+      // (cut to the ground it's burned into: none of it over a drop or past a ledge)
+      const st = floorStamp(s, 'kingswrath-mark', x, z, z - y, w, h);
       const hold = wrath ? 2600 : 1500;
-      const scar = s.add.image(x, y, 'kingswrath-mark').setDepth(DEPTH.decals + 2).setScale(sx * 0.55, sy * 0.55);
-      const heat = s.add.image(x, y, 'kingswrath-mark').setDepth(DEPTH.decals + 2.1).setScale(sx * 0.55, sy * 0.55)
+      const scar = s.add.image(x, y, st.key).setDepth(DEPTH.decals + 2).setScale(st.scaleX * 0.8, st.scaleY * 0.8);
+      const heat = s.add.image(x, y, st.key).setDepth(DEPTH.decals + 2.1).setScale(st.scaleX * 0.8, st.scaleY * 0.8)
         .setBlendMode(Phaser.BlendModes.ADD);
       // (it tears open from the point out, then the fire in it dies down)
-      s.tweens.add({ targets: [scar, heat], scaleX: sx, scaleY: sy, duration: 140, ease: 'Back.easeOut' });
+      s.tweens.add({ targets: [scar, heat], scaleX: st.scaleX, scaleY: st.scaleY, duration: 120, ease: 'Cubic.easeOut' });
       s.tweens.add({ targets: heat, alpha: 0, delay: 350, duration: 1500, ease: 'Quad.easeIn', onComplete: () => heat.destroy() });
       const cool = { t: 0 };
       s.tweens.add({
         targets: cool, t: 1, delay: 600, duration: hold, ease: 'Sine.easeIn',
         onUpdate: () => { const c = Math.round(255 - 120 * cool.t); scar.setTint((c << 16) | (Math.round(c * 0.86) << 8) | Math.round(c * 0.8)); },
       });
-      s.tweens.add({ targets: scar, alpha: 0, delay: 600 + hold, duration: 1400, ease: 'Quad.easeIn', onComplete: () => scar.destroy() });
+      s.tweens.add({ targets: scar, alpha: 0, delay: 600 + hold, duration: 1400, ease: 'Quad.easeIn', onComplete: () => { scar.destroy(); heat.destroy(); st.release(); } });
       return;
     }
     const g = s.add.graphics().setDepth(DEPTH.decals + 2).setBlendMode(Phaser.BlendModes.ADD);

@@ -495,8 +495,25 @@ export function createEnemy(world, typeId, x, z, opts = {}) {
   if (stats.bowman) f.script = bowmanScript; // (the Ashen Bowman: entities/Bowman.js)
   world.addFighter(f);
   vary(world, f);
+  if (ROLE_TUNE[role]) tuneRole(f, ROLE_TUNE[role]);
   brain.cooldown = brain.randInt(stats.ai.attackCooldown, 15);
   return f;
+}
+
+// The King's own hard men, sent out as plain foes in the Black Keep (no
+// boss bar, entrance, boss music or sentence: Nick, 2027-01-01): 'butcher:headsman',
+// 'berserker:forgemaster', 'gladiator:crownguard' (sprinkled through the level). They wear their own painted strips (data/levelPacks.js
+// ROLE_LOOKS) and are a cut above their kind: tougher, harder hitting, a little bigger.
+export const ROLE_TUNE = {
+  headsman: { name: 'Headsman', health: 1.6, damage: 1.1, size: 1.12 },
+  forgemaster: { name: 'Forgemaster', health: 1.6, damage: 1.1, size: 1.1 },
+  crownguard: { name: 'Crown Guard', health: 1.5, damage: 1.1, size: 1 },
+};
+function tuneRole(f, T) {
+  const s = f.stats;
+  f.stats = { ...s, name: T.name, named: true, size: (s.size ?? 1) * T.size, maxHealth: Math.round(s.maxHealth * T.health), meleeMult: (s.meleeMult ?? 1) * T.damage };
+  f.health = f.stats.maxHealth;
+  f.dye = null; // (his own colours)
 }
 
 // No two alike (data/enemies.js `variety`): each man rolls his own pace, height and dye

@@ -34,8 +34,11 @@ export const LANTERN_LOOKS = {
   minePitprop: { theme: 'mine', art: 'lantern_pitprop', h: 225, foot: 0.34, fires: [{ x: 0.826, y: 0.417 }], glow: AMBER, top: 0xffe0b8, post: { hw: 12, hd: 8, h: 170 } },
   mineTripod: { theme: 'mine', art: 'lantern_tripod', h: 200, foot: 0.487, fires: [{ x: 0.487, y: 0.458 }], glow: AMBER, top: 0xffe0b8, post: { hw: 40, hd: 12, h: 150 } },
   // the Shattered Ascent: the army's war lanterns on cairns and pikes, banners in the wind
-  ascentCairn: { theme: 'ascent', art: 'lantern_cairn', h: 230, foot: 0.3, fires: [{ x: 0.479, y: 0.52 }], glow: RED, top: 0xfff0e8, post: { hw: 34, hd: 12, h: 90 } },
-  ascentPike: { theme: 'ascent', art: 'lantern_pike', h: 240, foot: 0.339, fires: [{ x: 0.44, y: 0.486 }], glow: RED, top: 0xfff0e8, post: { hw: 10, hd: 8, h: 180 } },
+  // (the Ascent's under a storm sky: lit by it, grey-blue, with only the lantern's own glow warm;
+  // the old near-white stood out like a cut-out at the end of the level: Nick 2027-01-01, "the
+  // objects arent lit right")
+  ascentCairn: { theme: 'ascent', art: 'lantern_cairn', h: 230, foot: 0.3, fires: [{ x: 0.479, y: 0.52 }], glow: RED, top: 0xc6c4ce, post: { hw: 34, hd: 12, h: 90 } },
+  ascentPike: { theme: 'ascent', art: 'lantern_pike', h: 240, foot: 0.339, fires: [{ x: 0.44, y: 0.486 }], glow: RED, top: 0xc6c4ce, post: { hw: 10, hd: 8, h: 180 } },
   // the Iron Gates: the garrison's wrought-iron lantern standards and gibbet lamps
   gatesStandard: { theme: 'gates', art: 'lantern_standard', h: 240, foot: 0.265, fires: [{ x: 0.724, y: 0.285 }], glow: RED, top: 0xffd8c0, post: { hw: 12, hd: 8, h: 180 } },
   gatesGibbet: { theme: 'gates', art: 'lantern_gibbet', h: 235, foot: 0.279, fires: [{ x: 0.698, y: 0.333 }], glow: RED, top: 0xffd8c0, post: { hw: 12, hd: 8, h: 170 } },

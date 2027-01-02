@@ -3,8 +3,8 @@
 //
 // itch.io refuses an HTML zip with more than 1000 files, so the release build glues the
 // ~225 sound effects and the small UI pictures into a few ".pack" files
-// (assets/packs/*.pack). This script fetches those packs as soon as the page opens,
-// cuts each back into its own file in memory (a blob: URL), and teaches Phaser's
+// (assets/packs/*.pack). This script fetches a pack when the game first asks for one of its files,
+// cuts it back into its own file in memory (a blob: URL), and teaches Phaser's
 // loader to use that blob when the game asks for the original path, e.g.
 // this.load.audio('heroRoll', 'assets/audio/sfx/hero-roll.wav') still just works.
 // If a pack can't be fetched, the game falls back to the original path (missing in the
@@ -13,10 +13,14 @@
   var packs = window.ASSET_PACKS;
   if (!packs || !window.Phaser) return;
   var blobUrl = {};   // original path -> blob: URL
-  var inPack = {};    // original path -> the promise of its pack
-  Object.keys(packs).forEach(function (name) {
+  var inPack = {};    // original path -> the name of its pack
+  // A pack is fetched the first time the game asks for one of its files (since 1 January 2027:
+  // the people and cutscene packs are only needed in the levels, so the title doesn't wait on them)
+  var fetching = {};  // pack name -> the promise of its files
+  function fetchPack(name) {
+    if (fetching[name]) return fetching[name];
     var pack = packs[name];
-    var ready = fetch(pack.file)
+    return (fetching[name] = fetch(pack.file)
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
       .then(function (buf) {
         Object.keys(pack.entries).forEach(function (path) {
@@ -24,8 +28,10 @@
           blobUrl[path] = URL.createObjectURL(new Blob([buf.slice(e[0], e[0] + e[1])], { type: e[2] }));
         });
       })
-      .catch(function (err) { console.warn('asset pack ' + pack.file + ' failed:', err); });
-    Object.keys(pack.entries).forEach(function (path) { inPack[path] = ready; });
+      .catch(function (err) { console.warn('asset pack ' + pack.file + ' failed:', err); }));
+  }
+  Object.keys(packs).forEach(function (name) {
+    Object.keys(packs[name].entries).forEach(function (path) { inPack[path] = name; });
   });
   function strip(url) { return url.replace(/^\.\//, ''); }
   function wrap(proto) {
@@ -36,7 +42,7 @@
       var path = typeof file.url === 'string' ? strip((file.loader && file.loader.path || '') + file.url) : null;
       if (!path || !inPack[path]) return load.apply(file, arguments);
       var args = arguments;
-      inPack[path].then(function () {
+      fetchPack(inPack[path]).then(function () {
         if (blobUrl[path]) file.url = blobUrl[path];
         load.apply(file, args);
       });

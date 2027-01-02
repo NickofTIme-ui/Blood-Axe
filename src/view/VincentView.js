@@ -215,17 +215,21 @@ function pushedCart(s, hz, g, ex, y, z, k, t) {
   const C = SPRITES['scorpion-cart']; const Wh = SPRITES['scorpion-wheel']; const P = SPRITES['vincent-push'];
   const W = CART.w * k; const H = (W * C.fh) / C.fw;
   // the turn, then the push into place (view time; a fight already under way skips it)
-  let f = t - (hz.vIntroT0 ??= t);
-  if (hz.noIntro) f = CART.turn + CART.push; // (Malgor's yard: it's already turned, he just waits at it)
+  // (parked, the heroes not yet in its yard: it stands turned the Ashen's way, Vincent by
+  // it; the turn and the push start when they come in: Stage.rollCart)
+  if (hz.parked) hz.vIntroT0 = null;
+  let f = hz.parked ? 0 : t - (hz.vIntroT0 ??= t);
+  if (hz.noIntro) f = CART.turn + CART.push; // (a later yard: it's already turned, he rolls on with it)
   ex += (hz.cartShift ?? 0) * k; // (drawn forward of its firing point where the yard's left edge would hide him)
   if (hz.aim || hz.recoil > 0 || hz.bolts?.length) { f = Math.max(f, CART.turn + CART.push); hz.vIntroT0 = t - f; }
   const turnP = clamp01(f / CART.turn);
-  const pushP = clamp01((f - CART.turn) / CART.push);
+  // (a follow-cart is pushed up the road for real, Stage.rollCart: no drawn push into place)
+  const pushP = hz.follow ? 1 : clamp01((f - CART.turn) / CART.push);
   const face = turnP >= 1 ? 1 : -Math.cos(Math.PI * smooth(turnP)); // -1 (the Ashen's way) to 1
   const cx = ex - CART.back * k * (1 - smooth(pushP));
   const lift = turnP > 0 && turnP < 1 ? Math.sin(Math.PI * turnP) * 7 * k : 0;
   const base = y + 2 - lift;
-  if (!hz.calledOut && f > 4 && turnP < 1) { hz.calledOut = true; s.callout?.('THEIR OWN SCORPION!', '#ffd070', 28); }
+  if (!hz.calledOut && !hz.parked && f > 4 && turnP < 1) { hz.calledOut = true; s.callout?.('THEIR OWN SCORPION!', '#ffd070', 28); }
   if (!hz.turnThud && turnP >= 1) { hz.turnThud = true; playSfx(s, 'block', { x: cx, volume: 0.6, pitch: -1600, minGapMs: 0 }); s.fx?.shake(2, 8); }
   // how far it rolled this frame turns the wheels and his feet
   const prev = hz.cartPrev;
@@ -246,6 +250,12 @@ function pushedCart(s, hz, g, ex, y, z, k, t) {
   // Vincent: heaving the trail round, pushing, or at the engine
   const ps = (H * (1 - CART.barY)) / (PUSH_HANDS * P.fh);
   const rear = cx - (W / 2) * Math.max(0.3, Math.abs(face)) + 10 * k;
+  if (hz.parked) {
+    // waiting at the trail end for the heroes, arms folded
+    hz.pimg?.setVisible(false);
+    drawVincent(s, hz, g, cx + W / 2 + 24 * k, y + 2, k, 'stand', t, -1, z + 0.2);
+    return;
+  }
   let frame = -1;
   if (turnP < 1) frame = turnP < 0.5 ? 6 : 7;
   else if (pushP < 1 || rolling) frame = Math.floor((hz.pushDist ?? 0) / (PUSH_BEAT * k)) % 6;
