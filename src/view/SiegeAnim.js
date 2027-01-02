@@ -41,7 +41,7 @@ const TOWER = {
 // it); the arm's own pivot and its cup's middle; how much bigger than painted the arm is drawn;
 // its angles (degrees, 0 = level, pointing away from the heroes): cocked, and on the stop
 const ENGINE = {
-  tall: 170, foot: [426, 648], socket: [381, 457], arm: { pivot: [48, 39], cup: [570, 16], scale: 1.04 },
+  tall: 170, foot: [426, 648], socket: [381, 457], arm: { pivot: [48, 39], cup: [570, 16], scale: 0.97 },
   cocked: -27, stop: -87, wreck: { scale: 0.175, back: 155, sink: 8 },
   strain: 26, whip: 5, settle: 30, wind: 70, // ticks
   stone: 16, // the stone's radius in the cup

@@ -6,6 +6,16 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 2 January 2027 (cloud, thread "Upgrade catapults and archer towers"). On branch claude/project-thread-16ud9l, waiting for
+  Nick's OK, not on itch. Nick: "Upgrade Catapults , and archer towers in every way !". New ChatGPT paintings (art/siege/raw,
+  baked by tools/siege/bake-siege.py): archer tower whole/battered/toppled (assets/env/village/prop_tower*.png), war catapult
+  whole/battered/wrecked with its arm, wheel, barrel (assets/env/ascent/prop_onager*.png, onager_*.png), burning stone and
+  six-frame blast (assets/fx/siege-stone.png, siege-blast-strip.png). prop_archers.png (village) and prop_catapult.png are gone.
+  Rules (stage/SiegeWorks.js): a tower loses a bowman per third of its strength and its volley thins; wrecked, it topples the
+  way it was struck and crushes the Ashen under it; a wrecked catapult's pitch blows up those near it. Neither hurts a hero.
+  Volleys land one after another, catapults take turns. View: view/SiegeAnim.js (real Bowmen up in the tower, the arm
+  straining, whipping, winding down, arrows and stones leaving from where they are shot). The Black Keep's wall balconies keep
+  their own painting (`fixed`, they don't topple). Test: tests/siege-works-test.js.
 - 2 January 2027 (cloud, thread "Put Vaurath on his throne"). ON MAIN 2 January (Nick "push"), not on itch. Nick: "horrible art ... hes
   sitting on a damn staircase" (he sat on the painted dais; the throne was cut off by the top of the screen). Now a whole
   Ashen Throne stands at the back of the floor (x 16650), painted by ChatGPT (chat "Throne Sprite Creation") empty and with
