@@ -8,8 +8,8 @@
 // firehead / firepuff / firetongue), drawn at close to its painted size.
 // (He picked this one, "Rolling fireball", over a burning boulder and a flying slash, same day.)
 //
-// The Hearthfire Bolt (Oathkeeper Wakes) keeps its own white-gold ball and sheds the same tail,
-// bigger and laid on as light.
+// The Hearthfire Bolt (Oathkeeper Wakes) is the same fire, bigger and brighter: a second, golden copy
+// of its flames laid on as light. (Its old ball had the smooth white dome Nick called cartoonish.)
 
 import { FX } from './stripImporter.js';
 
@@ -63,13 +63,14 @@ export class FireBolt {
     this.scene = scene; this.p = p; this.hearth = hearth; this.age = 0;
     this.air = airOf(scene);
     // two of the head's paintings at a time, one melting into the next, so it boils
-    this.heads = hearth ? [] : ['f0', 'f1'].map((f) => scene.add.image(0, 0, FX.firehead.key, f));
+    this.heads = ['f0', 'f1'].map((f) => scene.add.image(0, 0, FX.firehead.key, f));
+    if (hearth) this.gold = scene.add.image(0, 0, FX.firehead.key, 'f0').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffd060);
   }
 
   update() {
     const p = this.p; const dir = p.dir; const t = ++this.age;
     const x = p.x + dir * p.data.w * 0.4; const y = p.z - p.h - p.data.h / 2; const z = p.z;
-    const H = 92 * Math.min(1, 0.45 + t / 14);
+    const H = (this.hearth ? 124 : 92) * Math.min(1, 0.45 + t / 14);
     const step = t / 5; const k = Math.floor(step); const mix = step - k;
     this.heads.forEach((im, i) => {
       const n = k + i;
@@ -77,6 +78,9 @@ export class FireBolt {
       im.setFrame(`f${(n * 3) % 4}`).setOrigin(0.62, 0.5).setPosition(x, y).setDepth(z + 0.3 + i * 0.01)
         .setScale(s * dir, s * (n % 2 ? -1 : 1)).setRotation(0.1 * Math.sin(n * 2.1)).setAlpha(i ? mix : 1);
     });
+    const top = this.heads[mix > 0.5 ? 1 : 0];
+    this.gold?.setFrame(top.frame.name).setOrigin(0.62, 0.5).setPosition(x, y).setDepth(z + 0.33).setScale(top.scaleX, top.scaleY)
+      .setRotation(top.rotation).setAlpha(0.45 * Math.abs(mix * 2 - 1));
     // the flames torn off it: they hang where they were shed and curl up into smoke
     const big = this.hearth ? 1.3 : 1;
     for (let i = 0; i < 2; i++) {
@@ -87,8 +91,12 @@ export class FireBolt {
         vx: dir * rnd(1.5, 4), vy: rnd(-0.9, 0.1), g: -0.035, drag: 0.93,
         size: (hot ? [rnd(30, 60), rnd(56, 100)] : [rnd(50, 66), rnd(90, 130)]).map((v) => v * big),
         flip: -dir, rot: dir * rnd(-0.05, 0.95), vr: dir * rnd(-0.012, 0.02),
-        life: hot ? rnd(20, 30) : rnd(30, 46), alpha: hot ? 1 : 0.9, add: this.hearth && hot, tint: this.hearth ? 0xfff0c8 : null,
+        life: hot ? rnd(20, 30) : rnd(30, 46), alpha: hot ? 1 : 0.9,
       });
+      if (this.hearth && hot) { // the gold, riding on the flame just shed
+        const b = this.air.bits.at(-1);
+        this.air.add({ ...b, im: undefined, age: undefined, dz: 0.22, add: true, tint: 0xffc850, alpha: 0.4 });
+      }
     }
     this.sparks(x, y, z, dir, 2);
     this.ground(x - dir * 30, z, dir, t, 4);
@@ -109,5 +117,5 @@ export class FireBolt {
       flip: Math.random() < 0.5 ? 1 : -1, rot: -dir * rnd(0, 0.25), life: rnd(30, 54), drag: 0.9 });
   }
 
-  destroy() { for (const im of this.heads) im.destroy(); }
+  destroy() { for (const im of [...this.heads, this.gold]) im?.destroy(); }
 }

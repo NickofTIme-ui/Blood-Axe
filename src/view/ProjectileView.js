@@ -42,9 +42,9 @@ export class ProjectileView {
         this.glow.setTint(0xffb030);
         this.heart = scene.add.image(0, 0, 'soft').setTint(0xfff2c0).setDisplaySize(d.w * 1.1, d.h * 0.9).setBlendMode(Phaser.BlendModes.ADD);
       }
-      // the ball and the fire it sheds (view/FireBolt.js); the Hearthfire keeps its own ball
+      // the ball and the fire it sheds (view/FireBolt.js)
       this.living = d.cut === 'fire' && FireBolt.ready() ? new FireBolt(scene, projectile, this.hearth) : null;
-      if (this.living && !this.hearth) { this.core.setVisible(false); this.glow.setVisible(false); }
+      if (this.living) for (const o of [this.core, this.glow, this.heart]) o?.setVisible(false);
       if (d.cut === 'fire') {
         // cast whoosh + the lava roar riding along with the fireball, together
         const loud = projectile.team === 'player' ? 1 : 0.5;

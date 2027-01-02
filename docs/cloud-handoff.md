@@ -184,7 +184,7 @@ branch, or ChatGPT's work gets lost.
   main, not on itch. Nick: "im not liking ruriks fire art, The tail is soo basic looking and not thrilled with fireball
   either"; he picked "Rolling fireball" of three looks. view/FireBolt.js: the head boils between four paintings and sheds
   painted flames into the world that stay behind, rise and turn to smoke (firebolt-head / -puff / -tongue strips, cut
-  from the same ChatGPT raws). The Hearthfire Bolt sheds the same tail in gold. Removed the one-picture tails and the
+  from the same ChatGPT raws). The Hearthfire Bolt is the same fire, bigger and brighter. Removed the one-picture tails and the
   round burst (firebolt-comet, -trail, -burst strips). postGrade.js holds bloom back near fire light so the paint shows.
 - 31 December 2026 (cloud, thread "Redo the falling rock warning"). On main (Nick "push"), not on itch. Nick: "this line that shows were the rocks will fall is low budget fix", "the effects too that are
   old". The code-drawn bar, dots and grey puff are now painted (ChatGPT, art/rockfall-fx/, cut by
