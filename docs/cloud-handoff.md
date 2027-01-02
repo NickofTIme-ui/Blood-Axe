@@ -6,6 +6,13 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 2 January 2027 (cloud, thread "Fix bad fonts and UI everywhere"). NOT ON MAIN YET (branch claude/project-thread-cw8j14).
+  Nick: "find bad fonts and UI that needs updating like the pause menu was updated and FIX ALL OF IT". The whole game now
+  uses the pause menu's two typefaces: Cinzel for titles, Source Sans 3 for everything else (view/fonts.js). MedievalSharp and
+  Cormorant Garamond are deleted: don't bring them back. view/uiKit.js holds the pause menu's look for other screens (painted
+  frame, flat buttons with the gold diamond, key caps, colours): use it for any new screen. Rebuilt with it: title buttons,
+  settings, online co-op, trader's shop, skills / trophies / blade pages, training cards, NEW ABILITY plaque, story scene
+  words. The sound tuning sliders in levels 2 and 3 now show only with TEST MODE on. Pause menu picture loads at boot.
 - 2 January 2027 (cloud, thread "Put Vaurath on his throne"). ON MAIN 2 January (Nick "push"), not on itch. Nick: "horrible art ... hes
   sitting on a damn staircase" (he sat on the painted dais; the throne was cut off by the top of the screen). Now a whole
   Ashen Throne stands at the back of the floor (x 16650), painted by ChatGPT (chat "Throne Sprite Creation") empty and with

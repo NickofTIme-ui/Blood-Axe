@@ -10,11 +10,12 @@
 // 2026-12-27: iron war-mask, raven on his pack), his wares laid out on the right as painted
 // icons on dark cloth, the purse at the top, the chosen piece read out underneath.
 
-import { says } from '../core/device.js';
+import { says, usingPad } from '../core/device.js';
 import { SETTINGS } from '../config/settings.js';
 import { InputManager } from '../core/InputManager.js';
 import { SHOP_ART, SHOP_ITEMS } from '../data/shop.js';
-import { FONT, epicFill } from '../view/fonts.js';
+import { FONT } from '../view/fonts.js';
+import { UI, uiText, uiTitle, fitWidth, paintedFrame, promptRow } from '../view/uiKit.js';
 import { playSfx, REC } from '../core/Sfx.js';
 
 const HERO_NAME = { warrior: 'RURIK', mage: 'ORYN', rogue: 'VEXA' };
@@ -31,7 +32,9 @@ const SOLD = ['A fair trade. Fairer than the road.', 'Wear it well. Wear it long
 const BROKE = ['Come back heavier.', 'Barrels. Urns. Graves. Go and look.', 'Not enough. Never quite enough.'];
 
 const COLS = 5;
-const L = { gridX: 430, gridY: 110, cell: 98, rowH: 86, icon: 60, deskY: 370, deskH: 130 };
+// the painted frame and what lies inside it: the purse, the wares, and the one you're looking at
+const F = { x: 664, y: 250, w: 584, h: 524 };
+const L = { gridX: 426, gridY: 114, cell: 95, rowH: 71, icon: 50, deskY: 332, deskH: 120 };
 
 export class ShopScene extends Phaser.Scene {
   constructor() { super('Shop'); }
@@ -52,25 +55,20 @@ export class ShopScene extends Phaser.Scene {
     this.backdrop();
     this.controls = new InputManager(this, undefined, { menu: true });
     this.openedAt = this.time.now;
-    const title = this.add.text(L.gridX + (COLS * L.cell) / 2 - 10, 26, 'THE IRON-MASKED TRADER', { fontFamily: FONT.display, fontSize: '28px' }).setOrigin(0.5).setStroke('#000000', 6);
-    title.setLetterSpacing?.(4);
-    epicFill(title, ['#fff2b0', '#e0a530', '#6a3c08']);
-    this.says = this.add.text(L.gridX + (COLS * L.cell) / 2 - 10, 58, '', { fontFamily: FONT.body, fontSize: '17px', fontStyle: 'italic', color: '#d8c8a8', align: 'center', wordWrap: { width: 470 } })
-      .setOrigin(0.5).setStroke('#000000', 4);
+    // his name and what he says, under him
+    uiTitle(this, 196, 424, 'THE IRON-MASKED TRADER', 20).setOrigin(0.5).setStroke('#0a0705', 4);
+    this.says = uiText(this, 196, 442, '', 17, UI.cream, { fontStyle: 'italic 500', align: 'center', wordWrap: { width: 330 } }).setOrigin(0.5, 0).setStroke('#0a0705', 4);
     this.say(GREET[Math.floor(Math.random() * GREET.length)]);
-    // the purse
-    // the purse, on the cloth's top edge
-    const px = L.gridX - 4, py = 98;
-    this.purseIcon = this.coinIcon(px + 9, py, 10);
-    this.add.text(px + 24, py, 'YOUR PURSE', { fontFamily: FONT.ui, fontSize: '11px', color: '#a89878' }).setOrigin(0, 0.5).setStroke('#000000', 3);
-    this.purse = this.add.text(px + 104, py, '', { fontFamily: FONT.display, fontSize: '18px', color: '#ffd76a' }).setOrigin(0, 0.5).setStroke('#000000', 4);
+    // the purse, over the wares
+    const px = L.gridX + 34, py = 101;
+    uiTitle(this, px, py, 'YOUR PURSE', 12, UI.gold).setOrigin(0, 0.5);
+    this.purseIcon = this.coinIcon(px + 98, py, 9);
+    this.purse = uiText(this, px + 112, py, '', 18, UI.on.text, { fontStyle: '700' }).setOrigin(0, 0.5);
     this.buildGrid();
     this.buildDesk();
-    this.footer = this.add.text(18, H - 14, `${says('J', 'A')}: buy  ·  a relic you own: wear or take off`, { fontFamily: FONT.ui, fontSize: '12px', color: '#a89878' }).setOrigin(0, 0.5).setStroke('#000000', 3);
-    const back = this.add.text(W - 18, H - 14, '[ ESC / B ]  BACK TO THE ROAD', { fontFamily: FONT.ui, fontSize: '14px', color: '#ffd24a' })
-      .setOrigin(1, 0.5).setStroke('#000000', 4).setInteractive({ useHandCursor: true });
-    back.on('pointerdown', () => this.close());
-    this.tweens.add({ targets: back, alpha: { from: 0.7, to: 1 }, duration: 700, yoyo: true, repeat: -1 });
+    const pad = usingPad();
+    promptRow(this, 18, H - 15, [[says('J', 'A'), 'Buy, wear or take off']], { pad });
+    promptRow(this, W - 18, H - 15, [[says('ESC', 'B'), 'Back to the road', () => this.close()]], { right: true, pad });
     playSfx(this, REC.coins ?? 'block', { volume: 0.5, minGapMs: 0 });
     this.refresh();
   }
@@ -81,7 +79,7 @@ export class ShopScene extends Phaser.Scene {
     const H = SETTINGS.height;
     if (this.textures.exists('shop-bg')) this.add.image(W / 2, H / 2, 'shop-bg').setDisplaySize(W, H).setAlpha(0.9);
     else this.add.rectangle(0, 0, W, H, 0x07050a, 1).setOrigin(0);
-    const g = this.add.graphics();
+    let g = this.add.graphics();
     // a low firelight from the left, where he stands
     for (let i = 0; i < 14; i++) g.fillStyle(0xff7a2a, 0.018).fillCircle(170, H - 40, 60 + i * 26);
     if (this.textures.exists('shop-trader-portrait')) {
@@ -90,11 +88,12 @@ export class ShopScene extends Phaser.Scene {
       this.portrait = this.add.image(200, H + 4, 'shop-trader-portrait').setOrigin(0.5, 1).setScale(k);
       this.tweens.add({ targets: this.portrait, scaleY: k * 1.006, duration: 2400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); // (he breathes)
     }
-    // the cloth his wares lie on
-    const cx = L.gridX - 22, cw = COLS * L.cell + 30;
-    g.fillStyle(0x120c0a, 0.82).fillRoundedRect(cx, 84, cw, H - 112, 10);
-    g.lineStyle(2, 0x6a4a24, 0.8).strokeRoundedRect(cx, 84, cw, H - 112, 10);
-    g.lineStyle(1, 0xc8a050, 0.35).strokeRoundedRect(cx + 5, 89, cw - 10, H - 122, 8);
+    g = this.add.graphics();
+    // a dark foot to the screen, so his words read over his robes
+    for (let i = 0; i < 16; i++) g.fillStyle(0x07050a, 0.11).fillRect(0, 396 + i * 9, W, H - 396 - i * 9);
+    // the frame his wares hang in, the pause menu's
+    paintedFrame(this, F.x, F.y, F.w, F.h);
+    this.add.rectangle(L.gridX + (COLS * L.cell) / 2, L.deskY - 1, COLS * L.cell - 12, 1, UI.rule, 0.9);
     this.motes = Array.from({ length: 26 }, () => {
       const m = this.add.circle(Math.random() * W, Math.random() * H, 0.8 + Math.random() * 1.5, Math.random() < 0.5 ? 0xff9a3a : 0xffd080, 0.5).setBlendMode(Phaser.BlendModes.ADD);
       m.v = 0.15 + Math.random() * 0.4; m.sway = Math.random() * 6;
@@ -119,26 +118,27 @@ export class ShopScene extends Phaser.Scene {
 
   buildGrid() {
     this.cards = SHOP_ITEMS.map((it, i) => {
-      const cx = L.gridX + (i % COLS) * L.cell + L.cell / 2 - 10;
+      const cx = L.gridX + (i % COLS) * L.cell + L.cell / 2;
       const cy = L.gridY + Math.floor(i / COLS) * L.rowH + L.rowH / 2;
       const glow = this.add.circle(cx, cy - 8, L.icon / 2 + 8, 0xffc860, 0).setBlendMode(Phaser.BlendModes.ADD);
-      const ring = this.add.rectangle(cx, cy, L.cell - 8, L.rowH - 4, 0x000000, 0).setStrokeStyle(2, 0xffd27a, 0);
-      const img = this.icon(cx, cy - 8, it, L.icon);
-      const tag = this.add.text(cx, cy + L.icon / 2 - 5, '', { fontFamily: FONT.ui, fontSize: '11px', color: '#e0c080' }).setOrigin(0.5, 0).setStroke('#000000', 3);
+      const ring = this.add.rectangle(cx, cy, L.cell - 6, L.rowH - 4, UI.on.fill, 0).setStrokeStyle(2, UI.on.edge, 0);
+      const img = this.icon(cx, cy - 9, it, L.icon);
+      const coin = this.coinIcon(cx - 14, cy + L.rowH / 2 - 11, 6);
+      const tag = uiText(this, cx, cy + L.rowH / 2 - 11, '', 14, UI.value, { fontStyle: '600' }).setOrigin(0.5);
       const zone = this.add.zone(cx, cy, L.cell - 8, L.rowH).setInteractive({ useHandCursor: true });
       zone.on('pointerdown', () => { if (this.pick === i) this.buy(); else { this.pick = i; this.refresh(); } });
-      return { it, cx, cy, glow, ring, img, tag };
+      return { it, cx, cy, glow, ring, img, coin, tag };
     });
   }
 
   buildDesk() {
-    const x = L.gridX - 8, w = COLS * L.cell - 4;
+    const x = L.gridX + 90, w = COLS * L.cell - 98;
     this.deskIcon = null;
-    this.deskName = this.add.text(x + 96, L.deskY + 6, '', { fontFamily: FONT.display, fontSize: '22px', color: '#ffe0a0' }).setStroke('#000000', 5);
-    this.deskKind = this.add.text(x + 96, L.deskY + 34, '', { fontFamily: FONT.ui, fontSize: '12px', color: '#c8a870' }).setStroke('#000000', 3);
-    this.deskText = this.add.text(x + 96, L.deskY + 52, '', { fontFamily: FONT.body, fontSize: '15px', color: '#eadcc0', wordWrap: { width: w - 110 }, lineSpacing: 1 }).setStroke('#000000', 3);
-    this.deskState = this.add.text(x + w - 6, L.deskY + 32, '', { fontFamily: FONT.display, fontSize: '15px', color: '#ffd24a' }).setOrigin(1, 0).setStroke('#000000', 4);
-    this.deskLook = this.add.text(x + 96, L.deskY + L.deskH - 20, '', { fontFamily: FONT.body, fontSize: '13px', fontStyle: 'italic', color: '#9a8a70', wordWrap: { width: w - 110 } }).setStroke('#000000', 3);
+    this.deskName = uiTitle(this, x, L.deskY + 6, '', 18);
+    this.deskState = uiText(this, x + w, L.deskY + 9, '', 14, UI.gold, { fontStyle: '600' }).setOrigin(1, 0);
+    this.deskKind = uiText(this, x, L.deskY + 29, '', 12, UI.gold);
+    this.deskText = uiText(this, x, L.deskY + 45, '', 14, UI.cream, { wordWrap: { width: w } });
+    this.deskLook = uiText(this, x, L.deskY + L.deskH - 20, '', 12.5, UI.dim, { fontStyle: 'italic 400', wordWrap: { width: w } });
   }
 
   say(line) { this.says.setText(`“${line}”`); }
@@ -147,11 +147,11 @@ export class ShopScene extends Phaser.Scene {
   state(it) {
     const P = this.progress;
     const price = P.priceOf(it.id);
-    if (it.kind === 'relic' && P.ownsGear(it.id)) return P.gear.relic === it.id ? ['WORN', '#9effa0'] : ['OWNED · WEAR', '#e0c080'];
-    if (it.kind === 'armour' && P.ownsGear(it.id)) return ['OWNED', '#9effa0'];
-    if (it.kind === 'pouch' && P.shopBlocker('pouch') === 'max') return ['BELT FULL SIZE', '#9effa0'];
-    if (it.kind === 'potion' && P.shopBlocker(it.id) === 'full') return [P.potions(it.id) ? `ON BELT ×${P.potions(it.id)}` : 'BELT FULL', '#c0a070'];
-    return [`${price}`, P.coins >= price ? '#ffd24a' : '#a0584a'];
+    if (it.kind === 'relic' && P.ownsGear(it.id)) return P.gear.relic === it.id ? ['WORN', UI.good] : ['OWNED', UI.gold];
+    if (it.kind === 'armour' && P.ownsGear(it.id)) return ['OWNED', UI.good];
+    if (it.kind === 'pouch' && P.shopBlocker('pouch') === 'max') return ['BELT FULL SIZE', UI.good];
+    if (it.kind === 'potion' && P.shopBlocker(it.id) === 'full') return [P.potions(it.id) ? `ON BELT ×${P.potions(it.id)}` : 'BELT FULL', UI.dim];
+    return [`${price}`, P.coins >= price ? UI.on.text : UI.warn];
   }
 
   refresh() {
@@ -160,23 +160,28 @@ export class ShopScene extends Phaser.Scene {
     for (const [i, k] of this.cards.entries()) {
       const sel = i === this.pick;
       const [label, col] = this.state(k.it);
-      k.tag.setText(/^\d+$/.test(label) ? `${label} coins` : label).setColor(col);
-      k.ring.setStrokeStyle(2, 0xffd27a, sel ? 0.9 : 0);
-      k.glow.setFillStyle(0xffc860, sel ? 0.16 : 0);
+      const price = /^\d+$/.test(label);
+      k.tag.setText(label).setFontSize(price ? 15 : 12).setColor(col);
+      if (!price) fitWidth(k.tag, L.cell - 12);
+      // (the coin and the number stand together in the middle of the cell)
+      k.coin.setVisible(price).setX(k.cx - k.tag.width / 2 - 2);
+      k.tag.setX(k.cx + (price ? 7 : 0));
+      k.ring.setStrokeStyle(2, UI.on.edge, sel ? 1 : 0).setFillStyle(UI.on.fill, sel ? 0.6 : 0);
+      k.glow.setFillStyle(0xffc860, sel ? 0.1 : 0);
       k.img.setAlpha(sel ? 1 : 0.82);
     }
     const it = SHOP_ITEMS[this.pick];
     this.deskIcon?.destroy();
-    this.deskIcon = this.icon(L.gridX + 36, L.deskY + 46, it, 80);
+    this.deskIcon = this.icon(L.gridX + 42, L.deskY + 54, it, 74);
     this.deskName.setText(it.name.toUpperCase());
     const whose = it.kind === 'armour' ? `${HERO_NAME[it.hero]} ONLY` : it.kind === 'relic' ? 'ANY HERO  ·  ONE WORN AT A TIME' : it.kind === 'pouch' ? `YOUR BELT HOLDS ${P.slots}` : 'TAKES A BELT SLOT  ·  USED UP';
     const own = it.kind === 'potion' ? `  ·  BELT ${P.belt.length}/${P.slots}` : '';
     this.deskKind.setText(`${KIND[it.kind]}  ·  ${whose}${own}`);
     this.deskText.setText(it.text);
-    this.deskLook.setText(it.look ?? '').setY(this.deskText.y + this.deskText.height + 4); // (under the words, however many lines they run to)
+    this.deskLook.setText(it.look ?? '').setY(this.deskText.y + this.deskText.height + 2); // (under the words, however many lines they run to)
     const [label, col] = this.state(it);
     const buy = /^\d+$/.test(label);
-    this.deskState.setText(buy ? `${label} COINS  ·  ${says('J', 'A')} BUY` : it.kind === 'relic' && P.ownsGear(it.id) ? `${label === 'WORN' ? 'WORN  ·  TAKE OFF' : 'WEAR IT'}` : label).setColor(col);
+    this.deskState.setText(buy ? (P.coins >= Number(label) ? `${label} coins` : `${label} coins: not enough`) : it.kind === 'relic' && P.ownsGear(it.id) ? (label === 'WORN' ? 'Worn: take off' : 'Wear it') : label).setColor(col);
     // (armour for a hero who isn't here: still sold, the purse is everyone's)
     if (it.kind === 'armour' && it.hero !== this.heroId && !P.ownsGear(it.id)) this.deskKind.setText(`${KIND[it.kind]}  ·  FOR ${HERO_NAME[it.hero]}, NOT ${HERO_NAME[this.heroId] ?? 'YOU'}`);
   }

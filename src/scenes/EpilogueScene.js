@@ -14,7 +14,7 @@
 
 import { says } from '../core/device.js';
 import { SETTINGS, SKIP_LOCK_MS } from '../config/settings.js';
-import { FONT, epicFill } from '../view/fonts.js';
+import { FONT } from '../view/fonts.js';
 import { playMusic } from '../core/Music.js';
 import { DialogueBox } from '../view/DialogueBox.js';
 import { OATH } from './CutawayScene.js';
@@ -68,8 +68,8 @@ export class EpilogueScene extends Phaser.Scene {
     this.ui.add(this.add.rectangle(0, 0, W, 54, 0x000000).setOrigin(0));
     this.ui.add(this.add.rectangle(0, H, W, 54, 0x000000).setOrigin(0, 1));
     const cap = this.add.text(W / 2, 27, 'THE OATHKEEPERS', { fontFamily: FONT.display, fontSize: '22px' }).setOrigin(0.5).setStroke('#000000', 5);
-    cap.setLetterSpacing?.(6);
-    epicFill(cap, ['#fff4d8', '#e0b060', '#6a4010']);
+    cap.setLetterSpacing?.(4);
+    cap.setColor('#f1dfb8');
     this.ui.add(cap);
     this.box = new DialogueBox(this);
     this.ui.add(this.box.root);
@@ -147,8 +147,8 @@ export class EpilogueScene extends Phaser.Scene {
     const lines = OATH;
     const said = lines.map((l, i) => this.add.text(W / 2, H * 0.17 + i * 38, l, { fontFamily: FONT.display, fontSize: '24px', color: '#f0e6d0' }).setOrigin(0.5).setStroke('#000000', 5).setAlpha(0));
     const title = this.add.text(W / 2, H * 0.56, 'THE OATH IS KEPT', { fontFamily: FONT.display, fontSize: '46px' }).setOrigin(0.5).setStroke('#000000', 7).setAlpha(0);
-    title.setLetterSpacing?.(8);
-    epicFill(title, ['#fff4d8', '#e0b060', '#6a4010']);
+    title.setLetterSpacing?.(5);
+    title.setColor('#f1dfb8');
     const thanks = this.add.text(W / 2, H * 0.72, 'THANK YOU FOR PLAYING  ·  THE OATHKEEPERS', { fontFamily: FONT.display, fontSize: '16px', color: '#c8b890' }).setOrigin(0.5).setStroke('#000000', 4).setAlpha(0);
     this.end.add([shade, ...said, title, thanks]);
     this.end.setAlpha(1);

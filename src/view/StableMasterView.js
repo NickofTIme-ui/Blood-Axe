@@ -1,5 +1,6 @@
 import { depthScale } from './depths.js';
 import { stableMasterFrame } from '../stage/StableMaster.js';
+import { FONT } from './fonts.js';
 import { ShoutPlate } from './ShoutPlate.js';
 
 // the sheet is painted twice the size it is drawn (AI-upscaled 2026-12-07: it was blown up 2x on screen)
@@ -12,7 +13,7 @@ export class StableMasterView {
     // (the sheet: four alarm poses, then however many run frames it was painted with)
     this.run=Math.max(1,(scene.textures.get('stable-master')?.frameTotal??9)-1-4);
     this.shout=scene.add.text(0,0,'THE STABLES ON FIRE!\nFREE THE HORSES!!',{
-      fontFamily:"'Segoe UI', Arial, sans-serif",fontSize:'17px',fontStyle:'bold',color:'#fff0ce',align:'center',lineSpacing:3,
+      fontFamily:FONT.ui,fontSize:'17px',fontStyle:'700',color:'#fff0ce',align:'center',lineSpacing:3,
     }).setOrigin(.5,1).setVisible(false);
     this.plate=new ShoutPlate(scene,this.shout); // (on parchment, on screen: view/ShoutPlate.js)
     scene.events.once('shutdown',()=>{this.sprite?.destroy();this.plate.destroy();});

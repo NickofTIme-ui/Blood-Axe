@@ -9,12 +9,10 @@
 
 import { SETTINGS } from '../config/settings.js';
 import { CONTROLS, actionButtons } from '../config/controls.js';
-import { FONT, epicFill } from './fonts.js';
+import { FONT } from './fonts.js';
+import { UI, uiText, uiTitle, carvedPanel, keyCap } from './uiKit.js';
 import { CHAPTERS } from '../data/tutorial.js';
 
-const GOLD = 0xb08a4a;
-const NAME_FILL = ['#fff2c8', '#e0b060', '#7a4a10'];
-const DONE_FILL = ['#fff6c0', '#ffd24a', '#8a5a08'];
 
 // what a cap says, where controls.js has no binding or a long one
 const KEY_SAYS = { stick: 'WASD', down: 'S' };
@@ -86,14 +84,13 @@ export class TutorialCard {
     const first = T.index === 0;
     const hero = T.hero?.stats?.name ?? '';
     const n = Object.keys(CHAPTERS).indexOf(chapter) + 1;
-    const kicker = s.add.text(0, -40, first && hero ? `${hero.toUpperCase()}'S TRAINING` : `CHAPTER ${n}`, { fontFamily: FONT.ui, fontSize: '13px', color: '#d8b878' })
-      .setOrigin(0.5).setStroke('#140a02', 3);
-    kicker.setLetterSpacing?.(5);
-    const name = s.add.text(0, -6, C.name, { fontFamily: FONT.display, fontSize: '50px' }).setOrigin(0.5).setStroke('#0a0000', 7);
+    const kicker = s.add.text(0, -40, first && hero ? `${hero.toUpperCase()}'S TRAINING` : `CHAPTER ${n}`, { fontFamily: FONT.display, fontSize: '14px', color: UI.gold })
+      .setOrigin(0.5).setStroke('#0a0705', 3);
+    kicker.setLetterSpacing?.(3);
+    const name = s.add.text(0, -6, C.name, { fontFamily: FONT.display, fontSize: '48px', color: chapter === 'ADVANCED' ? '#ffb070' : UI.title }).setOrigin(0.5).setStroke('#0a0705', 5);
     name.setLetterSpacing?.(4);
-    epicFill(name, chapter === 'ADVANCED' ? ['#ffd8a0', '#ff7a1a', '#7a1a04'] : NAME_FILL);
-    const rule = s.add.rectangle(0, 26, Math.max(260, name.width + 40), 2, 0xc0161c, 0.95);
-    const sub = s.add.text(0, 44, C.sub, { fontFamily: FONT.body, fontSize: '17px', color: '#e0d2b4', fontStyle: '600' })
+    const rule = s.add.rectangle(0, 26, Math.max(260, name.width + 40), 1.5, 0xcba86a, 0.95);
+    const sub = s.add.text(0, 44, C.sub, { fontFamily: FONT.body, fontSize: '18px', color: UI.cream, fontStyle: '500' })
       .setOrigin(0.5).setStroke('#000000', 3);
     const shade = s.add.rectangle(0, 2, SETTINGS.width, 128, 0x000000, 0.5);
     b.add([shade, rule, kicker, name, sub]);
@@ -125,25 +122,20 @@ export class TutorialCard {
       const inCh = T.lessons.filter((l) => l.chapter === L.chapter);
       headText = `${CHAPTERS[L.chapter]?.name ?? L.chapter}  ·  ${inCh.indexOf(L) + 1} / ${inCh.length}`;
     } else if (!T.finished) headText = `TRAINING  ·  ${T.index + 1} / ${T.total}`;
-    const head = s.add.text(0, 0, headText, { fontFamily: FONT.ui, fontSize: '12px', color: '#d8b878' })
-      .setOrigin(0.5).setStroke('#140a02', 3);
-    head.setLetterSpacing?.(3);
-    const name = s.add.text(0, 0, T.finished ? 'WELL DONE' : L.name, { fontFamily: FONT.display, fontSize: '28px' })
-      .setOrigin(0.5).setStroke('#1a0600', 5);
-    name.setLetterSpacing?.(2);
-    epicFill(name, NAME_FILL);
+    const head = uiText(s, 0, 0, headText, 12, UI.gold, { fontStyle: '600' }).setOrigin(0.5);
+    const name = uiTitle(s, 0, 0, T.finished ? 'WELL DONE' : L.name, 25).setOrigin(0.5);
     this.name = name;
 
     // the buttons: [J] [J] [J] / HOLD [J] / [SPACE] › [J]
     const row = [];
-    const word = (t, size = 15, color = '#e8dcc4') => s.add.text(0, 0, t, { fontFamily: FONT.ui, fontSize: `${size}px`, color }).setOrigin(0, 0.5).setStroke('#000000', 3);
+    const word = (t, size = 15, color = UI.cream) => uiText(s, 0, 0, t, size, color).setOrigin(0, 0.5);
     if (T.finished) {
       row.push(word('Every move is yours  ·  Esc leaves the yard', 15, '#e0d2b4'));
     } else {
       for (const k of L.keys) {
         if (k === '+') row.push(word('+', 18));
-        else if (k === '>') row.push(word('›', 22, '#e0a530'));
-        else if (k.startsWith('hold:')) { row.push(word('HOLD', 14, '#e0a530')); row.push(this.cap(capLabel(k.slice(5), pad), pad, true)); }
+        else if (k === '>') row.push(word('›', 22, UI.mark));
+        else if (k.startsWith('hold:')) { row.push(word('Hold', 15, UI.mark)); row.push(this.cap(capLabel(k.slice(5), pad), pad, true)); }
         else row.push(this.cap(capLabel(k, pad), pad));
       }
     }
@@ -160,19 +152,15 @@ export class TutorialCard {
     this.demoOn = null;
     const gap = 7;
     const rowW = row.reduce((w, o) => w + (o.capW ?? o.width), 0) + gap * (row.length - 1);
-    const hint = !T.finished && L.hint ? s.add.text(0, 0, L.hint, { fontFamily: FONT.body, fontSize: '16px', color: '#d8c8a6', fontStyle: '600' })
-      .setOrigin(0.5).setStroke('#000000', 3) : null;
-    const skip = !T.finished ? s.add.text(0, 0, `skip ${capLabel('padLeft', pad)}  ·  hold: chapter`, { fontFamily: FONT.ui, fontSize: '10px', color: '#8a7a5e' })
-      .setOrigin(1, 0.5).setStroke('#000000', 2) : null;
+    const hint = !T.finished && L.hint ? uiText(s, 0, 0, L.hint, 15, UI.cream).setOrigin(0.5) : null;
+    const skip = !T.finished ? uiText(s, 0, 0, `Skip ${capLabel('padLeft', pad)}  ·  Hold: chapter`, 11, UI.dim).setOrigin(1, 0.5) : null;
     // ADVANCED: where the move is earned in the game (a red-gold tag)
-    const unlock = !T.finished && L.unlock ? s.add.text(0, 0, `◆ ${L.unlock.toUpperCase()}`, { fontFamily: FONT.ui, fontSize: '11px', color: '#ff9a40' })
-      .setOrigin(0.5).setStroke('#140200', 3) : null;
-    unlock?.setLetterSpacing?.(2);
+    const unlock = !T.finished && L.unlock ? uiText(s, 0, 0, `◆ ${L.unlock}`, 13, '#f0a860', { fontStyle: '600' }).setOrigin(0.5) : null;
 
     // layout, top to bottom
-    const w = Math.max(300, name.width + 60, rowW + 44, (hint?.width ?? 0) + 40, (unlock?.width ?? 0) + 40, head.width + (skip?.width ?? 0) + 40);
+    const w = Math.max(350, name.width + 70, rowW + 60, (hint?.width ?? 0) + 60, (unlock?.width ?? 0) + 60, head.width + (skip?.width ?? 0) + 110);
     let y = 0;
-    head.setX(skip ? -w / 2 + 12 + head.width / 2 : 0);
+    head.setX(skip ? -w / 2 + 42 + head.width / 2 : 0);
     head.setY(y); y += 26;
     name.setY(y); y += 30;
     let x = -rowW / 2;
@@ -181,34 +169,29 @@ export class TutorialCard {
     if (hint) { hint.setY(y); y += 20; }
     if (unlock) { unlock.setY(y + 2); y += 18; }
     const pipY = y + 4; y += 12;
-    const top = -14, h = y - top + 6;
-    skip?.setPosition(w / 2 - 8, head.y);
+    const top = -25, h = y - top + 17;
+    skip?.setPosition(w / 2 - 42, head.y);
 
     const g = s.add.graphics();
-    g.fillStyle(0x0b0705, 0.86).fillRect(-w / 2, top, w, h);
-    g.fillStyle(0x3a1004, 0.3).fillRect(-w / 2, top, w, 24);
-    g.lineStyle(2, GOLD, 1).strokeRect(-w / 2, top, w, h);
-    g.lineStyle(1, 0x5a3a18, 1).strokeRect(-w / 2 + 4, top + 4, w - 8, h - 8);
-    for (const [px, py] of [[-w / 2, top], [w / 2, top], [-w / 2, top + h], [w / 2, top + h]]) {
-      g.fillStyle(GOLD, 1).fillPoints([{ x: px, y: py - 5 }, { x: px + 5, y: py }, { x: px, y: py + 5 }, { x: px - 5, y: py }], true);
-    }
-    if (unlock) g.fillStyle(0x5a1004, 0.45).fillRect(-w / 2 + 6, unlock.y - 8, w - 12, 16);
+    const plate = carvedPanel(s, -w / 2, top, w, h); // (the skill tree's carved panel)
+    if (unlock) g.fillStyle(0x4c3020, 0.6).fillRect(-w / 2 + 20, unlock.y - 9, w - 40, 18);
     // the pips: one a lesson (done gold, skipped dim, this one bright), a gap between chapters
     const n = T.total;
     const breaks = T.lessons.map((l, i) => (i > 0 && l.chapter !== T.lessons[i - 1].chapter ? 1 : 0));
     const slots = n - 1 + breaks.reduce((a, b) => a + b, 0) * 0.8;
-    const step = Math.min(14, (w - 40) / Math.max(1, slots));
+    const step = Math.min(14, (w - 110) / Math.max(1, slots));
     let at = -slots * step / 2;
     for (let i = 0; i < n; i++) {
       if (breaks[i]) at += step * 0.8;
       const px = at; at += step;
       const lesson = T.lessons[i];
       const past = T.finished || i < T.index;
-      const color = past ? (T.skipped.has(lesson.id) ? 0x5a4a34 : 0xe0a530) : i === T.index ? 0xfff2c8 : 0x3a2a1a;
-      g.fillStyle(color, 1).fillCircle(px, pipY, i === T.index && !T.finished ? 3.5 : 2.6);
+      const color = past ? (T.skipped.has(lesson.id) ? 0x584631 : 0xcba86a) : i === T.index ? 0xffe7b7 : 0x4a3a2a;
+      const r = i === T.index && !T.finished ? 4.5 : 3;
+      g.fillStyle(color, 1).fillPoints([{ x: px, y: pipY - r }, { x: px + r, y: pipY }, { x: px, y: pipY + r }, { x: px - r, y: pipY }], true);
     }
     this.plate = { w, top, h };
-    parts.push(g, head, name, ...row.flatMap((o) => o.parts ?? [o]));
+    parts.push(plate, g, head, name, ...row.flatMap((o) => o.parts ?? [o]));
     if (hint) parts.push(hint);
     if (unlock) parts.push(unlock);
     if (skip) parts.push(skip);
@@ -225,9 +208,9 @@ export class TutorialCard {
     const s = this.scene;
     if (!this.box) return;
     const skipped = T.skipped.has(T.lesson?.id);
-    if (!skipped) epicFill(this.name, DONE_FILL);
-    const mark = s.add.text(this.name.width / 2 + 22, this.name.y, skipped ? '–' : '✓', { fontFamily: FONT.ui, fontSize: '30px', color: skipped ? '#8a7a5e' : '#ffd24a' })
-      .setOrigin(0.5).setStroke('#1a0600', 5).setScale(2).setAlpha(0);
+    if (!skipped) this.name.setColor('#ffd98a');
+    const mark = s.add.text(this.name.width / 2 + 22, this.name.y, skipped ? '–' : '✓', { fontFamily: FONT.ui, fontSize: '30px', fontStyle: '700', color: skipped ? UI.dim : UI.mark })
+      .setOrigin(0.5).setStroke('#0a0705', 3).setScale(2).setAlpha(0);
     this.box.add(mark);
     s.tweens.add({ targets: mark, scale: 1, alpha: 1, duration: 180, ease: 'Back.easeOut' });
     if (!skipped) {
@@ -239,29 +222,9 @@ export class TutorialCard {
     }
   }
 
-  // a key cap / pad button (the same plate as the NEW ABILITY plaque's). press(true) pushes
-  // it down and lights it, for the buttons' demo.
+  // a key cap / pad button (view/uiKit.js). press(true) pushes it down and lights it.
   cap(label, pad = false, hold = false) {
-    const s = this.scene;
-    const t = s.add.text(0, 0, label, { fontFamily: FONT.ui, fontSize: '16px', color: '#fff2c8' }).setOrigin(0.5).setStroke('#000000', 2);
-    const capW = Math.max(30, t.width + 16), capH = 26, r = pad ? 12 : 5;
-    const plate = s.add.graphics();
-    let at = [0, 0], down = false;
-    const draw = () => {
-      const [x, y0] = at;
-      const y = y0 + (down ? 2 : 0);
-      plate.clear();
-      if (!down) plate.fillStyle(0x000000, 0.6).fillRoundedRect(x - capW / 2 + 2, y - capH / 2 + 3, capW, capH, r);
-      plate.fillStyle(down ? 0x6a3a10 : 0x2a1a0e, 1).fillRoundedRect(x - capW / 2, y - capH / 2, capW, capH, r);
-      plate.fillStyle(down ? 0xb06a18 : 0x4a3018, 1).fillRoundedRect(x - capW / 2 + 2, y - capH / 2 + 2, capW - 4, capH / 2 - 2, r - 1);
-      plate.lineStyle(2, down ? 0xffe08a : 0xe0a530, 1).strokeRoundedRect(x - capW / 2, y - capH / 2, capW, capH, r);
-      t.setPosition(x, y).setColor(down ? '#ffffff' : '#fff2c8');
-    };
-    return {
-      capW, hold, parts: [plate, t],
-      setPosition(x, y) { at = [x, y]; draw(); return this; },
-      press(on) { if (on !== down) { down = on; draw(); } },
-    };
+    return Object.assign(keyCap(this.scene, label, { pad, size: 15 }), { hold });
   }
 
   destroy() { this.box?.destroy(); this.box = null; this.bannerBox?.destroy(); this.bannerBox = null; }

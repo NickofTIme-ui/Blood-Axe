@@ -15,6 +15,7 @@ import { CheatCode } from '../core/CheatCode.js';
 import { playMusic, toggleMute } from '../core/Music.js';
 import { playSfx } from '../core/Sfx.js';
 import { FONT, epicFill } from '../view/fonts.js';
+import { UI, uiText, uiTitle, paintedFrame, menuButton, promptRow } from '../view/uiKit.js';
 import { TitleBackdrop, titleLogo, LOGO_X } from '../view/TitleBackdrop.js';
 import { hostRoom, joinRoom, newCode } from '../net/Link.js';
 import { simVersion } from '../net/Version.js';
@@ -55,39 +56,19 @@ export class TitleScene extends Phaser.Scene {
     this.events.once('shutdown', () => { if (this.lobby) { this.lobby.job?.cancel(); this.input.keyboard.off('keydown', this.lobby.onKey); this.lobby = null; } });
 
     // browsers keep sound off until the first key or click: say so until it's on
-    this.soundHint = this.add.text(LOGO_X, H - 14, 'press any key or click for sound', {
-      fontFamily: FONT.ui, fontSize: '11px', color: '#b8a890',
-    }).setOrigin(0.5).setAlpha(0).setStroke('#000000', 3);
+    this.soundHint = uiText(this, LOGO_X, H - 14, 'Press any key or click for sound', 12, UI.dim).setOrigin(0.5).setAlpha(0);
     if (this.sound.locked) this.tweens.add({ targets: this.soundHint, alpha: 0.75, delay: 2200, duration: 800 });
 
     playMusic(this, 'title');
   }
 
-  // One menu button. Returns { c, glow, plate, label, sub }. `sub` is an optional small
-  // second line under the label (CONTINUE shows where the save is), shrunk to fit.
-  makeButton(x, y, text, w, onClick, delay = 1500, { h = 46, size = 22, sub = null } = {}) {
-    const c = this.add.container(x, y).setAlpha(0).setSize(w, h);
-    // (the red glow shows only behind the chosen button: pick() turns it on)
-    const glow = this.add.rectangle(0, 0, w + 10, h + 10, 0xc0161c, 0.35).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
-    const plate = this.add.rectangle(0, 0, w, h, 0x120404, 0.9).setStrokeStyle(2, 0xb08a4a);
-    const inner = this.add.rectangle(0, 0, w - 8, h - 8).setStrokeStyle(1, 0x5a3a20);
-    const label = this.add.text(0, sub ? -7 : 1, text, {
-      fontFamily: FONT.display, fontSize: `${size}px`, align: 'center',
-    }).setOrigin(0.5).setStroke('#0a0000', 5);
-    label.setLetterSpacing?.(2);
-    for (let fs = size; fs > 12 && label.width > w - 22; fs--) label.setFontSize(fs); // (long labels fit their plate)
-    epicFill(label, ['#fff2c8', '#e0b060', '#7a4a10']);
-    c.add([glow, plate, inner, label]);
-    const btn = { c, glow, plate, inner, label, w };
-    if (sub) {
-      btn.sub = this.add.text(0, h / 2 - 11, sub, {
-        fontFamily: FONT.ui, fontSize: '11px', color: '#d8c8a8', align: 'center',
-      }).setOrigin(0.5).setStroke('#000000', 3);
-      for (let fs = 11; fs > 8 && btn.sub.width > w - 18; fs--) btn.sub.setFontSize(fs);
-      c.add(btn.sub);
-    }
-    this.tweens.add({ targets: c, alpha: 1, delay, duration: 700, ease: 'Sine.easeOut' });
-    this.tweens.add({ targets: glow, alpha: { from: 0.15, to: 0.5 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  // One menu button (view/uiKit.js, the pause menu's). `sub` is an optional small second line
+  // under the label (CONTINUE shows where the save is), shrunk to fit.
+  makeButton(x, y, text, w, onClick, delay = 1500, opts = {}) {
+    const btn = menuButton(this, x, y, text, w, opts);
+    const { c } = btn;
+    const h = opts.h ?? 44;
+    this.tweens.add({ targets: c.setAlpha(0), alpha: 1, delay, duration: 700, ease: 'Sine.easeOut' });
 
     // (a sized container's hit area is measured from its top-left corner)
     c.setInteractive({ hitArea: new Phaser.Geom.Rectangle(0, 0, w, h), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true });
@@ -103,8 +84,7 @@ export class TitleScene extends Phaser.Scene {
   makeButtons(y, page = 'main', delay = 1500) {
     const W = SETTINGS.width;
     for (const b of this.buttons ?? []) b.c.destroy();
-    this.cutTitle?.destroy(); this.cutTitle = null;
-    this.cutDim?.destroy(); this.cutDim = null;
+        this.cutDim?.destroy(); this.cutDim = null;
     this.page = page;
     const P = sharedProgress(this.registry);
     const at = P.campaign.at;
@@ -115,74 +95,66 @@ export class TitleScene extends Phaser.Scene {
       // line, so nothing sits on top of it; the rest are evenly spaced with room between.
       const x = LOGO_X;
       const bw = 226;
-      const opts = { h: 32, size: 16 };
-      const gap = 38;
-      let y0 = 286;
+      const opts = { h: 34, size: 16 };
+      const gap = 40;
+      let y0 = 276;
       if (resume) {
         const D = STAGES[resume.level];
         const part = resume.section > 0 ? D.sections[resume.section]?.name : '';
         const sub = `${D.chapter}.  ${D.name}${part ? `  ·  ${part}` : ''}`;
-        entries.push([x, y0, 'CONTINUE', bw, () => this.go('solo', null, resume.level, resume.section), { h: 48, size: 21, sub }]);
+        entries.push([x, y0, 'Continue', bw, () => this.go('solo', null, resume.level, resume.section), { h: 50, size: 20, sub }]);
         y0 += 48 / 2 + 12 + 32 / 2;
-        entries.push([x, y0, 'NEW CAMPAIGN', bw, () => this.go('solo', null, 'village'), opts]);
+        entries.push([x, y0, 'New Campaign', bw, () => this.go('solo', null, 'village'), opts]);
       } else {
-        entries.push([x, y0, 'BEGIN CAMPAIGN', bw, () => this.go('solo', null, 'village'), { h: 48, size: 20 }]);
+        entries.push([x, y0, 'Begin Campaign', bw, () => this.go('solo', null, 'village'), { h: 48, size: 19 }]);
         y0 += 48 / 2 + 12 + 32 / 2 - gap;
       }
       const at0 = y0 + gap;
       const rest = [
         // (two players carry on from the same checkpoint)
-        ['2 PLAYERS', () => this.go('local', null, resume?.level ?? 'village', resume?.section)],
+        ['Two Players', () => this.go('local', null, resume?.level ?? 'village', resume?.section)],
         // (online plays the campaign too, from the host's checkpoint: SelectScene.tryStartNet)
-        ['ONLINE CO-OP', () => this.openLobby()],
+        ['Online Co-op', () => this.openLobby()],
         // TRAINING: every move of the hero you pick, in three quick chapters (data/tutorial.js)
-        ['TRAINING', () => this.go('solo', null, 'practice')],
+        ['Training', () => this.go('solo', null, 'practice')],
         // SETTINGS: the practice yard, test mode, the director's cut builds, reset level
-        ['SETTINGS', () => this.openCut()],
+        ['Settings', () => this.openCut()],
       ];
       rest.forEach(([label, act], i) => entries.push([x, at0 + i * gap, label, bw, act, opts]));
     } else {
-      // one dark board over the whole screen (the painting shows faintly through), a gold
-      // frame, and the buttons. Players: PRACTICE and RESET HERO LEVEL. With the developer
-      // code in (DEV.on): test mode and the Director's Cut builds too, on a two-column grid.
+      // the pause menu's painted frame over the dimmed painting. Players: TRAINING and RESET
+      // HERO LEVEL. With the developer code in (DEV.on): test mode and the Director's Cut
+      // builds too, on a two-column grid.
       const H = SETTINGS.height;
       const cx = W / 2;
-      const o = { h: 38, size: 17 };
+      const o = { h: 40, size: 18 };
       const dev = DEV.on;
-      const boardH = dev ? 470 : 300;
-      const top = H / 2 - boardH / 2;
       const parts = [
-        this.add.rectangle(0, 0, W, H, 0x050000, 0.86).setOrigin(0),
-        this.add.rectangle(cx, H / 2, 700, boardH, 0x0c0303, 0.9).setStrokeStyle(2, 0xb08a4a),
-        this.add.rectangle(cx, H / 2, 690, boardH - 10).setStrokeStyle(1, 0x5a3a20),
-        this.add.rectangle(cx, top + 70, 260, 2, 0xc0161c, 0.9),
+        this.add.rectangle(0, 0, W, H, 0x080606, 0.72).setOrigin(0),
+        paintedFrame(this, cx, H / 2, 740, 518),
+        uiTitle(this, cx, 127, 'SETTINGS', 32).setOrigin(0.5),
       ];
-      if (dev) parts.push(this.add.text(cx, 220, "DIRECTOR'S CUT  ·  THE EARLIER BUILDS", { fontFamily: FONT.ui, fontSize: '13px', color: '#c8a878' })
-        .setOrigin(0.5).setStroke('#000000', 3));
+      if (dev) parts.push(uiTitle(this, cx, 226, "Director's Cut: the earlier builds", 14, UI.gold).setOrigin(0.5));
       this.cutDim = this.add.container(0, 0, parts);
-      this.cutTitle = this.add.text(cx, top + 42, 'SETTINGS', { fontFamily: FONT.display, fontSize: '30px' })
-        .setOrigin(0.5).setStroke('#0a0000', 6);
-      this.cutTitle.setLetterSpacing?.(3);
-      epicFill(this.cutTitle, ['#fff2c8', '#e0b060', '#7a4a10']);
       // THE PRACTICE YARD: every move, one at a time (data/stagePractice.js)
       const practice = () => this.go('solo', null, 'practice');
       if (dev) {
-        const L = cx - 160;
-        const R = cx + 160;
-        const bw2 = 300;
-        entries.push([L, 160, 'TRAINING', bw2, practice, o]);
-        entries.push([R, 160, this.testText(), bw2, () => this.toggleTest(), o, 'test']);
+        const L = cx - 140;
+        const R = cx + 140;
+        const bw2 = 270;
+        entries.push([L, 184, 'Training', bw2, practice, o]);
+        entries.push([R, 184, this.testText(), bw2, () => this.toggleTest(), o, 'test']);
         // the DIRECTOR'S CUT: the earlier builds
-        entries.push([L, 258, 'THE OATH ROAD', bw2, () => this.go('solo'), o]);
-        entries.push([R, 258, 'OATH ROAD: 2 PLAYERS', bw2, () => this.go('local'), o]);
-        entries.push([L, 308, 'OATH ROAD: ONLINE', bw2, () => this.openLobby('oath'), o]);
-        entries.push([R, 308, 'THE GALLOWS ASCENT', bw2, () => this.go('solo', null, 'gallows'), o]);
-        entries.push([cx, 376, this.resetText(), 380, () => this.resetLevel(), o, 'reset']);
-        entries.push([cx, 446, 'BACK', 200, () => this.closeCut(), o]);
+        entries.push([L, 262, 'The Oath Road', bw2, () => this.go('solo'), o]);
+        entries.push([R, 262, 'Oath Road: Two Players', bw2, () => this.go('local'), o]);
+        entries.push([L, 310, 'Oath Road: Online', bw2, () => this.openLobby('oath'), o]);
+        entries.push([R, 310, 'The Gallows Ascent', bw2, () => this.go('solo', null, 'gallows'), o]);
+        entries.push([cx, 372, this.resetText(), 380, () => this.resetLevel(), o, 'reset']);
+        entries.push([cx, 430, 'Back', 200, () => this.closeCut(), o]);
       } else {
-        entries.push([cx, top + 115, 'TRAINING', 380, practice, o]);
-        entries.push([cx, top + 165, this.resetText(), 380, () => this.resetLevel(), o, 'reset']);
-        entries.push([cx, top + 245, 'BACK', 200, () => this.closeCut(), o]);
+        entries.push([cx, 212, 'Training', 400, practice, { h: 46, size: 20 }]);
+        entries.push([cx, 272, this.resetText(), 400, () => this.resetLevel(), { h: 46, size: 20 }, 'reset']);
+        entries.push([cx, 392, 'Back', 220, () => this.closeCut(), { h: 46, size: 20 }]);
       }
     }
     this.resetBtn = null;
@@ -202,17 +174,17 @@ export class TitleScene extends Phaser.Scene {
   }
 
   // TEST MODE (config/testMode.js): can't die, full mana, keys to skip levels. Remembered.
-  testText() { return `TEST MODE:  ${TEST.on ? 'ON' : 'OFF'}`; }
+  testText() { return `Test Mode: ${TEST.on ? 'On' : 'Off'}`; }
 
   toggleTest() {
     const b = this.testBtn;
     if (this.buttons[this.picked] !== b) this.pick(this.buttons.indexOf(b)); // (clicked)
     toggleTestMode();
     playSfx(this, TEST.on ? 'finisher' : 'block', { volume: 0.5, pitch: TEST.on ? 200 : -400 });
-    b.label.setText(this.testText());
+    b.setText(this.testText());
   }
 
-  resetText() { return `RESET HERO LEVEL  (LV ${sharedProgress(this.registry).level})`; }
+  resetText() { return `Reset Hero Level (${sharedProgress(this.registry).level})`; }
 
   openCut() {
     if (this.leaving) return;
@@ -235,14 +207,14 @@ export class TitleScene extends Phaser.Scene {
     const P = sharedProgress(this.registry);
     if (!this.armedReset) {
       this.armedReset = true;
-      b.label.setText(`SURE? LV ${P.level} → LV 1`);
+      b.setText(`Sure? Level ${P.level} to Level 1`);
       playSfx(this, 'block', { volume: 0.5, pitch: -400 });
       return;
     }
     P.resetLevel();
     this.armedReset = false;
     playSfx(this, 'finisher', { volume: 0.5, pitch: -300 });
-    b.label.setText(`DONE: LV ${P.level}, ${P.earned} SKILL POINT${P.earned === 1 ? '' : 'S'}`);
+    b.setText(`Done: Level ${P.level}, ${P.earned} Skill Point${P.earned === 1 ? '' : 's'}`);
   }
 
   // The button the keys and the gamepad are on (left / right to move, confirm to choose).
@@ -252,16 +224,10 @@ export class TitleScene extends Phaser.Scene {
     // (moving off an armed RESET HERO LEVEL disarms it)
     if (this.armedReset && this.buttons[this.picked] !== this.resetBtn) {
       this.armedReset = false;
-      this.resetBtn.label.setText(this.resetText());
+      this.resetBtn.setText(this.resetText());
     }
     this.buttons.forEach((b, k) => {
-      const on = k === this.picked;
-      b.plate.setStrokeStyle(on ? 3 : 2, on ? 0xffd070 : 0x8a6a3a);
-      b.plate.setFillStyle(on ? 0x2a0808 : 0x120404, on ? 0.95 : 0.82);
-      b.inner.setStrokeStyle(1, on ? 0xb08a4a : 0x4a2e18);
-      b.label.setAlpha(on ? 1 : 0.82);
-      b.glow.setVisible(on);
-      b.c.setScale(on ? 1.04 : 1);
+      b.set(k === this.picked);
     });
   }
 
@@ -285,10 +251,7 @@ export class TitleScene extends Phaser.Scene {
     showTestTag();
     playSfx(this, on ? 'finisher' : 'block', { volume: 0.6, pitch: on ? 200 : -400 });
     const W = SETTINGS.width;
-    const t = this.add.text(W / 2, SETTINGS.height / 2, on ? 'DEVELOPER MODES UNLOCKED' : 'DEVELOPER MODES HIDDEN', {
-      fontFamily: FONT.display, fontSize: '28px',
-    }).setOrigin(0.5).setStroke('#0a0000', 6).setDepth(200);
-    epicFill(t, ['#fff2c8', '#e0b060', '#7a4a10']);
+    const t = uiTitle(this, W / 2, SETTINGS.height / 2, on ? 'DEVELOPER MODES UNLOCKED' : 'DEVELOPER MODES HIDDEN', 28).setOrigin(0.5).setStroke('#0a0000', 6).setDepth(200);
     this.tweens.add({ targets: t, alpha: { from: 1, to: 0 }, delay: 1300, duration: 600, onComplete: () => t.destroy() });
   }
 
@@ -296,8 +259,8 @@ export class TitleScene extends Phaser.Scene {
   lobbyPick(i) {
     const L = this.lobby;
     L.picked = ((i % 2) + 2) % 2;
-    L.host.setAlpha(L.picked === 0 ? 1 : 0.6);
-    L.join.setAlpha(L.picked === 1 ? 1 : 0.6);
+    L.host.set(L.picked === 0);
+    L.join.set(L.picked === 1);
   }
 
   go(mode = 'solo', net = null, stage = undefined, section = undefined) {
@@ -320,14 +283,15 @@ export class TitleScene extends Phaser.Scene {
     const W = SETTINGS.width;
     const H = SETTINGS.height;
     const L = this.lobby = { state: 'menu', code: '', job: null, stage };
-    L.dim = this.add.rectangle(0, 0, W, H, 0x050000, 0.82).setOrigin(0).setDepth(100).setInteractive();
-    L.title = this.add.text(W / 2, H * 0.2, 'ONLINE CO-OP', { fontFamily: FONT.display, fontSize: '44px' }).setOrigin(0.5).setStroke('#0a0000', 7).setDepth(101);
-    epicFill(L.title, ['#ff7a5a', '#d0101a', '#5a0006']);
-    L.body = this.add.text(W / 2, H * 0.47, '', { fontFamily: FONT.ui, fontSize: '20px', color: '#f0e0c0', align: 'center', lineSpacing: 12 }).setOrigin(0.5).setStroke('#000000', 4).setDepth(101);
-    L.big = this.add.text(W / 2, H * 0.47, '', { fontFamily: FONT.display, fontSize: '72px' }).setOrigin(0.5).setStroke('#0a0000', 8).setDepth(101);
-    L.note = this.add.text(W / 2, H * 0.78, '', { fontFamily: FONT.body, fontSize: '16px', color: '#cdb391', align: 'center', lineSpacing: 6 }).setOrigin(0.5).setStroke('#000000', 3).setDepth(101);
-    L.host = this.lobbyButton(W / 2 - 150, H * 0.47, 'HOST A GAME', () => this.lobbyHost());
-    L.join = this.lobbyButton(W / 2 + 150, H * 0.47, 'JOIN A GAME', () => this.lobbyJoin());
+    L.dim = this.add.rectangle(0, 0, W, H, 0x080606, 0.72).setOrigin(0).setDepth(100).setInteractive();
+    L.frame = paintedFrame(this, W / 2, H / 2, 740, 518).setDepth(100);
+    L.title = uiTitle(this, W / 2, 127, 'ONLINE CO-OP', 30).setOrigin(0.5).setDepth(101);
+    L.body = uiText(this, W / 2, 246, '', 20, UI.cream, { align: 'center', lineSpacing: 8, wordWrap: { width: 540 } }).setOrigin(0.5).setDepth(101);
+    L.big = uiTitle(this, W / 2, 240, '', 72).setOrigin(0.5).setDepth(101);
+    L.note = uiText(this, W / 2, 358, '', 16, UI.value, { align: 'center', lineSpacing: 5, wordWrap: { width: 560 } }).setOrigin(0.5).setDepth(101);
+    L.version = uiText(this, W / 2, 446, `version ${simVersion()}`, 12, UI.dim).setOrigin(0.5).setDepth(101);
+    L.host = this.lobbyButton(W / 2 - 140, 236, 'Host a Game', () => this.lobbyHost());
+    L.join = this.lobbyButton(W / 2 + 140, 236, 'Join a Game', () => this.lobbyJoin());
     L.onKey = (e) => this.lobbyKey(e);
     this.input.keyboard.on('keydown', L.onKey);
     this.lobbyShow('menu');
@@ -335,33 +299,38 @@ export class TitleScene extends Phaser.Scene {
   }
 
   lobbyButton(x, y, text, onClick) {
-    const t = this.add.text(x, y, text, { fontFamily: FONT.display, fontSize: '24px', backgroundColor: '#1a0808', padding: { x: 16, y: 10 } })
-      .setOrigin(0.5).setStroke('#0a0000', 4).setDepth(102).setInteractive({ useHandCursor: true });
-    epicFill(t, ['#fff2c8', '#e0b060', '#7a4a10']);
-    t.on('pointerdown', onClick);
-    return t;
+    const w = 264, h = 50;
+    const b = menuButton(this, x, y, text, w, { h, size: 21 });
+    b.c.setDepth(102).setInteractive({ hitArea: new Phaser.Geom.Rectangle(0, 0, w, h), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true });
+    b.c.on('pointerdown', onClick);
+    b.c.on('pointerover', () => this.lobby?.state === 'menu' && this.lobbyPick(text.startsWith('Host') ? 0 : 1));
+    return b;
   }
 
   lobbyShow(state, text = '') {
     const L = this.lobby;
     L.state = state;
     const menu = state === 'menu';
-    L.host.setVisible(menu); L.join.setVisible(menu);
+    L.host.c.setVisible(menu); L.join.c.setVisible(menu);
+    L.prompts?.destroy();
+    L.prompts = promptRow(this, 0, 412, state === 'typing' ? [['Backspace', 'Correct'], ['Esc', 'Back']] : state === 'error' || menu ? [['Esc', 'Back']] : [['Esc', 'Cancel']]).setDepth(101);
+    L.prompts.x = (SETTINGS.width - L.prompts.rowW) / 2;
     L.big.setText(''); L.body.setText('');
-    if (menu) L.note.setText(`One of you hosts and reads out the room code; the other joins with it.\nTyping a room code needs the keyboard.\n\nversion ${simVersion()}`);
-    else if (state === 'opening') { L.body.setText('Opening a room…'); L.note.setText('Esc  cancel'); }
+    L.note.setText('');
+    if (menu) L.note.setText('One of you hosts and reads out the room code.\nThe other joins by typing it in on a keyboard.');
+    else if (state === 'opening') L.body.setText('Opening a room…');
     else if (state === 'hosting') {
-      L.big.setText(L.code); epicFill(L.big, ['#fff6c8', '#f0c050', '#a06010']);
+      L.big.setText(L.code);
       L.note.setText(L.trouble
-        ? `${L.trouble}\nThe room is still open, so they can try again.      Esc  cancel`
-        : `ROOM CODE — tell your friend, then wait here.\nThey choose ONLINE CO-OP → JOIN A GAME and type it in.\nversion ${simVersion()}      Esc  cancel`);
-      L.note.setColor(L.trouble ? '#ff9a7a' : '#cdb391');
+        ? `${L.trouble}\nThe room is still open, so they can try again.`
+        : 'This is your room code. Read it out to your friend and wait here.\nThey choose Online Co-op, then Join a Game, and type it in.');
+      L.note.setColor(L.trouble ? UI.warn : UI.value);
     } else if (state === 'typing') {
-      L.big.setText((L.code + '____').slice(0, 4).split('').join(' ')); epicFill(L.big, ['#fff6c8', '#f0c050', '#a06010']);
-      L.note.setText('Type the 4-letter room code your friend gave you.\nBackspace  correct      Esc  back');
-    } else if (state === 'joining') { L.body.setText(`Joining ${L.code}…`); L.note.setText('Esc  cancel'); }
-    else if (state === 'error') { L.body.setText(text); L.note.setText('Enter / Esc  back'); }
-    if (state !== 'hosting') L.note.setColor('#cdb391');
+      L.big.setText((L.code + '____').slice(0, 4).split('').join(' '));
+      L.note.setText('Type the 4-letter room code your friend gave you.');
+    } else if (state === 'joining') L.body.setText(`Joining ${L.code}…`);
+    else if (state === 'error') L.body.setText(text);
+    if (state !== 'hosting') L.note.setColor(UI.value);
   }
 
   lobbyHost() {
@@ -409,6 +378,7 @@ export class TitleScene extends Phaser.Scene {
     if (L.state === 'menu') {
       if (k === 'h' || k === 'H') this.lobbyHost();
       else if (k === 'j' || k === 'J') this.lobbyJoin();
+      else if (k === 'Enter' && !e.repeat) { if (L.picked === 1) this.lobbyJoin(); else this.lobbyHost(); }
     } else if (L.state === 'typing') {
       if (k === 'Backspace') L.code = L.code.slice(0, -1);
       else if (/^[a-zA-Z]$/.test(k) && L.code.length < 4) L.code += k.toUpperCase();
@@ -425,7 +395,7 @@ export class TitleScene extends Phaser.Scene {
     const L = this.lobby;
     if (!L) return;
     this.input.keyboard.off('keydown', L.onKey);
-    for (const o of [L.dim, L.title, L.body, L.big, L.note, L.host, L.join]) o.destroy();
+    for (const o of [L.dim, L.frame, L.title, L.body, L.big, L.note, L.version, L.prompts, L.host.c, L.join.c]) o?.destroy();
     this.lobby = null;
     this.lobbyClosedAt = this.time.now;
   }

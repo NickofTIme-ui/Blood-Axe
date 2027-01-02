@@ -94,9 +94,9 @@ export class SelectScene extends Phaser.Scene {
       title.setLetterSpacing?.(4);
       epicFill(title, ['#ff7a5a', '#d0101a', '#6a0008', '#200002']);
     }
-    this.sub = this.add.text(W / 2, 95, '', { fontFamily: FONT.ui, fontSize: '16px' })
-      .setOrigin(0.5).setStroke('#000000', 4);
-    this.sub.setLetterSpacing?.(8);
+    this.sub = this.add.text(W / 2, 95, '', { fontFamily: FONT.display, fontSize: '16px' })
+      .setOrigin(0.5).setStroke('#0a0705', 3);
+    this.sub.setLetterSpacing?.(4);
     this.setSub(this.mode === 'local' ? 'PLAYER 1  —  CHOOSE YOUR CHAMPION' : 'CHOOSE YOUR CHAMPION');
     if (this.net) this.setupNet();
 
@@ -372,7 +372,7 @@ export class SelectScene extends Phaser.Scene {
   makePanelText(tx, nameY, descY, spellY, descW, bx, barY, painted = false) {
     this.pName = this.add.text(tx, nameY, '', { fontFamily: FONT.display, fontSize: '28px' }).setDepth(9).setStroke('#000000', 5);
     this.pDesc = this.add.text(tx, descY, '', {
-      fontFamily: FONT.body, fontSize: painted ? '13px' : '14px', color: '#d8c4a2', fontStyle: '600', wordWrap: { width: descW },
+      fontFamily: FONT.body, fontSize: painted ? '13px' : '14px', color: '#ece4d7', fontStyle: '500', wordWrap: { width: descW },
       lineSpacing: painted ? -2 : 0,
     }).setDepth(9).setShadow(1, 1, '#000000', 2, false, true);
     this.pSpell = this.add.text(tx, spellY, '', { fontFamily: FONT.ui, fontSize: '12px', color: '#9cc0f0' }).setDepth(9).setStroke('#000000', 3);

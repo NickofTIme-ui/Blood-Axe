@@ -21,6 +21,7 @@ import { HUD_ART } from '../view/hudArt.js';
 import { says } from '../core/device.js';
 import { BELT, SHOP_ART, SHOP_ITEM } from '../data/shop.js';
 import { FONT, epicFill } from '../view/fonts.js';
+import { UI } from '../view/uiKit.js';
 import { DeathScreen } from '../view/DeathScreen.js';
 import { StyleMeter, STYLE_WIDTH } from '../view/StyleMeter.js';
 import { BossBar } from '../view/BossBar.js';
@@ -74,9 +75,9 @@ export class HUDScene extends Phaser.Scene {
     this.arena.world.events.on('heroHurt', this.onHeroHurt);
     this.events.once('shutdown', () => this.arena.world?.events?.off?.('heroHurt', this.onHeroHurt));
     this.downText = this.add.text(SETTINGS.width / 2, SETTINGS.height * 0.3, '', { fontFamily: FONT.display, fontSize: '26px', align: 'center' })
-      .setOrigin(0.5).setStroke('#0a0000', 6).setDepth(40);
-    this.waitText = this.add.text(SETTINGS.width / 2, SETTINGS.height - 40, '', { fontFamily: FONT.ui, fontSize: '14px', color: '#e0c080' })
-      .setOrigin(0.5).setStroke('#000000', 4).setDepth(40);
+      .setOrigin(0.5).setStroke('#0a0705', 4).setDepth(40);
+    this.waitText = this.add.text(SETTINGS.width / 2, SETTINGS.height - 40, '', { fontFamily: FONT.ui, fontSize: '16px', color: UI.cream })
+      .setOrigin(0.5).setStroke('#0a0705', 3).setDepth(40);
 
     const style = { fontFamily: FONT.ui, fontSize: '13px', color: '#d9c7a3', fontStyle: 'normal' };
     // the combo counter and style rank (combat/Style.js), right side (under my partner's bars)
@@ -195,8 +196,8 @@ export class HUDScene extends Phaser.Scene {
     // the objective (and how, if the section teaches something): shown on the pause screen
     this.objective = '';
     // GO → at the right edge, pulsing, while the way on is open
-    this.go = this.add.text(W - 24, H / 2 - 20, 'GO\n→', { fontFamily: FONT.display, fontSize: '40px', align: 'center' })
-      .setOrigin(1, 0.5).setStroke('#000000', 6).setVisible(false);
+    this.go = this.add.text(W - 24, H / 2 - 20, 'GO\n→', { fontFamily: FONT.display, fontSize: '40px', fontStyle: '700', align: 'center', lineSpacing: -14 })
+      .setOrigin(1, 0.5).setStroke('#0a0705', 5).setVisible(false);
     epicFill(this.go, ['#fff2b0', '#e0a530', '#6a3c08']);
     // section title card (big, centre, fades)
     this.card = this.add.text(W / 2, H * 0.36, '', { fontFamily: FONT.display, fontSize: '46px', align: 'center' })
@@ -305,7 +306,7 @@ export class HUDScene extends Phaser.Scene {
   // and goes.
   makeTally() {
     const x = 14, y = 92;
-    const text = this.add.text(x, y, '', { fontFamily: FONT.ui, fontSize: '14px', color: '#f0e0c0' }).setStroke('#000000', 4);
+    const text = this.add.text(x, y, '', { fontFamily: FONT.ui, fontSize: '14px', fontStyle: '600', color: UI.cream }).setStroke('#0a0705', 3);
     this.tallyUi = { x, y, text, pips: [], key: null, done: 0 };
   }
 
@@ -317,8 +318,8 @@ export class HUDScene extends Phaser.Scene {
     const { saved, total } = story.tally(def);
     if (T.pips.length !== total) {
       T.pips.forEach((p) => p.destroy());
-      // a little standing figure for each person: dark until they're out
-      T.pips = Array.from({ length: total }, (_, i) => this.add.rectangle(T.x + 4 + i * 11, T.y + 30, 6, 13, 0x3a2c22).setOrigin(0, 1).setStrokeStyle(1, 0x000000));
+      // a small diamond for each person (the menus' mark): dark until they're out
+      T.pips = Array.from({ length: total }, (_, i) => this.add.rectangle(T.x + 6 + i * 14, T.y + 27, 7, 7, 0x2a2019).setAngle(45).setStrokeStyle(1, 0xcba86a));
     }
     const key = `${saved}/${total}`;
     if (key !== T.key) {
@@ -328,14 +329,14 @@ export class HUDScene extends Phaser.Scene {
         this.tweens.add({ targets: T.text, scale: 1, duration: 260, ease: 'Back.easeOut' });
       }
       T.key = key;
-      T.text.setText(saved >= total ? `ALL ${total} VILLAGERS SAVED` : `VILLAGERS SAVED  ${saved} / ${total}`);
+      T.text.setText(saved >= total ? `All ${total} villagers saved` : `Villagers saved  ${saved} / ${total}`);
       T.text.setColor(saved >= total ? '#ffe08a' : '#f0e0c0');
       if (saved >= total) T.done = this.time.now;
     }
     // (all out: it stays a few seconds, then fades away)
     const fade = saved >= total ? Math.max(0, 1 - (this.time.now - T.done - 3500) / 800) : 1;
     T.text.setVisible(fade > 0).setAlpha(fade);
-    T.pips.forEach((p, i) => p.setVisible(fade > 0).setAlpha(fade).setFillStyle(i < saved ? 0xffd890 : 0x3a2c22));
+    T.pips.forEach((p, i) => p.setVisible(fade > 0).setAlpha(fade).setFillStyle(i < saved ? 0xffd890 : 0x2a2019));
   }
 
   // ------------------------------------------------------------ story lines (stage/Story.js)
@@ -403,7 +404,7 @@ export class HUDScene extends Phaser.Scene {
     this.kingTitle.setLetterSpacing?.(8); this.kingSub.setLetterSpacing?.(3);
     epicFill(this.kingTitle, ['#fff4c8', '#ffc040', '#8a5208']);
     for (const t of [this.kingTitle, this.kingSub]) {
-      t.setStroke('#1a0c00', 6).setShadow(0, 3, '#000', 8, true, true);
+      t.setStroke('#0a0705', 4).setShadow(0, 3, '#000', 8, true, true);
       this.tweens.killTweensOf(t);
       t.setAlpha(0).setScale(1.12);
       this.tweens.add({ targets: t, alpha: 1, scale: 1, duration: 700, ease: 'Sine.easeOut' });

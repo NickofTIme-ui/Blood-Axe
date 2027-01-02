@@ -19,7 +19,9 @@
 // SLIDER goes back to false. View only: nothing here touches the simulation.
 
 import { SETTINGS } from '../config/settings.js';
+import { TEST } from '../config/testMode.js';
 
+// (only with TEST MODE on since 2027-01-02: it sat over the level for everyone)
 export const SLIDER = true;
 const EASE = 1.2; // seconds to settle on a new level
 const store = (id) => `oathkeepers.ambience.${id}`;
@@ -59,7 +61,7 @@ export class LevelAmbience {
     };
     if (scene.sound.locked) scene.sound.once('unlocked', this.start);
     else this.start();
-    if (SLIDER && typeof document !== 'undefined') this.makeSliders(amb?.label ?? 'AMBIENCE');
+    if (SLIDER && TEST.on && typeof document !== 'undefined') this.makeSliders(amb?.label ?? 'AMBIENCE');
     scene.events.once('shutdown', () => this.destroy());
   }
 
@@ -68,7 +70,7 @@ export class LevelAmbience {
     const box = document.createElement('div');
     box.style.cssText = 'position:fixed;top:8px;right:8px;z-index:50;padding:6px 10px;'
       + 'background:rgba(10,6,4,0.78);border:1px solid #7a5a2a;border-radius:6px;color:#f0d8a8;'
-      + 'font:bold 13px Georgia,serif;display:flex;flex-direction:column;gap:4px;user-select:none';
+      + 'font:600 13px \'Source Sans 3\',Arial,sans-serif;display:flex;flex-direction:column;gap:4px;user-select:none';
     if (this.snd) box.append(this.slider(label, 'volume', this.id));
     if (this.water) box.append(this.slider('RIVER', 'waterVolume', 'water'));
     host.appendChild(box);

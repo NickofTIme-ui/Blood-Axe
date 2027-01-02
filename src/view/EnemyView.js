@@ -149,7 +149,7 @@ export class EnemyView {
 
     // Name + health bar
     this.nameText = scene.add.text(0, 0, fighter.stats.name, {
-      fontFamily: FONT.ui, fontSize: '12px', color: '#e8d0b0', fontStyle: 'normal',
+      fontFamily: FONT.ui, fontSize: '12px', color: '#e8d0b0', fontStyle: '600',
     }).setOrigin(0.5, 1).setStroke('#000000', 3);
     this.hpBg = scene.add.rectangle(0, 0, 52, 5, 0x000000, 0.75).setOrigin(0, 0.5);
     this.hpFill = scene.add.rectangle(0, 0, 50, 3, 0xc0282d).setOrigin(0, 0.5);

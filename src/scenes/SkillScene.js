@@ -14,7 +14,7 @@
 // gold plaque on it with the skill's painted medallion in its socket (a taken skill's plaque
 // wakes and glows), and the chosen skill read out on a carved panel at the foot.
 
-import { says } from '../core/device.js';
+import { says, usingPad } from '../core/device.js';
 import { SETTINGS } from '../config/settings.js';
 import { InputManager } from '../core/InputManager.js';
 import { SKILL_TREES } from '../data/skills.js';
@@ -22,6 +22,7 @@ import { TROPHIES, TROPHY_SLOTS, RARITY } from '../data/trophies.js';
 import { OATHKEEPER } from '../data/oathkeeper.js';
 import { CHARACTERS } from '../data/characters.js';
 import { FONT, epicFill } from '../view/fonts.js';
+import { UI, uiText, uiTitle, fitWidth, promptRow } from '../view/uiKit.js';
 import { playSfx } from '../core/Sfx.js';
 import { PLATE } from '../data/skillTreeArt.js';
 
@@ -80,20 +81,14 @@ export class SkillScene extends Phaser.Scene {
     this.openedAt = this.time.now;
     const C = CHARACTERS[this.heroId];
     const name = this.arena.player.stats.name ?? this.heroId;
-    const title = this.add.text(W / 2, 22, name.toUpperCase(), { fontFamily: FONT.display, fontSize: '32px' })
-      .setOrigin(0.5).setStroke('#000000', 6);
-    title.setLetterSpacing?.(6);
-    epicFill(title, ['#ffe6b8', '#e08a3a', '#6a2006']);
-    this.subtitle = this.add.text(W / 2, 43, '', { fontFamily: FONT.ui, fontSize: '12px', color: '#d8b04a' }).setOrigin(0.5).setStroke('#000000', 3);
-    this.subtitle.setLetterSpacing?.(4);
+    const title = uiTitle(this, W / 2, 20, name.toUpperCase(), 30).setOrigin(0.5).setStroke('#0a0705', 4);
+    title.setLetterSpacing?.(3);
+    this.subtitle = uiTitle(this, W / 2, 43, '', 12, UI.gold).setOrigin(0.5).setStroke('#0a0705', 3);
+    this.subtitle.setLetterSpacing?.(2);
     this.epithet = C?.title ?? (C?.className ?? '').toUpperCase();
-    this.header = this.add.text(W / 2, 60, '', { fontFamily: FONT.ui, fontSize: '13px', color: '#e8d4b0' }).setOrigin(0.5).setStroke('#000000', 3);
-    this.footer = this.add.text(18, H - 14, '', { fontFamily: FONT.ui, fontSize: '12px', color: '#a89878' }).setOrigin(0, 0.5).setStroke('#000000', 3);
-    // leaving can never be a puzzle: a big button that says so, and a click on it works too
-    const back = this.add.text(W - 18, H - 14, '[ ESC / B ]  BACK TO THE FIGHT', { fontFamily: FONT.ui, fontSize: '14px', color: '#ffd24a' })
-      .setOrigin(1, 0.5).setStroke('#000000', 4).setInteractive({ useHandCursor: true });
-    back.on('pointerdown', () => this.close());
-    this.tweens.add({ targets: back, alpha: { from: 0.7, to: 1 }, duration: 700, yoyo: true, repeat: -1 });
+    this.header = uiText(this, W / 2, 62, '', 14, UI.cream).setOrigin(0.5).setStroke('#0a0705', 3);
+    // leaving can never be a puzzle: a prompt that says so, and a click on it works too
+    promptRow(this, W - 18, H - 13, [[says('ESC', 'B'), 'Back to the fight', () => this.close()]], { right: true, pad: usingPad() });
     this.title = title;
     this.heroName = name;
     this.buildTrophies();
@@ -156,9 +151,9 @@ export class SkillScene extends Phaser.Scene {
     const ds = this.textures.get('st-plate-dormant').getSourceImage();
     const plateH = ds.height / ds.width;
     // the tier numerals down the left side
-    for (let r = 0; r < 3; r++) {
-      const t = this.add.text(x0 - colW / 2 - 2, L.rows[r], TIER[r], { fontFamily: FONT.display, fontSize: '18px', color: '#8a6a40' }).setOrigin(0.5).setStroke('#000000', 4);
-      if (x0 - colW / 2 - 2 < 10) t.setVisible(false); // (no room with four branches)
+    // (no room for them with four branches)
+    for (let r = 0; r < (n > 3 ? 0 : 3); r++) {
+      this.add.text(x0 - colW / 2 - 2, L.rows[r], TIER[r], { fontFamily: FONT.display, fontSize: '18px', color: '#8a6a40' }).setOrigin(0.5).setStroke('#000000', 4);
     }
     this.cards = [];
     const sealedOf = (br) => br.needs && !this.progress.hasFlag(br.needs);
@@ -172,10 +167,10 @@ export class SkillScene extends Phaser.Scene {
       const dye = sealed || br.planned ? 0x3a3430 : shade(br.color, 38);
       this.add.image(cx, L.bannerTop, 'st-banner-cloth').setOrigin(0.5, 0).setScale(sx, sy).setTint(dye);
       this.add.image(cx, L.bannerTop, 'st-banner-trim').setOrigin(0.5, 0).setScale(sx, sy).setTint(sealed ? 0x8a8070 : 0xffffff);
-      const head = this.add.text(cx, L.nameY, br.name, { fontFamily: FONT.display, fontSize: n > 3 ? '15px' : '18px', color: css(tint(br.color, 22)), align: 'center' })
-        .setOrigin(0.5).setStroke('#000000', 5);
-      head.setLetterSpacing?.(1);
-      this.add.text(cx, L.nameY + 18, sealed ? 'Sealed: the blade of his blood' : br.blurb, { fontFamily: FONT.ui, fontSize: '10px', color: '#e8d4b0', align: 'center', wordWrap: { width: colW - 12 } })
+      const head = this.add.text(cx, L.nameY, br.name, { fontFamily: FONT.display, fontSize: n > 3 ? '15px' : '18px', color: UI.title, align: 'center' })
+        .setOrigin(0.5).setStroke('#0a0705', 4);
+      fitWidth(head, bw * 0.8, 11);
+      this.add.text(cx, L.nameY + 11, sealed ? 'Sealed: the blade of his blood' : br.blurb, { fontFamily: FONT.ui, fontSize: '12px', color: UI.cream, align: 'center', wordWrap: { width: bw * 0.72 }, lineSpacing: -2 })
         .setOrigin(0.5, 0).setStroke('#000000', 3);
     });
     // the threads of light between the plaques: over the banners, under the plaques
@@ -203,10 +198,9 @@ export class SkillScene extends Phaser.Scene {
         icon.setDisplaySize(PLATE.socket.r * pw * 2.08, PLATE.socket.r * pw * 2.08);
         const tx = left + ((PLATE.text.x0 + PLATE.text.x1) / 2) * pw;
         const tw = (PLATE.text.x1 - PLATE.text.x0) * pw;
-        const label = this.add.text(tx, cy - 6, node.name, { fontFamily: FONT.ui, fontSize: n > 3 ? '13px' : '14px', color: '#e8d4b0' }).setOrigin(0.5).setStroke('#000000', 3);
+        const label = this.add.text(tx, cy - 6, node.name, { fontFamily: FONT.ui, fontSize: n > 3 ? '14px' : '15px', fontStyle: '600', color: UI.cream }).setOrigin(0.5).setStroke('#000000', 3);
         if (label.width > tw) label.setScale(tw / label.width);
-        const sub = this.add.text(tx, cy + 9, '', { fontFamily: FONT.ui, fontSize: '9px', color: '#a89878' }).setOrigin(0.5).setStroke('#000000', 2);
-        sub.setLetterSpacing?.(1);
+        const sub = this.add.text(tx, cy + 9, '', { fontFamily: FONT.ui, fontSize: '11px', color: UI.dim }).setOrigin(0.5).setStroke('#000000', 2);
         this.cards.push({ c, r, n: node, br, plate, shine, cursor, fx, icon, label, sub, cx, cy, ph, major });
       });
     });
@@ -216,9 +210,9 @@ export class SkillScene extends Phaser.Scene {
     const iy = L.deskY + L.deskH / 2;
     this.deskHalo = this.add.circle(ix, iy, 37, 0xffd27a, 0.18).setBlendMode(Phaser.BlendModes.ADD);
     this.deskIcon = this.add.image(ix, iy, this.iconKey(this.tree.branches[0].nodes[0].id)).setDisplaySize(66, 66);
-    this.deskName = this.add.text(ix + 52, L.deskY + 14, '', { fontFamily: FONT.display, fontSize: '19px', color: '#ffffff' }).setStroke('#000000', 4);
-    this.deskKind = this.add.text(W - 84, L.deskY + 18, '', { fontFamily: FONT.ui, fontSize: '11px', color: '#d8b04a' }).setOrigin(1, 0).setStroke('#000000', 3);
-    this.desc = this.add.text(ix + 52, L.deskY + 40, '', { fontFamily: FONT.ui, fontSize: '13px', color: '#f0e0c0', wordWrap: { width: W - 30 - (ix + 52) - 26 }, lineSpacing: 1 }).setStroke('#000000', 2);
+    this.deskName = this.add.text(ix + 52, L.deskY + 14, '', { fontFamily: FONT.display, fontSize: '18px', color: '#ffffff' }).setStroke('#000000', 3);
+    this.deskKind = this.add.text(W - 84, L.deskY + 18, '', { fontFamily: FONT.ui, fontSize: '13px', color: UI.gold }).setOrigin(1, 0).setStroke('#000000', 3);
+    this.desc = this.add.text(ix + 52, L.deskY + 40, '', { fontFamily: FONT.ui, fontSize: '15px', color: UI.cream, wordWrap: { width: W - 30 - (ix + 52) - 40 }, lineSpacing: 0 }).setStroke('#000000', 2);
     this.treeObjs = this.children.list.filter((o) => !before.has(o));
   }
 
@@ -244,21 +238,26 @@ export class SkillScene extends Phaser.Scene {
     const before = new Set(this.children.list);
     this.trophyCards = Object.keys(TROPHIES).map((id, i) => {
       const cx = W / 2 + ((i % 5) - 2) * 180;
-      const cy = 132 + Math.floor(i / 5) * 96;
+      const cy = 134 + Math.floor(i / 5) * 96;
       const box = this.desk(cx - 86, cy - 42, 172, 84);
       const hi = this.add.rectangle(cx, cy, 146, 50, 0xffd27a, 0).setBlendMode(Phaser.BlendModes.ADD);
-      const label = this.add.text(cx, cy - 7, '', { fontFamily: FONT.ui, fontSize: '13px', color: '#e8d4b0', align: 'center', wordWrap: { width: 140 } }).setOrigin(0.5).setStroke('#000000', 3);
-      const sub = this.add.text(cx, cy + 13, '', { fontFamily: FONT.ui, fontSize: '9px', color: '#a89878' }).setOrigin(0.5).setStroke('#000000', 2);
+      const label = this.add.text(cx, cy - 7, '', { fontFamily: FONT.ui, fontSize: '14px', fontStyle: '600', color: UI.cream, align: 'center' }).setOrigin(0.5).setStroke('#000000', 3);
+      const sub = this.add.text(cx, cy + 11, '', { fontFamily: FONT.ui, fontSize: '12px', color: UI.dim }).setOrigin(0.5).setStroke('#000000', 2);
       return { id, box, hi, label, sub };
     });
-    this.trophyDesc = this.add.text(W / 2, SETTINGS.height - 76, '', { fontFamily: FONT.ui, fontSize: '15px', color: '#f0e0c0', align: 'center', wordWrap: { width: W - 120 } }).setOrigin(0.5);
+    // the same carved panel as the tree's, for the one under the cursor
+    this.desk(30, LAYOUT.deskY, W - 60, LAYOUT.deskH);
+    const ty = LAYOUT.deskY;
+    this.trophyName = uiTitle(this, 70, ty + 14, '', 18);
+    this.trophyState = uiText(this, W - 72, ty + 18, '', 13, UI.gold).setOrigin(1, 0);
+    this.trophyDesc = uiText(this, 70, ty + 42, '', 15, UI.cream, { wordWrap: { width: W - 150 } });
     this.trophyObjs = this.children.list.filter((o) => !before.has(o));
   }
 
   refreshTrophies() {
     const P = this.progress;
     const worn = P.worn();
-    this.header.setText(`TROPHIES  ${Object.keys(P.trophies.owned).length} / ${Object.keys(TROPHIES).length}    ·    WORN  ${worn.length} / ${TROPHY_SLOTS}    ·    bosses always drop one, big men sometimes`);
+    this.header.setText(`${Object.keys(P.trophies.owned).length} of ${Object.keys(TROPHIES).length} found   ·   ${worn.length} of ${TROPHY_SLOTS} worn`);
     this.trophyCards.forEach((k, i) => {
       const T = TROPHIES[k.id];
       const R = RARITY[T.rarity];
@@ -267,16 +266,19 @@ export class SkillScene extends Phaser.Scene {
       const sel = i === this.pick;
       k.box.setTint(on ? tint(R.color, 30) : own ? 0xffffff : 0x8a8078);
       k.hi.setFillStyle(sel ? 0xffd27a : R.color, sel ? 0.2 : on ? 0.12 : 0);
-      k.label.setText(own ? T.name : '? ? ?').setColor(own ? (on ? '#ffffff' : R.css) : '#5a5048');
-      k.sub.setText(`${R.label}  ·  ${on ? 'WORN' : own ? 'carried' : T.boss ? `from ${T.boss}` : 'not found'}`);
-      k.sub.setScale(Math.min(1, 140 / Math.max(1, k.sub.width)));
-      k.label.setScale(Math.min(1, 140 / Math.max(1, k.label.width)));
+      k.label.setText(own ? T.name : R.label[0] + R.label.slice(1).toLowerCase()).setColor(on ? '#ffffff' : R.css).setAlpha(own ? 1 : 0.7);
+      k.sub.setText(on ? 'Worn' : own ? 'Carried' : T.boss ? `From ${T.boss}` : 'Not found');
+      fitWidth(k.sub.setFontSize(12), 130, 10);
+      fitWidth(k.label.setFontSize(14), 130, 10);
     });
     const k = this.trophyCards[this.pick];
     const T = TROPHIES[k.id];
-    this.trophyDesc.setText(P.owns(k.id)
-      ? `${T.name.toUpperCase()}\n${T.text}\n${worn.includes(k.id) ? `${says('J', 'A')}: take it off` : worn.length < TROPHY_SLOTS ? `${says('J', 'A')}: wear it` : 'Every slot is full: take one off first'}`
-      : `Not found yet.${T.boss ? ` ${T.boss} carries it.` : ' A big man might drop it.'}`);
+    const own = P.owns(k.id), R = RARITY[T.rarity];
+    this.trophyName.setText(own ? T.name.toUpperCase() : 'NOT FOUND YET').setColor(own ? R.css : UI.title);
+    this.trophyState.setText(R.label);
+    this.trophyDesc.setText(own
+      ? `${T.text}\n${worn.includes(k.id) ? 'You are wearing it.' : worn.length < TROPHY_SLOTS ? 'Carried, not worn.' : 'Every slot is full: take one off first.'}`
+      : T.boss ? `${T.boss} carries it.` : 'A big man might drop it.');
   }
 
   // ------------------------------------------------------------ the blade (Rurik's Oathkeeper)
@@ -359,20 +361,27 @@ export class SkillScene extends Phaser.Scene {
     const B = OATHKEEPER;
     const tx = 360;
     const name = this.add.text(tx, 100, B.name, { fontFamily: FONT.display, fontSize: '40px' }).setStroke('#000000', 6);
-    name.setLetterSpacing?.(8);
+    name.setLetterSpacing?.(4);
     epicFill(name, ['#ffffff', '#ffe08a', '#8a5a10']);
-    this.add.text(tx + 4, 146, B.title.toUpperCase(), { fontFamily: FONT.ui, fontSize: '14px', color: '#d8b04a' }).setStroke('#000000', 3).setLetterSpacing?.(4);
+    this.add.text(tx + 4, 146, B.title.toUpperCase(), { fontFamily: FONT.display, fontSize: '14px', color: UI.gold }).setStroke('#0a0705', 3).setLetterSpacing?.(2);
     let y = 182;
     for (const para of B.lore) {
-      const t = this.add.text(tx, y, para, { fontFamily: FONT.ui, fontSize: '15px', color: '#f0e0c0', wordWrap: { width: W - tx - 50 }, lineSpacing: 3 }).setStroke('#000000', 2);
+      const t = this.add.text(tx, y, para, { fontFamily: FONT.ui, fontSize: '15px', color: UI.cream, wordWrap: { width: W - tx - 120 }, lineSpacing: 2 }).setStroke('#0a0705', 3);
       y += t.height + 12;
     }
     const his = this.progress.hasFlag('oathkeeper');
-    this.add.text(tx, y + 4, his ? "Its fire is THE KING'S WRATH, the fourth branch of his tree." : 'Not his yet. It waits for him at the north gate, and its fire with it.', { fontFamily: FONT.ui, fontSize: '13px', color: '#ffc860' }).setStroke('#000000', 3);
+    this.add.text(tx, y + 4, his ? "Its fire is THE KING'S WRATH, the fourth branch of his tree." : 'Not his yet. It waits for him at the north gate, and its fire with it.', { fontFamily: FONT.ui, fontSize: '15px', fontStyle: '600', color: UI.mark, wordWrap: { width: W - tx - 130 } }).setStroke('#000000', 3);
     this.bladeObjs = this.children.list.filter((o) => !before.has(o));
   }
 
   // ------------------------------------------------------------ pages
+
+  turnPage() {
+    const ms = this.modes;
+    this.mode = ms[(ms.indexOf(this.mode) + 1) % ms.length];
+    playSfx(this, 'uiSelect', { volume: 0.6, minGapMs: 0 });
+    this.showMode();
+  }
 
   showMode() {
     const m = this.mode;
@@ -380,11 +389,14 @@ export class SkillScene extends Phaser.Scene {
     for (const o of this.trophyObjs) o.setVisible(m === 'trophies');
     for (const o of this.bladeObjs ?? []) o.setVisible(m === 'blade');
     this.title.setText(this.heroName.toUpperCase());
-    epicFill(this.title, m === 'trophies' ? ['#fff2b0', '#e0a530', '#6a3c08'] : ['#ffe6b8', '#e08a3a', '#6a2006']);
     this.subtitle.setText(`${this.epithet ? `${this.epithet}   ·   ` : ''}${m === 'tree' ? 'SKILLS' : m === 'trophies' ? 'TROPHIES' : 'HIS BLADE'}`);
-    const next = { tree: 'trophies', trophies: this.modes.includes('blade') ? 'his blade' : 'skills', blade: 'skills' }[m];
+    const next = { tree: 'Trophies', trophies: this.modes.includes('blade') ? 'His blade' : 'Skills', blade: 'Skills' }[m];
     const [take, over, re] = [says('J', 'A'), says('O', 'RB'), says('R', 'Y')];
-    this.footer.setText(m === 'trophies' ? `${take}: wear or take off      ${over}: ${next}` : m === 'blade' ? `${over}: ${next}` : `${take}: take    ${re}: respec    ${over}: ${next}`);
+    this.footer?.destroy();
+    this.footer = promptRow(this, 18, SETTINGS.height - 13, [
+      ...(m === 'tree' ? [[take, 'Take'], [re, 'Respec']] : m === 'trophies' ? [[take, 'Wear or take off']] : []),
+      [over, next, () => this.turnPage()],
+    ], { pad: usingPad() });
     this.header.setVisible(m !== 'blade');
     if (m === 'trophies') this.refreshTrophies();
     else if (m === 'tree' && this.tree) this.refresh();
@@ -396,7 +408,7 @@ export class SkillScene extends Phaser.Scene {
   refreshHeader() {
     const P = this.progress;
     const pts = this.tree ? P.available(this.heroId) : P.earned;
-    this.header.setText(`SKILL POINTS  ${pts}    ·    LEVEL ${P.level}    ·    ${P.toNext} blood to the next`);
+    this.header.setText(`${pts} skill point${pts === 1 ? '' : 's'}   ·   Level ${P.level}   ·   ${P.toNext} blood to the next`);
   }
 
   refresh() {
@@ -408,9 +420,9 @@ export class SkillScene extends Phaser.Scene {
       const owned = why === 'owned';
       const sel = k.c === this.col && k.r === this.row;
       this.paintCard(k, owned ? 'owned' : why === null ? 'ready' : why === 'points' ? 'points' : 'shut', sel);
-      k.label.setColor(owned ? '#fff4dc' : why === null || why === 'points' ? '#f0e0c0' : '#8a7e70');
-      const state = why === 'planned' ? 'PLANNED' : why === 'sealed' ? 'SEALED' : owned ? 'TAKEN' : why === 'excluded' ? 'SHUT' : why === 'locked' ? 'LOCKED' : why === 'points' ? `${k.n.cost} PTS` : `${k.n.cost} PTS · READY`;
-      k.sub.setText(state).setColor(owned ? '#ffd890' : why === null ? '#e0c080' : '#8a7e70');
+      k.label.setColor(owned ? '#fff4dc' : why === null || why === 'points' ? '#f0e0c0' : '#a39580');
+      const state = why === 'planned' ? 'Planned' : why === 'sealed' ? 'Sealed' : owned ? 'Taken' : why === 'excluded' ? 'Shut' : why === 'locked' ? 'Locked' : why === 'points' ? `${k.n.cost} points` : `${k.n.cost} points  ·  Ready`;
+      k.sub.setText(state).setColor(owned ? '#ffd890' : why === null ? '#e0c080' : '#a39580');
       if (k.r > 0) {
         // a thread of light down the banner from the plaque above, lit once that one is taken
         const up = this.card(k.c, k.r - 1);
@@ -439,8 +451,8 @@ export class SkillScene extends Phaser.Scene {
     const why = P.blocker(this.heroId, k.n.id);
     this.deskIcon.setTexture(this.iconKey(k.n.id)).setDisplaySize(66, 66).setTint(k.icon.tintTopLeft);
     this.deskHalo.setFillStyle(why === 'owned' ? tint(k.br.color, 20) : 0xffd27a, why === 'owned' ? 0.3 : 0.12);
-    this.deskName.setText(k.n.name.toUpperCase()).setColor(css(tint(k.br.color, 25)));
-    this.deskKind.setText(`${k.br.name}  ·  TIER ${TIER[k.r]}  ·  ${KIND_LABEL[k.n.kind] ?? ''}  ·  ${k.n.cost} POINTS`);
+    this.deskName.setText(k.n.name.toUpperCase()).setColor(css(tint(k.br.color, 45)));
+    this.deskKind.setText([k.br.name.toUpperCase(), `TIER ${TIER[k.r]}`, KIND_LABEL[k.n.kind], `${k.n.cost} POINTS`].filter(Boolean).join('  ·  '));
     const how = why === 'owned' ? '' : why === 'locked' ? '  Take the one above it first.' : why === 'points' ? '  Not enough points yet.' : why === 'sealed' ? '  Sealed until Graveoath is his.' : why === 'excluded' ? '  Shut: you took the other major.' : '';
     this.desc.setText(`${k.n.text}${k.n.excl?.length ? '  (This OR the other major at the top: respec to change your mind.)' : ''}${how}`);
   }
@@ -491,12 +503,7 @@ export class SkillScene extends Phaser.Scene {
     // Backspace on the keys, B / Back / Start on a pad)
     c.consume('pause');
     if (c.consume('back') || c.consume('menu') || c.consume('dodge')) return this.close();
-    if (c.consume('kick')) {
-      const ms = this.modes;
-      this.mode = ms[(ms.indexOf(this.mode) + 1) % ms.length];
-      playSfx(this, 'uiSelect', { volume: 0.6, minGapMs: 0 });
-      return this.showMode();
-    }
+    if (c.consume('kick')) return this.turnPage();
     if (this.mode === 'trophies') return this.updateTrophies(c);
     if (this.mode === 'blade') { if (c.consume('confirm') || c.consume('attack')) { this.mode = 'tree'; this.showMode(); } return; }
     if (!this.tree) { if (c.consume('confirm') || c.consume('attack')) this.close(); return; }

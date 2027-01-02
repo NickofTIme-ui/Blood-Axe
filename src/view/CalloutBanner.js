@@ -11,9 +11,9 @@
 // fits at a good size; a long one drops to the wider place under the hero bars, and only
 // then is it set smaller. So nothing ever runs into the bars or the style meter.
 // API kept from the old bare Text: .active, .callout(text, colour, size).
-import { epicFill, atOnce } from './fonts.js';
+import { FONT, epicFill, atOnce } from './fonts.js';
 
-const FACE = "'Cinzel', Georgia, serif";
+const FACE = FONT.carved;
 
 // the metals, for whoever letters in the same hand (view/StyleMeter.js, view/BossBar.js)
 export const METAL = {

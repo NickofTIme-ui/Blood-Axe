@@ -40,20 +40,20 @@ export class TestNavigator {
   constructor(arena,go){
     this.arena=arena;this.go=go;
     this.button=document.createElement('button');this.button.textContent='TEST SCENES · F8';
-    this.button.style.cssText='position:fixed;right:12px;bottom:12px;z-index:30;background:#201713;color:#edcf9a;border:1px solid #9b713c;padding:9px 14px;font:14px Georgia;cursor:pointer';
+    this.button.style.cssText='position:fixed;right:12px;bottom:12px;z-index:30;background:#201713;color:#edcf9a;border:1px solid #9b713c;padding:9px 14px;font:14px "Source Sans 3",Arial,sans-serif;cursor:pointer';
     this.button.onclick=()=>this.toggle();document.body.appendChild(this.button);
     arena.events.once('shutdown',()=>this.destroy());
   }
   toggle(){if(this.panel){this.close();return;}
     this.wasPaused=this.arena.paused;this.arena.setPaused(true);
     const p=this.panel=document.createElement('div');p.setAttribute('role','dialog');p.setAttribute('aria-label','Test scene selector');
-    p.style.cssText='position:fixed;inset:8% 15%;z-index:40;background:#130f0ef5;border:2px solid #94703e;color:#ead6b5;padding:24px;overflow:auto;font:17px Georgia;box-shadow:0 0 0 100vmax #0009';
+    p.style.cssText='position:fixed;inset:8% 15%;z-index:40;background:#130f0ef5;border:2px solid #94703e;color:#ead6b5;padding:24px;overflow:auto;font:17px "Source Sans 3",Arial,sans-serif;box-shadow:0 0 0 100vmax #0009';
     const title=document.createElement('h2');title.textContent='Jump to a test scene';p.appendChild(title);
     const note=document.createElement('p');note.textContent='Test jumps use a temporary save. Your campaign progress is preserved.';p.appendChild(note);
-    const add=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.style.cssText='padding:12px;margin:5px;background:#38291e;color:#ffe2ac;border:1px solid #967345;cursor:pointer;font:16px Georgia';b.onclick=fn;p.appendChild(b);};
+    const add=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.style.cssText='padding:12px;margin:5px;background:#38291e;color:#ffe2ac;border:1px solid #967345;cursor:pointer;font:16px "Source Sans 3",Arial,sans-serif';b.onclick=fn;p.appendChild(b);};
     const heading=(text)=>{const h=document.createElement('h3');h.textContent=text;p.appendChild(h);};
     heading('Any level or checkpoint');
-    const select=document.createElement('select');select.style.cssText='font:17px Georgia;padding:10px;margin:6px';
+    const select=document.createElement('select');select.style.cssText='font:17px "Source Sans 3",Arial,sans-serif;padding:10px;margin:6px';
     const levels=levelChoices();
     for(const {id,label}of levels){const opt=document.createElement('option');opt.value=id;opt.textContent=label;select.appendChild(opt);}
     select.value=levels.some(l=>l.id===this.arena.stageId)?this.arena.stageId:levels[0].id;p.appendChild(select);

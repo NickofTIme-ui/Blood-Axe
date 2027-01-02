@@ -206,7 +206,7 @@ for (const hero of Object.keys(LESSONS)) {
 {
   const fs = await import('node:fs');
   const src = fs.readFileSync(new URL('../src/scenes/TitleScene.js', import.meta.url), 'utf8');
-  assert.ok(/\['TRAINING'/.test(src), 'TRAINING is on the main menu');
+  assert.ok(/\['Training'/.test(src), 'TRAINING is on the main menu');
 }
 
 // ------------------------------------------------------------ skipping

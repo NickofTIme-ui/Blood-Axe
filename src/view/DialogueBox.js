@@ -93,10 +93,10 @@ export class DialogueBox {
     this.picFrame = scene.add.graphics();
     this.pic = scene.add.image(0, 0, '__WHITE').setOrigin(0).setVisible(false);
     this.name = scene.add.text(0, 0, '', { fontFamily: FONT.display, fontSize: '24px' }).setStroke('#140a02', 4);
-    this.text = scene.add.text(0, 0, '', { fontFamily: FONT.body, fontSize: '19px', color: '#f4ecdc', fontStyle: '600', lineSpacing: 2 })
-      .setStroke('#05081a', 3);
+    this.text = scene.add.text(0, 0, '', { fontFamily: FONT.body, fontSize: '18px', color: '#f4ecdc', fontStyle: '500', lineSpacing: 2 })
+      .setStroke('#05081a', 2);
     this.arrow = scene.add.text(0, 0, '▸', { fontFamily: FONT.ui, fontSize: '22px' }).setOrigin(1, 1).setStroke('#140a02', 3);
-    this.hint = scene.add.text(0, 0, '', { fontFamily: FONT.ui, fontSize: '10px', color: '#a8a0c8' }).setOrigin(1, 1).setStroke('#000000', 3);
+    this.hint = scene.add.text(0, 0, '', { fontFamily: FONT.ui, fontSize: '11px', color: '#c9bea8' }).setOrigin(1, 1).setStroke('#000000', 3);
     this.root = scene.add.container(0, 0, [this.notch, this.g, this.picFrame, this.pic, this.name, this.text, this.arrow, this.hint])
       .setDepth(depth).setAlpha(0);
     this.mode = null;
@@ -162,7 +162,7 @@ export class DialogueBox {
     this.hintLow = this.hint.visible && (sp ? nameEnd + 12 > hintRight - this.hint.width : false);
     const ty = sp ? (full ? 27 : 19) : (full ? 12 : 9);
     // (the hint on a nameless box shares no row: narration starts under it)
-    const tyN = !sp && this.hint.visible && !this.hintLow ? ty + 10 : ty;
+    const tyN = !sp && this.hint.visible && !this.hintLow ? ty + 14 : ty;
     this.text.setPosition(tx, tyN);
     // one size for every line: a long one makes the box taller, and only past B.lines rows
     // does it step down a size (never under B.min, so it stays crisp and readable)
@@ -453,7 +453,7 @@ export class DialogueBox {
     ctx.closePath();
     ctx.fillStyle = '#0b0d16'; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.globalAlpha = 0.7; ctx.stroke(); ctx.globalAlpha = 1;
-    ctx.font = `40px ${FONT.display}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `600 40px ${FONT.display}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = col; ctx.globalAlpha = 0.85; ctx.fillText((name ?? who).replace(/^(The|King) /, '').charAt(0), S / 2, S * 0.86); ctx.globalAlpha = 1;
     cv.refresh();
     return ph;

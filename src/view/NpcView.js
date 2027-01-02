@@ -247,7 +247,7 @@ export class NpcView {
     for (const n of this.story?.npcs ?? []) this.views.set(n.id, this.makeNpc(n));
     this.drawBodies(stage.data.bodies ?? []);
     this.makeCompanions();
-    this.fieldWords=scene.add.text(0,0,'',{fontFamily:FONT.ui,fontSize:'16px',color:'#fff0d8',align:'center',fontStyle:'bold',wordWrap:{width:260}}).setOrigin(.5,1).setDepth(DEPTH.popups).setVisible(false);
+    this.fieldWords=scene.add.text(0,0,'',{fontFamily:FONT.ui,fontSize:'16px',color:'#fff0d8',align:'center',fontStyle:'700',wordWrap:{width:260}}).setOrigin(.5,1).setDepth(DEPTH.popups).setVisible(false);
     // (on parchment, kept on screen and clear of the HUD: view/ShoutPlate.js)
     this.fieldShout=new ShoutPlate(scene,this.fieldWords);
   }

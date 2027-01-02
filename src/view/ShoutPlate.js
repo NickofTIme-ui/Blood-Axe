@@ -3,7 +3,7 @@
 //
 // History: parchment plates blocked the action (Nick 2026-12-20); a big animated comic font
 // was "Fugly ... covers the action" and the toned-down letter-by-letter version "horrible"
-// (Nick 2026-12-21). So now: plain words in the game's own MedievalSharp, small, thin ink
+// (Nick 2026-12-21). So now: plain words in the game's own plain face, small, thin ink
 // edge, a quick fade in, no letter animation, no stretched words. The tint still follows the
 // mood (shoutMood): pale gold cries, ember-red threats, warm-yellow alarms, cream talk.
 // Letters are drawn at twice the render resolution, so the pop-in stays sharp.
@@ -89,7 +89,7 @@ export class ShoutPlate {
     const said = performShout(words, this.mood);
     const RS = SETTINGS.renderScale ?? 1;
     const style = {
-      fontFamily: FONT.display, fontSize: `${M.size}px`, color: '#ffffff',
+      fontFamily: FONT.ui, fontStyle: '700', fontSize: `${M.size}px`, color: '#ffffff',
       stroke: M.stroke, strokeThickness: Math.max(3, Math.round(M.size * 0.2)), resolution: RS * 2,
       padding: { x: 4, y: 4 },
       shadow: { offsetX: 1, offsetY: 2, color: 'rgba(0,0,0,0.7)', blur: 2, stroke: true, fill: true },
@@ -106,7 +106,7 @@ export class ShoutPlate {
         const st = big ? bigStyle : style;
         if (/^\s+$/.test(u)) cache.set(key, u.length * M.size * 0.2);
         else {
-          ruler.font = `${st.fontSize} ${st.fontFamily}`;
+          ruler.font = `${st.fontStyle} ${st.fontSize} ${st.fontFamily}`;
           cache.set(key, Math.ceil(ruler.measureText(u).width + st.strokeThickness) - st.strokeThickness * (M.byWord ? 0.4 : 0.55));
         }
       }

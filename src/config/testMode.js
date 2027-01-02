@@ -91,7 +91,7 @@ export function showTestTag() {
   if (!el) {
     el = document.createElement('div');
     el.id = 'test-tag';
-    el.style.cssText = 'position:fixed;top:8px;right:10px;padding:4px 10px;background:rgba(20,6,6,.85);color:#ffd27a;font:12px Georgia,serif;border:1px solid #a06a20;border-radius:4px;z-index:10;pointer-events:none;white-space:pre;text-align:right';
+    el.style.cssText = 'position:fixed;top:8px;right:10px;padding:4px 10px;background:rgba(25,20,16,.9);color:#c9a86b;font:500 12px \'Source Sans 3\',Arial,sans-serif;border:1px solid #584631;border-radius:2px;z-index:10;pointer-events:none;white-space:pre;text-align:right';
     el.textContent = 'TEST MODE · no death, full mana\nEND next checkpoint · PG UP / PG DN level';
     document.body.appendChild(el);
   }

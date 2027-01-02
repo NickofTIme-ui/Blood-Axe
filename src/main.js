@@ -18,7 +18,7 @@ import { ShopScene } from './scenes/ShopScene.js';
 import { CutawayScene } from './scenes/CutawayScene.js';
 import { EpilogueScene } from './scenes/EpilogueScene.js';
 import { BirthrightScene } from './scenes/BirthrightScene.js';
-import { loadFonts } from './view/fonts.js';
+import { loadFonts, faceWeight } from './view/fonts.js';
 import { playStartupIntro } from './core/StartupIntro.js';
 
 Error.stackTraceLimit = 30; // (a crash box shows where it came from, not just Phaser's insides)
@@ -27,7 +27,8 @@ const RS = SETTINGS.renderScale ?? 1;
 // Text is rasterised at render resolution too, so it's crisp under the zoom.
 const addText = Phaser.GameObjects.GameObjectFactory.prototype.text;
 Phaser.GameObjects.GameObjectFactory.prototype.text = function text(x, y, t, style) {
-  return addText.call(this, x, y, t, { resolution: RS, ...style });
+  const fontStyle = faceWeight(style?.fontFamily);
+  return addText.call(this, x, y, t, { resolution: RS, ...(fontStyle && { fontStyle }), ...style });
 };
 
 // Phaser 3.90 bug: its gamepad list has holes when a controller sits at index 1+ with none
@@ -84,7 +85,7 @@ function padNotice(text, ms = 3500) {
   if (!el) {
     el = document.createElement('div');
     el.id = 'pad-notice';
-    el.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);padding:8px 16px;background:rgba(20,6,6,.88);color:#e8d0b0;font:15px Georgia,serif;border:1px solid #6a2a20;border-radius:4px;z-index:10;pointer-events:none;transition:opacity .4s';
+    el.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);padding:8px 16px;background:rgba(25,20,16,.92);color:#e6d8bd;font:500 15px "Source Sans 3",Arial,sans-serif;border:1px solid #584631;border-radius:2px;z-index:10;pointer-events:none;transition:opacity .4s';
     document.body.appendChild(el);
   }
   el.textContent = text;

@@ -33,9 +33,10 @@
 // Art: everything here is painted (the war table, the thrown map and the ash: ChatGPT, 27 Nov)
 // except the stand-ins used when a painted piece fails to load. Prompts for those: docs/black-keep-scenes.md.
 
-import { says } from '../core/device.js';
+import { says, usingPad } from '../core/device.js';
 import { SETTINGS, SKIP_LOCK_MS } from '../config/settings.js';
 import { FONT, epicFill } from '../view/fonts.js';
+import { UI, promptRow } from '../view/uiKit.js';
 import { playSfx } from '../core/Sfx.js';
 import { playMusic, playCue, stopMusic } from '../core/Music.js';
 import { DialogueBox } from '../view/DialogueBox.js';
@@ -277,9 +278,9 @@ export class CutawayScene extends Phaser.Scene {
     // letterbox, caption, the line
     this.ui.add(this.add.rectangle(0, 0, W, 54, 0x000000).setOrigin(0));
     this.ui.add(this.add.rectangle(0, H, W, 54, 0x000000).setOrigin(0, 1));
-    const cap = this.add.text(W / 2, 27, 'THE BLACK KEEP', { fontFamily: FONT.display, fontSize: '22px' }).setOrigin(0.5).setStroke('#000000', 5);
-    cap.setLetterSpacing?.(6);
-    epicFill(cap, ['#e8e0ff', '#a890e0', '#40306a']);
+    const cap = this.add.text(W / 2, 27, 'THE BLACK KEEP', { fontFamily: FONT.display, fontSize: '22px' }).setOrigin(0.5).setStroke('#0a0705', 3);
+    cap.setLetterSpacing?.(4);
+    cap.setColor(UI.title);
     this.ui.add(cap);
     // the line: the story's framed box, with the speaker's portrait (view/DialogueBox.js)
     this.box = new DialogueBox(this);
@@ -387,11 +388,11 @@ export class CutawayScene extends Phaser.Scene {
     if (this.t <= 1) playSfx(this, 'woodCrows', { volume: 0.3, pitch: -200, minGapMs: 0 });
     else playSfx(this, 'fireWhoosh', { volume: 0.2 + this.t * 0.08, pitch: -1400, minGapMs: 0 });
     // the chapter
-    const num = this.add.text(0, 108, this.def.numeral ?? '', { fontFamily: FONT.display, fontSize: '58px' }).setOrigin(0.5).setStroke('#000000', 6).setAlpha(0);
-    epicFill(num, ['#ffd2a0', '#d0602a', '#4a0a04']);
+    const num = this.add.text(0, 108, this.def.numeral ?? '', { fontFamily: FONT.display, fontSize: '58px' }).setOrigin(0.5).setStroke('#0a0705', 4).setAlpha(0);
+    num.setColor(UI.mark);
     const name = this.add.text(0, 158, this.def.title ?? '', { fontFamily: FONT.display, fontSize: '22px' }).setOrigin(0.5).setStroke('#000000', 5).setAlpha(0);
     name.setLetterSpacing?.(5);
-    epicFill(name, ['#f0e6ff', '#b8a0e8', '#40306a']);
+    name.setColor(UI.title);
     out.add([num, name]);
     this.tweens.add({ targets: [num, name], alpha: 1, duration: 800, delay: 1200 });
     this.tweens.add({ targets: out, scale: 1.07, duration: 4600, ease: 'Sine.easeInOut' });
@@ -1232,8 +1233,8 @@ export class CutawayScene extends Phaser.Scene {
         this.tweens.add({ targets: g, scale: 3.2, duration: t >= 4 ? 420 : 900, yoyo: true, repeat: -1 });
       } else g = this.add.container(0, 0);
       const label = painted
-        ? this.add.text(r.x, Math.min(r.y + 30, H - 72), r.name, { fontFamily: FONT.display, fontSize: '13px', color: '#f4e4c4' }).setOrigin(0.5, 0).setStroke('#140a04', 4)
-        : this.add.text(r.x, r.y + 26, r.name, { fontFamily: FONT.display, fontSize: '12px', color: '#3a2410' }).setOrigin(0.5, 0);
+        ? this.add.text(r.x, Math.min(r.y + 30, H - 72), r.name, { fontFamily: FONT.display, fontSize: '14px', color: UI.title }).setOrigin(0.5, 0).setStroke('#0a0705', 4)
+        : this.add.text(r.x, r.y + 26, r.name, { fontFamily: FONT.display, fontSize: '13px', fontStyle: '700', color: '#3a2410' }).setOrigin(0.5, 0);
       const set = [g, label];
       if (!last) {
         const f = this.flag(r.x + 24, r.y - 2);
@@ -1253,7 +1254,7 @@ export class CutawayScene extends Phaser.Scene {
     m.add(tok);
     const roads = this.add.text(painted ? W * 0.36 : W / 2, painted ? 46 : y0 + ph - 34, ROADS[t], { fontFamily: FONT.display, fontSize: '22px' }).setOrigin(0.5).setAlpha(0);
     roads.setLetterSpacing?.(4);
-    epicFill(roads, ['#c03020', '#7a0a08', '#300402']);
+    roads.setColor('#8a1a10');
     m.add(roads);
     if (painted) { // (bright on the painted parchment, so it reads: blood red on brown did not)
       epicFill(roads, ['#ffd0a0', '#e04020', '#7a0a08']);
@@ -1324,7 +1325,7 @@ export class CutawayScene extends Phaser.Scene {
         if (painted) c.add(this.add.rectangle(0, H - 50, W, 50, 0x000000, 0.65).setOrigin(0));
         const nextName = this.add.text(W / 2, H - 27, `NEXT  ·  ${nx.name}`, { fontFamily: FONT.display, fontSize: '20px' }).setOrigin(0.5).setStroke('#000000', 5).setAlpha(0).setScale(1.4);
         nextName.setLetterSpacing?.(5);
-        epicFill(nextName, ['#ffe0b0', '#d08040', '#4a1004']);
+        nextName.setColor(UI.title);
         c.add(nextName);
         this.tweens.add({ targets: nextName, alpha: 1, scale: 1, duration: 400, ease: 'Quad.easeOut' });
       }],
@@ -1592,7 +1593,7 @@ export class CutawayScene extends Phaser.Scene {
         else L.add(this.add.text(x, y, id[0].toUpperCase(), { fontFamily: FONT.display, fontSize: `${Math.round(s / 2)}px`, color: '#d0a060' }).setOrigin(0.5));
         const nm = this.add.text(x, y + s / 2 + 12, id.toUpperCase(), { fontFamily: FONT.display, fontSize: '14px' }).setOrigin(0.5).setStroke('#000000', 4);
         nm.setLetterSpacing?.(4);
-        epicFill(nm, ['#ffe0b0', '#d08040', '#4a1004']);
+        nm.setColor(UI.title);
         L.add(nm);
         const all = L.list.slice(-4);
         for (const o of all) { const sx = o.scaleX; const sy = o.scaleY; o.setScale(sx * 1.35, sy * 1.35).setAlpha(0); this.tweens.add({ targets: o, scaleX: sx, scaleY: sy, alpha: o === red ? 0.5 : 1, duration: 220, ease: 'Quad.easeOut' }); }
@@ -1605,9 +1606,9 @@ export class CutawayScene extends Phaser.Scene {
     this.time.delayedCall(1700, () => {
       lines.forEach((s, i) => {
         const now = i === t;
-        const tx = this.add.text(W / 2, top + i * 30, now ? `"${s}"` : s, { fontFamily: FONT.body, fontSize: now ? '24px' : '19px', fontStyle: now ? 'italic 700' : 'italic 600', color: now ? '#ffffff' : '#9a8a7a' })
+        const tx = this.add.text(W / 2, top + i * 30, now ? `"${s}"` : s, { fontFamily: FONT.body, fontSize: now ? '24px' : '19px', fontStyle: now ? 'italic 700' : 'italic 600', color: now ? '#ffffff' : UI.dim })
           .setOrigin(0.5).setStroke('#000000', 4).setAlpha(0);
-        if (now) epicFill(tx, ['#fff0d0', '#e09050', '#7a1a08']);
+        if (now) tx.setColor('#ffe7b7');
         L.add(tx);
         this.tweens.add({ targets: tx, alpha: now ? 1 : 0.6, duration: now ? 900 : 400, delay: now ? 500 : i * 120 });
       });
@@ -1631,7 +1632,7 @@ export class CutawayScene extends Phaser.Scene {
     this.time.delayedCall(end, () => {
       this.busy = false;
       this.endWait = true;
-      const hint = this.add.text(W - 24, H - 20, 'CLICK / SPACE  continue', { fontFamily: FONT.ui, fontSize: '12px', color: '#a89880' }).setOrigin(1, 0.5).setAlpha(0);
+      const hint = promptRow(this, W - 24, H - 20, [[says('SPACE', 'A'), 'Continue']], { right: true, pad: usingPad() }).setAlpha(0);
       L.add(hint);
       this.tweens.add({ targets: hint, alpha: { from: 0.4, to: 1 }, duration: 700, yoyo: true, repeat: -1 });
     });

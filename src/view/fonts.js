@@ -1,28 +1,30 @@
-// fonts.js — The game's typefaces (files in assets/fonts, named by @font-face in index.html).
+// fonts.js — The game's two typefaces (files in assets/fonts, named by @font-face in index.html),
+// the pause menu's own, everywhere since 2027-01-02 (Nick: "find bad fonts and UI that needs
+// updating like the pause menu ... fix all of it"). The hand-cut MedievalSharp and the thin
+// Cormorant Garamond are gone: don't bring them back.
 //
-//   display  MedievalSharp — hand-cut medieval capitals: titles, call-outs
-//   carved   Cinzel — roman capitals as cut in stone: YOU DIED, OATH FULFILLED
-//   ui       MedievalSharp too — names, labels, hints (one face keeps it all of a piece)
-//   body     Cormorant Garamond — longer descriptive text
-// MedievalSharp has a single weight, so text using it is never set bold (a faked bold
-// smears its sharp edges). Each falls back to Georgia if its file couldn't be fetched.
+//   display / carved  Cinzel — roman capitals as cut in stone: titles, names, buttons
+//   ui / body         Source Sans 3 — everything that is read: labels, hints, descriptions, speech
+// Both hold every weight in one file. Cinzel has no arrows or ticks, so those come from
+// Source Sans 3 rather than whatever the computer has.
 
-export const FONT = {
-  display: "'MedievalSharp', Georgia, serif",
-  carved: "'Cinzel', Georgia, serif",
-  ui: "'MedievalSharp', Georgia, serif",
-  body: "'Cormorant Garamond', Georgia, serif",
-};
+const CARVED = "'Cinzel', 'Source Sans 3', Georgia, serif";
+const PLAIN = "'Source Sans 3', Arial, sans-serif";
+
+export const FONT = { display: CARVED, carved: CARVED, ui: PLAIN, body: PLAIN };
+
+// The weight a text is set in when its style names none (main.js gives it to every text):
+// Cinzel's thin regular cut gets lost over the art, and so does plain 400 at small sizes.
+export function faceWeight(family) {
+  return family === CARVED ? '600' : family === PLAIN ? '500' : undefined;
+}
 
 // Canvas text only uses a web font once it has loaded, so wait for them before the game
 // draws anything (never longer than `timeout` ms — if one is missing, just carry on).
 export function loadFonts(timeout = 3000) {
   if (!document.fonts?.load) return Promise.resolve();
-  const loads = [
-    "400 64px 'MedievalSharp'",
-    "600 32px 'Cinzel'", "700 64px 'Cinzel'", "600 18px 'Source Sans 3'",
-    "600 20px 'Cormorant Garamond'", "700 20px 'Cormorant Garamond'",
-  ].map((f) => document.fonts.load(f).catch(() => null));
+  const loads = ["600 32px 'Cinzel'", "500 18px 'Source Sans 3'", "italic 500 18px 'Source Sans 3'"]
+    .map((f) => document.fonts.load(f).catch(() => null));
   return Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, timeout))]);
 }
 

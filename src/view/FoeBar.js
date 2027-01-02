@@ -47,7 +47,7 @@ export class FoeBar {
   constructor(scene) {
     this.scene = scene;
     this.root = scene.add.container(0, 0).setDepth(-0.5).setVisible(false); // (under the hero bars and the story's box)
-    this.name = scene.add.text(0, -3, '', { fontFamily: FONT.ui, fontSize: '11px', color: '#efd9b0' }).setOrigin(0.5, 1).setStroke('#0a0504', 3);
+    this.name = scene.add.text(0, -3, '', { fontFamily: FONT.ui, fontSize: '12px', fontStyle: '600', color: '#ece4d7' }).setOrigin(0.5, 1).setStroke('#0a0504', 3);
     this.root.add(this.name);
     this.f = null;
     this.tops = new Map(); // a picture's figure top, in its own px
