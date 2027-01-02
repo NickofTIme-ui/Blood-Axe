@@ -1101,7 +1101,7 @@ export const FIGHTER_STATES = {
         f.fsm.change('idle');
       }
     },
-    exit(f) { f.unbounded = false; if (f.entrance?.throne) f.stripPose = null; },
+    exit(f) { f.unbounded = false; f.enthroned = null; },
   },
 
   hitstun: makeStunState(),

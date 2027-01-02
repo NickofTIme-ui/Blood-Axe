@@ -41,6 +41,10 @@ function rng(seed) {
   return () => { k = (k * 9301 + 49297) % 233280; return k / 233280; };
 }
 
+// the Ashen Throne (boss `throne` in data/stageKeep.js): where its slab stands, its size
+// (the seated King the size he fights at), and how deep it's drawn (behind him on the floor)
+const ASHEN = { x: 16650, foot: 316, z: 312.5, scale: 0.255 };
+
 export class KeepBackdrop {
   constructor(scene, stage) {
     this.scene = scene;
@@ -322,6 +326,16 @@ export class KeepBackdrop {
       this.throneWalls.fillStyle(0x0a080c, 1).fillRect(th.x0 + 700, top - 220, 100, 220); // the throne
       this.throneWalls.fillStyle(COL.gold, 0.7).fillTriangle(th.x0 + 700, top - 220, th.x0 + 800, top - 220, th.x0 + 750, top - 290);
     }
+    // THE ASHEN THRONE itself, whole, at the back of the floor (Nick 2027-01-02, "hes sitting on
+    // a damn staircase"): ChatGPT painted it empty and with the King in it (brooding, pointing,
+    // rising), every picture cut to the same throne, so swapping them moves only him. They look
+    // right; he looks left, to the doors, so they're mirrored.
+    this.thrones = null;
+    const names = ['throne_sit', 'throne_point', 'throne_rise', 'throne_empty'];
+    if (names.every((n) => s.textures.exists(artKey('keep', n)))) {
+      this.thrones = names.map((n) => s.add.image(ASHEN.x, ASHEN.foot, artKey('keep', n))
+        .setOrigin(0.5, 1).setFlipX(true).setScale(ASHEN.scale).setDepth(ASHEN.z).setVisible(false));
+    }
     // the colossus: the Keep's seated statue of the King, awake. Torso, arms on the throne's
     // arms, chained at the wrists, the crown's three spires, its chest a furnace grate
     const c = this.colossus = s.add.container(16650, top).setDepth(DEPTH.floor - 0.8).setAlpha(0);
@@ -373,6 +387,7 @@ export class KeepBackdrop {
       if (phase.id === 'keep') {
         if (this.plinthArts) tw.add({ targets: this.plinthArts, alpha: 1, duration: 1600, delay: 800 }); // (the plinth rises out of the fallen hall)
         tw.add({ targets: this.throneWalls, alpha: 0, y: 160, duration: 1600, ease: 'Quad.in' }); // the walls fall outward
+        if (this.thrones) tw.add({ targets: this.thrones, alpha: 0, y: ASHEN.foot + 60, duration: 1200, ease: 'Quad.in' });
         if (this.throneHall) tw.add({ targets: this.throneHall, alpha: 0, y: this.throneHall.y0 + 160, duration: 1600, ease: 'Quad.in' });
       }
       if (phase.id === 'colossus') { tw.add({ targets: this.colossus, alpha: 1, duration: 1800 }); this.scene.fx?.shake?.(12, 40); }
@@ -385,6 +400,7 @@ export class KeepBackdrop {
       this.throneWalls.setAlpha(1).setY(0);
       this.throneHall?.setAlpha(1).setY(this.throneHall.y0);
       this.plinthArts?.forEach((img) => img.setAlpha(0));
+      this.thrones?.forEach((img) => { tw.killTweensOf(img); img.setAlpha(1).setY(ASHEN.foot); });
       this.colossus.setAlpha(0).setY(this.top);
       this.heartGlow.setScale(5, 4).setAlpha(0.5);
     });
@@ -425,6 +441,10 @@ export class KeepBackdrop {
       m.img.setPosition(at.x + Math.sin(t * 0.03 + m.sway) * 10, at.y);
     }
     this.drawSpireFrame();
+    if (this.thrones) {
+      const show = this.stage.throned?.enthroned ?? 3;
+      this.thrones.forEach((img, i) => img.setVisible(i === show));
+    }
     if (this.colossus?.alpha > 0) {
       const b = this.stage.boss;
       this.eyeGlow.setAlpha(0.6 + Math.sin(t * 0.08) * 0.2);

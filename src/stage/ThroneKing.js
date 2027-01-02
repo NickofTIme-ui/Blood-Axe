@@ -4,19 +4,22 @@
 //
 //   boss.throne: { x, z, h, toX, toZ, riseAt, talk, speed, stepEvery }
 //
-// From the moment the room opens he sits on the Ashen Throne (x, z, lifted h onto its seat:
-// the throne is painted in the hall behind him), untouchable, the 'throne' strip's pose 0.
+// From the moment the room opens he sits IN the Ashen Throne, untouchable. The throne stands
+// whole at the back of the floor, and he's painted together with it (Nick, 2027-01-02: "hes
+// sitting on a damn staircase"): while `enthroned` is set (0 brooding, 1 pointing, 2 rising)
+// view/KeepView.js shows that painting and his own sprite stays hidden; once he's on his feet
+// it's the empty throne behind him and his fighting art in front. (x, z: the floor at its foot.)
 // When a hero reaches the section's fightAt the boss is "spawned" (Stage.spawnBoss): his name,
 // the finale's music, and the held `talk` exchange; the whole field stands still. While he
-// speaks he leans in and points (pose 1). On line `riseAt` he rises (2, 3) and walks down the
-// dais to (toX, toZ), each footfall a 'bossStomp'. Once he's down and the last word is said,
+// speaks he leans in and points (1). On line `riseAt` he rises (2), stands, and steps down off
+// the slab to (toX, toZ), each footfall a 'bossStomp'. Once he's down and the last word is said,
 // the field is let go and the duel begins.
 //
 // He stays in the 'bossEntrance' state all along (every system already leaves a boss making
 // his entrance alone: no grabs, no targeting, no hits); `entrance.throne` marks this kind.
 
-const RISE = 26;  // frames half risen (pose 2)
-const STAND = 34; // frames standing before the throne (pose 3), then down the steps
+const RISE = 40;  // frames half risen, pushing himself up off the lions
+const STAND = 34; // frames standing before the throne, then down off its slab
 
 export function seatKing(stage, sec) {
   const def = sec.boss;
@@ -24,6 +27,7 @@ export function seatKing(stage, sec) {
   const boss = stage.makeBoss(def, T.x, T.z);
   boss.fsm.change('bossEntrance', { throne: T, step: 'sit', t: 0, stepEvery: T.stepEvery ?? 36 });
   placeSeated(boss, T);
+  boss.enthroned = 0;
   boss.throneWait = true; // (not one of the room's foes yet: Stage.livingFoes)
   return boss;
 }
@@ -59,7 +63,7 @@ export function updateThroneKing(stage) {
     // down, and nothing left to say: the duel
     stage.throned = null;
     stage.world.release();
-    b.stripPose = null;
+    b.enthroned = null;
     b.unbounded = false;
     b.invincible = false;
     b.world.events.emit('bossArrived', { boss: b });
@@ -88,9 +92,9 @@ export function throneTick(f) {
   const T = E.throne;
   f.invincible = true;
   E.t = (E.t ?? 0) + 1;
-  if (E.step === 'sit') f.stripPose = E.speaking ? 'throne:1' : 'throne:0';
+  if (E.step === 'sit') f.enthroned = E.speaking ? 1 : 0;
   else if (E.step === 'rise') {
-    f.stripPose = E.t < RISE ? 'throne:2' : 'throne:3';
+    f.enthroned = E.t < RISE ? 2 : null;
     if (E.t === RISE) f.world.events.emit('bossStomp', { boss: f, x: f.x, z: f.z });
     if (E.t >= RISE + STAND) {
       E.step = 'down'; E.t = 0;
@@ -98,9 +102,9 @@ export function throneTick(f) {
       E.len = Math.max(30, Math.round((Math.hypot(T.toX - T.x, dz) / (T.speed ?? 46)) * 60));
     }
   } else if (E.step === 'down') {
-    f.stripPose = null;
+    f.enthroned = null;
     if (E.t % E.stepEvery === 0) f.world.events.emit('bossStomp', { boss: f, x: f.x, z: f.z });
     if (E.t >= E.len) E.step = 'wait';
-  } else f.stripPose = 'throne:3'; // ('wait': at the foot of the dais, sword low, till the last word is said)
+  } // ('wait': on the floor before them till the last word is said)
   place(f);
 }
