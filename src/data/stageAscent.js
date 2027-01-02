@@ -65,22 +65,22 @@ export const STAGE_ASCENT = {
         },
         {
           "kind": "crate",
-          "x": 1300,
-          "z": 480,
+          "x": 1340,
+          "z": 300,
           "drop": "health"
         },
         {
           "kind": "crate",
           "look": "crate-long",
-          "x": 980,
-          "z": 302,
+          "x": 620,
+          "z": 300,
           "drop": null
         },
         {
           "kind": "barrel",
           "look": "keg2",
-          "x": 1120,
-          "z": 306,
+          "x": 550,
+          "z": 304,
           "drop": null
         }
       ],
@@ -218,11 +218,11 @@ export const STAGE_ASCENT = {
           "grunt"
         ]
       ],
-      "props": [ { "kind": "chest", "x": 3960, "z": 496, "drop": null },
+      "props": [ { "kind": "chest", "x": 3720, "z": 298, "drop": null },
         {
           "kind": "barrel",
-          "x": 4400,
-          "z": 490,
+          "x": 4420,
+          "z": 304,
           "drop": "health"
         },
         {
@@ -241,8 +241,8 @@ export const STAGE_ASCENT = {
         },
         {
           "kind": "barrel",
-          "x": 4360,
-          "z": 335,
+          "x": 4340,
+          "z": 302,
           "drop": "health"
         }
       ],
@@ -335,22 +335,22 @@ export const STAGE_ASCENT = {
       "props": [
         {
           "kind": "crate",
-          "x": 6100,
-          "z": 480,
+          "x": 6060,
+          "z": 300,
           "drop": "health"
         },
         {
           "kind": "barrel",
           "look": "barrel-grey",
-          "x": 4850,
-          "z": 322,
+          "x": 4800,
+          "z": 300,
           "drop": null
         },
         {
           "kind": "crate",
           "look": "crate-v6",
-          "x": 5830,
-          "z": 480,
+          "x": 5980,
+          "z": 300,
           "drop": "mana"
         }
       ],
@@ -551,14 +551,14 @@ export const STAGE_ASCENT = {
         {
           "kind": "crate",
           "look": "crate-long",
-          "x": 7380,
-          "z": 492,
+          "x": 7370,
+          "z": 300,
           "drop": null
         },
         {
           "kind": "crate",
-          "x": 6610,
-          "z": 500,
+          "x": 6570,
+          "z": 302,
           "drop": "mana"
         }
       ],
@@ -607,21 +607,21 @@ export const STAGE_ASCENT = {
       "props": [ { "kind": "chest", "x": 8760, "z": 264, "drop": null },
         {
           "kind": "barrel",
-          "x": 8200,
-          "z": 345,
+          "x": 8450,
+          "z": 302,
           "drop": null
         },
         {
           "kind": "crate",
-          "x": 8900,
-          "z": 480,
+          "x": 8860,
+          "z": 300,
           "drop": "health"
         },
         {
           "kind": "crate",
           "look": "crate-v5",
-          "x": 7820,
-          "z": 495,
+          "x": 8560,
+          "z": 300,
           "drop": "mana"
         }
       ],
