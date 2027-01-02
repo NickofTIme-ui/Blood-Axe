@@ -6,6 +6,30 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 1 January 2027 (cloud, thread "Put Vaurath on his throne"). ON MAIN 2 January (Nick "go go go"), not on itch.
+  Nick: "he should be sitting on his throne when you find him, have an epic exchange then he steps down to kill you".
+  King Vaurath now sits on the painted Ashen Throne (boss `throne` in stageKeep.js, stage/ThroneKing.js), seated as
+  soon as the Falling Span is cleared. At fightAt the held 'king' exchange plays (12 lines, all three heroes); he
+  points while he speaks, rises on "Then let them watch." (riseAt), walks down the dais, and the duel starts after the
+  last line. New ChatGPT strip king_throne.png (4 poses: seated, pointing, rising, standing; chat "Create Vaurath
+  Sprite Strip"). The colossus plinth ('chest' block) is hidden until the Keep phase so the throne shows.
+  His old walk-in entrance is gone. Test: logic-test "King Vaurath waits on his throne".
+- 1 January 2027 (cloud, thread "Make the falling gates feel deadly"). ON MAIN 2 January (Nick "go go go"),
+  not on itch. Nick: the winch room gates' "art looks bad, it doesnt feel dangerous, the falling cages must feel
+  impactful and take strategy to get by". New ChatGPT sheet (art/deadly-gates/, chat "Sprite Strip Clarification") cut by
+  tools/bake-dropgate.py into dropgate_grille/slot/chain.png (levelArt.js gates props dropgrille/dropslot/dropchain,
+  alpha). The gate hangs on two chains with its bloody spikes just over the heroes' heads, lands in an iron slot; the
+  old diagonal lintels and grey shadow strips are gone (GatesFoesView.drawGate/slam). Logic (GatesTraps.js): ratchet
+  clicks + the gate slipping a notch each click before it drops; a hero caught loses 45% of his health; `stutter` gates
+  catch half way and then slam or go back up (rolled per drop). Run is now FOUR gates (3330 teacher, 3550+3770 an
+  alternating pair, 3990 fast liar). Also fixed levelArt.js: a non-pair `alpha` prop never became a texture.
+  Tests: gates-foes-test.js "killing gates".
+- 1 January 2027 (cloud, thread "Fix shrine lighting and random props"). ON MAIN 2 January (Nick "go go go"), not
+  on itch. Nick: "the shrine doesnt fit the level lighting, also theres a lot of misplaced random crates and objects in
+  this level" (level 4). Siege Camp shrine now firelit with ember runes (SHRINE_SECTION_LOOK 'shatteredAscent:camp' in
+  view/TerrainView.js); the cliff shrine's stone dimmed to the overcast rock, runes and halo softer. 13 lone crates and barrels
+  and a chest in stageAscent.js moved off the open floor to the back band beside tents, shoring, lamps and tunnels (no
+  stacking). The level-end pass area (x 9000+) left to the thread fixing that scene. Shots: project files level4-shrine-props/.
 - 1 January 2027 (cloud, thread "Shrink the game for itch"). Branch claude/project-thread-a6zwdc, NOT on main, not on itch.
   ITCH BUILD FITS: python tools/build-release.py on main 6f6e720a gives 634 files / 472 MB (was 1099 / 597; limits
   1000 / 500). What changed in the build only (the repo keeps every original): the 170 pictures and sounds the game
@@ -156,6 +180,12 @@ branch, or ChatGPT's work gets lost.
   tail, replaces the old round ember dots), firebolt-hit-strip (directional splash, FX.firehit) and firebolt-cling-strip
   (flames riding on the man it hit). The hit looked generic because FX_STRIPS 'fireburst' made texture fx-fireburst,
   the same key as the props' fire picture (propArt fx_hits): the round strip is now 'boltburst' (fallback only).
+- 2 January 2027 (cloud, thread "Make the LB fireball look amazing"). TEST BRANCH claude/project-thread-xdejfu, not on
+  main, not on itch. Nick: "im not liking ruriks fire art, The tail is soo basic looking and not thrilled with fireball
+  either"; he picked "Rolling fireball" of three looks. view/FireBolt.js: the head boils between four paintings and sheds
+  painted flames into the world that stay behind, rise and turn to smoke (firebolt-head / -puff / -tongue strips, cut
+  from the same ChatGPT raws). The Hearthfire Bolt sheds the same tail in gold. Removed the one-picture tails and the
+  round burst (firebolt-comet, -trail, -burst strips). postGrade.js holds bloom back near fire light so the paint shows.
 - 31 December 2026 (cloud, thread "Redo the falling rock warning"). On main (Nick "push"), not on itch. Nick: "this line that shows were the rocks will fall is low budget fix", "the effects too that are
   old". The code-drawn bar, dots and grey puff are now painted (ChatGPT, art/rockfall-fx/, cut by
   tools/cut-rockfall-fx.py; FX_STRIPS rockgrit / rockbits / rockpatch; view/RockfallFX.js): grit pouring from the roof,

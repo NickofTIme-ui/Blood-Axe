@@ -234,27 +234,17 @@ export const FX_STRIPS = {
   // Rurik's Hearthfire Bolt (Oathkeeper Wakes, view/ProjectileView.js): the same fire burnt
   // white-gold (tools/firebolt/hearth-tone.py), half again the Firebolt's size
   hearthfire: { file: 'assets/fx/hearthfire-fierce-strip.png', frames: 8, height: 92, fps: 16 },
-  // the Firebolt bursting on a man, a wall or the floor (scenes/ArenaScene.js fireImpact): flash,
-  // blast, torn flame, black smoke rolling off (ChatGPT, art/firebolt/raw/burst.png)
-  boltburst: { file: 'assets/fx/firebolt-burst-strip.png', frames: 8, height: 150, fps: 20 },
   // the Firebolt smashing into a man (ChatGPT 2026-12-27, Nick: "a large generic fire flashes ... needs way
   // better art and execution"): a white-hot contact, liquid fire splattering on forward and up, dripping,
   // dying into black smoke. Directional: painted flying right, contact at the cell's left-low third
-  // the Firebolt and its tail as ONE burning mass (ChatGPT 2026-12-27, Nick: "still dont like the look of the
-  // tail and fireball it looks cartoonish"): a churning knot of flame, no dome, greasy smoke behind; flying right
-  firecomet: { file: 'assets/fx/firebolt-comet-strip.png', frames: 4, height: 120, fps: 12 },
   // the Firebolt as living fire (view/FireBolt.js, 2027-01-02): its churning head, the flames it sheds
   // (flame tearing off, then smoke) and single tongues of fire, kept close to their painted size
   firehead: { file: 'assets/fx/firebolt-head-strip.png', frames: 4, height: 290 },
   firepuff: { file: 'assets/fx/firebolt-puff-strip.png', frames: 7, height: 300 },
-  firerock: { file: 'assets/fx/rockfall-bits-strip.png', frames: 12, height: 120 },
   firetongue: { file: 'assets/fx/firebolt-tongue-strip.png', frames: 8, height: 240 },
   firehit: { file: 'assets/fx/firebolt-hit-strip.png', frames: 8, height: 170, fps: 16 },
   // a tongue of fire burning up off the man it hit, for a second (ChatGPT 2026-12-27; base at the bottom)
   firecling: { file: 'assets/fx/firebolt-cling-strip.png', frames: 8, height: 90, fps: 18 },
-  // the long comet tail of flame and black smoke streaming behind the Firebolt (ChatGPT 2026-12-27,
-  // Nick: "its the trail behind the fireball that needs work its old art!"); its hot point is the right edge
-  firetrail: { file: 'assets/fx/firebolt-trail-strip.png', frames: 4, height: 80, fps: 14 },
   // the fire gathering in his open hand through the cast's wind-up (view/CastFire.js; looping)
   firecharge: { file: 'assets/fx/firebolt-charge-strip.png', frames: 8, height: 56, fps: 18 },
   // a Kingsfire / King's Wrath pillar (effects/WrathFX.js): crack, burst, the column, smoke,
