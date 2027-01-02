@@ -16,8 +16,9 @@ export class AscentAudio {
     ev.on('ascentWind', ({ state }) => {
       if (state === 'warn') playSfx(scene, 'ascentGust', { volume: 0.75, spread: 60, minGapMs: 0 });
     });
-    ev.on('shellLaunch', ({ hazard }) => {
+    ev.on('shellLaunch', ({ hazard, shells = [] }) => {
       if (hazard.look === 'arrows' || hazard.visualOnly) return;
+      if (shells.some((s) => stage.props.some((p) => p.id === s.post && !p.broken))) return; // (a catapult standing: heard as its own arm lets go, view/SiegeAnim.js)
       if (Math.abs(scene.player.x - (stage.section?.x0 ?? 0)) < 2400) playSfx(scene, 'ascentLaunch', { x: shellSource(scene, hazard), far: SOUND_FEEL.place.warnFar, volume: 0.55, spread: 80, minGapMs: 120 });
     });
     scene.events.once('shutdown', () => { this.bed?.stop(0); this.bed = null; });

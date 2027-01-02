@@ -237,6 +237,9 @@ export const FX_STRIPS = {
   // the Firebolt bursting on a man, a wall or the floor (scenes/ArenaScene.js fireImpact): flash,
   // blast, torn flame, black smoke rolling off (ChatGPT, art/firebolt/raw/burst.png)
   boltburst: { file: 'assets/fx/firebolt-burst-strip.png', frames: 8, height: 150, fps: 20 },
+  // a catapult's burning stone hitting the ground (view/SiegeAnim.js blast): flash, earth and fire
+  // thrown up, smoke (ChatGPT 2027-01-02, tools/siege/bake-siege.py)
+  siegeblast: { file: 'assets/fx/siege-blast-strip.png', frames: 6, height: 440, fps: 10 },
   // the Firebolt smashing into a man (ChatGPT 2026-12-27, Nick: "a large generic fire flashes ... needs way
   // better art and execution"): a white-hot contact, liquid fire splattering on forward and up, dripping,
   // dying into black smoke. Directional: painted flying right, contact at the cell's left-low third

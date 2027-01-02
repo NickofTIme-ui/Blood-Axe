@@ -115,6 +115,7 @@
 // opts.flags (the campaign's one-time flags: a sequence's progress). start(players,
 // { section }) starts at a later section's checkpoint.
 
+import { SiegeWorks, SIEGE, towerMen } from './SiegeWorks.js';
 import { Coins } from './Coins.js';
 import { SHOP } from '../data/shop.js';
 import { soakBlow, cheatDeath } from '../combat/ShopGear.js';
@@ -319,6 +320,8 @@ export class Stage {
     }
     this.fitLooks();
     setupKickCarts(this); // (the mine mouth's loose ore cart: kick it down the rails, stage/KickCart.js)
+    // the archer towers and catapults: men shaken off, the topple, the pitch going up (stage/SiegeWorks.js)
+    if (this.props.some((pr) => pr.kind === 'archers' || pr.kind === 'catapult')) this.siegeWorks = new SiegeWorks(this);
     if (data.id === 'shatteredAscent') this.ascentSiege = new AscentSiege(this);
     // the Black Keep's drum formation and rising fire (stage/KeepSetPieces.js)
     if (this.sections.some((s) => s.formation || s.rise)) this.keep = new KeepSetPieces(this);
@@ -546,6 +549,7 @@ export class Stage {
     this.woodTraps?.reset(this.checkpoint);
     for (const hz of this.hazards) if (hz.type === 'collapse' && hz.section <= this.checkpoint) hz.front = null; // (the rock starts again behind you)
     for (const hz of this.hazards) if (hz.type === 'bombard') hz.shells = []; // (nothing left in the air)
+    this.siegeWorks?.reset();
     this.chain = []; this.blazes = this.blazes.filter((b) => b.cart); // (spilt oil out; a cart alight burns on)
     for (const hz of this.hazards) if (hz.type === 'ballista') { hz.bolts = []; hz.aim = null; hz.next = null; hz.bossDone = false; } // (and the scorpion reloads)
     // (a follow-cart ahead of where the heroes come back: it drops back out of sight and rolls up again)
@@ -1281,6 +1285,7 @@ export class Stage {
     this.propTick++;
     this.updateChain();
     this.updateStacks();
+    this.siegeWorks?.update();
     this.updateBlazes();
   }
 
@@ -1492,7 +1497,7 @@ export class Stage {
       else if (hz.type === 'caltrops') { if (Math.abs(x - hz.x) <= hz.w / 2 && z >= hz.z0 && z <= hz.z1 && h <= 4) return true; }
       else if (hz.type === 'dropgate') { if (hz.gate && hz.gate.phase !== 'up' && underGate(hz, x, z, 14)) return true; }
       else if (hz.type === 'stampede') { if (hz.live && x >= hz.x0 && x <= hz.x1 && Math.abs(z - hz.z) <= hz.d / 2) return true; }
-      else if (hz.type === 'bombard') { if (hz.shells?.some((s) => Math.abs(x - s.x) <= (hz.radius ?? 40) && Math.abs(z - s.z) <= (hz.depth ?? 30))) return true; }
+      else if (hz.type === 'bombard') { if (hz.shells?.some((s) => Math.abs(x - s.x) <= (s.radius ?? hz.radius ?? 40) && Math.abs(z - s.z) <= (s.depth ?? hz.depth ?? 30))) return true; }
     }
     if (this.blazes.some((b) => b.left > 0 && inBox(b))) return true;
     for (const t of this.woodTraps?.traps ?? []) {
@@ -2052,6 +2057,8 @@ export class Stage {
       // which post looses each one (Nick, 2026-11-23: wreck a post and its marks go with it)
       const posts = hz.silence ? this.props.filter((pr) => pr.tag === hz.silence && !pr.broken) : [];
       let fired = 0;
+      const volley = Math.floor(hz.t / P); // (they take turns: with three catapults up, a different two throw each time)
+      const shells = [];
       for (let i = 0; i < shots && heroes.length; i++) {
         const p = heroes[i % heroes.length];
         const covered = (q) => hz.cover && q.x >= hz.cover.x0 && q.x <= hz.cover.x1 && q.z >= hz.cover.z0 && q.z <= hz.cover.z1;
@@ -2065,10 +2072,20 @@ export class Stage {
         if (!hz.scenery && hz.spare?.some(([a, b2]) => x >= a && x <= b2)) continue; // (`spare`: stretches no stone is thrown at: the Ascent's causeway, where a blast would throw a man off it)
         const scenic = hz.scenery?.[(Math.floor(hz.t / P) + i) % hz.scenery.length];
         if (scenic && Math.abs(scenic.x - p.x) > 600) continue;
-        hz.shells.push({ x: scenic?.x ?? x, z: scenic?.z ?? z, from: hz.t, land: hz.t + (hz.warn ?? B.warn), post: posts.length ? posts[i % posts.length].id : null });
+        const post = posts.length ? posts[(volley + i) % posts.length] : null;
+        // one after another, not all on one beat (stage/SiegeWorks.js stagger); a tower short
+        // of men covers less ground with fewer arrows (thin)
+        const s = { x: scenic?.x ?? x, z: scenic?.z ?? z, from: hz.t, land: hz.t + (hz.warn ?? B.warn) + fired * (arrows ? SIEGE.stagger.arrows : SIEGE.stagger.stones), post: post?.id ?? null };
+        if (arrows && post) {
+          const men = towerMen(post);
+          s.arrows = SIEGE.thin.arrows[men];
+          s.radius = (hz.radius ?? B.radius) * SIEGE.thin.radius[men];
+          s.depth = (hz.depth ?? B.depth) * SIEGE.thin.radius[men];
+        }
+        hz.shells.push(s); shells.push(s);
         fired++;
       }
-      if (fired) this.world.events.emit('shellLaunch', { hazard: hz, count: fired });
+      if (fired) this.world.events.emit('shellLaunch', { hazard: hz, count: fired, shells });
     }
     for (const s of hz.shells) {
       if (s.land !== hz.t) continue;
@@ -2080,7 +2097,7 @@ export class Stage {
         if (hz.friendly && (f.team !== 'enemy' || f.stats.boss)) continue;
         if (hz.atHeroes && f.team !== 'player') continue; // (a bowman's high shot: he aims over his own men)
         if (hz.cover && f.x >= hz.cover.x0 && f.x <= hz.cover.x1 && f.z >= hz.cover.z0 && f.z <= hz.cover.z1) continue;
-        if (Math.abs(f.x - s.x) > (hz.radius ?? B.radius) || Math.abs(f.z - s.z) > (hz.depth ?? B.depth) || Math.abs(f.h - y) > 70) continue;
+        if (Math.abs(f.x - s.x) > (s.radius ?? hz.radius ?? B.radius) || Math.abs(f.z - s.z) > (s.depth ?? hz.depth ?? B.depth) || Math.abs(f.h - y) > 70) continue;
         const direct=hz.destructive&&!arrows&&f.team==='enemy'&&!f.stats.boss&&Math.abs(f.x-s.x)<=48&&Math.abs(f.z-s.z)<=30;
         const damage=hz.destructive&&f.team==='enemy'&&!f.stats.boss?(direct?f.health+f.stats.maxHealth:85):(hz.damage??B.damage);
         this.hurt(hz,f,damage,Math.sign(f.x-s.x)||1,direct?'siege':hz.destructive?'siegeBlast':arrows?'arrow':'beam');

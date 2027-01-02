@@ -98,6 +98,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('smear-gold', 'assets/fx/smear/smear-gold.png');   // Rurik's painted sword smears (view/PaintedSmear.js)
     this.load.image('smear-steel', 'assets/fx/smear/smear-steel.png');
     this.load.image('volley-mark', 'assets/fx/volley-mark.png'); // where an arrow volley will land (view/StageView.js drawBombard)
+    this.load.image('siege-stone', 'assets/fx/siege-stone.png'); // the catapults' burning stone (view/StageView.js drawStone)
     this.load.image('catapult-mark', 'assets/fx/catapult-mark.png'); // where a catapult stone will land: cracked, scorched ground (view/StageView.js drawCatapultMark)
     // the painted hit effects (ChatGPT 2027-01-01, tools/cut-hit-fx.py): archers' aim line, the point out of a
     // man's back, King Hakon's burning arc, the shock crescent (view/GuardFX.js draws its own only without it)

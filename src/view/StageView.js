@@ -10,7 +10,7 @@ import { texPiece } from './texPiece.js';
 import { wobble } from './placeNoise.js';
 import { says } from '../core/device.js';
 import { FONT } from './fonts.js';
-import {siegeFlight, stoneDrop} from './SiegeFlight.js';
+import { siegeFlight, stoneDrop, siegeLob, LOB } from './SiegeFlight.js';
 import { SETTINGS } from '../config/settings.js';
 import { PHYSICS } from '../effects/Physics.js';
 import { drawStampedeTrail } from './StampedeTrail.js';
@@ -118,13 +118,15 @@ const artSpan = (pr) => (pr.art ? { x0: pr.art.x - pr.art.w * 0.35, x1: pr.art.x
 // picture, its middle (whole, and the broken half's snapped end), where the snapped end's top
 // link is, one repeat of its links, and how far up it's drawn (world px: past the view's top)
 const WINCH_CHAIN = { x: 336, w: 54, mid: 362, brokenMid: 366, brokenTop: 14, rep: 69, reach: 700 };
-export const PROP_FOOT = { wagon: 0.82, crate: 0.96, barrel: 0.97, wreckage: 0.9, catapult: 0.865, winch: 0.875 }; // (catapult, winch: their wheels and feet end that far down the picture: at 1 they hovered over their own shadows, 2026-12-24) // (wreckage: prop_wreckage.png's rubble ends 0.9 down; at 1 the burning gate bar floated over the mud) // (crate, barrel: the mine's, data/levelArt.js; the only level-painted ones)
+export const PROP_FOOT = { wagon: 0.82, crate: 0.96, barrel: 0.97, wreckage: 0.9, winch: 0.875 }; // (winch: its feet end that far down the picture: at 1 they hovered over their own shadows, 2026-12-24) // (wreckage: prop_wreckage.png's rubble ends 0.9 down; at 1 the burning gate bar floated over the mud) // (crate, barrel: the mine's, data/levelArt.js; the only level-painted ones)
 
 const rand = (a, b) => a + Math.random() * (b - a);
 // a colour darkened (k < 1) or lightened
 const shade = (c, k) => (Math.min(255, ((c >> 16) & 255) * k) << 16) | (Math.min(255, ((c >> 8) & 255) * k) << 8) | Math.min(255, (c & 255) * k);
 // A catapult's stone in the air (drawStone): its radius on screen
 const SIEGE_STONE = { radius: 21 };
+// how many arrows a volley has (a tower short of men looses fewer: stage/SiegeWorks.js)
+const volleySize = (hz, s) => s.arrows ?? hz.perVolley ?? ARROWS.perVolley;
 // The painted landing marker (drawLandingMark): its width against the danger circle's (the
 // painting's soft edge runs a little past the ring), and how flat it lies on the ground
 const VOLLEY_MARK = { reach: 1.1, flat: 0.375 };
@@ -1238,6 +1240,7 @@ export class StageView {
   propHit(pr, dir) {
     const v = this.propSprites.get(pr.id);
     if (v?.own) return;
+    if (pr.kind === 'archers' || pr.kind === 'catapult') { this.siege.hit(pr, dir); return; }
     // worn down a blow at a time: the painted cracked stage, where there is one (view/propArt.js stages)
     if (v?.key && this.art2.has(`${v.key}-cracked`) && v.img.texture.key !== `${v.key}-cracked`) v.img.setTexture(`${v.key}-cracked`);
     if (v?.pair && pr.kind === 'lamppost') this.scene.tweens.add({ targets: v.pair.img, angle: dir * 1.5, duration: 70, yoyo: true });
@@ -1252,7 +1255,6 @@ export class StageView {
         return;
       }
     }
-    if (pr.kind === 'archers' || pr.kind === 'catapult') this.siege.hit(pr, dir);
     if (pr.kind === 'wagon') { this.wagonHit(pr, v, dir); return; }
     if (pr.kind === 'bell') playSfx(this.scene, REC.bellStrike, { x: pr, volume: 0.8, spread: 120, minGapMs: 120 }); // (the challenge bell rings when struck)
     else playSfx(this.scene, pr.kind === 'wall' ? 'block' : 'kick', { x: pr, volume: 0.5, pitch: pr.kind === 'wall' ? -600 : -200, minGapMs: 0 });
@@ -1341,6 +1343,8 @@ export class StageView {
   propBreak(pr, dir, blast = false, power = 1) {
     const v = this.propSprites.get(pr.id);
     if (v?.own) return;
+    const siege = pr.kind === 'archers' || pr.kind === 'catapult';
+    if (siege && this.siege.wreck(pr, dir)) return; // (the painted ones come down in their own way, view/SiegeAnim.js)
     if (pr.kind === 'wagon' && v?.img?.active) this.wagonBreak(pr, v, dir || 1);
     if (pr.kind === 'counterweight' && v?.link) {
       // the chain goes with a crack and whips away; the stone comes down (the broken painting)
@@ -1383,8 +1387,7 @@ export class StageView {
         return;
       }
     } else if (SHATTER[pr.kind]) this.shatter.burst(pr, v.img, dir || 1, 3);
-    if (pr.kind === 'archers' || pr.kind === 'catapult') this.siege.burst(pr, dir); // (before the wreck goes in: it cuts the chunks from the piece as it stood)
-    if (!SHATTER[pr.kind]) playSfx(this.scene, 'kick', { x: pr, volume: blast ? 1 : 0.8, pitch: blast ? -700 : -400, minGapMs: 0 });
+    if (!SHATTER[pr.kind] && !siege) playSfx(this.scene, 'kick', { x: pr, volume: blast ? 1 : 0.8, pitch: blast ? -700 : -400, minGapMs: 0 });
     this.scene.fx?.shake(pr.kind === 'wall' || blast ? 6 : 3, blast ? 14 : 10);
     this.chips(pr, pr.kind === 'wall' ? 40 : blast ? 46 : pr.art ? 70 : SHATTER[pr.kind] ? 10 : 18, dir, artSpan(pr));
     v.img.setAngle(0);
@@ -1879,7 +1882,7 @@ export class StageView {
       s.gy ??= this.stage.terrain ? Math.max(0, this.stage.terrain.groundAt(s.x, s.z)) : 0;
       const k = Math.max(0, Math.min(1, (hz.t - s.from) / Math.max(1, s.land - s.from)));
       const gy = s.z - s.gy;
-      const R = hz.radius ?? 64;
+      const R = s.radius ?? hz.radius ?? 64;
       // (a stone that can hurt nobody, out over the Ascent's gorge, warns nobody: its ring and its
       // shadow lay across the sky. The stone and its crash stay)
       const warns = !hz.visualOnly;
@@ -1905,10 +1908,11 @@ export class StageView {
       // the stone: the last half of its flight, falling steeply onto the mark
       const f = hz.destructive?(k-.38)/.62:(k-.45)/.55;
       const side = s.flightSide ??= this.siege.sideOf(hz, s.x); // (it comes in from the catapult's side)
-      const path=hz.destructive?siegeFlight(s.x,gy,f,side):stoneDrop(s.x,gy,f,side); // (a straight line onto the mark: no bend at the bottom)
+      const lob = s.cup && Math.abs(s.cup.x - s.x) < LOB.near; // (thrown from a catapult you can see: a real arc out of its cup)
+      const path=lob?siegeLob(s.cup,s.x,gy,f):hz.destructive?siegeFlight(s.x,gy,f,side):stoneDrop(s.x,gy,f,side); // (a straight line onto the mark: no bend at the bottom)
       const sx = path.x,sy=path.y;
       st.setDepth(s.z + 1);
-      if (this.drawStone(hz, s, sx, sy, f, side)) continue;
+      if (this.drawStone(hz, s, path, f, side)) continue;
       // (a pitch-soaked stone, burning: it reads against the sky and the Keep alike)
       for (let k2 = 1; k2 <= 4; k2++) st.fillStyle(k2 < 3 ? 0xff7a30 : 0x6a6460, 0.35 - k2 * 0.06).fillCircle(sx - 26 * k2 * (1 - f * 0.6), sy - 60 * k2 * (1 - f * 0.6), 11 - k2);
       st.fillStyle(0xffb050, 1).fillCircle(sx, sy, 17);
@@ -1957,7 +1961,7 @@ export class StageView {
     const flash = Math.max(0, 1 - since / CATAPULT_MARK.flash);
     const late = Math.max(0, (k - 0.6) / 0.4);
     const throb = 1 + 0.05 * late * Math.sin(hz.t * 1.1);
-    const D = hz.depth ?? 46; // (Stage.js BOMBARD.depth: how far up and down the lane it hurts)
+    const D = s.depth ?? hz.depth ?? 46; // (Stage.js BOMBARD.depth: how far up and down the lane it hurts)
     const size = R * 2 * CATAPULT_MARK.reach * (1.06 - 0.06 * k) * throb;
     const a = Math.min(1, CATAPULT_MARK.rest + flash * 0.5 + late * 0.55 + 0.08 * late * Math.sin(hz.t * 1.1));
     im.setPosition(s.x, gy).setDisplaySize(size, D * 2 * CATAPULT_MARK.reach * (1.06 - 0.06 * k) * throb)
@@ -1973,43 +1977,29 @@ export class StageView {
     return true;
   }
 
-  // A catapult's stone in the air: the painted stone out of the catapult's sling (cut from
-  // prop_catapult.png, view/SiegeAnim.js), pitch-soaked and burning, tumbling as it falls,
-  // a tail of fire and smoke streaming up behind it, embers shed on the way. False when the
-  // painted catapult isn't in (the drawn stone stands in).
-  drawStone(hz, s, sx, sy, f, side) {
+  // A catapult's stone in the air: the painted stone (assets/fx/siege-stone.png) tumbling at
+  // the head of a painted tongue of fire (FX.firebolt) that streams back up its path, smoke
+  // torn off behind. False when the painting isn't in (the drawn stone stands in).
+  drawStone(hz, s, path, f, side) {
     const key = this.siege.stoneKey();
     if (!key) return false;
     hz.stoneImgs ??= [];
     const i = hz.shells.indexOf(s);
-    const im = hz.stoneImgs[i] ??= this.scene.add.image(0, 0, key);
+    const R = SIEGE_STONE.radius; const F = FX.firebolt;
+    const im = hz.stoneImgs[i * 2] ??= this.scene.add.image(0, 0, key);
     im.used = true;
-    const R = SIEGE_STONE.radius;
-    im.setTexture(key).setDisplaySize(R * 2, R * 2).setPosition(sx, sy).setRotation((hz.destructive?f*3.8*side:f*9)+i).setDepth(s.z + 1.2).setVisible(true)
-      .setTint(0xffffff, 0xffffff, 0xffb070, 0xff9050); // (lit from below by its own fire)
-    // the fire: a glow round it, a tail of flame streaming back up its path, smoke above
-    const g = hz.fire ??= this.scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
-    g.setDepth(s.z + 1.1).setVisible(true);
-    const t = this.scene.time.now / 60;
-    // back along its path (up, and toward the catapult)
-    const flight=hz.destructive?siegeFlight(s.x,0,f,side):stoneDrop(s.x,0,f,side);
-    const vx=flight.vx,vy=flight.vy,m=Math.hypot(vx,vy);
-    const back = (n) => ({ x: sx - (vx / m) * n * 11, y: sy - (vy / m) * n * 11 });
-    for (let n = 9; n >= 1; n--) {
-      const p = back(n);
-      const flick = Math.sin(t + n * 1.7 + i) * 4;
-      const a = 0.5 * (1 - n / 10);
-      g.fillStyle(n < 4 ? 0xffc060 : n < 7 ? 0xff7a28 : 0xc03a10, a).fillCircle(p.x + flick, p.y, R * (1.05 - n * 0.07));
+    im.setDisplaySize(R * 2, R * 2).setPosition(path.x, path.y).setRotation((hz.destructive ? f * 3.8 * side : f * 9) + i).setDepth(s.z + 1.2).setVisible(true);
+    const t = this.scene.time.now;
+    if (F) {
+      const fl = hz.stoneImgs[i * 2 + 1] ??= this.scene.add.image(0, 0, F.key, 'f0').setOrigin(0.74, 0.5);
+      fl.used = true;
+      fl.setFrame(`f${Math.floor(t / 60 + i * 3) % F.count}`).setPosition(path.x, path.y).setRotation(Math.atan2(path.vy, path.vx)).setScale((R * 3.4) / F.fh).setDepth(s.z + 1.1).setVisible(true);
     }
-    g.fillStyle(0xffa040, 0.35).fillCircle(sx, sy, R * 1.6);
-    g.fillStyle(0xfff0c0, 0.25).fillCircle(sx - R * 0.2, sy + R * 0.3, R * 0.8);
-    // smoke behind the fire (normal blend: on the stones' own graphics)
-    const sm = hz.stones;
-    for (let n = 10; n <= 16; n++) {
-      const p = back(n);
-      sm.fillStyle(0x2a2624, 0.16 * (1 - (n - 10) / 7)).fillCircle(p.x + Math.sin(t * 0.7 + n) * 6, p.y, R * (0.5 + (n - 10) * 0.12));
+    if (t - (s.puffAt ?? 0) > 55) {
+      s.puffAt = t;
+      const m = Math.hypot(path.vx, path.vy) || 1;
+      this.scene.gore.fx('fx-smoke', path.x - (path.vx / m) * R * 2.6, path.y - (path.vy / m) * R * 2.6, s.z + 1, { size: R * 2.2, dur: 620, grow: 1.9, alpha: 0.42, drift: 14, tint: 0x4a4440, rot: rand(0, 6) });
     }
-    if (Math.random() < 0.35) this.scene.gore.spawn({ x: sx + rand(-8, 8), z: s.z, h: s.z - sy, vx: rand(-60, 60), vz: 0, vh: rand(20, 120), tint: Math.random() < 0.5 ? 0xffb050 : 0xff6a20, texture: 'px', scale: rand(0.5, 1), decal: false, life: rand(14, 26) });
     return true;
   }
 
@@ -2019,8 +2009,8 @@ export class StageView {
   // fluttering a little, a faint streak behind it; not all loosed at once. f: 0..1 from the
   // loosing to the landing. (Each arrow's spot and arc come from the mark: steady.)
   drawArrows(g, s, gy, f, hz) {
-    const R = hz.radius ?? 64;
-    for (let i = 0; i < (hz.perVolley ?? ARROWS.perVolley); i++) {
+    const R = s.radius ?? hz.radius ?? 64;
+    for (let i = 0; i < volleySize(hz, s); i++) {
       const A = this.arrowPath(s, gy, i, R, hz);
       const ff = Math.max(0, Math.min(1, (f - A.lag) / (1 - A.lag)));
       if (ff <= 0) continue;
@@ -2040,7 +2030,7 @@ export class StageView {
 
   // One arrow of a volley: where it lands round the mark, where it's loosed from, its arc.
   arrowPath(s, gy, i, R, hz) {
-    const n = hz.perVolley ?? ARROWS.perVolley;
+    const n = volleySize(hz, s);
     const a = (i * 2.399 + s.x * 0.013) % (Math.PI * 2); // (golden-angle scatter)
     const r = R * 0.85 * Math.sqrt((i + 0.5) / n);
     const tx = s.x + Math.cos(a) * r; const ty = gy + Math.sin(a) * r * 0.36;
@@ -2048,13 +2038,16 @@ export class StageView {
     let post = null;
     for (const pr of this.stage.props) {
       if (pr.kind !== 'archers' || pr.broken || (hz.silence && pr.tag !== hz.silence)) continue;
+      if (s.post != null && pr.id === s.post) { post = pr; break; } // (the one that looses this mark: Stage.updateBombard)
       if (!post || Math.abs(pr.x - tx) < Math.abs(post.x - tx)) post = pr;
     }
     const near = post && Math.abs(post.x - tx) < ARROWS.seen; // (a post off the screen: they drop in from high over its side instead, so the flight is seen)
     const side = post ? Math.sign(post.x - tx) || 1 : 1;
     // (a ground bowman's high shot: from his own bow, up steeply over the fight and down)
-    const sx = s.src ? s.src.x + (i - 1) * 4 : near ? post.x - side * 30 + (i - 3) * 8 : tx + side * (420 + (i % 3) * 50);
-    const sy = s.src ? s.src.y - (i % 2) * 6 : near ? post.z - (post.y ?? 0) - 150 - (i % 2) * 14 : ty - 560 - (i % 4) * 30;
+    // (out of a bowman's own bow, kept: he may be shaken off while it's in the air)
+    const bow = near || s.bows?.[i] ? ((s.bows ??= {})[i] ??= this.siege.bowAt(s, i)) : null;
+    const sx = bow ? bow.x : s.src ? s.src.x + (i - 1) * 4 : near ? post.x - side * 30 + (i - 3) * 8 : tx + side * (420 + (i % 3) * 50);
+    const sy = bow ? bow.y : s.src ? s.src.y - (i % 2) * 6 : near ? post.z - (post.y ?? 0) - 150 - (i % 2) * 14 : ty - 560 - (i % 4) * 30;
     const dx = tx - sx; const dy = ty - sy;
     // how high it climbs over the straight line (kept low enough that the arc stays on the
     // screen: you see it come all the way in, not just its last few frames)
@@ -2083,8 +2076,8 @@ export class StageView {
     const y = s.y ?? 0;
     const gy = s.z - y;
     const now = this.scene.time.now;
-    for (let i = 0; i < (hz.perVolley ?? ARROWS.perVolley); i++) {
-      const A = this.arrowPath(s, gy, i, hz.radius ?? 64, hz);
+    for (let i = 0; i < volleySize(hz, s); i++) {
+      const A = this.arrowPath(s, gy, i, s.radius ?? hz.radius ?? 64, hz);
       const end = A.at(1);
       const img = this.scene.add.image(A.tx, A.ty, 'arrow-fly').setOrigin(0.76, 0.5).setScale(A.scale)
         .setCrop(0, 0, ARROWS.texW * 0.76, ARROWS.texH).setDepth(A.z + 0.5);
@@ -2817,24 +2810,18 @@ export class StageView {
       if (kind === 'arrow') this.pinArrows(fighter);
       if (kind === 'trample' && (hazard?.look === 'cart' || hazard?.look === 'kickcart')) oreCartImpact(this, hazard, fighter); // (the mine's runaway cart runs someone down)
     });
-    ev.on('shellLaunch', ({ hazard: hz }) => {
+    ev.on('shellLaunch', ({ hazard: hz, shells = [] }) => {
       if (hz.atHeroes) return; // (a ground bowman's high shot: his own loose sounds, GatesFoesView)
       if (hz.look === 'arrows') {
         // the bowmen loose: a hiss of arrows overhead, the posts' bowmen lean into it
         if (Math.abs(this.scene.player.x - (this.stage.section?.x0 ?? 0)) < 2400) playSfx(this.scene, 'whiff', { x: shellSource(this.scene, hz), far: SOUND_FEEL.place.warnFar, volume: 0.6, pitch: 700, minGapMs: 0 });
-        for (const pr of this.stage.props) {
-          if (pr.kind !== 'archers' || pr.broken || (hz.silence && pr.tag !== hz.silence)) continue;
-          this.siege.volley(pr);
-        }
+        this.siege.volley(hz, shells, ARROWS.loose);
         return;
       }
       // the catapults on the heights kick as they throw
-      const near = Math.abs(this.scene.player.x - (this.stage.section?.x0 ?? 0)) < 2400;
+      const thrown = this.siege.throw(hz, shells, (s) => s.from + Math.ceil((s.land - s.from) * (hz.destructive ? 0.38 : 0.45)));
+      const near = !thrown && Math.abs(this.scene.player.x - (this.stage.section?.x0 ?? 0)) < 2400; // (a catapult standing makes its own sounds as it lets go)
       if (near) playSfx(this.scene, 'heavySwing', { x: shellSource(this.scene, hz), far: SOUND_FEEL.place.warnFar, volume: 0.5, pitch: -900, minGapMs: 0 });
-      for (const pr of this.stage.props) {
-        if (pr.kind !== 'catapult' || pr.broken || (hz.silence && pr.tag !== hz.silence)) continue;
-        this.siege.throw(pr);
-      }
     });
     ev.on('shellLand', ({ hazard: hz, shell: s }) => {
       if(hz.destructive&&hz.look!=='arrows')return;
@@ -2849,6 +2836,12 @@ export class StageView {
       if (Math.abs(this.scene.player.x - s.x) < 800) {
         playSfx(this.scene, 'kick', { x: s, volume: 1, pitch: -1700, minGapMs: 0 });
         this.scene.fx?.shake(7, 14);
+      }
+      if (!hz.friendly && FX.siegeblast) { // (the painted blast, view/SiegeAnim.js)
+        this.siege.blast(s.x, s.z, y, 170);
+        this.siege.stones({ x: s.x, z: s.z, y }, 0, 9, 6);
+        this.siege.dust(s.x, s.z, y, 150, 0.7);
+        return;
       }
       this.scene.gore.spark(s.x, s.z, y + 10, 0xd8c8a8, 20);
       for (let i = 0; i < 22; i++) {
@@ -3050,7 +3043,7 @@ export class StageView {
     const chest=this.stage.chestPrompt;
     this.chestHint.setVisible(!!chest && !chest.opened).setText(`${says('E','D-PAD UP')} · OPEN`);
     if(chest)this.chestHint.setPosition(chest.x,chest.z-(chest.y??0)-chest.h-10).setDepth(chest.z+100);
-    this.siege.update();
+    this.siege.update(this.scene.viewDelta ?? this.scene.game.loop.delta);
     this.seamSmoke.update();
     this.gatesFoes.update();
     this.syncStacked();

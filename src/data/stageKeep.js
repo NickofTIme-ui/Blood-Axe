@@ -117,8 +117,8 @@ export const STAGE_KEEP = {
       ],
       props: [
         // the crossbows (and the drums behind them) on the balcony: wreck them and the bolts stop
-        { kind: 'archers', tag: 'hallBows', x: 2600, z: 300, drop: 'health' },
-        { kind: 'archers', tag: 'hallBows', x: 3240, z: 300, drop: null },
+        { kind: 'archers', tag: 'hallBows', fixed: true, x: 2600, z: 300, drop: 'health' },
+        { kind: 'archers', tag: 'hallBows', fixed: true, x: 3240, z: 300, drop: null },
         { kind: 'barrel', x: 2200, z: 480, drop: null },
         { kind: 'crate', x: 3500, z: 470, drop: 'health' },
       ],

@@ -55,7 +55,9 @@ export const LEVEL_ART = {
       ...[1, 2, 3, 4].flatMap((i) => [`floor_ash_${i}`, `floor_bits_${i}`]),
       ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `floor_crack_${i}`)],
     props: { wreckage: { file: 'prop_wreckage.png', pair: true }, cartwreck: { file: 'prop_cart.png', pair: true, texture: 'cartwreck' },
-      archers: { file: 'prop_archers.png', pair: true }, barricade: { file: 'prop_barricade.png', pair: true } },
+      // the archer tower, whole, battered, toppled (ChatGPT 2027-01-02, tools/siege/bake-siege.py; view/SiegeAnim.js)
+      archers: { file: 'prop_tower.png', alpha: true }, archers_hurt: { file: 'prop_tower_hurt.png', alpha: true, texture: 'prop-archers-hurt' }, archers_broken: { file: 'prop_tower_wreck.png', alpha: true, texture: 'prop-archers-broken' },
+      barricade: { file: 'prop_barricade.png', pair: true } },
     surfaces: { roof_top: { fit: true }, roof_front: { px: 180 }, beam: { px: 40 }, board: { fit: true },
       eave: { fit: true, key: 'magenta' }, // (a roof's slate edge hanging over its house front)
       // the burning ridge along a roof's back, ridge tiles with fire and smoke over them (cut out
@@ -157,7 +159,11 @@ export const LEVEL_ART = {
     // baked from the painted scenes, scene_road.png and the rest, by tools/bake-ascent-strip.py)
     pictures: { scene_strip_0: 'scene_strip_0.jpg', scene_strip_1: 'scene_strip_1.jpg', scene_strip_2: 'scene_strip_2.jpg', scene_strip_3: 'scene_strip_3.jpg', scene_strip_4: 'scene_strip_4.jpg' },
       tiles: { refuge_floor: {height: 348}, siege_floor: {height: 348} },
-    props: { catapult: { file: 'prop_catapult.png', pair: true } },
+    // the war catapult: its frame (whole, battered, wrecked), its arm and the pieces that fly off
+    // it (ChatGPT 2027-01-02, tools/siege/bake-siege.py; view/SiegeAnim.js)
+    props: { catapult: { file: 'prop_onager.png', alpha: true },
+      ...Object.fromEntries(Object.entries({ hurt: 'prop_onager_hurt', broken: 'prop_onager_wreck', arm: 'onager_arm', armbroken: 'onager_armbroken', wheel: 'onager_wheel', barrel: 'onager_barrel' })
+        .map(([k, f]) => [`catapult_${k}`, { file: `${f}.png`, alpha: true, texture: `prop-catapult-${k}` }])) },
     surfaces: { rock_top: { px: 348 }, siege_top: { px: 348 }, rock_front: { px: 140 }, siege_front: { px: 140 }, plank: { fit: true },
       siege_lip: { floorTop: true }, siege_endL: {}, siege_endR: {}, siege_rubble: {} }, // (the battery rampart's edges, ChatGPT 2026-12-15, TerrainView.ledgeKit) // (the half-gone bridge's planks, cut from the plank bridge in assets/incoming/bridges_raw.png)
   },
