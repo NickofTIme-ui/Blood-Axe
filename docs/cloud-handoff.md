@@ -6,6 +6,15 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 2 January 2027 (cloud, thread "Put Gemini's health bar in game"). On branch claude/project-thread-aeov9p, not on main, not on itch.
+  The hero HUD is now Nick's Gemini design (chat "Game UI Redesign"; painting in art/gemini-hud/): one piece of iron with
+  the hurt face, a crimson health bar, a sapphire magic bar, the lion-coin plaque and the potion belt, whose slots are
+  chained and padlocked until a pouch is bought (the chains break when one is). By Nick's call the STAMINA BAR AND THE
+  NAME ARE GONE; stamina itself still works, and a guard about to break makes the iron throb hot. Cut by
+  tools/cut-gemini-hud.py into assets/ui/hud-chassis.png (it prints the PARTS table in view/hudArt.js); size = SCALE there.
+  The design had 3 slots; the game's belt goes to 4, so a fourth matching one was added. My partner, online games and the
+  training yard show the top half only. hud-source.png stays: the boss, foe and style bars are cut from it. Hurt faces
+  re-cut at 192 px. To look at it without a level: tools/hud-preview.html.
 - 2 January 2027 (cloud, thread "Put Vaurath on his throne"). ON MAIN 2 January (Nick "push"), not on itch. Nick: "horrible art ... hes
   sitting on a damn staircase" (he sat on the painted dais; the throne was cut off by the top of the screen). Now a whole
   Ashen Throne stands at the back of the floor (x 16650), painted by ChatGPT (chat "Throne Sprite Creation") empty and with

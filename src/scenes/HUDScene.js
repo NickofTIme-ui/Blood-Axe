@@ -1,6 +1,6 @@
 // HUDScene.js — Everything drawn on top of the arena, kept OFF the action:
 //
-//   top-left       the hero's knight-armour health / stamina / magic bars (view/hudArt.js)
+//   top-left       the hero's HUD, one piece of iron: face, health, magic, coins, belt (view/hudArt.js)
 //   top-centre     the call-out banner (WAVE 2, GO, SAVED, boss names: view/CalloutBanner.js)
 //   top-centre     a boss's bar (view/BossBar.js); call-outs then go under it
 //   top-right      the combo counter and style rank (view/StyleMeter.js)
@@ -8,7 +8,8 @@
 //
 // The plain readouts (where you are, the objective, kills, secrets, level, gore) are not on
 // screen in play: they're on the pause screen (pauseInfo, view/PauseMenu.js; Nick, 2026-10-25:
-// "everything except the health, stamina and magic bars goes, show it when you pause").
+// "everything except the health, stamina and magic bars goes, show it when you pause"; and no
+// stamina bar since 2027-01-02, his call: a guard about to break heats the iron instead).
 //
 // All the bars are cut from one set of painted iron (view/ironBars.js). ArenaScene sends call-outs with
 // `arena.callout(text, colour)`.
@@ -38,11 +39,10 @@ import { breakawayCost } from '../combat/Vitality.js';
 // each hero's row of five faces in assets/ui/hud-hurt.webp
 const HURT_ROW = { warrior: 0, rogue: 1, mage: 2 };
 
-const SERIF = FONT.ui;
 
 
-// where the purse sits, under my hero's bars (scenes/HUDScene.js makePurse)
-const PURSE_Y = 96;
+const HUD_X = 6, HUD_Y = 2; // my HUD's top left corner
+const GOLD = ['#fff0b8', '#e2b04a', '#8a5a1c']; // the coin count, antique gold
 
 export class HUDScene extends Phaser.Scene {
   constructor() {
@@ -59,15 +59,15 @@ export class HUDScene extends Phaser.Scene {
     // my hero's bars top-left; in co-op my partner's top-right
     const p = this.arena.player;
     const first = this.children.list.length;
-    this.barSets = [{ p, bars: this.makePlayerBars(p, 6) }];
+    this.barSets = [{ p, bars: this.makePlayerBars(p, HUD_X, this.hasPurse()) }];
     const mate = this.arena.players.find((q) => q !== p);
-    const setW = (HUD_ART.width ?? 290) + (this.textures.exists('hud-hurt') ? DAMAGE_FEEL.portrait.size + 8 : 0);
+    const setW = HUD_ART.width ?? 290;
     const mateX = SETTINGS.width - setW - 10;
     if (mate) this.barSets.push({ p: mate, bars: this.makePlayerBars(mate, mateX) });
     // the clear width either side of the middle: along the top, between the hero bars and the
     // style meter (or my partner's bars); and lower, under the bars, beside the meter only
     const mid = SETTINGS.width / 2, meterX = SETTINGS.width - 14 - STYLE_WIDTH;
-    this.clear = { top: Math.min(mid - 6 - setW, (mate ? mateX : meterX) - mid) - 10, low: meterX - mid - 10 };
+    this.clear = { top: Math.min(mid - 6 - setW, (mate ? mateX : meterX) - mid) - 10, low: Math.min(meterX - mid, mid - HUD_X - (HUD_ART.tray?.right ?? 0)) - 10 };
     this.bars = this.barSets[0].bars;
     // a hero hit: his bars jolt (combat/Vitality.js heroHurt)
     this.onHeroHurt = (e) => { const set = this.barSets.find((b) => b.p === e.fighter); if (set) this.barsHurt(set, e.share); };
@@ -80,8 +80,8 @@ export class HUDScene extends Phaser.Scene {
 
     const style = { fontFamily: FONT.ui, fontSize: '13px', color: '#d9c7a3', fontStyle: 'normal' };
     // the combo counter and style rank (combat/Style.js), right side (under my partner's bars)
-    this.styleMeter = new StyleMeter(this, SETTINGS.width - 14, mate ? 92 : 12);
-    this.debugText = this.add.text(12, 112, '', { ...style, fontFamily: 'monospace', fontStyle: '', fontSize: '11px', color: '#7fffa0' });
+    this.styleMeter = new StyleMeter(this, SETTINGS.width - 14, mate ? 96 : 12);
+    this.debugText = this.add.text(12, 160, '', { ...style, fontFamily: 'monospace', fontStyle: '', fontSize: '11px', color: '#7fffa0' });
 
     // THE CHROME: the bars and the style meter.
     // It stays down through the level's opening scene (stage/VillageOpening.js) and comes up
@@ -113,29 +113,44 @@ export class HUDScene extends Phaser.Scene {
   }
 
   // ------------------------------------------------------------ the purse
-  // THE PURSE (data/shop.js): the party's coins, under my bars, and the potions carried.
+  // THE PURSE (data/shop.js): the party's coins on the plaque under my face, and THE BELT in
+  // the tray beside it: a socket for each slot, chained shut until its pouch is bought.
   // Only where there's a shop to spend them (a campaign level with a Progress, not online).
+  hasPurse() {
+    return !!this.arena.progress && !this.arena.stageData?.practice && !!HUD_ART.bars;
+  }
+
   makePurse() {
-    const P = this.arena.progress;
-    if (!P || this.arena.stageData?.practice) return [];
-    const x = 16, y = PURSE_Y;
-    const icon = this.textures.exists('shop-coin') ? this.add.image(x + 8, y, 'shop-coin', SHOP_ART.coinFrames).setDisplaySize(22, 22) : this.add.circle(x + 8, y, 7, 0xd8a830).setStrokeStyle(2, 0x6a4a10);
-    this.purseText = this.add.text(x + 22, y, `${P.coins}`, { fontFamily: FONT.display, fontSize: '17px', color: '#ffd76a' }).setOrigin(0, 0.5).setStroke('#000000', 4);
-    // THE BELT (data/shop.js): a slot for each it has, the potion picked ringed in gold
+    if (!this.hasPurse()) return [];
+    const P = this.arena.progress, ts = HUD_ART.texScale;
+    const X = (v) => HUD_X + v, Y = (v) => HUD_Y + v;
+    const icon = this.add.image(X(HUD_ART.coin.x), Y(HUD_ART.coin.y), HUD_ART.coin.key).setScale(ts);
+    this.purseText = this.add.text(X(HUD_ART.coins.x), Y(HUD_ART.coins.y), `${P.coins}`, { fontFamily: FONT.carved, fontSize: '15px', fontStyle: '700' }).setOrigin(0.5).setStroke('#0a0603', 3);
+    epicFill(this.purseText, GOLD);
     this.beltSlots = Array.from({ length: BELT.max }, (_, i) => {
-      const bx = x + 96 + i * 30;
-      const box = this.add.rectangle(bx, y, 26, 26, 0x0a0604, 0.75).setStrokeStyle(1.5, 0x8a6a3a);
-      const img = this.add.image(bx, y, this.textures.exists('shop-icons') ? 'shop-icons' : 'glow', 0).setDisplaySize(24, 24).setVisible(false);
-      return { box, img };
+      const { x, y } = HUD_ART.slot(i), n = HUD_ART.slotSize;
+      const open = this.add.image(X(x), Y(y), HUD_ART.open).setScale(ts).setVisible(false);
+      const img = this.add.image(X(x), Y(y), this.textures.exists('shop-icons') ? 'shop-icons' : 'glow', 0).setDisplaySize(n * 0.84, n * 0.84).setVisible(false);
+      // (not painted yet: its first letter in the slot)
+      const letter = this.add.text(X(x), Y(y), '', { fontFamily: FONT.carved, fontSize: '13px', color: '#e8d0a0' }).setOrigin(0.5).setStroke('#000000', 3);
+      const ring = this.add.rectangle(X(x), Y(y), n * 0.8, n * 0.8, 0xffc040, 0.1).setStrokeStyle(1.5, 0xffd24a).setVisible(false);
+      const lock = this.add.image(X(x), Y(y), HUD_ART.lock).setScale(ts).setVisible(false); // (only while it's breaking open)
+      const flash = this.add.rectangle(X(x), Y(y), n, n, 0xffe6a8, 0).setBlendMode(Phaser.BlendModes.ADD);
+      return { open, img, letter, ring, lock, flash, x: X(x), y: Y(y), since: null };
     });
-    this.beltKey = this.add.text(x + 96 + BELT.max * 30 - 8, y, '', { fontFamily: FONT.ui, fontSize: '11px', color: '#c8a870' }).setOrigin(0, 0.5).setStroke('#000000', 3);
+    this.slotsShown = P.slots;
+    this.beltKey = this.add.text(X(HUD_ART.slot(0).x - HUD_ART.slotSize / 2), Y(HUD_ART.height + 8), '', { fontFamily: FONT.ui, fontSize: '11px', color: '#c8a870' }).setOrigin(0, 0.5).setStroke('#000000', 3);
     this.potionText = this.beltKey;
     this.purseShown = P.coins;
+    this.purseSaid = `${P.coins}`;
     this.purseIcon = icon;
-    this.purseIconScale = icon.scaleX;
+    this.purseIconScale = ts;
+    this.purseWas = P.coins;
     this.flying = []; // (coins on their way up to it)
     this.events.once('shutdown', () => { this.flying = []; });
-    return [icon, this.purseText, this.beltKey, ...this.beltSlots.flatMap((b) => [b.box, b.img])];
+    const all = [icon, this.purseText, ...this.beltSlots.flatMap((b) => [b.open, b.img, b.letter, b.ring, b.lock, b.flash])];
+    this.bars.purse = { all }; // (they jolt with the iron they're set in: barsJolt)
+    return [this.beltKey, ...all];
   }
 
   // A coin taken flies from where it lay (px on the real screen) up to the purse; the purse
@@ -163,28 +178,41 @@ export class HUDScene extends Phaser.Scene {
   }
 
   updatePurse() {
-    const P = this.arena.progress;
+    const P = this.arena.progress, now = this.time.now;
     if (!this.purseText || !P) return;
-    // (the count runs up to the purse rather than jumping)
+    // (the count runs up to the purse rather than jumping; spending bumps it too)
+    if (P.coins < this.purseWas) this.purseBump = now;
+    this.purseWas = P.coins;
     const to = Math.max(0, P.coins - this.flying.reduce((a, c) => a + c.value, 0)); // (what's still in the air isn't in it yet)
     if (this.purseShown !== to) this.purseShown += Math.sign(to - this.purseShown) * Math.max(1, Math.ceil(Math.abs(to - this.purseShown) / 8));
-    this.purseText.setText(`${this.purseShown}`);
-    const k = Math.max(0, 1 - (this.time.now - (this.purseBump ?? -1e9)) / 260);
-    this.purseText.setScale(1 + 0.25 * k);
-    this.purseIcon.setScale(this.purseIconScale * (1 + 0.3 * k));
+    if (this.purseSaid !== `${this.purseShown}`) {
+      this.purseSaid = `${this.purseShown}`;
+      epicFill(this.purseText.setText(this.purseSaid), GOLD);
+    }
+    const k = Math.max(0, 1 - (now - (this.purseBump ?? -1e9)) / 260);
+    // (a fortune of four figures and more still fits the plaque)
+    this.purseText.setScale(Math.min(1, HUD_ART.coins.w / this.purseText.width) * (1 + 0.25 * k));
+    this.purseIcon.setScale(this.purseIconScale * (1 + 0.2 * k));
     const sel = this.arena.player.beltSel ?? 0;
-    const on = this.textures.exists('shop-icons');
+    const sheet = this.textures.exists('shop-icons');
     this.beltSlots.forEach((b, i) => {
-      const has = i < P.slots, id = P.belt[i];
-      b.box.setVisible(has).setStrokeStyle(i === sel && id ? 2.5 : 1.5, i === sel && id ? 0xffd24a : 0x8a6a3a);
-      const painted = on && !!id && this.textures.get('shop-icons').has(SHOP_ITEM[id].icon);
+      if (i >= this.slotsShown && i < P.slots) b.since = now; // a pouch bought: its chains break
+      const t = b.since == null ? 1e9 : now - b.since, breaking = t < 260;
+      const has = i < P.slots && !breaking, id = P.belt[i];
+      b.open.setVisible(has);
+      b.lock.setVisible(breaking).setX(b.x + (breaking ? Math.sin(now / 14) * 1.5 : 0));
+      b.flash.setAlpha(t < 760 ? 0.7 * (breaking ? t / 260 : 1 - (t - 260) / 500) : 0);
+      b.flash.setFillStyle(0xffe6a8, 1);
+      b.ring.setVisible(has && !!id && i === sel && P.belt.length > 1);
+      const painted = sheet && !!id && this.textures.get('shop-icons').has(SHOP_ITEM[id].icon);
       b.img.setVisible(has && painted);
-      if (painted) b.img.setFrame(SHOP_ITEM[id].icon).setDisplaySize(24, 24);
-      // (not painted yet: its first letter in the slot)
-      if (!b.letter) b.letter = this.add.text(b.box.x, b.box.y, '', { fontFamily: FONT.display, fontSize: '13px', color: '#e8d0a0' }).setOrigin(0.5).setStroke('#000000', 3);
-      b.letter.setVisible(has && !!id && !painted).setText(id ? SHOP_ITEM[id].name[0] : '').setAlpha(this.chrome?.alpha ?? 1);
+      if (painted) b.img.setFrame(SHOP_ITEM[id].icon);
+      const say = has && !!id && !painted ? SHOP_ITEM[id].name[0] : '';
+      if (b.letter.text !== say) b.letter.setText(say);
     });
-    this.beltKey.setX(this.beltSlots[0].box.x + P.slots * 30 - 8).setText(P.belt.length ? `${says('Q', 'LT')} use  ·  ${says('TAB', 'R-STICK')} next` : '');
+    this.slotsShown = P.slots;
+    const key = P.belt.length ? `${says('Q', 'LT')} use${P.belt.length > 1 ? `  ·  ${says('TAB', 'R-STICK')} next` : ''}` : '';
+    if (this.beltKey.text !== key) this.beltKey.setText(key);
   }
 
   // ------------------------------------------------------------ the stage
@@ -296,7 +324,7 @@ export class HUDScene extends Phaser.Scene {
   // hero bars for a long line; under the boss bar or the hangman's plaque while one's up.
   placeBanner(below = 0) {
     const under = Math.max(below, this.bossUi ? this.bossUi.bottom + 23 : 0);
-    const low = { y: Math.max(108, under), half: this.clear.low };
+    const low = { y: Math.max(112, under), half: this.clear.low };
     this.banner.setSlots(under ? [low] : [{ y: 36, half: this.clear.top }, low]);
   }
 
@@ -304,7 +332,7 @@ export class HUDScene extends Phaser.Scene {
   // for each of them, lit as they get out, under the hero's bars. Once all are out it says so
   // and goes.
   makeTally() {
-    const x = 14, y = 92;
+    const x = 14, y = 126; // (clear of the belt's own line)
     const text = this.add.text(x, y, '', { fontFamily: FONT.ui, fontSize: '14px', color: '#f0e0c0' }).setStroke('#000000', 4);
     this.tallyUi = { x, y, text, pips: [], key: null, done: 0 };
   }
@@ -476,52 +504,11 @@ export class HUDScene extends Phaser.Scene {
 
   // ------------------------------------------------------------ hero bars
 
-  makePlayerBars(p, x0) {
+  // full: with the coin plaque and the belt under it (makePurse fills them)
+  makePlayerBars(p, x0, full = false) {
     const bars = {};
-    const y0 = 20;
-    // THE HURT PORTRAIT (Nick, 2026-12-25 "like the old school doom games"): his face by the
-    // bars, more battered as his health runs down (ChatGPT, five faces a hero: hud-hurt)
-    const row = HURT_ROW[p.stats.id];
-    if (row != null && this.textures.exists('hud-hurt')) {
-      const P = DAMAGE_FEEL.portrait;
-      const cx = x0 + P.size / 2, cy = y0 + P.size / 2 - 4;
-      const back = this.add.rectangle(cx, cy, P.size + 4, P.size + 4, 0x0a0604).setStrokeStyle(2, 0x8a6a3a);
-      const img = this.add.image(cx, cy, 'hud-hurt', row * 5).setDisplaySize(P.size, P.size);
-      const wash = this.add.rectangle(cx, cy, P.size, P.size, 0xb01010, 0);
-      bars.portrait = { back, img, wash, row, stage: 0, flinchUntil: 0 };
-      x0 += P.size + 8;
-    }
-    this.add.text(x0 + 30, 5, p.stats.name.toUpperCase(), {
-      fontFamily: SERIF, fontSize: '14px', color: '#f0e0c0', fontStyle: 'normal',
-    }).setStroke('#000000', 4);
-
-    if (HUD_ART.bars) {
-      for (const name of ['health', 'stamina', 'magic']) {
-        const b = HUD_ART.bars[name];
-        const x = x0 + b.x;
-        const y = y0 + b.y;
-        // empty track, trail (recent damage), the fill, then the ornate frame on top
-        const ts = HUD_ART.texScale ?? 1; // textures are hi-res; shown at 1:1 screen pixels
-        this.add.image(x + b.fillX, y + b.fillY, b.track).setOrigin(0).setScale(ts);
-        const trail = this.add.image(x + b.fillX, y + b.fillY, b.fill).setOrigin(0).setScale(ts).setTintFill(0xfff4e0).setAlpha(0.55);
-        // WIN IT BACK: the dark red chunk of health still to be won back (combat/Vitality.js)
-        const rally = name === 'health' ? this.add.image(x + b.fillX, y + b.fillY, b.fill).setOrigin(0).setScale(ts)
-          .setTint(DAMAGE_FEEL.bars.rallyColor).setCrop(0, 0, 0, b.fillH) : null;
-        const fill = this.add.image(x + b.fillX, y + b.fillY, b.fill).setOrigin(0).setScale(ts);
-        // the health turning gold, then blood red, as it runs low (the stamina bar's gold fill)
-        const sf = HUD_ART.bars.stamina;
-        const warn = name === 'health' && sf ? this.add.image(x + b.fillX, y + b.fillY, sf.fill).setOrigin(0)
-          .setDisplaySize(b.fillW * ts, b.fillH * ts).setAlpha(0) : null;
-        // thin dark marks at each quarter of the health, so how much is left reads at a glance
-        const marks = name === 'health' && DAMAGE_FEEL.bars.quarterMarks
-          ? [0.25, 0.5, 0.75].map((q) => this.add.rectangle(x + b.fillX + b.fillW * ts * q, y + b.fillY + b.fillH * ts / 2, 1.5, b.fillH * ts * 0.8, 0x140804, 0.7).setOrigin(0.5))
-          : [];
-        const frame = this.add.image(x, y, b.frame).setOrigin(0).setScale(ts);
-        // the magic bar's notches: what his spell and BREAK FREE cost
-        const notches = name === 'magic' ? this.magicNotches(p, x + b.fillX, y + b.fillY, b.fillW * ts, b.fillH * ts) : [];
-        bars[name] = { fill, trail, rally, warn, marks, frame, notches, w: b.fillW, h: b.fillH, shown: 1, art: true };
-      }
-    } else {
+    const y0 = HUD_Y;
+    if (!HUD_ART.bars) {
       // fallback if the artwork is missing: plain bars
       const plain = (y, w, color) => {
         this.add.rectangle(x0 + 8, y - 2, w + 4, 14, 0x000000).setOrigin(0);
@@ -529,8 +516,34 @@ export class HUDScene extends Phaser.Scene {
         const fill = this.add.rectangle(x0 + 10, y, w, 10, color).setOrigin(0);
         return { fill, trail, w, shown: 1, art: false };
       };
-      Object.assign(bars, { health: plain(26, 256, 0x3ac040), stamina: plain(44, 200, 0xd9b43a), magic: plain(62, 200, 0x3a6fd9) });
+      return Object.assign(bars, { health: plain(26, 256, 0xc01a1a), magic: plain(44, 200, 0x3a6fd9) });
     }
+    // THE HURT PORTRAIT (Nick, 2026-12-25 "like the old school doom games"): his face in the
+    // frame, more battered as his health runs down (ChatGPT, five faces a hero: hud-hurt)
+    const row = HURT_ROW[p.stats.id], F = HUD_ART.face;
+    const cx = x0 + F.x, cy = y0 + F.y;
+    const back = this.add.rectangle(cx, cy, F.size, F.size, 0x060404);
+    if (row != null && this.textures.exists('hud-hurt')) {
+      const img = this.add.image(cx, cy, 'hud-hurt', row * 5).setDisplaySize(F.size, F.size);
+      const wash = this.add.rectangle(cx, cy, F.size, F.size, 0xb01010, 0);
+      bars.portrait = { back, img, wash, row, stage: 0, flinchUntil: 0 };
+    }
+    const ts = HUD_ART.texScale; // textures are hi-res; shown at 1:1 screen pixels
+    for (const name of ['health', 'magic']) {
+      const b = HUD_ART.bars[name];
+      // the empty glass, the trail (recent damage), then the fill
+      const layer = () => this.add.image(x0 + b.x, y0 + b.y, b.fill).setOrigin(0).setScale(ts);
+      const track = this.add.image(x0 + b.x, y0 + b.y, b.track).setOrigin(0).setScale(ts);
+      const trail = layer().setTintFill(0xfff0d0).setAlpha(0.65);
+      // WIN IT BACK: the dark red chunk of health still to be won back (combat/Vitality.js)
+      const rally = name === 'health' ? layer().setTint(DAMAGE_FEEL.bars.rallyColor).setCrop(0, 0, 0, b.h) : null;
+      const fill = layer();
+      // the magic bar's notches: what his spell and BREAK FREE cost
+      const notches = name === 'magic' ? this.magicNotches(p, x0 + b.x + b.lead * ts, y0 + b.y, b.w * ts, b.h * ts) : [];
+      bars[name] = { fill, track, trail, rally, notches, lead: b.lead, w: b.w, h: b.h, shown: 1, last: 1, hold: 0, art: true };
+    }
+    // the iron over it all
+    bars.chassis = { frame: this.add.image(x0, y0, full ? HUD_ART.frame : HUD_ART.short).setOrigin(0).setScale(ts) };
     return bars;
   }
 
@@ -550,7 +563,7 @@ export class HUDScene extends Phaser.Scene {
   }
 
   // His face: how battered by how much health is left; a blow makes him wince (one face
-  // worse, a red wash); near death the frame throbs red; dead, the last face, greyed.
+  // worse, a red wash); near death it throbs red; dead, the last face, greyed.
   updatePortrait(pt, q) {
     if (!pt) return;
     const P = DAMAGE_FEEL.portrait, now = this.time.now;
@@ -564,7 +577,6 @@ export class HUDScene extends Phaser.Scene {
     const wince = Math.max(0, (pt.flinchUntil - now) / P.flinchMs);
     const low = q.alive && r < DAMAGE_FEEL.low.below ? 0.5 + 0.5 * Math.sin(now / 120) : 0;
     pt.wash.setFillStyle(0xb01010, Math.max(wince * 0.45, low * 0.18));
-    pt.back.setStrokeStyle(2, low ? Phaser.Display.Color.GetColor(200 + 55 * low, 40, 30) : 0x8a6a3a);
   }
 
   // A hero took a blow: his bars jolt and the health flashes white.
@@ -581,7 +593,7 @@ export class HUDScene extends Phaser.Scene {
   // the jolt and the flash, each frame
   barsJolt(set) {
     const now = this.time.now;
-    const parts = set.parts ?? (set.parts = Object.values(set.bars).flatMap((b) => [b.fill, b.trail, b.rally, b.warn, b.frame, b.back, b.img, b.wash, ...(b.marks ?? []), ...(b.notches ?? [])])
+    const parts = set.parts ?? (set.parts = Object.values(set.bars).flatMap((b) => [b.track, b.fill, b.trail, b.rally, b.frame, b.back, b.img, b.wash, ...(b.notches ?? []), ...(b.all ?? [])])
       .filter(Boolean).map((o) => ({ o, x: o.x, y: o.y })));
     const left = (set.shakeUntil ?? 0) - now;
     const amp = left > 0 ? set.shakeAmp * (left / DAMAGE_FEEL.bars.shakeMs) : 0;
@@ -594,12 +606,19 @@ export class HUDScene extends Phaser.Scene {
     }
   }
 
+  // The pale trail holds a moment after a loss, then runs down after the fill.
   setBar(bar, ratio) {
     ratio = Math.max(0, Math.min(1, ratio));
-    bar.shown = ratio > bar.shown ? ratio : bar.shown + (ratio - bar.shown) * 0.06;
+    const now = this.time.now;
+    if (ratio < bar.last - 0.004) bar.hold = now + DAMAGE_FEEL.bars.trailHoldMs;
+    bar.last = ratio;
+    if (ratio > bar.shown) bar.shown = ratio;
+    else if (!(now < bar.hold)) bar.shown += (ratio - bar.shown) * 0.08;
     if (bar.art) {
-      bar.fill.setCrop(0, 0, bar.w * ratio, bar.h);
-      bar.trail.setCrop(0, 0, bar.w * bar.shown, bar.h);
+      const to = (r) => (r > 0.001 ? bar.lead + bar.w * r + (r >= 1 ? 99 : 0) : 0); // (full: right up under the iron)
+      bar.fill.setCrop(0, 0, to(ratio), bar.h);
+      const from = to(ratio); // (only past the fill: it throbs half clear, and cream would show through)
+      bar.trail.setCrop(from, 0, Math.max(0, to(bar.shown) - from), bar.h);
     } else {
       bar.fill.scaleX = ratio;
       bar.trail.scaleX = bar.shown;
@@ -635,42 +654,39 @@ export class HUDScene extends Phaser.Scene {
       const q = set.p;
       const s = q.stats;
       this.setBar(set.bars.health, q.health / s.maxHealth);
-      this.setBar(set.bars.stamina, q.stamina / s.maxStamina);
       this.setBar(set.bars.magic, s.maxMana ? q.mana / s.maxMana : 0);
       // the red chunk still to be won back, just past the end of the health
       const rb = set.bars.health;
       if (rb.rally) {
         const r0 = Math.max(0, Math.min(1, q.health / s.maxHealth)), r1 = Math.max(0, Math.min(1 - r0, (q.rally ?? 0) / s.maxHealth));
         // (it throbs brighter in its last second before it drains)
-        rb.rally.setCrop(rb.w * r0, 0, rb.w * r1, rb.h).setAlpha(q.rallyHold > 0 && q.rallyHold < 60 ? 0.65 + 0.35 * Math.sin(this.time.now / 60) : 1);
-      }
-      // the health turning gold under half, blood red under a quarter (over the green fill)
-      if (rb.warn) {
-        const B = DAMAGE_FEEL.bars, r = Math.max(0, Math.min(1, q.health / s.maxHealth));
-        const k = !q.alive ? 0 : r >= B.warnBelow ? 0 : Math.min(1, (B.warnBelow - r) / (B.warnBelow - B.dangerBelow) + 0.35);
-        rb.warn.setCrop(0, 0, rb.warn.width * r, rb.warn.height).setAlpha(k * rb.fill.alpha)
-          .setTint(r < B.dangerBelow ? B.dangerColor : 0xffffff);
+        rb.rally.setCrop(rb.lead + rb.w * r0, 0, rb.w * r1, rb.h).setAlpha(q.rallyHold > 0 && q.rallyHold < 60 ? 0.65 + 0.35 * Math.sin(this.time.now / 60) : 1);
       }
       // the magic bar: notches lit once he has that much, the fill glowing once he can cast
       const mb = set.bars.magic;
       for (const n of mb.notches ?? []) n.setFillStyle(q.mana >= n.cost ? DAMAGE_FEEL.bars.notchColor : 0x404040, q.mana >= n.cost ? 0.95 : 0.6);
       const spellCost = s.spell?.cost ?? Infinity;
-      if (mb.art) mb.fill.setAlpha(q.mana >= spellCost ? 0.85 + 0.15 * Math.sin(this.time.now / 160) : 1);
+      if (mb.art) {
+        const can = q.mana >= spellCost;
+        if (can && mb.can === false) mb.flashUntil = this.time.now + DAMAGE_FEEL.bars.readyFlashMs; // (enough for a spell again)
+        mb.can = can;
+        if ((mb.flashUntil ?? 0) > this.time.now) mb.fill.setTintFill(0xc8ecff); else if (mb.fill.isTinted) mb.fill.clearTint();
+        mb.fill.setAlpha(can ? 0.88 + 0.12 * Math.sin(this.time.now / 160) : 1);
+      }
       this.updatePortrait(set.bars.portrait, q);
       this.barsJolt(set);
       // low health: the health bar throbs
       const hb = set.bars.health;
-      const low = q.alive && q.health / s.maxHealth < 0.3;
+      const low = q.alive && q.health / s.maxHealth < DAMAGE_FEEL.bars.pulseBelow;
       const pulse = low ? 0.75 + 0.25 * Math.sin(this.time.now / 110) : 1;
       hb.fill.setAlpha(pulse);
-      if (hb.frame) hb.frame.setTint(low ? Phaser.Display.Color.GetColor(255, Math.round(200 * pulse), Math.round(200 * pulse)) : 0xffffff);
-      // a guard held under strain (config/guardFeel.js strainBelow): the stamina bar throbs
-      // hot, so a guard break never comes out of nowhere
-      const sb = set.bars.stamina;
+      // a guard held under strain (config/guardFeel.js strainBelow): the iron throbs hot, so a
+      // guard break never comes out of nowhere; near death it throbs red
       const strain = q.alive && (q.state === 'block' || q.state === 'parry' || q.state === 'guardBreak') && guardLeft(q) < GUARD.strainBelow;
       const sp = strain ? 0.55 + 0.45 * Math.sin(this.time.now / 70) : 1;
-      sb.fill.setAlpha(sp);
-      if (sb.frame) sb.frame.setTint(strain ? Phaser.Display.Color.GetColor(255, Math.round(150 + 80 * sp), Math.round(90 + 80 * sp)) : 0xffffff);
+      const rgb = Phaser.Display.Color.GetColor;
+      set.bars.chassis?.frame.setTint(strain ? rgb(255, Math.round(150 + 80 * sp), Math.round(90 + 80 * sp))
+        : low ? rgb(255, Math.round(200 * pulse), Math.round(200 * pulse)) : 0xffffff);
     }
     // co-op: down but not out (my partner still stands), and waiting on the wire
     const arena = this.arena;

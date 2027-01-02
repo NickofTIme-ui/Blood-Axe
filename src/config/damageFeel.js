@@ -114,7 +114,6 @@ export const DAMAGE_FEEL = {
   // THE HURT PORTRAIT by the bars: five faces, fresh to near death. A face for health above
   // each share (the last face below them all). A blow shows the next face for flinchMs.
   portrait: {
-    size: 58,
     stages: [0.8, 0.6, 0.4, 0.2],
     flinchMs: 380,
   },
@@ -126,11 +125,9 @@ export const DAMAGE_FEEL = {
     shakeMs: 220,
     flashMs: 140,
     rallyColor: 0x7a0f12,
-    // the health fill turns from green to gold under warnBelow, and to blood red under dangerBelow
-    warnBelow: 0.5,
-    dangerBelow: 0.25,
-    dangerColor: 0xff2a18,
-    quarterMarks: true,  // thin dark marks at each quarter of the health bar
+    pulseBelow: 0.34,    // the health and the iron round it throb red under this share (one hit left)
+    trailHoldMs: 250,    // the pale trail waits this long after a loss before it runs down
+    readyFlashMs: 160,   // the magic flashes when there's enough for his spell again
     notchColor: 0xfff1c0,
   },
 };

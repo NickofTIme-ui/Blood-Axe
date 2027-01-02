@@ -114,4 +114,17 @@ assert.equal(clearLift(100, 300, 66, 7, [{ ...face, x: 400 }]), 0, 'a face elsew
   if (said.length) assert.equal(said[0], '+HEALTH');
   assert.ok(!readFileSync(new URL('../src/view/StageView.js', import.meta.url), 'utf8').includes('+HEALTH  ('));
 }
+// ---- the hero's own bars: the trail waits, then runs down; empty is empty under the emblem
+{
+  globalThis.Phaser ??= { Scene: class {} };
+  const { HUDScene } = await import('../src/scenes/HUDScene.js');
+  const crop = (o) => { o.setCrop = (x, y, w) => { o.w = w; }; return o; };
+  const bar = { fill: crop({}), trail: crop({}), lead: 10, w: 100, h: 8, shown: 1, last: 1, hold: 0, art: true };
+  const hud = { time: { now: 1000 } }, set = (r) => HUDScene.prototype.setBar.call(hud, bar, r);
+  set(0.5); assert.equal(bar.fill.w, 60); assert.ok(bar.trail.w >= 50, 'the loss shows a moment');
+  hud.time.now = 2000; for (let i = 0; i < 200; i++) set(0.5);
+  assert.ok(bar.trail.w < 1, 'then it is gone');
+  set(0); assert.equal(bar.fill.w, 0, 'nothing left peeking out of the star');
+  set(1); assert.ok(bar.fill.w >= 110 && bar.trail.w === 0);
+}
 console.log('hud-bars-test: ok');

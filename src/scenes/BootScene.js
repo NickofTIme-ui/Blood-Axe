@@ -18,7 +18,7 @@ import { ENEMY_STRIPS, ENEMY_ANIMS, LOOKS, scaredAnims, drawnAnim } from '../dat
 import { HERO_STRIPS, HERO_ANIMS } from '../data/heroStrips.js';
 import { ENEMIES } from '../data/enemies.js';
 import { CHARACTERS } from '../data/characters.js';
-import { HUD_SRC, buildHudArt } from '../view/hudArt.js';
+import { CHASSIS_SRC, HUD_SRC, buildHudArt } from '../view/hudArt.js';
 import { preloadGrounds, buildGrounds, buildSky, buildPillars, buildParallax, makeSeamless } from '../view/envArt.js';
 import { PARALLAX_LAYERS } from '../data/parallax.js';
 import { preloadLevelArt, buildLevelArt, isLevelArtKey } from '../view/levelArt.js';
@@ -170,7 +170,8 @@ export class BootScene extends Phaser.Scene {
     }
     for (const [id, F] of Object.entries(FLAILS)) this.load.image(`eflail-${id}`, F.ball.file); // (a real ball and chain: view/FlailSim.js)
     this.load.image('sprite-palette', 'tools/sprite-pipeline/palette.png');
-    this.load.image('hud-src', HUD_SRC);
+    this.load.image('hud-src', HUD_SRC); // (the boss, foe and style bars' iron: view/ironBars.js)
+    this.load.image('hud-chassis', CHASSIS_SRC); // the hero's HUD (Nick's Gemini design, 2 Jan: view/hudArt.js)
     // character select (scenes/SelectScene.js): the cathedral, and each hero's full-body art
     this.load.image('select-bg', 'assets/ui/select-bg.jpg');
     SelectScene.preloadArt(this.load); // (the info box, busts and logo)
@@ -199,7 +200,7 @@ export class BootScene extends Phaser.Scene {
     // the speakers' portraits for the dialogue box (data/speakers.js; one not painted yet gets a stand-in)
     for (const id of PORTRAIT_IDS) this.load.image(`portrait-${id}`, `assets/ui/portraits/${id}.png`);
     this.load.image('hud-death-sigil', 'assets/ui/death-sigil.png'); // the Oathkeepers' sigil that snaps in two when the last hero falls (ChatGPT, 27 Dec: view/DeathScreen.js)
-    this.load.spritesheet('hud-hurt', 'assets/ui/hud-hurt.webp', { frameWidth: 128, frameHeight: 128 }); // the heroes' hurt faces by the bars, five each (ChatGPT, 25 Dec: scenes/HUDScene.js)
+    this.load.spritesheet('hud-hurt', 'assets/ui/hud-hurt.webp', { frameWidth: 192, frameHeight: 192 }); // the heroes' hurt faces by the bars, five each (ChatGPT, 25 Dec: scenes/HUDScene.js)
     this.load.on('loaderror', (file) => { if (!file.key?.startsWith('plxsrc-') && !file.key?.startsWith('portrait-') && !isLevelArtKey(file.key) && !isPropArtKey(file.key) && file.key !== 'boss' && file.key !== 'fxsrc-earthwall' && file.key !== 'fxsrc-torchflame' && !['fx-aim-line', 'fx-impale-tip', 'pickups-hd-src', 'village-torch-src', 'village-mill-src', 'gates-brazier-src'].includes(file.key) && !file.key?.startsWith('village-chimney-')) console.warn(`[boot] Could not load ${file.src}`); }); // (unpainted backdrop layers are expected)
   }
 
@@ -299,7 +300,7 @@ export class BootScene extends Phaser.Scene {
     }
     console.info(`[boot] sprite strips ready in ${Math.round(performance.now() - t0)} ms (${this.cutFresh} cut, ${this.cutDone - this.cutFresh} from cache)`);
     if (!this.sys.isActive()) return;
-    if (this.groups.has('shared')) buildHudArt(this, 0.19, SETTINGS.renderScale ?? 1); // knight-armour bars (view/hudArt.js)
+    if (this.groups.has('shared')) buildHudArt(this, SETTINGS.renderScale ?? 1); // the hero's HUD (view/hudArt.js)
     publish(this, 'grounds', buildGrounds(this));    // high-res floor options (view/envArt.js)
     if (this.groups.has('road')) {
       this.registry.set('sky', buildSky(this));

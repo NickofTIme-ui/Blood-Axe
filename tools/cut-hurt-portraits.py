@@ -1,9 +1,9 @@
 # cut-hurt-portraits.py — the heroes' hurt faces (ChatGPT, 2026-12-25) into the HUD sheet.
 # Each art/hurt-portraits/oath-hurt-<hero>.png is one row of five equal portraits (2172 x 724).
-# Out: assets/ui/hud-hurt.webp, 128 px squares, a row per hero (Rurik, Vexa, Oryn) x 5 faces.
+# Out: assets/ui/hud-hurt.webp, 192 px squares, a row per hero (Rurik, Vexa, Oryn) x 5 faces.
 import sys
 from PIL import Image, ImageFilter
-S = 128
+S = 192
 heroes = ['rurik', 'vexa', 'oryn']
 out = Image.new('RGB', (S * 5, S * len(heroes)))
 for r, h in enumerate(heroes):

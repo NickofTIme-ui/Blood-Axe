@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8">
+<!-- The hero's HUD on its own (scenes/HUDScene.js bars + purse, view/hudArt.js), no level loaded.
+     Served at the repo root; window.S holds the sets to play with. -->
+<style>@font-face{font-family:Cinzel;src:url(/assets/fonts/Cinzel.ttf);font-weight:400 900}body{margin:0;background:#000}</style>
+<script src="/phaser.js"></script>
+<script type="module">
+const { SETTINGS } = await import('/src/config/settings.js');
+const { HUDScene } = await import('/src/scenes/HUDScene.js');
+const { buildHudArt } = await import('/src/view/hudArt.js');
+const { CHARACTERS } = await import('/src/data/characters.js');
+const { SHOP_ART } = await import('/src/data/shop.js');
+await Promise.all(['700 30px Cinzel'].map((f) => document.fonts.load(f)));
+const k = SETTINGS.renderScale = +(new URLSearchParams(location.search).get('k') ?? 2);
+const hero = (id, share, mana) => { const s = { ...CHARACTERS[id], id }; return { stats: s, health: s.maxHealth * share, mana: s.maxMana * mana, stamina: 100, alive: true, state: 'idle', beltSel: 0, rally: 0 }; };
+class Mini extends HUDScene {
+  preload() {
+    this.load.image('bg', '/bg.jpg'); this.load.image('hud-chassis', '/assets/ui/hud-chassis.png');
+    this.load.spritesheet('hud-hurt', '/assets/ui/hud-hurt.webp', { frameWidth: 192, frameHeight: 192 });
+    this.load.spritesheet('shop-icons', '/assets/ui/shop-icons.png', { frameWidth: SHOP_ART.icon, frameHeight: SHOP_ART.icon });
+  }
+  create() {
+    this.cameras.main.setOrigin(0, 0).setZoom(k);
+    buildHudArt(this, k);
+    this.add.image(0, 0, 'bg').setOrigin(0).setDisplaySize(960, 540);
+    const p = hero('warrior', 1, 0.75), q = hero('rogue', 0.5, 1);
+    this.arena = { player: p, players: [p, q], progress: { coins: 347, slots: 1, belt: ['ironhide'] }, stageData: {} };
+    this.barSets = [{ p, bars: this.makePlayerBars(p, 6, true) }, { p: q, bars: this.makePlayerBars(q, 670) }];
+    this.bars = this.barSets[0].bars;
+    this.makePurse();
+    this.styleMeter = this.banner = { update() {}, setVisible() {}, parts: [] };
+    for (const f of ['updateChrome', 'updateDialogue', 'updateBoss', 'updateRescueAlert', 'updateTally']) this[f] = () => {};
+    this.foeBars = []; this.go = {}; this.waitText = this.downText = this.debugText = { setText() {}, setY() {} };
+    window.S = this;
+  }
+}
+window.game = new Phaser.Game({ type: Phaser.WEBGL, width: 960 * k, height: 540 * k, scene: [Mini], preserveDrawingBuffer: true, audio: { noAudio: true } });
+</script>

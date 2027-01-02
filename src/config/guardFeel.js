@@ -10,7 +10,7 @@
 //   view        view/GuardFX.js (sparks, dust, rings, glints, ward, stun stars, camera
 //               kicks, zoom pulses, sounds), view/GuardPose.js (the hero's brace, tremble
 //               and recoil), view/SpriteEnemyView.js (enemy guard reads, punish tint),
-//               scenes/HUDScene.js (stamina bar strain pulse)
+//               scenes/HUDScene.js (the HUD's iron throbs hot)
 //
 // UNITS: times in MILLISECONDS, distances in PIXELS, speeds in PIXELS PER SECOND. The game
 // steps at a fixed 60 ticks a second (one tick = 16.7 ms) so both machines of an online game
@@ -203,7 +203,7 @@ export function heroParry(id) {
 }
 
 // How much guard a fighter has left, 0..1 (drives the strain looks: tremble, hot sparks, the
-// Mage's cracks, the red edge, the stamina bar's throb). A hero's guard counts blows
+// Mage's cracks, the red edge, the HUD iron's throb). A hero's guard counts blows
 // (playerGuardHits); an enemy's runs on stamina.
 export function guardLeft(f) {
   if (f.team === 'player') {
