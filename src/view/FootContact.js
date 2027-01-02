@@ -20,6 +20,7 @@
 //
 // ?nofeet in the address turns it all off (to compare).
 
+import { wholeW, wholeH, drawWhole } from './packedFrames.js';
 import { DEPTH } from './depths.js';
 import { feetIn, strideOf } from './footPrint.js';
 import { playSfx } from '../core/Sfx.js';
@@ -69,9 +70,9 @@ function readPose(scene, key, name, id) {
   try {
     const fr = scene.textures.getFrame(key, name);
     const c = document.createElement('canvas');
-    c.width = fr.cutWidth; c.height = fr.cutHeight;
+    c.width = wholeW(fr); c.height = wholeH(fr);
     const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(fr.source.image, fr.cutX, fr.cutY, c.width, c.height, 0, 0, c.width, c.height);
+    drawWhole(ctx, fr);
     fp = feetIn(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, 4);
   } catch { fp = null; }
   feetCache.set(id, fp);
@@ -302,7 +303,7 @@ export class FootContact {
     const floor = Math.max(0, m.floor);
     const ground = m.z - floor;
     const sx = s.scaleX; const sy = s.scaleY;
-    const ox = s.originX * s.frame.cutWidth; const oy = s.originY * s.frame.cutHeight;
+    const ox = s.originX * wholeW(s.frame); const oy = s.originY * wholeH(s.frame);
     // (a pose lying flat or crouched small is no stance: no feet to plant)
     if (fp.tall * Math.abs(sy) < m.tall * 0.45) { M.down = []; return; }
 

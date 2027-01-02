@@ -13,6 +13,7 @@
 // Power 0 = the everyday shimmer (small wisps near the tip, a few embers); power 1 = the
 // blaze, for about a second after he casts (Firebolt, the King's Wrath, Kingsfire).
 import { BLADE_FIRE } from '../data/bladeFire.js';
+import { packTexture } from './packedFrames.js';
 import { bladeWorldPoint } from './BladeTrail.js';
 
 const FLAME_FRAMES = 24, FLAME_FPS = 26, FLAMES = 14, EMBERS = 36;
@@ -38,8 +39,7 @@ export function installBladeFire(scene, sheets) {
   for (const s of sheets) {
     const key = glowKey(s.name);
     if (!BLADE_FIRE[s.name] || !scene.textures.exists(key)) continue;
-    const tex = scene.textures.get(key);
-    for (let i = 0; i < s.frames; i++) tex.add(`f${i}`, 0, (i % s.cols) * s.fw, Math.floor(i / s.cols) * s.fh, s.fw, s.fh);
+    const tex = packTexture(scene.textures, key, s);
     tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
   }
 }

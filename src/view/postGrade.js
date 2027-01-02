@@ -1,6 +1,8 @@
 // postGrade.js — One full-screen pass over the fight (Nick, 2026-12-11, fidelity option 3):
 //   * glow: only what's really bright (fire, lanterns, magic, sparks) bleeds a soft halo
-//     into the air round it; everything darker is left exactly as painted
+//     into the air round it; everything darker is left exactly as painted. Made on two small
+//     copies of the picture (2027-01-02): a close halo and a wide one, both truly smooth, where
+//     two rings of 12 dots each used to be read for every pixel on the screen
 //   * a gentle colour grade per level (data below) so each level has its own air: warm
 //     smoke in the village, damp green-grey in the wood, cold blue up the ascent...
 //     Kept SUBTLE on purpose: a strong red filter was tried before and Nick rejected it.
@@ -17,6 +19,47 @@ import { SETTINGS } from '../config/settings.js';
 
 const PIPE = 'OathGrade';
 
+// the bright parts only, a quarter the size (each pixel the mean of the 4 x 4 it stands for)
+const BRIGHT = `
+#define SHADER_NAME OATH_BRIGHT_FS
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uMainSampler;
+uniform vec2 uTexel;    // one pixel of the full picture
+uniform float uCut;     // brightness where glow starts
+varying vec2 outTexCoord;
+vec3 bright(vec2 uv) {
+  vec3 c = texture2D(uMainSampler, uv).rgb;
+  float l = max(c.r, max(c.g, c.b));
+  return c * smoothstep(uCut, 1.0, l);
+}
+void main() {
+  vec2 d = uTexel;
+  gl_FragColor = vec4((bright(outTexCoord + d) + bright(outTexCoord - d) + bright(outTexCoord + vec2(d.x, -d.y)) + bright(outTexCoord + vec2(-d.x, d.y))) * 0.25, 1.0);
+}
+`;
+// a smooth blur one way (9 pixels' worth in 5 reads)
+const BLUR = `
+#define SHADER_NAME OATH_BLUR_FS
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uMainSampler;
+uniform vec2 uDir;
+varying vec2 outTexCoord;
+void main() {
+  vec3 c = texture2D(uMainSampler, outTexCoord).rgb * 0.227027;
+  c += (texture2D(uMainSampler, outTexCoord + uDir * 1.384615).rgb + texture2D(uMainSampler, outTexCoord - uDir * 1.384615).rgb) * 0.316216;
+  c += (texture2D(uMainSampler, outTexCoord + uDir * 3.230769).rgb + texture2D(uMainSampler, outTexCoord - uDir * 3.230769).rgb) * 0.070270;
+  gl_FragColor = vec4(c, 1.0);
+}
+`;
+
 const FRAG = `
 #define SHADER_NAME OATH_GRADE_FS
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -25,9 +68,10 @@ precision highp float;
 precision mediump float;
 #endif
 uniform sampler2D uMainSampler;
-uniform vec2 uPx;        // one glow step, in texture coordinates
+uniform sampler2D uGlowNear; // the bright parts, blurred: the close halo
+uniform sampler2D uGlowWide; // ...and the wide one
+uniform vec2 uPx;        // one step of the sharpening, in texture coordinates
 uniform float uBloom;    // glow strength
-uniform float uThresh;   // brightness where glow starts
 uniform float uSat;
 uniform float uContrast;
 uniform vec3 uGain;
@@ -67,18 +111,13 @@ vec2 bend(vec2 uv) {
   return clamp(uv + off, 0.0, 1.0);
 }
 
-vec3 bright(vec2 uv) {
-  vec3 c = texture2D(uMainSampler, uv).rgb;
-  float l = max(c.r, max(c.g, c.b));
-  return c * smoothstep(uThresh, 1.0, l);
-}
-
 void main() {
   vec2 uv = bend(outTexCoord);
   vec4 src = texture2D(uMainSampler, uv);
   vec3 c = src.rgb;
   // sharpen: each pixel pushed away from its four neighbours, most where the detail is soft
   // and hardly at all at a hard edge, so outlines never grow a halo (contrast-adaptive)
+  if (uSharp > 0.0) {
   vec2 px = uPx;
   vec3 n = texture2D(uMainSampler, uv + vec2(0.0, px.y)).rgb;
   vec3 s = texture2D(uMainSampler, uv - vec2(0.0, px.y)).rgb;
@@ -88,15 +127,9 @@ void main() {
   vec3 mx = max(c, max(max(n, s), max(e, w)));
   vec3 k = -0.2 * uSharp * sqrt(clamp(min(mn, 1.0 - mx) / max(mx, vec3(0.001)), 0.0, 1.0));
   c = clamp((c + (n + s + e + w) * k) / (1.0 + 4.0 * k), 0.0, 1.0);
-  // glow: two rings of taps round the pixel (12 + 12), the far ring weaker
-  vec3 g = vec3(0.0);
-  for (int i = 0; i < 12; i++) {
-    float a = float(i) * 0.5235988;
-    vec2 d = vec2(cos(a), sin(a));
-    g += bright(uv + d * uPx * 5.0) * 0.6;
-    g += bright(uv + d.yx * vec2(1.0, -1.0) * uPx * 14.0) * 0.4;
   }
-  c += uBloom * g / 12.0;
+  // glow: the close halo, and the wide one over it
+  if (uBloom > 0.0) c += uBloom * (texture2D(uGlowNear, uv).rgb * 0.62 + texture2D(uGlowWide, uv).rgb * 0.55);
   // spell light: what's painted round a fireball or a bolt shows lit in its colour (the
   // picture brightened by it, so wall and floor keep their own detail), a breath of it added
   // so even black stone takes a little
@@ -148,21 +181,51 @@ let PipeClass = null;
 function pipelineClass() {
   if (PipeClass) return PipeClass;
   PipeClass = class OathGrade extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline {
-    constructor(game) { super({ game, name: PIPE, fragShader: FRAG }); this.grade = GRADES.default; this.sharp = SHARPEN; this.heat = []; this.shock = null; this.lights = []; this.litAt = new Float32Array(16); this.litC = new Float32Array(12); this.drain = 0; this.heatAt = new Float32Array(16); }
-    onPreRender() {
+    constructor(game) {
+      super({
+        game, name: PIPE, fragShader: FRAG,
+        shaders: [{ name: 'grade', fragShader: FRAG }, { name: 'bright', fragShader: BRIGHT }, { name: 'blur', fragShader: BLUR }],
+        // the picture, then two small ones each at a quarter and at an eighth of its size
+        renderTarget: [{ scale: 1 }, ...[0.25, 0.25, 0.125, 0.125].map((scale) => ({ scale, minFilter: 0 }))],
+      });
+      this.grade = GRADES.default; this.sharp = SHARPEN; this.glow = true; this.fine = true; /* (off: view/steady.js) */ this.heat = []; this.shock = null; this.lights = [];
+      this.litAt = new Float32Array(16); this.litC = new Float32Array(12); this.drain = 0; this.heatAt = new Float32Array(16);
+    }
+    // (every number of the last shader's: set as it's about to be drawn with, in onDraw)
+    setLook(S) {
       const G = this.grade; const rs = SETTINGS.renderScale ?? 2;
-      this.set2f('uPx', rs / 2 / this.renderer.width, rs / 2 / this.renderer.height);
-      this.set1f('uBloom', G.bloom); this.set1f('uThresh', G.thresh);
+      this.set2f('uPx', rs / 2 / this.renderer.width, rs / 2 / this.renderer.height, S);
+      this.set1i('uGlowNear', 1, S); this.set1i('uGlowWide', 2, S);
+      this.set1f('uBloom', this.glow ? G.bloom : 0, S);
       // (drain: colour leaving the world as a hero nears death, view/VitalityFX.js)
-      this.set1f('uSat', G.sat * (1 - this.drain)); this.set1f('uContrast', G.contrast);
-      this.set3f('uGain', ...G.gain); this.set3f('uLift', ...G.lift); this.set1f('uVig', G.vig); this.set1f('uSharp', this.sharp);
+      this.set1f('uSat', G.sat * (1 - this.drain), S); this.set1f('uContrast', G.contrast, S);
+      this.set3f('uGain', ...G.gain, S); this.set3f('uLift', ...G.lift, S); this.set1f('uVig', G.vig, S); this.set1f('uSharp', this.fine ? this.sharp : 0, S);
       const k = [0, 0, 0, 0]; const at = this.heatAt.fill(0);
-      this.heat.forEach((h, i) => { if (i < 4) { at.set(h.slice(0, 4), i * 4); k[i] = h[4]; } });
-      this.set4fv('uHeat', at); this.set4f('uHeatK', ...k); this.set4f('uShock', ...(this.shock ?? [0, 0, 0, 0]));
+      if (this.fine) this.heat.forEach((h, i) => { if (i < 4) { at.set(h.slice(0, 4), i * 4); k[i] = h[4]; } });
+      this.set4fv('uHeat', at, S); this.set4f('uHeatK', ...k, S); this.set4f('uShock', ...(this.shock ?? [0, 0, 0, 0]), S);
       const la = this.litAt.fill(0); const lc = this.litC.fill(0);
       this.lights.forEach((l, i) => { if (i < 4) { la.set(l.slice(0, 4), i * 4); lc.set(l.slice(4, 7), i * 3); } });
-      this.set4fv('uLit', la); this.set3fv('uLitC', lc);
-      this.set2f('uAspect', this.renderer.width / this.renderer.height, ((this.game.loop?.time ?? 0) / 1000) % 600);
+      this.set4fv('uLit', la, S); this.set3fv('uLitC', lc, S);
+      this.set2f('uAspect', this.renderer.width / this.renderer.height, ((this.game.loop?.time ?? 0) / 1000) % 600, S);
+    }
+    onDraw(pic) {
+      const [grade, bright, blur] = this.shaders;
+      const [, q0, q1, e0, e1] = this.renderTargets;
+      const gl = this.gl;
+      if (this.glow) {
+        this.set2f('uTexel', 1 / pic.width, 1 / pic.height, bright); this.set1f('uCut', this.grade.thresh, bright);
+        this.bindAndDraw(pic, q0, true, false, bright);
+        const smooth = (from, to, x, y) => { this.set2f('uDir', x, y, blur); this.bindAndDraw(from, to, true, false, blur); };
+        smooth(q0, q1, 1 / q0.width, 0); smooth(q1, q0, 0, 1 / q0.height);        // the close halo, in q0
+        smooth(q0, e0, 1.5 / e0.width, 0); smooth(e0, e1, 0, 1.5 / e0.height);    // the wide one, off it...
+        smooth(e1, e0, 2.6 / e0.width, 0); smooth(e0, e1, 0, 2.6 / e0.height);    // ...in e1
+      }
+      this.setLook(grade);
+      this.bind(grade); // (the two halos go on after it: binding forgets which pictures are on)
+      this.bindTexture(q0.texture, 1); this.bindTexture(e1.texture, 2);
+      this.bindAndDraw(pic, null, true, true, grade);
+      for (const u of [gl.TEXTURE2, gl.TEXTURE1]) { gl.activeTexture(u); gl.bindTexture(gl.TEXTURE_2D, null); }
+      gl.activeTexture(gl.TEXTURE0);
     }
   };
   return PipeClass;

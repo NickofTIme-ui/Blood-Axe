@@ -13,6 +13,7 @@ import { SFX } from '../core/Sfx.js';
 import { buildEnemyArt, preloadEnemyOverrides } from '../view/enemyArt.js';
 import { CHARACTER_STRIPS, ANIM_OVERRIDES, FX_STRIPS } from '../data/spriteStrips.js';
 import { importFxStrip, paletteFrom, FX, FRAME } from '../view/stripImporter.js';
+import { addPacked, packTexture, wholeW, wholeH } from '../view/packedFrames.js';
 import { cutStrip } from '../view/stripCache.js';
 import { ENEMY_STRIPS, ENEMY_ANIMS, LOOKS, scaredAnims, drawnAnim } from '../data/enemyStrips.js';
 import { HERO_STRIPS, HERO_ANIMS } from '../data/heroStrips.js';
@@ -253,13 +254,11 @@ export class BootScene extends Phaser.Scene {
     for (const key of Object.keys(SPRITES)) {
       const meta = this.cache.json.get(`${key}-data`);
       if (!meta || !this.textures.exists(key)) continue;
-      const tex = this.textures.get(key);
+      let tex = this.textures.get(key);
       meta.visualRes=HERO_HD.res;
       const fw=meta.frameWidth*HERO_HD.res,fh=meta.frameHeight*HERO_HD.res;
       const cols = Math.floor(tex.source[0].width / fw);
-      for (let i = 0; i < meta.frameCount; i++) {
-        tex.add(`f${i}`, 0, (i % cols) * fw, Math.floor(i / cols) * fh,fw,fh);
-      }
+      if (!tex.has('f0')) tex = packTexture(this.textures, key, { frames: meta.frameCount, cols, fw, fh });
       tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
     }
 
@@ -322,8 +321,8 @@ export class BootScene extends Phaser.Scene {
 
   // One strip: from the cache if it's there, else cut now. Lets the screen redraw between
   // fresh cuts so the bar moves.
-  async cut(img, spec, palette) {
-    const out = await cutStrip(img, spec, palette);
+  async cut(img, spec, palette, pack = false) {
+    const out = await cutStrip(img, spec, palette, pack);
     this.cutDone++;
     this.showLoaded(LOAD_SHARE + (1 - LOAD_SHARE) * Math.min(1, this.cutDone / (this.cutTotal || 1)));
     if (!out.cached) {
@@ -386,17 +385,18 @@ export class BootScene extends Phaser.Scene {
         const img = src(`estrip-${id}-${name}`);
         if (!img) { // (cut on the way into an earlier level: still here)
           const was = this.textures.exists(`enemy-${id}-${name}`) && this.textures.getFrame(`enemy-${id}-${name}`, 'f0');
-          if (was) { fw = was.cutWidth; fh = was.cutHeight; have.add(name); }
+          if (was) { fw = wholeW(was); fh = wholeH(was); have.add(name); }
           continue;
         }
         try {
           // (cell: an outsize enemy's frames are cut that many times the usual size, at
           //  the same detail per pixel, so he fits his frame and stays as sharp as the rest)
-          const out = await this.cut(img, { target: target / cell, bgLevel: 'auto', sharpen: ENEMY_SHARPEN, ...s, res: RES * cell * hd }, null); // (bgLevel: stripImporter blackLevel)
+          const out = await this.cut(img, { target: target / cell, bgLevel: 'auto', sharpen: ENEMY_SHARPEN, ...s, res: RES * cell * hd }, null, true); // (bgLevel: stripImporter blackLevel)
           const tk = `enemy-${id}-${name}`;
           if (this.textures.exists(tk)) this.textures.remove(tk);
           const tex = this.textures.addCanvas(tk, out.canvas);
-          for (let i = 0; i < out.count; i++) tex.add(`f${i}`, 0, i * out.fw, 0, out.fw, out.fh);
+          if (out.cells) addPacked(tex, out.cells, out.fw, out.fh);
+          else for (let i = 0; i < out.count; i++) tex.add(`f${i}`, 0, i * out.fw, 0, out.fw, out.fh);
           fw = out.fw; fh = out.fh;
           have.add(name);
           if (flail && out.flail) flail[name] = out.flail;
@@ -442,11 +442,12 @@ export class BootScene extends Phaser.Scene {
         const img = src(`hstrip-${id}-${name}`);
         if (!img) continue;
         try {
-          const out = await this.cut(img, { ref: 0, target: h.target, ...s, res: RES }, null);
+          const out = await this.cut(img, { ref: 0, target: h.target, ...s, res: RES }, null, true);
           const tk = `hero-${id}-${name}`;
           if (this.textures.exists(tk)) this.textures.remove(tk);
           const tex = this.textures.addCanvas(tk, out.canvas);
-          for (let i = 0; i < out.count; i++) tex.add(`f${i}`, 0, i * out.fw, 0, out.fw, out.fh);
+          if (out.cells) addPacked(tex, out.cells, out.fw, out.fh);
+          else for (let i = 0; i < out.count; i++) tex.add(`f${i}`, 0, i * out.fw, 0, out.fw, out.fh);
           fw = out.fw; fh = out.fh;
           have.add(name);
         } catch (err) {

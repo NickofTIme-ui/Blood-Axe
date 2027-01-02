@@ -7,6 +7,7 @@
 // staggering, then on his knees) it's found in his own pose: down from the top of him a
 // share of his height, and across his neck toward the way he faces. The shares were set
 // against all seven men's poses (the hand at his throat is where the wound is).
+import { wholeW, wholeH, drawWhole } from './packedFrames.js';
 import { PAIR_THROAT, pairArtOf } from '../data/throatArt.js';
 
 const STAND = { down: 0.17, across: 0.62 };
@@ -19,11 +20,11 @@ function figure(frame) {
   if (figs.has(id)) return figs.get(id);
   let fig = null;
   try {
-    const w = frame.cutWidth, h = frame.cutHeight;
+    const w = wholeW(frame), h = wholeH(frame);
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(frame.source.image, frame.cutX, frame.cutY, w, h, 0, 0, w, h);
+    drawWhole(ctx, frame);
     const a = ctx.getImageData(0, 0, w, h).data;
     const solid = (x, y) => a[(y * w + x) * 4 + 3] > 128;
     let ty = -1, by = -1;

@@ -7,6 +7,8 @@ import {THROAT_SHEETS} from '../data/throatArt.js';
 import {ORYN_SHEETS} from '../data/orynArt.js';
 import {RURIK_COMBO_SHEETS} from '../data/rurikCombo.js';
 import {RURIK_IDLE_SHEETS} from '../data/rurikIdle.js';
+import {packTexture,MARGIN} from './packedFrames.js';
+const CLOTH_ROOM=18; // (Oryn's robe ripples out past its painted edge: effects/MageHover.js)
 const SHEETS=[...HERO_HD.sheets,...GRAB_SHEETS,...VEXA_SHEETS,...THROAT_SHEETS,...ORYN_SHEETS,...RURIK_COMBO_SHEETS,...RURIK_IDLE_SHEETS]; // (the grab and throw: data/grabArt.js; Vexa's second set: data/vexaArt.js; Oryn's: data/orynArt.js)
 
 const textureKey=s=>['ulric','ulricOath'].includes(s.key)?`${s.key}-${s.name}`:`hero-${s.key}-${s.name}`;
@@ -15,8 +17,7 @@ export function installHeroHd(scene){
  const have={ulric:new Set(),ulricOath:new Set(),mage:new Set(),rogue:new Set()};
  for(const s of SHEETS){
   if(s.baseFirst!=null)continue;const key=textureKey(s);if(!scene.textures.exists(key))continue; // (only some of his strips are in: data/levelPacks.js)
-  const tex=scene.textures.get(key);
-  for(let i=0;i<s.frames;i++)tex.add(`f${i}`,0,i%s.cols*s.fw,Math.floor(i/s.cols)*s.fh,s.fw,s.fh);
+  const tex=packTexture(scene.textures,key,s,s.key==='mage'?CLOTH_ROOM:MARGIN); // (the empty space round every pose cut away)
   tex.setFilter(Phaser.Textures.FilterMode.LINEAR);have[s.key].add(s.name);
   if(s.key==='ulric'||s.key==='ulricOath'){
    const meta=scene.cache.json.get(`${s.key}-data`);meta.visualRes=HERO_HD.res;

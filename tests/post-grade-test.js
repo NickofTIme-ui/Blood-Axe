@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const src = readFileSync(new URL('../src/view/postGrade.js', import.meta.url), 'utf8');
-const [, shader, code] = src.match(/const FRAG = `([\s\S]*?)`;([\s\S]*)/);
+const shaders = [...src.matchAll(/const (?:FRAG|BRIGHT|BLUR) = `([\s\S]*?)`;/g)].map((m) => m[1]);
+assert.equal(shaders.length, 3);
+const shader = shaders.join('\n');
+const code = src.slice(src.lastIndexOf('`;'));
 const live = code.replace(/\/\/.*$/gm, '');
 for (const [, name] of shader.matchAll(/^uniform \w+ (\w+)/gm)) {
   if (name === 'uMainSampler') continue; // (Phaser's own)

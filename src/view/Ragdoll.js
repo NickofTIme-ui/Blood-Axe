@@ -16,6 +16,7 @@
 // does is sent over the network or touches the fight: two machines may draw a body a
 // little differently, and that's fine.
 
+import { wholeW, wholeH, drawWhole } from './packedFrames.js';
 import { measureCanvas } from './frameMeasure.js';
 import { LIES_HEAD_RIGHT, RAGDOLL_GEAR } from '../data/ragdollGear.js';
 import { JUGGLE } from '../combat/Juggle.js';
@@ -48,9 +49,9 @@ export function lyingPose(scene, sheet, ref, gearId) {
   const fr = scene.textures.getFrame(`${sheet.key}-${strip}`, `f${i}`);
   if (!fr) return null;
   const c = document.createElement('canvas');
-  c.width = fr.cutWidth; c.height = fr.cutHeight;
+  c.width = wholeW(fr); c.height = wholeH(fr);
   const ctx = c.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(fr.source.image, fr.cutX, fr.cutY, c.width, c.height, 0, 0, c.width, c.height);
+  drawWhole(ctx, fr);
   // what he carries comes off the picture first (it's drawn on its own)
   const gear = [];
   for (const g of RAGDOLL_GEAR[gearId]?.[ref] ?? []) {

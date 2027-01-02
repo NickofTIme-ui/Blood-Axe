@@ -86,6 +86,8 @@ import {MillRescueView} from '../view/MillRescueView.js';
 import {WellRescueView} from '../view/WellRescueView.js';
 import {WoodTrapsView} from '../view/WoodTrapsView.js';
 import {LanternView} from '../view/LanternView.js';
+import { smallPaint } from '../view/smallPaint.js';
+import { Steady } from '../view/steady.js';
 import { cullToView } from '../view/ViewCull.js';
 import { LivingFog } from '../view/LivingFog.js';
 import { WoodWeather } from '../view/WoodWeather.js';
@@ -590,6 +592,8 @@ export class ArenaScene extends Phaser.Scene {
     // the light the Firebolt and Oryn's lightning throw on everything round them
     this.spellLight = new SpellLight(this, this.gradePass);
     this.castFire = new CastFire(this); // (the Firebolt gathering in Rurik's hand: view/CastFire.js)
+    this.smoothed = false;
+    this.steady = new Steady(this); // (weaker computers: the finish gives way before the frame rate does)
     this.speakerMarker = this.stage.story ? new SpeakerMarker(this) : null; // over whoever is talking
     this.cutawayOn = false;
     this.scene.stop('Cutaway');
@@ -2124,6 +2128,8 @@ export class ArenaScene extends Phaser.Scene {
     this.updateStageCamera(delta);
     this.camMark.x = this.camFocus.x; this.camMark.y = this.camFocus.y;
     this.fx.follow(this.camMark, this.camEase, delta);
+    if (steps && !this.smoothed) { this.smoothed = true; smallPaint(this.game).update(true); } // (paintings shown small smoothed, all of them as the level comes up)
+    this.steady.update(delta);
   }
 
   // Every drawing brought up to the tick just played.

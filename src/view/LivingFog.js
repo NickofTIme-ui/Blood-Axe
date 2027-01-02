@@ -166,8 +166,11 @@ export class LivingFog {
     for (const s of this.strips) s.setDisplaySize(this.width, h);
   }
 
+  // (view/steady.js)
+  show(on) { this.off = !on; for (const s of this.strips) s.setVisible(on); }
+
   update(ms) {
-    if (!this.enabled) return;
+    if (!this.enabled || this.off) return;
     const s = this.scene; const dt = Math.min(100, ms) / 1000;
     const cam = s.cameras.main;
     const left = cam.scrollX + cam.width / 2 - this.width / 2;

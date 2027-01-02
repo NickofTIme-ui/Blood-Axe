@@ -15,6 +15,7 @@
 // the arena walls, and work as anchors for gut ropes (local()/worldPoint()).
 // Stepped once per game tick (update()), so slow motion slows them too.
 
+import { wholeW, wholeH, drawWhole } from '../view/packedFrames.js';
 import { landThud,playSfx } from '../core/Sfx.js';
 import { dyeImage } from '../view/dye.js';
 import { applyBurn } from './Burn.js';
@@ -263,10 +264,10 @@ export class SpriteCuts {
     if (this.tops.has(key)) return this.tops.get(key);
     let top = null;
     try {
-      const W = frame.cutWidth; const H = frame.cutHeight;
+      const W = wholeW(frame); const H = wholeH(frame);
       const c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d', { willReadFrequently: true });
-      g.drawImage(frame.source.image, frame.cutX, frame.cutY, W, H, 0, 0, W, H);
+      drawWhole(g, frame);
       const d = g.getImageData(0, 0, W, H).data;
       for (let y = 0; y < H && top == null; y++) {
         let n = 0;
@@ -285,12 +286,12 @@ export class SpriteCuts {
   // Returns { upper, lower, midX } (texture keys; midX = middle of the cut, frame px).
   bake(frame, sh, yCut, slope, cut, bodyW, plane = null, equipment = null) {
     try {
-      const W = frame.cutWidth;
-      const H = frame.cutHeight;
+      const W = wholeW(frame);
+      const H = wholeH(frame);
       const mkc = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
       const srcC = mkc();
       const sctx = srcC.getContext('2d', { willReadFrequently: true });
-      sctx.drawImage(frame.source.image, frame.cutX, frame.cutY, W, H, 0, 0, W, H);
+      drawWhole(sctx, frame);
       if (equipment) {
         sctx.save();sctx.globalCompositeOperation = 'destination-out';
         for (const poly of equipment) { sctx.beginPath();poly.forEach(([x,y],i)=>i?sctx.lineTo(x,y):sctx.moveTo(x,y));sctx.closePath();sctx.fill(); }
@@ -451,7 +452,7 @@ export class SpriteCuts {
     for (let i = 0; i < 4; i++) {
       const cells = this.tear(frame, 6, { rough: 1.5, torn: 2.2, soot: false, crumble: 0.15, dim: 0.72 });
       for (const c of cells ?? []) this.scene.textures.remove(c.key);
-      const two = this.bake(frame, { ax: frame.cutWidth / 2 }, frame.cutHeight / 2, 0.1, 'waist', frame.cutWidth / 3);
+      const two = this.bake(frame, { ax: wholeW(frame) / 2 }, wholeH(frame) / 2, 0.1, 'waist', wholeW(frame) / 3);
       if (two) for (const k of [two.upper, two.lower]) this.scene.textures.remove(k);
     }
   }
@@ -466,11 +467,11 @@ export class SpriteCuts {
   // along a torn edge, soot = scorch them (a blast; default true).
   tear(frame, n, opts = {}) {
     try {
-      const W = frame.cutWidth;
-      const H = frame.cutHeight;
+      const W = wholeW(frame);
+      const H = wholeH(frame);
       const srcC = document.createElement('canvas'); srcC.width = W; srcC.height = H;
       const sctx = srcC.getContext('2d', { willReadFrequently: true });
-      sctx.drawImage(frame.source.image, frame.cutX, frame.cutY, W, H, 0, 0, W, H);
+      drawWhole(sctx, frame);
       const src = sctx.getImageData(0, 0, W, H).data;
       const src32 = new Uint32Array(src.buffer);
       const solid = [];
@@ -783,7 +784,7 @@ export class SpriteCuts {
       const w=Math.ceil(Math.max(...poly.map(p=>p[0])))-x0,h=Math.ceil(Math.max(...poly.map(p=>p[1])))-y0;
       const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
       const ctx=canvas.getContext('2d');ctx.translate(-x0,-y0);ctx.beginPath();poly.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();
-      ctx.drawImage(fr.source.image,fr.cutX,fr.cutY,fr.cutWidth,fr.cutHeight,0,0,fr.cutWidth,fr.cutHeight);
+      drawWhole(ctx,fr);
       const key=`execution-gear-${pieceId++}`;this.scene.textures.addCanvas(key,canvas);
       const at=spritePoint(s,view.sheet,{x:x0+w/2,y:y0+h/2});
       const img=this.scene.add.image(at.x,at.y,key).setOrigin(.5).setScale(s.scaleX,s.scaleY).setRotation(s.rotation);

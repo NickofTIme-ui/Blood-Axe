@@ -14,6 +14,7 @@
 // attacks, spells and finishers look exactly as before. On the canvas renderer the cloth
 // shader is skipped; the rest still runs.
 
+import { wholeW, wholeH, drawWhole, wholeUV } from '../view/packedFrames.js';
 import { FX } from '../view/stripImporter.js';
 import { DEPTH } from '../view/depths.js';
 
@@ -32,6 +33,7 @@ precision highp float;
 precision mediump float;
 #endif
 uniform sampler2D uMainSampler;
+uniform vec4 uCell;    // the part of the sheet that's his (nothing is read past it)
 uniform vec4 uFrame;   // the frame's uv rect (u0, v0, u1, v1)
 uniform vec4 uBox;     // the figure inside it, 0..1 of the frame (x0, y0, x1, y1)
 uniform vec2 uSize;    // the frame's size in texels
@@ -69,7 +71,7 @@ void main ()
     ) * w;
     vec2 uv = outTexCoord + off / uSize * (uFrame.zw - uFrame.xy);
     vec2 px = (uFrame.zw - uFrame.xy) / uSize;
-    uv = clamp(uv, uFrame.xy + px * 0.5, uFrame.zw - px * 0.5);
+    uv = clamp(uv, uCell.xy + px * 0.5, uCell.zw - px * 0.5);
     vec4 texture = texture2D(uMainSampler, uv);
     vec4 texel = vec4(outTint.bgr * outTint.a, outTint.a);
     vec4 color = texture * texel;
@@ -95,9 +97,10 @@ function clothPipeline(game) {
       this.flush();
       if (c) {
         const fr = go.frame;
-        this.set4f('uFrame', fr.u0, fr.v0, fr.u1, fr.v1);
+        this.set4f('uFrame', ...wholeUV(fr));
+        this.set4f('uCell', fr.u0, fr.v0, fr.u1, fr.v1);
         this.set4f('uBox', c.box[0], c.box[1], c.box[2], c.box[3]);
-        this.set2f('uSize', fr.cutWidth, fr.cutHeight);
+        this.set2f('uSize', wholeW(fr), wholeH(fr));
         this.set2f('uStaff', c.staff, c.staffHalf);
         this.set1f('uTime', c.time);
         this.set1f('uAmp', c.amp);
@@ -128,17 +131,17 @@ function ensurePipeline(scene) {
 // What's where in one painted frame (texels of the frame): the figure's box, the staff's
 // column, the lantern. Read once per frame from the cut strip's canvas, then cached.
 const frameInfo = new Map();
-function readFrame(tex, frameName, src = tex.getSourceImage()) {
+function readFrame(tex, frameName) {
   const key = `${tex.key}:${frameName}`;
   if (frameInfo.has(key)) return frameInfo.get(key);
   let info = null;
   try {
     const fr = tex.get(frameName);
-    const W = fr.cutWidth; const H = fr.cutHeight;
+    const W = wholeW(fr); const H = wholeH(fr);
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const cx = cv.getContext('2d', { willReadFrequently: true });
-    cx.drawImage(src, fr.cutX, fr.cutY, W, H, 0, 0, W, H);
+    drawWhole(cx, fr);
     const d = cx.getImageData(0, 0, W, H).data;
     let x0 = W; let y0 = H; let x1 = 0; let y1 = 0;
     const wood = new Float32Array(W);
@@ -192,11 +195,7 @@ function warmHover(scene) {
     const tex = scene.textures.get(key);
     const names = tex.getFrameNames().filter((n) => !frameInfo.has(`${key}:${n}`));
     if (!names.length) continue;
-    const sheet = tex.getSourceImage();
-    const copy = document.createElement('canvas'); copy.width = sheet.width; copy.height = sheet.height;
-    copy.getContext('2d', { willReadFrequently: true }).drawImage(sheet, 0, 0);
-    for (const n of names) readFrame(tex, n, copy);
-    copy.width = copy.height = 0;
+    for (const n of names) readFrame(tex, n);
   }
 }
 

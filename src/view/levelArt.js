@@ -6,6 +6,7 @@ import { layFlat } from './floorDepth.js';
 import { SETTINGS } from '../config/settings.js';
 import { DEPTH } from './depths.js';
 import { LEVEL_ART, SPRITE_SHEETS } from '../data/levelArt.js';
+import { addSheet } from './packedFrames.js';
 import { keyFigure, keyLayer, makeSeamless } from './envArt.js';
 import { importFxStrip } from './stripImporter.js';
 
@@ -116,8 +117,7 @@ export function buildLevelArt(scene) {
       if (S.sharpen !== 0 && !NO_SHARPEN.test(name)) sharpenSheet(canvas, S.sharpen ?? 0.9);
       const key = `spr-${name}`;
       if (T.exists(key)) T.remove(key);
-      const tex = T.addCanvas(key, canvas);
-      for (let i = 0; i < count; i++) tex.add(`f${i}`, 0, (i % outCols) * fw, Math.floor(i / outCols) * fh, fw, fh);
+      addSheet(T, key, canvas, { frames: count, cols: outCols, fw, fh });
       SPRITES[name] = { key, count, fw, fh };
       made.push(key);
     } catch (err) {

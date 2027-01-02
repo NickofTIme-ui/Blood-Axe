@@ -5,8 +5,23 @@
 // with the floor and the arena walls, slide briefly on the wet floor, and the whole
 // thing goes to sleep once it has settled so it never twitches.
 
+import { SETTINGS } from '../config/settings.js';
+
 const G = 1500 / 3600; // gravity per frame^2 (px)
 const rand = (a, b) => a + Math.random() * (b - a);
+
+let baked = 0; // (a name of its own for every rope's picture)
+
+// The same few drawing calls the engine's shapes have, on a canvas.
+function pen(ctx) {
+  const css = (c, a) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
+  return {
+    lineStyle(w, c, a = 1) { ctx.lineWidth = w; ctx.strokeStyle = css(c, a); },
+    lineBetween(x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); },
+    fillStyle(c, a = 1) { ctx.fillStyle = css(c, a); },
+    fillCircle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2); ctx.fill(); },
+  };
+}
 
 export class GutRope {
   constructor(sys, { x, y, z, chunk = null, lenU = 60, dir = 0, power = 1 }) {
@@ -62,8 +77,9 @@ export class GutRope {
       if (this.restTime > life) this.alpha = Math.max(0, 1 - (this.restTime - life) / 60);
     }
     if (this.alpha <= 0) { this.dead = true; return; }
-    if (!this.asleep || this.redraw) { this.draw(); this.redraw = false; }
-    this.g.setAlpha(this.alpha);
+    if (this.asleep && this.redraw) { this.redraw = false; if (!this.bake()) this.draw(); }
+    else if (!this.asleep) this.draw();
+    (this.pic ?? this.g).setAlpha(this.alpha);
   }
 
   step() {
@@ -129,12 +145,39 @@ export class GutRope {
     if (this.still > 40 && (!this.chunk || this.chunk.rested)) { this.asleep = true; this.redraw = true; }
   }
 
+  // Settled for good: painted once into a picture of its own and shown as that. Redrawing a
+  // floor full of ropes line by line every frame was most of the cost of a frame after a fight.
+  bake() {
+    const s = this.sys.scene;
+    if (this.pic || !s.textures?.addCanvas || typeof document === 'undefined') return false;
+    const q = SETTINGS.renderScale ?? 1;
+    const pad = this.r * 2 + 3;
+    const xs = this.pts.map(p => p.x); const ys = this.pts.map(p => p.y);
+    const x = Math.floor((Math.min(...xs) - pad) * q) / q; const y = Math.floor((Math.min(...ys) - pad) * q) / q;
+    const c = document.createElement('canvas');
+    c.width = Math.ceil((Math.max(...xs) + pad - x) * q); c.height = Math.ceil((Math.max(...ys) + pad - y) * q);
+    const ctx = c.getContext('2d');
+    if (!ctx) return false;
+    ctx.setTransform(q, 0, 0, q, -x * q, -y * q);
+    this.paint(pen(ctx));
+    const key = `gut-rope-${++baked}`;
+    if (!s.textures.addCanvas(key, c)) return false;
+    this.pic = s.add.image(x, y, key).setOrigin(0).setScale(1 / q).setDepth(this.z + 0.45);
+    // (its picture goes with it, however it goes: faded out, cleared or the level closing)
+    this.pic.once('destroy', () => s.textures.remove(key));
+    this.g.clear().setVisible(false);
+    return true;
+  }
+
   draw() {
-    const g = this.g;
+    this.g.clear();
+    this.g.setDepth(this.z + 0.45);
+    this.paint(this.g);
+  }
+
+  paint(g) {
     const P = this.pts;
     const r = this.r;
-    g.clear();
-    g.setDepth(this.z + 0.45);
     const RR = this.rad;
     // each layer: segments whose width follows the swelling, plus a blob at every point
     // (the blobs make the lumpy, pouched look of bowel instead of a smooth pipe)
@@ -164,5 +207,5 @@ export class GutRope {
     P.forEach((p, i) => { if (this.spots[i]) g.fillCircle(p.x + r * 0.2, p.y + r * 0.3, r * 0.45); });
   }
 
-  destroy() { this.g.destroy(); }
+  destroy() { this.g.destroy(); this.pic?.destroy(); this.pic = null; }
 }

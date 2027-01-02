@@ -19,6 +19,7 @@ import { CutawayScene } from './scenes/CutawayScene.js';
 import { EpilogueScene } from './scenes/EpilogueScene.js';
 import { BirthrightScene } from './scenes/BirthrightScene.js';
 import { loadFonts } from './view/fonts.js';
+import { installRoundShapes } from './view/roundShapes.js';
 import { playStartupIntro } from './core/StartupIntro.js';
 
 Error.stackTraceLimit = 30; // (a crash box shows where it came from, not just Phaser's insides)
@@ -29,6 +30,9 @@ const addText = Phaser.GameObjects.GameObjectFactory.prototype.text;
 Phaser.GameObjects.GameObjectFactory.prototype.text = function text(x, y, t, style) {
   return addText.call(this, x, y, t, { resolution: RS, ...style });
 };
+
+// Circles get the sides they need, not 100 each (view/roundShapes.js).
+installRoundShapes();
 
 // Phaser 3.90 bug: its gamepad list has holes when a controller sits at index 1+ with none
 // at 0 (Nick's PC: several pads/virtual pads), and closing ANY scene then throws on the

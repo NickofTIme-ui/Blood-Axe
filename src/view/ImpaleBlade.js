@@ -1,3 +1,4 @@
+import {drawWhole} from './packedFrames.js';
 import {bladeWorldPoint} from './BladeTrail.js';
 
 // Landmarks measured on the shipped 696 x 480 HD finisher frames (8 and 9: the lift and
@@ -27,7 +28,7 @@ export function exposedBlade(scene,b){
     const ctx=c.getContext('2d'),dx=b.t.x-b.h.x,dy=b.t.y-b.h.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
     const x=b.h.x+dx*frac,y=b.h.y+dy*frac,w=s.texture.key.startsWith('ulricOath')?10:7;
     ctx.beginPath();ctx.moveTo(x+nx*w,y+ny*w);ctx.lineTo(b.t.x+dx/len*2,b.t.y+dy/len*2);ctx.lineTo(x-nx*w,y-ny*w);ctx.closePath();ctx.clip();
-    ctx.drawImage(fr.source.image,fr.cutX,fr.cutY,fr.cutWidth,fr.cutHeight,0,0,c.width,c.height);
+    drawWhole(ctx,fr);
     scene.textures.addCanvas(key,c);
   }
   return key;

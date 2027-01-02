@@ -13,6 +13,8 @@
 // wind-ups, and the dyes, burns and the Mage's cloth already have their own shaders.)
 // WebGL only. ?nolight in the address turns it off (to compare).
 
+import { wholeUV } from './packedFrames.js';
+
 const PIPE = 'LevelLight';
 
 // Per theme: air = what the light leaves of red, green, blue; rim = the sky's light, from
@@ -39,6 +41,7 @@ precision mediump float;
 #endif
 uniform sampler2D uMainSampler;
 uniform vec4 uFrame;   // the frame's corner and far corner in the sheet
+uniform vec2 uHome;    // the whole pose's corner, so the wet doesn't jump from pose to pose
 uniform vec2 uStep;    // one rim width toward the light, in the sheet
 uniform vec2 uSize;    // the sheet's texels per game pixel, over its size
 uniform vec3 uAir;
@@ -83,7 +86,7 @@ void main ()
   vec3 add = uRim * (0.12 + 0.88 * smoothstep(0.08, 0.5, l)) * open * smoothstep(0.55, 0.95, t.a) * (1.0 - w);
   // wet: what's bright glistens, brighter where a run of water slides down it
   if (uWet > 0.0) {
-    vec2 p = (outTexCoord - uFrame.xy) / uSize;
+    vec2 p = (outTexCoord - uHome) / uSize;
     float col = floor(p.x / 3.0);
     float run = fract(p.y / 46.0 - uTime * (0.35 + 0.4 * hash(col)) + hash(col + 7.0));
     float drop = smoothstep(0.82, 1.0, run) * step(0.55, hash(col + 3.0));
@@ -107,6 +110,7 @@ function lightPipeline(game) {
       const sx = Math.max(0.01, Math.abs(go.scaleX)) * src.width; const sy = Math.max(0.01, Math.abs(go.scaleY)) * src.height;
       const face = (go.flipX ? -1 : 1) * (go.scaleX < 0 ? -1 : 1);
       this.set4f('uFrame', f.u0, f.v0, f.u1, f.v1);
+      const home = wholeUV(f); this.set2f('uHome', home[0], home[1]);
       this.set2f('uSize', 1 / sx, 1 / sy);
       this.set2f('uStep', (L.from[0] * face * RIM_PX) / sx, (L.from[1] * RIM_PX) / sy);
       this.set3f('uAir', ...L.air); this.set3f('uRim', ...L.rim);
@@ -136,8 +140,11 @@ export class LevelLight {
     try { if (!r.pipelines.has(PIPE)) r.pipelines.add(PIPE, lightPipeline(scene.sys.game)); } catch (err) { this.enabled = false; console.warn('[LevelLight] unavailable', err); }
   }
 
+  // (view/steady.js)
+  show(on) { this.off = !on; if (!on) for (const o of this.over.values()) o.setVisible(false); }
+
   update() {
-    if (!this.enabled) return;
+    if (!this.enabled || this.off) return;
     const a = this.scene;
     const cam = a.cameras.main.worldView;
     const seen = new Set();

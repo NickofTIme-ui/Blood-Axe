@@ -10,6 +10,7 @@
 //
 // The cord (view/WoodTrapsView.js) is drawn to view.hangAnkle.
 
+import { wholeW, wholeH, drawWhole } from './packedFrames.js';
 import { depthScale } from './depths.js';
 import { artKey } from './levelArt.js';
 import { SNARED_ART } from '../data/snaredArt.js';
@@ -121,12 +122,12 @@ export function footOf(s) {
   if (FEET.has(id)) return FEET.get(id);
   let foot = null;
   try {
-    const W = Math.round(fr.cutWidth); const H = Math.round(fr.cutHeight);
+    const W = Math.round(wholeW(fr)); const H = Math.round(wholeH(fr));
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const cx = cv.getContext('2d', { willReadFrequently: true });
-    cx.drawImage(fr.source.image, fr.cutX, fr.cutY, W, H, 0, 0, W, H);
+    drawWhole(cx, fr);
     const px = cx.getImageData(0, 0, W, H).data;
-    const trim = fr.trimmed ? fr.data.spriteSourceSize : { x: 0, y: 0 };
+    const trim = fr.trimmed && !fr.pack ? fr.data.spriteSourceSize : { x: 0, y: 0 };
     for (let y = H - 1; y >= 0 && !foot; y--) {
       const xs = [];
       for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 120) xs.push(x);

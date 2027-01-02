@@ -12,6 +12,7 @@
 // Both follow whatever pose is drawn this frame. WebGL only. ?noground in the address turns
 // them off (to compare).
 
+import { paintedShare } from './packedFrames.js';
 import { DEPTH } from './depths.js';
 import { artKey } from './levelArt.js';
 
@@ -51,6 +52,13 @@ export function layFlat(slide, k) {
   const q = Math.hypot(E, H), r = Math.hypot(F, G);
   const a1 = Math.atan2(G, F), a2 = Math.atan2(H, E);
   return { phi: (a2 + a1) / 2, sx: q + r, sy: q - r, theta: (a2 - a1) / 2 };
+}
+
+// Fainter from his feet up: `top` at the top of his pose's whole frame, `foot` at the bottom.
+function fadeUp(img, top, foot) {
+  const [, y0, , y1] = paintedShare(img.frame);
+  const t = top + (foot - top) * y0; const b = top + (foot - top) * y1;
+  img.setAlpha(t, t, b, b);
 }
 
 const PIPE = 'WaterSway';
@@ -204,12 +212,16 @@ export class GroundCopies {
     const L = layFlat(Math.sin(c.lean) * 0.9 * Math.min(1, room), k);
     c.root.setVisible(true).setPosition(x, z - Math.max(0, floor)).setScale(L.sx, L.sy).setRotation(L.phi).setDepth(floor > 0 ? z - 0.5 : DEPTH.shadows - 1);
     c.img.setTexture(s.texture.key, s.frame.name).setOrigin(s.originX, s.originY).setFlip(s.flipX, s.flipY)
-      .setScale(s.scaleX, s.scaleY).setAlpha(a * 0.4, a * 0.4, a, a);
+      .setScale(s.scaleX, s.scaleY);
+    fadeUp(c.img, a * 0.4, a);
     // (in the air his picture is above the ground line, so the shadow slides off with it)
     const px = s.x - x; const py = s.y - z + Math.max(0, floor);
     const cos = Math.cos(L.theta); const sin = Math.sin(L.theta);
     c.img.setPosition(px * cos - py * sin, px * sin + py * cos).setRotation(s.rotation + L.theta);
   }
+
+  // (view/steady.js: in water he then casts no shadow either, as ever)
+  showReflections(on) { this.dull = !on; for (const S of this.surfaces) S.root.setVisible(on); }
 
   // His picture upside down in every wet surface it reaches. True if he stands in water.
   reflect({ s, x, z, floor }, half) {
@@ -226,8 +238,8 @@ export class GroundCopies {
       }
       const a = S.alpha * s.alpha;
       img.setVisible(true).setTexture(s.texture.key, s.frame.name).setOrigin(s.originX, s.originY).setFlip(s.flipX, s.flipY)
-        .setScale(s.scaleX, -s.scaleY).setRotation(-s.rotation).setPosition(s.x, 2 * z - s.y)
-        .setAlpha(a * 0.1, a * 0.1, a, a);
+        .setScale(s.scaleX, -s.scaleY).setRotation(-s.rotation).setPosition(s.x, 2 * z - s.y);
+      fadeUp(img, a * 0.1, a);
     }
     return inWater;
   }

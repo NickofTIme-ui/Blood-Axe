@@ -7,6 +7,7 @@
 // painted LYING pose (react strip, pose 5: flat on his back), torn across at the place he
 // was cut: ragged, never a ruled line, with wet meat along the tear.
 
+import { wholeW, wholeH, drawWhole } from '../view/packedFrames.js';
 import { lyingPose } from '../view/Ragdoll.js';
 import { RAGDOLL_GEAR } from '../data/ragdollGear.js';
 import { crushHeadPixels } from './HeadCrush.js';
@@ -94,10 +95,10 @@ export function lyingHalf(scene, lie, top) {
     if (!B) return null;
     const [strip, n] = lie.ref.split(':');
     const fr = scene.textures.getFrame(`${lie.sheet.key}-${strip}`, `f${n}`);
-    const W = fr.cutWidth, H = fr.cutHeight;
+    const W = wholeW(fr), H = wholeH(fr);
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(fr.source.image, fr.cutX, fr.cutY, W, H, 0, 0, W, H);
+    drawWhole(ctx, fr);
     const img = ctx.getImageData(0, 0, W, H), d = img.data;
     const along = B.headLeft ? 1 : -1; // (+x runs from his head to his feet, or the other way)
     const head = B.pts[0].x, feet = B.pts[4].x;

@@ -7,6 +7,8 @@
 //   cols[x] = how many solid pixels column x has
 //   x0 x1 y0 y1: the figure's box; top: its first solid row
 
+import { wholeW, wholeH, drawWhole } from './packedFrames.js';
+
 const measured = new Map();
 
 export function measure(scene, key, name) {
@@ -16,10 +18,10 @@ export function measure(scene, key, name) {
   let m;
   try {
     const c = document.createElement('canvas');
-    c.width = fr.cutWidth; c.height = fr.cutHeight;
-    c.getContext('2d', { willReadFrequently: true }).drawImage(fr.source.image, fr.cutX, fr.cutY, c.width, c.height, 0, 0, c.width, c.height);
+    c.width = wholeW(fr); c.height = wholeH(fr);
+    drawWhole(c.getContext('2d', { willReadFrequently: true }), fr);
     m = measureCanvas(c);
-  } catch { m = { w: fr.cutWidth, h: fr.cutHeight, rows: null, cols: null, spans: null, top: 0 }; }
+  } catch { m = { w: wholeW(fr), h: wholeH(fr), rows: null, cols: null, spans: null, top: 0 }; }
   measured.set(id, m);
   return m;
 }

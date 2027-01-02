@@ -1,5 +1,6 @@
 // The enemy's original upper body and a continuous lower-body skin hang from the
 // painted blade. Only rendering changes here; the combat timeline stays in Finisher.
+import { wholeW, wholeH, drawWhole } from './packedFrames.js';
 import {IMPALE,impalePierce,impaleSlide} from '../combat/Finisher.js';
 import {depthScale} from './depths.js';
 import {measure,midAt} from './frameMeasure.js';
@@ -33,14 +34,14 @@ export class ImpaledRig{
     const H=Math.max(40,sh.ay-m.top),hip=H*.46,pierce=this.hangingArt?H*.68:Math.min(impalePierce(f)*sh.res,H*.71);
     const yHip=sh.ay-hip,yPierce=sh.ay-pierce,xHip=midAt(m,yHip,sh.ax),xPierce=midAt(m,yPierce,sh.ax);
     this.J={H,hip,pierce,xHip,yHip,xPierce,yPierce,knee:hip*.5};
-    this.source=document.createElement('canvas');this.source.width=fr.cutWidth;this.source.height=fr.cutHeight;
-    this.source.getContext('2d').drawImage(fr.source.image,fr.cutX,fr.cutY,fr.cutWidth,fr.cutHeight,0,0,fr.cutWidth,fr.cutHeight);
+    this.source=document.createElement('canvas');this.source.width=wholeW(fr);this.source.height=wholeH(fr);
+    drawWhole(this.source.getContext('2d'),fr);
     this.releaseTextures();
     this.torsoKey=`impale-body-${this.id}`;this.lowerKey=`impale-lower-${this.id}`;
-    this.bodyTex=this.scene.textures.createCanvas(this.torsoKey,fr.cutWidth,fr.cutHeight);
+    this.bodyTex=this.scene.textures.createCanvas(this.torsoKey,wholeW(fr),wholeH(fr));
     this.pad=Math.ceil(H*.7);
-    this.lowerTex=this.scene.textures.createCanvas(this.lowerKey,fr.cutWidth+this.pad*2,fr.cutHeight+this.pad*2);
-    this.torso.setTexture(this.torsoKey).setOrigin(xPierce/fr.cutWidth,yPierce/fr.cutHeight);
+    this.lowerTex=this.scene.textures.createCanvas(this.lowerKey,wholeW(fr)+this.pad*2,wholeH(fr)+this.pad*2);
+    this.torso.setTexture(this.torsoKey).setOrigin(xPierce/wholeW(fr),yPierce/wholeH(fr));
     this.lower.setTexture(this.lowerKey).setOrigin((xHip+this.pad)/this.lowerTex.width,(yHip+this.pad)/this.lowerTex.height);
     this.lastSkinTick=null;
   }

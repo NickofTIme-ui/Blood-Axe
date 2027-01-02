@@ -10,6 +10,7 @@
 // CombatSystem stamps f.shockedAt on the hit; SpriteEnemyView calls draw() every frame.
 
 // (Phaser is the global from index.html, as in the other views)
+import { wholeW, wholeH, drawWhole } from './packedFrames.js';
 
 // the enemies whose sheets are painted in metal (data/enemyStrips.js ids)
 export const METAL = new Set(['ironclad', 'warden5', 'crownguard', 'arbalest', 'siegeguard', 'warlord', 'king', 'forgemaster']);
@@ -22,11 +23,10 @@ function metalOf(scene, sprite) {
   const id = `${tex}:${fr.name}`;
   let m = cache.get(id);
   if (m) return m;
-  const src = fr.source.image;
-  const w = fr.cutWidth; const h = fr.cutHeight;
+  const w = wholeW(fr); const h = wholeH(fr);
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(src, fr.cutX, fr.cutY, w, h, 0, 0, w, h);
+  drawWhole(g, fr);
   const img = g.getImageData(0, 0, w, h); const d = img.data;
   const pts = [];
   for (let p = 0, i = 0; p < w * h; p++, i += 4) {

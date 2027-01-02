@@ -18,6 +18,7 @@
 //   finisher pieces           effects/SpriteCut.js
 //   dismembered chunks        effects/Dismember.js
 
+import { wholeUV, paintedShare } from '../view/packedFrames.js';
 import { playSfx } from '../core/Sfx.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -190,9 +191,10 @@ function charPipeClass() {
       this.flush();
       this.lastKey = fr;
       // (scaled so a frame's height is 1 in both directions: the texture may be any shape)
-      const vh = Math.abs(fr.v1 - fr.v0) || 1;
+      const [u0, v0, u1, v1] = wholeUV(fr);
+      const vh = Math.abs(v1 - v0) || 1;
       const ar = fr.source.height / fr.source.width;
-      this.set4f('uFrame', Math.min(fr.u0, fr.u1), Math.min(fr.v0, fr.v1), 1 / (vh * ar), 1 / vh);
+      this.set4f('uFrame', Math.min(u0, u1), Math.min(v0, v1), 1 / (vh * ar), 1 / vh);
     }
   };
   return CharPipe;
@@ -224,19 +226,21 @@ export function applyBurn(img, burn) {
   const sy = Math.sign(img.scaleY) || 1;
   const down = (lx, ly) => (lx * sx * Math.sin(r) + ly * sy * Math.cos(r)) > 0;
   const pipe = charPipeline(img);
-  let low; let high;
+  let paint = burnColour;
   if (pipe) {
     if (!img.burnPiped || img.pipeline?.name !== PIPE) { img.setPipeline(pipe); img.burnPiped = true; }
     // burn state carried in the tint: red = heat, green = how fiercely it glows, blue = seed
     const glow = burn.lit ? 1 : burn.cool > 0 ? 0.55 * (burn.cool / BURN.embers) : 0;
     const g = Math.round(glow * 255);
     const sd = Math.floor((burn.seed ?? 0) * 2.55) & 255;
-    const enc = (h) => (Math.round(h * 255) << 16) | (g << 8) | sd;
-    low = enc(lowH); high = enc(highH);
-  } else {
-    low = burnColour(lowH); high = burnColour(highH);
+    paint = (h) => (Math.round(h * 255) << 16) | (g << 8) | sd;
   }
-  img.setTint(down(-1, -1) ? low : high, down(1, -1) ? low : high, down(-1, 1) ? low : high, down(1, 1) ? low : high);
+  // (the heat at the corners of his whole frame, read where the painted part's corners are)
+  const H = (lx, ly) => (down(lx, ly) ? lowH : highH);
+  const tl = H(-1, -1); const tr = H(1, -1); const bl = H(-1, 1); const br = H(1, 1);
+  const at = (u, v) => (tl * (1 - u) + tr * u) * (1 - v) + (bl * (1 - u) + br * u) * v;
+  const [x0, y0, x1, y1] = paintedShare(img.frame);
+  img.setTint(paint(at(x0, y0)), paint(at(x1, y0)), paint(at(x0, y1)), paint(at(x1, y1)));
 }
 
 export class Burning {
