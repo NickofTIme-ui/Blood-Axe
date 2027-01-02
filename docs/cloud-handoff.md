@@ -6,6 +6,11 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 2 January 2027 (cloud, thread "Fix the test mode code"). On branch claude/project-thread-r39a09, not on main yet.
+  Nick: "i cant enter password because when i press a it starts the game". The developer code is now entered with LB or
+  RB HELD: hold it and press A B A X A B B on the title's MAIN menu, at any pace. While a bumper is down the menu ignores
+  A / B / X, so nothing starts; without it A chooses at once (the old 0.26 s wait is gone). HeldPadCode in
+  core/CheatCode.js. Then SETTINGS > TEST MODE. ?test=1 still unlocks. Test: tests/dev-code-test.js.
 - 1 January 2027 (cloud, thread "Put Vaurath on his throne"). ON MAIN 2 January (Nick "go go go"), not on itch.
   Nick: "he should be sitting on his throne when you find him, have an epic exchange then he steps down to kill you".
   King Vaurath now sits on the painted Ashen Throne (boss `throne` in stageKeep.js, stage/ThroneKing.js), seated as
@@ -410,7 +415,7 @@ branch, or ChatGPT's work gets lost.
   the market square and roofs with the camera forced up: no step left in the sky.
 - 23 December 2026 (cloud, thread "Clean up menus for real players"). Nick: "ready for real gamers ... hide the test
   mode and all the directors cut stuff behind a cheat code ... a b a x a b b". Players now see SETTINGS with only
-  PRACTICE, RESET HERO LEVEL and BACK. On the title's MAIN menu, the gamepad code A B A X A B B (config/testMode.js
+  PRACTICE, RESET HERO LEVEL and BACK. On the title's MAIN menu, the gamepad code A B A X A B B (since 2 January 2027 with LB or RB held; config/testMode.js
   DEV_CODE, core/CheatCode.js, TitleScene.readCode) shows "DEVELOPER MODES UNLOCKED" and brings back TEST MODE and the
   Director's Cut builds in SETTINGS, the F8 TEST SCENES button, SHIFT+F9 and the F2 overlay (DEV.on, remembered on
   that computer; the code again hides them). ?test=1 still unlocks. A pad A / X on the main menu waits 0.26 s in case it

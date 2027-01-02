@@ -6,12 +6,13 @@
 // Up / down or left / right (keys, stick or D-pad) move between the buttons; Enter / J /
 // Space / (A) or a click chooses. M toggles the music.
 // Players see only the game. The developer modes (test mode, the Director's Cut builds)
-// appear in SETTINGS once the gamepad code A B A X A B B is put in on the main menu
+// appear in SETTINGS once the gamepad code A B A X A B B is put in on the main menu with
+// LB or RB held down
 // (config/testMode.js DEV_CODE; the same code hides them again).
 
 import { SETTINGS } from '../config/settings.js';
 import { InputManager, realPads } from '../core/InputManager.js';
-import { CheatCode } from '../core/CheatCode.js';
+import { HeldPadCode } from '../core/CheatCode.js';
 import { playMusic, toggleMute } from '../core/Music.js';
 import { playSfx } from '../core/Sfx.js';
 import { FONT, epicFill } from '../view/fonts.js';
@@ -33,9 +34,7 @@ export class TitleScene extends Phaser.Scene {
     const H = SETTINGS.height;
     this.controls = new InputManager(this, undefined, { menu: true }); // (the D-pad moves the cursor here)
     this.leaving = false;
-    this.code = new CheatCode(DEV_CODE);
-    this.codePrev = {};
-    this.padPick = null; // a gamepad A / X waiting a moment, in case it is the code's start
+    this.code = new HeldPadCode(DEV_CODE);
     this.add.rectangle(0, 0, W, H, 0x000000).setOrigin(0);
 
     if (this.textures.exists('cover')) {
@@ -265,20 +264,6 @@ export class TitleScene extends Phaser.Scene {
     });
   }
 
-  // The gamepad's A, B and X as they go down this frame, fed to the developer code.
-  // Returns true when the code is complete.
-  readCode() {
-    const pads = realPads();
-    const now = this.time.now;
-    let done = false;
-    for (const [btn, i] of [['A', 0], ['B', 1], ['X', 2]]) {
-      const down = pads.some((p) => p.buttons[i]?.pressed);
-      if (down && !this.codePrev[btn] && this.code.push(btn, now)) done = true;
-      this.codePrev[btn] = down;
-    }
-    return done;
-  }
-
   // The developer code: show (or hide) test mode and the Director's Cut in SETTINGS.
   toggleDevModes() {
     const on = setDevModes(!DEV.on);
@@ -452,21 +437,16 @@ export class TitleScene extends Phaser.Scene {
     else {
       // (up / down step through the buttons too: the menu is in rows)
       const row = (c.consume('down') ? 1 : 0) - (c.consume('up') ? 1 : 0);
-      if (step || row) { this.pick(this.picked + step + row); this.padPick = null; }
-      const codeDone = this.page === 'main' && !this.leaving && this.readCode();
+      if (step || row) this.pick(this.picked + step + row);
+      // (LB or RB held on the main menu: the developer code is being put in, so A / B / X
+      // choose nothing until it is let go)
+      const code = this.code.read(realPads());
       const ok = c.consume('confirm') || c.consume('attack');
-      if (codeDone) { this.padPick = null; this.toggleDevModes(); }
-      else if (ok) {
-        // (a gamepad A / X on the main menu waits a moment: if B or X follows quickly it
-        // is the developer code being put in, not a choice. Keys and clicks don't wait.)
-        const pad = c.padPrev.confirm || c.padPrev.attack;
-        if (pad && this.page === 'main') this.padPick = { i: this.picked, at: this.time.now + 260, presses: this.code.presses };
-        else this.buttons[this.picked].act();
-      } else if (this.padPick && this.time.now >= this.padPick.at) {
-        const P = this.padPick;
-        this.padPick = null;
-        if (this.code.presses === P.presses && P.i === this.picked) this.buttons[this.picked].act();
-      } else if (this.page === 'cut' && (c.consume('back') || c.consume('dodge'))) this.closeCut();
+      if (code.holding && this.page === 'main') {
+        c.consume('dodge');
+        if (code.done && !this.leaving) this.toggleDevModes();
+      } else if (ok) this.buttons[this.picked].act();
+      else if (this.page === 'cut' && (c.consume('back') || c.consume('dodge'))) this.closeCut();
     }
     if (!this.sound.locked && this.soundHint.alpha > 0) this.soundHint.setAlpha(Math.max(0, this.soundHint.alpha - 0.05));
   }

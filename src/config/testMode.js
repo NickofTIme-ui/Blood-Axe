@@ -4,7 +4,7 @@
 // Hidden from players (Nick 2026-12-23, "ready for real customers not devs"): test mode,
 // the F8 test scenes, the F2 overlay and the Director's Cut builds only exist once the
 // DEVELOPER CODE has been put in on the title screen's main menu with a gamepad:
-// A B A X A B B (again to hide them). Remembered on this computer (DEV.on). ?test=1 on the
+// hold LB or RB and press A B A X A B B (again to hide them). Remembered on this computer (DEV.on). ?test=1 on the
 // game's address unlocks them too.
 // Then turn test mode on in SETTINGS (TEST MODE: ON / OFF; remembered too) or with
 // SHIFT+F9 in a fight (again to turn it off). Off in normal play, and never online (one machine alone can't bend the rules
