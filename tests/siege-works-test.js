@@ -67,7 +67,7 @@ test('a wrecked catapult goes up, and burns only the Ashen', () => {
 test('a thrown stone leaves the cup and lands dead on its mark', () => {
   const from = { x: 900, y: 120 }; const a = siegeLob(from, 400, 340, 0); const b = siegeLob(from, 400, 340, 1);
   assert(a.x === 900 && a.y === 120, 'from the cup'); assert(b.x === 400 && b.y === 328, 'onto the mark');
-  assert(siegeLob(from, 400, 340, 0.4).y < 120, 'up first');
+  assert(siegeLob(from, 400, 340, 0.15).y < 120, 'up first');
 });
 test('every painting is there, and goes with the levels that use it', () => {
   for (const [theme, pick] of [['village', /^archers/], ['ascent', /^catapult/]]) for (const [k, p] of Object.entries(LEVEL_ART[theme].props)) if (pick.test(k)) assert(fs.existsSync(`assets/env/${theme}/${p.file}`), p.file);

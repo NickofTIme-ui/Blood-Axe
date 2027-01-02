@@ -17,7 +17,7 @@ export function stoneDrop(x,y,t,side=1){
 
 // A stone thrown from a catapult you can see: one real arc from its cup (`from`, where the arm
 // let it go) up and over and down onto the mark (x, y). t: 0..1 from the throw to the landing.
-export const LOB = { near: 1000, rise: 45 };
+export const LOB = { near: 1000, rise: 75 };
 export function siegeLob(from, x, y, t) {
   const f = Math.max(0, Math.min(1, t)); const dx = x - from.x; const dy = y - 12 - from.y;
   const H = LOB.rise + Math.abs(dx) * 0.05;
