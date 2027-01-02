@@ -129,7 +129,7 @@ void main() {
   c = clamp((c + (n + s + e + w) * k) / (1.0 + 4.0 * k), 0.0, 1.0);
   }
   // glow: the close halo, and the wide one over it
-  if (uBloom > 0.0) c += uBloom * (texture2D(uGlowNear, uv).rgb * 0.62 + texture2D(uGlowWide, uv).rgb * 0.55);
+  if (uBloom > 0.0) c += uBloom * (texture2D(uGlowNear, uv).rgb * 0.56 + texture2D(uGlowWide, uv).rgb * 0.5);
   // spell light: what's painted round a fireball or a bolt shows lit in its colour (the
   // picture brightened by it, so wall and floor keep their own detail), a breath of it added
   // so even black stone takes a little

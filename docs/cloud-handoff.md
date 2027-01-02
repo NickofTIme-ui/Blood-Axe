@@ -6,6 +6,16 @@ to git. So cloud work must start from what the PC thread bundles into git (for
 example `/mnt/project-files/blood-axe-chatgpt-oct25.bundle`), not from an older
 branch, or ChatGPT's work gets lost.
 
+- 2 January 2027 (cloud, thread "Make the game look and run better"). ON BRANCH claude/project-thread-m4qhfo, waiting for Nick's
+  "push". Nick: "find 5 ways to Make the game look and run better without changing gameplay", "complete them all". No gameplay change.
+  1 view/roundShapes.js (circles get the sides they need, not 100) + settled gut ropes kept as one picture (GutRope.bake):
+    level 1 after six kills 17 ms a picture -> 5. 2 view/packedFrames.js: character sheets without their empty space (graphics
+    memory level 1 3.9 -> 1.8 GB, level 6 4.9 -> 2.9). READ A POSE'S PIXELS ONLY WITH drawWhole / wholeW / wholeH, a shader's frame
+    box with wholeUV, four-corner tints with paintedShare: cutX / cutWidth are now just the painted part. Cut strips are cached packed,
+    so everybody's first load after this cuts them once more. 3 view/smallPaint.js: paintings shown under half size get a properly
+    shrunk copy on the graphics card (source sizes unchanged). 4 postGrade.js: the glow is made on small copies (BRIGHT, BLUR).
+  5 view/steady.js: where 60 can't be held, rim light + reflections, then sharpening + heat, then glow + fog go.
+  Compare with ?nopack, ?nosmooth, ?finish=0..3. Test: tests/look-run-better-test.js.
 - 2 January 2027 (cloud, thread "Put Vaurath on his throne"). ON MAIN 2 January (Nick "push"), not on itch. Nick: "horrible art ... hes
   sitting on a damn staircase" (he sat on the painted dais; the throne was cut off by the top of the screen). Now a whole
   Ashen Throne stands at the back of the floor (x 16650), painted by ChatGPT (chat "Throne Sprite Creation") empty and with
