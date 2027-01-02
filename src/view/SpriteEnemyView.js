@@ -429,6 +429,10 @@ export class SpriteEnemyView {
     this.hook?.setVisible(false);
     this.shock?.hide(); // (drawn again below while it lasts)
     this.applyCut();
+    // (King Vaurath in his throne: painted together with it, view/KeepView.js)
+    const seated = f.enthroned != null && this.scene.terrainView?.backdrop?.thrones;
+    if (seated) { P.root.setVisible(false); this.sprite.setVisible(false); this.shadow?.setVisible(false); this.enthroned = true; return; }
+    if (this.enthroned) { this.enthroned = false; this.shadow?.setVisible(true); }
     if (P.hidden || this.cutAway) { this.sprite.setVisible(false); this.rig?.hide(); this.flail?.release(this, !this.cutAway); return; }
 
     // lost an arm: the scared one-armed art — or, without it, the doll (shows the stump)

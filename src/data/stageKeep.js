@@ -350,10 +350,10 @@ export const STAGE_KEEP = {
         type: 'king', name: 'King Vaurath, the Ashen Crown', music: 'showdown', health: 4.2, damage: 1.1, size: 1.15,
         // (Nick 2027-01-01: "he should be sitting on his throne when you find him, have an epic
         // exchange then he steps down to kill you") He waits seated on the Ashen Throne from
-        // the moment the room opens (stage/ThroneKing.js; poses king_throne.png, ChatGPT); at
-        // fightAt the 'king' exchange is held, he rises on its `riseAt` line and walks down the
-        // dais to (toX, toZ); the fight starts once he's down and the last word is said
-        throne: { x: 16650, z: 286, h: 124, toX: 16520, toZ: 400, riseAt: 9, talk: 'king', speed: 46, stepEvery: 36 },
+        // the moment the room opens (stage/ThroneKing.js; painted in it, view/KeepView.js); at
+        // fightAt the 'king' exchange is held, he rises on its `riseAt` line and steps down
+        // off its slab to (toX, toZ); the fight starts once he's down and the last word is said
+        throne: { x: 16650, z: 322, h: 0, toX: 16520, toZ: 400, riseAt: 9, talk: 'king', speed: 46, stepEvery: 36 },
         // I, THE DUEL: little gets through his guard until his composure breaks (three parries
         // of his blows, or guards broken); then he staggers wide open
         duel: { composure: 3, ward: 0.3, open: 160, counter: { damage: 14, reach: 130 } },

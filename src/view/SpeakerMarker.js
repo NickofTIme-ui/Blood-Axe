@@ -26,6 +26,8 @@ export const SIDE_COLOR = { foe: 0xff3a2e, ally: 0x4aa0ff, none: 0xd8d0c0 };
 const HEAD = 120; // a fighter's head, above his feet (times his size)
 const NPC_HEAD = 150; // a villager's (clear of his TALK / OPEN prompt)
 
+const THRONE_TOP = 236; // over the Ashen Throne (view/KeepView.js ASHEN)
+
 // does this name belong to that voice? 'VAREK' is 'Varek, the Ash Captain'; 'HALE' is 'Hale the smith'
 const owns = (name, who) => !!name && name.toUpperCase().split(/[^A-Z]+/).includes(who);
 
@@ -44,6 +46,7 @@ export class SpeakerMarker {
     const fighters = [...s.players, ...s.world.fighters.filter((f) => f.team !== 'player' && f.alive)];
     const f = fighters.find((q) => owns(q.stats.name, who))
       ?? s.npcView?.companions?.find((c) => c.mode !== 'gone' && owns(c.f.stats.name, who))?.f;
+    if (f?.enthroned != null) return { x: f.x, y: f.z - THRONE_TOP, feet: f.z }; // (the King in his throne: clear of its spire)
     if (f) return { x: f.x, y: f.z - f.h - HEAD * (f.stats.size ?? 1), feet: f.z };
     const n = s.stage.story?.npcs.find((q) => q.state !== 'gone' && q.state !== 'safe' && owns(q.name, who));
     return n ? { x: n.x, y: n.z - n.h - NPC_HEAD, feet: n.z } : null;
