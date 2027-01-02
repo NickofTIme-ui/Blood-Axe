@@ -60,7 +60,7 @@ export class VitalityFX {
   // breathes hard, hunches and winces where he stands, and blood drops fall at his feet.
   afterViews(views, paused) {
     const now = this.scene.time.now;
-    for (const f of this.heroes()) {
+    for (const f of this.heroes(true)) {
       const v = views.get(f.id), s = v?.sprite;
       if (!s || !f.alive) continue;
       const r = f.health / f.stats.maxHealth;
@@ -86,9 +86,17 @@ export class VitalityFX {
     }
   }
 
-  heroes() { return this.scene.world.fighters.filter((f) => f.team === 'player' && !f.dummy); }
+  // The heroes being played. The screen's edges, the heartbeat, the colour drain and the muffle
+  // are about the PLAYED heroes only: not the level 6 allies (entities/Ally.js), who are on the
+  // heroes' team but beaten down to their last as a matter of course (Nick, 2027-01-01: "my
+  // characters heart starts beating as if im about to die meanwhile i have full health").
+  // `withAllies`: the allies too, for the hurt look on the hero himself (afterViews).
+  heroes(withAllies = false) {
+    return this.scene.world.fighters.filter((f) => f.team === 'player' && !f.dummy && (withAllies || !f.ally));
+  }
 
   hurt({ fighter: f, share }) {
+    if (f?.ally) return;
     if (share >= L.bigHitFlash) this.flash = Math.max(this.flash, Math.min(1, 0.5 + share * 2));
   }
 

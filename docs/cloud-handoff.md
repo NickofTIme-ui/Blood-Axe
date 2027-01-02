@@ -52,6 +52,10 @@ branch, or ChatGPT's work gets lost.
   tools/release-media/sources.json: remake the copy and update its hash whenever the original changes.
   Build now uses every core (~8 min). Checked: levels 1 and 2 play from release/stage in headless Chromium, every pack
   read, all 133 hero sheets in, no errors. AVIF needs Safari 16.4+ (March 2023).
+- 2 January 2027 (cloud, thread "Stop the heartbeat at full health"). ON MAIN 2 January (Nick "push"), not on itch.
+  Nick: the lighting changed and the heart beat at full health. Cause: level 6's two allies (entities/Ally.js)
+  are on the heroes' team, so one of them beaten low set off the low-health screen. view/VitalityFX.js now drives the
+  heartbeat, red edges, colour drain and muffle from played heroes only; a hurt ally still looks hurt himself.
 - 1 January 2027 (cloud, thread "Send out three headsmen at once"). ON MAIN 1 January (Nick "push all"), not on itch.
   Level 6: the Headsman and the Forgemaster are no longer bosses (Nick: no boss music, no slow walk out, no execution).
   The scaffold's 2nd wave is three `butcher:headsman`; the forge floor's 3rd wave is three `berserker:forgemaster` with
